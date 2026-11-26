@@ -21,13 +21,19 @@ namespace Hollowtide.World
 
         void ShockLooks(RenderSnapshot s)
         {
+            if (WorldKit.JoltItem == null)
+            {
+                var itemNames = runner.Sim.ItemNames;
+                var jolts = LookTable.Words(LookTable.Section("shock")?["jolt"], "items");
+                WorldKit.JoltItem = item => item >= 0 && item < itemNames.Count && jolts.Contains(itemNames[item]);
+            }
             ShockedDrawn = 0; JoltsDrawn = 0;
             var look = LookTable.Section("shock");
             if (look == null || CleanShot) { shockFlipAt.Clear(); return; }
             var en = s.Enemies;
-            var body = look["body"]; var arcs = look["arcs"]; var sparks = look["sparks"];
+            var body = look["body"];
             float flipEvery = LookTable.F(body, "flipSeconds", 0.07f);
-            var items = runner.Sim.ItemNames; var kinds = runner.Sim.EnemyNames;
+            var kinds = runner.Sim.EnemyNames;
             foreach (var k in shockFlipAt.Keys) if (k >= en.High || !en.Alive[k] || (en.Effects[k] & (byte)Hollowtide.Core.Effects.Shocked) == 0) shockGone.Add(k);
             foreach (var k in shockGone) { shockFlipAt.Remove(k); shockBright.Remove(k); }
             shockGone.Clear();
@@ -36,10 +42,7 @@ namespace Hollowtide.World
                 if (!en.Alive[i] || (en.Effects[i] & (byte)Hollowtide.Core.Effects.Shocked) == 0) continue;
                 if (!FogRenderer.Revealed(s, en.X[i], en.Y[i])) continue;
                 ShockedDrawn++;
-                int item = en.ShockItem[i];
-                string itemName = item >= 0 && item < items.Count ? items[item] : null;
-                var jolt = look["jolt"];
-                bool isJolt = itemName != null && LookTable.Words(jolt, "items").Contains(itemName);
+                bool isJolt = WorldKit.IsJolt(en.ShockItem[i]);
                 if (isJolt) JoltsDrawn++;
                 string kind = en.Kind[i] >= 0 && en.Kind[i] < kinds.Count ? kinds[en.Kind[i]] : null;
                 float height = 1.8f * LookTable.SizeShare(kind) * LookTable.F(LookTable.Row(kind), "shockSize", 1f);
@@ -48,32 +51,37 @@ namespace Hollowtide.World
                 if (fresh || Time.time >= shockFlipAt[i])
                 {
                     shockFlipAt[i] = Time.time + flipEvery;
-                    bool bright = fresh || !shockBright[i];
-                    shockBright[i] = bright;
-                    int arcCount = Mathf.RoundToInt(LookTable.F(isJolt ? jolt : arcs, isJolt ? "arcs" : "count", 3f));
-                    int sparkCount = Mathf.RoundToInt(LookTable.F(isJolt ? jolt : sparks, isJolt ? "sparks" : "perFlip", 4f));
-                    if (!LookTable.Pair(arcs, "reach", out float reachLo, out float reachHi)) { reachLo = 0.25f; reachHi = 0.6f; }
-                    for (int a = 0; a < arcCount; a++)
-                    {
-                        var p0 = foot + new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(0.15f, 0.85f) * height, Random.Range(-0.3f, 0.3f));
-                        var dir = Random.onUnitSphere; dir.y = Mathf.Abs(dir.y) * 0.4f;
-                        var p1 = p0 + dir.normalized * Random.Range(reachLo, reachHi) * height;
-                        int zigs = Mathf.RoundToInt(LookTable.F(arcs, "zigs", 6f)); float jag = LookTable.F(arcs, "jag", 0.22f) * height;
-                        shockChain.Clear(); shockChain.Add(p0);
-                        for (int z = 1; z < zigs; z++) shockChain.Add(Vector3.Lerp(p0, p1, z / (float)zigs) + Random.insideUnitSphere * jag * 0.5f);
-                        shockChain.Add(p1);
-                        bolts?.Fire(shockChain);
-                    }
-                    var spark = LookTable.Colour(sparks?["colour"], new Color(1f, 0.95f, 0.4f));
-                    for (int sp = 0; sp < sparkCount; sp++)
-                    {
-                        float ang = Random.Range(0f, Mathf.PI * 2f);
-                        marks.Spawn(GroundMarks.Kind.Spark, foot + Vector3.up * Random.Range(0.2f, 0.9f) * height, 0.18f * height, 0.05f, LookTable.F(sparks, "sparkSeconds", 0.15f) * 2f,
-                            0.2f, 0.1f, new Vector3(Mathf.Cos(ang), 0.6f, Mathf.Sin(ang)) * Random.Range(0.08f, 0.3f) * height * 6f);
-                    }
+                    shockBright[i] = fresh || !shockBright[i];
+                    ShockFlip(isJolt, foot, height);
                 }
                 // the glow under and round it, bright then dark with each flip
                 marks.Now(GroundMarks.Kind.MoonGlow, foot + Vector3.up * 0.06f, 1.4f * height, shockBright[i] ? 0.9f : 0.35f);
+            }
+        }
+
+        // One flip of a shocked body: a fresh set of little bolts (a short jolt has one) and sparks (a short jolt a few).
+        void ShockFlip(bool isJolt, Vector3 foot, float height)
+        {
+            var look = LookTable.Section("shock"); var jolt = look["jolt"]; var arcs = look["arcs"]; var sparks = look["sparks"];
+            int arcCount = Mathf.RoundToInt(LookTable.F(isJolt ? jolt : arcs, isJolt ? "arcs" : "count", 3f));
+            int sparkCount = Mathf.RoundToInt(LookTable.F(isJolt ? jolt : sparks, isJolt ? "sparks" : "perFlip", 4f));
+            if (!LookTable.Pair(arcs, "reach", out float reachLo, out float reachHi)) { reachLo = 0.25f; reachHi = 0.6f; }
+            int zigs = Mathf.RoundToInt(LookTable.F(arcs, "zigs", 6f)); float jag = LookTable.F(arcs, "jag", 0.22f) * height;
+            for (int a = 0; a < arcCount; a++)
+            {
+                var p0 = foot + new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(0.15f, 0.85f) * height, Random.Range(-0.3f, 0.3f));
+                var dir = Random.onUnitSphere; dir.y = Mathf.Abs(dir.y) * 0.4f;
+                var p1 = p0 + dir.normalized * Random.Range(reachLo, reachHi) * height;
+                shockChain.Clear(); shockChain.Add(p0);
+                for (int z = 1; z < zigs; z++) shockChain.Add(Vector3.Lerp(p0, p1, z / (float)zigs) + Random.insideUnitSphere * jag * 0.5f);
+                shockChain.Add(p1);
+                bolts?.Fire(shockChain);
+            }
+            for (int sp = 0; sp < sparkCount; sp++)
+            {
+                float ang = Random.Range(0f, Mathf.PI * 2f);
+                marks.Spawn(GroundMarks.Kind.Spark, foot + Vector3.up * Random.Range(0.2f, 0.9f) * height, 0.18f * height, 0.05f, LookTable.F(sparks, "sparkSeconds", 0.15f) * 2f,
+                    0.2f, 0.1f, new Vector3(Mathf.Cos(ang), 0.6f, Mathf.Sin(ang)) * Random.Range(0.08f, 0.3f) * height * 6f);
             }
         }
 

@@ -25,7 +25,7 @@ namespace Hollowtide.World
             public int Id, Slot, Kind, Generation;
             public string Name;
             public Transform Anchor;
-            public byte State, Effects;
+            public byte State, Effects; public bool Jolt;   // Jolt: its lightning stun is the short one (no soot after)
             public bool InWater, Flies; public float RockLift, FallFrom = float.NaN;
             public int Target, Carry = -1;   // what it attacks now (0 none), the item it carries off (-1 none)
             public float HitAt = -9f, DiedAt = -1f;
@@ -337,7 +337,8 @@ namespace Hollowtide.World
                     at.y += b.RockLift;
                     if (b.RockLift > MostLift) MostLift = b.RockLift;
                 }
-                b.Anchor.SetPositionAndRotation(at, WorldKit.Facing(face));
+                b.Jolt = WorldKit.IsJolt(c.ShockItem[s]);
+                b.Anchor.SetPositionAndRotation(at + WorldKit.ShockShake(b.Slot, c.Effects[s], 1.8f, t), WorldKit.Facing(face));   // the stiff shake while shocked (WorldKit.Shock.cs)
                 if (b.Flies) b.RockLift += EnemyPresence.LiftOverGround(b.Anchor);   // its drawn points, so a wing never ends in a step's edge
                 b.State = c.State[s]; b.Effects = c.Effects[s];
                 // One bad creature never stops the rest (11 Nov): it is skipped this frame and said once in the log.
@@ -393,7 +394,9 @@ namespace Hollowtide.World
         // so each tint is a copy of the material made once, and a part changes material only when its creature's colour changes.
         void Tint(Creature b, float t)
         {
-            int state = t - b.HitAt < FlashSeconds ? 1 : (b.Effects & 14) != 0 ? 2 : 0;
+            // 26 Nov (shock-body-look): states 3 and up are the shock's levels (WorldKit.ShockLevel + 2): bright, dark, then the soot fading.
+            int shock = WorldKit.ShockLevel(b.Slot, b.Effects, b.Jolt, t);
+            int state = t - b.HitAt < FlashSeconds ? 1 : shock != 0 ? 2 + shock : (b.Effects & 14) != 0 ? 2 : 0;
             if (state == b.TintNow || b.Base == null) return;
             b.TintNow = state;
             // A part can be gone (11 Nov: feel's burnt shield falls off and is destroyed later, and the husk kept tinting it,
@@ -422,8 +425,8 @@ namespace Hollowtide.World
         {
             if (state == 0 || m == null || !m.HasProperty("_BaseColor")) return m;
             if (tintCopies.TryGetValue((m, state), out var copy) && copy != null) return copy;
-            copy = new Material(m) { name = m.name + (state == 1 ? " (hit)" : " (frozen)") };
-            var c = m.GetColor("_BaseColor"); var by = state == 1 ? Flash : Frozen;
+            copy = new Material(m) { name = m.name + (state == 1 ? " (hit)" : state == 2 ? " (frozen)" : " (shock " + (state - 2) + ")") };
+            var c = m.GetColor("_BaseColor"); var by = state == 1 ? Flash : state == 2 ? Frozen : WorldKit.ShockColour(state - 2);
             copy.SetColor("_BaseColor", new Color(c.r * by.r, c.g * by.g, c.b * by.b, c.a));
             tintCopies[(m, state)] = copy;
             return copy;

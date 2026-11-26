@@ -83,6 +83,7 @@ unity/Assets/Hollowtide/Bridge/ReplayFile.cs: args x1, assert x1, assertions x1,
 unity/Assets/Hollowtide/Bridge/Replays.cs: content x2, content_tree x1, end_tick x1, file x2, hash x1, id x3, keys x1, kind x1, label x1, last_night x2, map x2, marks x2, parts x1, personality x2, result x2, rules_tree x1, seed x2, sim x2, tick x1, ticks x2, why x2
 unity/Assets/Hollowtide/Bridge/RunLog.cs: build x1
 unity/Assets/Hollowtide/World/Core/LookPanel.cs: corner_shading x1, enemy_shadows x1
+unity/Assets/Hollowtide/World/Core/WorldKit.Shock.cs: after x1, body x1, shake x1, soot x1
 unity/Assets/Hollowtide/World/Game/BossLook.cs: attackClip x1, cart x1, file x2, fireFrom x1, glow x1, motion x2, moveClip x1, tint x1
 unity/Assets/Hollowtide/World/Game/CreatureLook.cs: baked x1, glowColour x2, glowLight x1, held x1, model x3, skinned x2, slot x1, texture x2
 unity/Assets/Hollowtide/World/Game/LookTable.cs: _likeDone x2, attack x2, baked x1, buildings x1, by x2, colour x2, deathEvent x1, enemies x1, gait x1, glow x1, hero x1, hide x1, hit x1, items x1, like x2, model x2, models x1, motion x1, nodes x1, opening x1, poses x1, prop x1, shots x1, standin x1, texture x1, tint x1, type x1, units x1, up x1, waitsLeft x1, walk x1, walls x1
@@ -91,7 +92,7 @@ unity/Assets/Hollowtide/World/Game/PosedPresenter.cs: at x1, body x1, cycle x1, 
 unity/Assets/Hollowtide/World/Game/PropLayer.cs: tree_pine_large x1, tree_pine_medium x1, tree_pine_orange_large x1, tree_pine_orange_medium x1, tree_pine_orange_small x1, tree_pine_small x1
 unity/Assets/Hollowtide/World/Game/WorldGame.Exploder.cs: laugh x1, prop x1
 unity/Assets/Hollowtide/World/Game/WorldGame.Looks.cs: attack x1, attackPose x1, by x1, crossbow x1, die x1, fenced_tent x1, fire x1, glow x1, hub x1, model x1, oak_hub x1, oak_unloader x1, saw_bench x1, scale x1, side_arrows x1, stump x1, tint x1, turn x1, unload_bench x1, walk x1, wheel_bench x1
-unity/Assets/Hollowtide/World/Game/WorldGame.Shock.cs: arcs x1, body x1, burst x1, colour x1, flashColour x1, jolt x1, land x1, sparks x1, zapped x1
+unity/Assets/Hollowtide/World/Game/WorldGame.Shock.cs: arcs x1, body x1, burst x1, flashColour x1, jolt x2, land x1, sparks x1, zapped x1
 unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs: arm_l x3, arm_r x4, forearm_l x1, forearm_r x1, mace x1, shin_l x2, shin_r x2, staff x1, thigh_l x2, thigh_r x2, torso x5
 unity/Assets/Hollowtide/World/Feel/StoreLooks.cs: shaft x1, tip x1, tub x3
 unity/Assets/Hollowtide/World/Feel/TowerFlash.cs: arrow x1, flame x1, frost x1, holy x1, rock x1, spark x1

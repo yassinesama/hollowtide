@@ -283,7 +283,7 @@ namespace Hollowtide.World
                     Marks.Spawn(GroundMarks.Kind.IceChip, at + Vector3.up * body * 0.6f, 0.2f, 0.2f, 0.45f, 0f, 0.15f, new Vector3(Mathf.Cos(a), 0.6f, Mathf.Sin(a)) * 2.5f);
                 }
             wasFrozen[slot] = frozen;
-            if ((fx & 8) != 0)
+            if ((fx & 8) != 0 && (fx & (byte)Hollowtide.Core.Effects.Shocked) == 0)   // stars for a stun arrow; a lightning stun shows the shock instead
                 for (int i = 0; i < 3; i++)
                 {
                     float a = t * 5f + i * Mathf.PI * 2f / 3f;
@@ -519,6 +519,8 @@ namespace Hollowtide.World
                 bool sunburnt = !UseUnits && SunburnUntil.TryGetValue(slot, out var sbEnd) && t < sbEnd;
                 int tint = since < FlashSeconds || sunburnt ? 1 : (fx & 1) != 0 ? 2 : (fx & 14) != 0 ? 3 : 0;
                 var pos = WorldKit.ToWorld(x, y, look.Lift);
+                // 26 Nov (shock-body-look): the lightning stun's flicker, soot and shake, one rule for every drawer (WorldKit.Shock.cs)
+                var bodyColour = UseUnits ? TintColors[tint] : WorldKit.ShockApply(slot, fx, c.ShockItem[slot], t, since < FlashSeconds || sunburnt, TintColors[tint], ref tint, ref pos, 1.8f * look.Scale);
                 // 17 Nov (design: flyers never inside rock; the 22:25 pass found bats are drawn here, not by CreatureLook): a flyer
                 // (a look lifted over 1 m) rises over the drawn rock under it and 3 m ahead, eased, as CreatureLook does.
                 // 19 Nov: the one flight rule every flyer shares (EnemyPresence.FlightLift), posed or crowd.
@@ -550,7 +552,7 @@ namespace Hollowtide.World
                 }
                 var m = Matrix4x4.TRS(pos, WorldKit.Facing(face) * pileTilt, size);   // the climb's lean is about the body's own axes
                 bool asVat = vat && look.VatMesh != null;
-                if (asVat) vatBatches[kind].Add(m, st * Frames + frame + form * 1000, TintColors[tint]);
+                if (asVat) vatBatches[kind].Add(m, st * Frames + frame + form * 1000, bodyColour);
                 // From his play height the eyes are too small (design, 16 Nov): a full moon or blood moon body also lays a soft glow on
                 // the ground under it, pale blue or red, drawn with every other ground mark in the marks' own batch.
                 if (form >= 2 && st != 2 && Marks != null) Marks.Now(form == 3 ? GroundMarks.Kind.BloodGlow : GroundMarks.Kind.MoonGlow, new Vector3(pos.x, pos.y - look.Lift, pos.z), 1.6f * look.Scale * formScale, form == 3 ? 0.95f : 0.85f);

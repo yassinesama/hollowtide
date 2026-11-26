@@ -102,7 +102,7 @@
     "displayName": "Unloader", "what": "Next to a storehouse. Pick one thing from your pile, it puts it on the belt.",
     "kind": "unloader", "revealRadius": 4, "level": 1, "ring": 0, "buildSeconds": 3, "cost": {"wood": 20, "plank": 5}, "hp": 200, "tiles": 2,
     "itemsPerSecond": 1,
-    "tiers": [{"name": "Plank", "price": {"wood": 15, "plank": 10}, "rateScale": 1.5, "hpScale": 1.25}, {"name": "Stone", "material": "stone", "price": {"wood": 15, "plank": 10, "block": 8}, "rateScale": 2, "hpScale": 1.6}, {"name": "Iron", "material": "iron", "price": {"wood": 15, "plank": 10, "block": 12, "iron": 12}, "rateScale": 3, "hpScale": 2.0}]
+    "tiers": [{"name": "Plank", "price": {"wood": 15, "plank": 10}, "rateScale": 1.5, "hpScale": 1.25, "model": "unloader_hall_plank"}, {"name": "Stone", "material": "stone", "price": {"wood": 15, "plank": 10, "block": 8}, "rateScale": 2, "hpScale": 1.6}, {"name": "Iron", "material": "iron", "price": {"wood": 15, "plank": 10, "block": 12, "iron": 12}, "rateScale": 3, "hpScale": 2.0}]
   },
   "barracks": {"repairShare": 0.5, "outputCap": 10, "queueMax": 5, "group": "towers", "key": "U",
     "displayName": "Barracks", "what": "Wood and iron in, archers out. Iron and stone, knights. Coal, fire mages.", 

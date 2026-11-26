@@ -43,7 +43,8 @@ def head_counts(tools, tree="HEAD", checks=None):
     20 Nov: a ceiling recorded from the working tree had taken in another session's uncommitted merges, and the push then refused
     the commit that did not hold them."""
     import json as _json, shutil
-    tmp = head_copy(["sim", "sim-tests", "content", "docs/tools", "docs/art/enemies/poses", "unity/Assets/Hollowtide", "docs/architecture-target-counts.json"], tree)
+    # tools/headless too (26 Nov, FTT-151): B1m and B4b count the play bots' code, and a copy without it read 0 for both.
+    tmp = head_copy(["sim", "sim-tests", "content", "docs/tools", "docs/art/enemies/poses", "unity/Assets/Hollowtide", "tools/headless", "docs/architecture-target-counts.json"], tree)
     if not tmp:
         raise SystemExit("health: could not copy the last commit to measure it (git archive failed); nothing measured")
     if checks:
@@ -78,6 +79,7 @@ def structure(tools=True, of_head=False, of_index=False):
         # The ceilings themselves are enforced at the push, on the last commit.
         staged = subprocess.run(["git", "-C", ROOT, "diff", "--cached", "--name-only"], capture_output=True, text=True).stdout.split()
         code = [f for f in staged if f.startswith(("sim/", "content/", "docs/tools/", "docs/art/enemies/poses/")) or
+                (f.startswith("tools/headless/") and f.endswith(".cs")) or
                 (f.startswith("unity/Assets/Hollowtide/") and f.endswith((".cs", ".json", ".asmdef")))]
         if not code:
             return [], "no code staged"

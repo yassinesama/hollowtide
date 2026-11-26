@@ -717,6 +717,7 @@ POT_CHIMNEY = (0.3, 1.8, 0.45)   # the chimney's mouth on the pot maker, where f
 MINE_ROPE = 0.52   # rope from the drum's side (y 0.92, z 0.1) down to the bucket's handle at y 0.40
 
 
+TESLA_CROWN = 2.75   # the coil's joint: the middle of its crown, where the ball sits and the arcs start
 PIVOTS = {
     "belt_junction_paddle": (0.0, TOP, 0.0),
     "belt_overflow_paddle": (0.0, TOP, 0.0),
@@ -727,8 +728,8 @@ PIVOTS = {
     "arrow_tower_cord_l": (-bow_tip()[0], DECK_Y + BOW_Y, bow_tip()[2]), "arrow_tower_cord_r": (bow_tip()[0], DECK_Y + BOW_Y, bow_tip()[2]),
     "arrow_tower_nock": (0.0, DECK_Y + BOW_Y, bow_tip()[2]),
     "mine_rope": (0.0, 0.92, 0.1), "mine_bucket": (0.0, 0.92 - MINE_ROPE, 0.1), "catapult_winch": (0.0, CAT_DECK + 0.38, 0.58), "flame_tower_ball": (0.0, 2.68, 0.0),
-    "frost_tower_shard": (0.0, 3.0, 0.0), "frost_tower_motes": (0.0, 3.0, 0.0), "tesla_tower_coil": (0.0, 2.3, 0.0), "holy_tower_light": (0.0, 1.74, 0.0),  # HOLY_TOP - 0.36, the bell's mouth
-    "tesla_tower_spark_1": (0.0, 2.3, 0.0), "tesla_tower_spark_2": (0.0, 2.3, 0.0), "tesla_tower_spark_3": (0.0, 2.3, 0.0),
+    "frost_tower_shard": (0.0, 3.0, 0.0), "frost_tower_motes": (0.0, 3.0, 0.0), "tesla_tower_coil": (0.0, TESLA_CROWN, 0.0), "holy_tower_light": (0.0, 1.74, 0.0),  # HOLY_TOP - 0.36, the bell's mouth
+    "tesla_tower_spark_1": (0.0, TESLA_CROWN, 0.0), "tesla_tower_spark_2": (0.0, TESLA_CROWN, 0.0), "tesla_tower_spark_3": (0.0, TESLA_CROWN, 0.0),
     "flame_tower_fire": (0.0, 2.68, 0.0), "flame_tower_breath": (0.0, 2.68, 0.0),
     "frost_tower_crystal": (0.0, 3.0, 0.0), "gate_bar": (0.0, 0.95, -1.34),
     "forge_hammer": (0.0, 1.72, -0.5), "forge_fire": (0.0, 0.47, 0.5), "kiln_fire": (0.0, 0.17, -0.72), "pot_maker_fire": (0.0, 0.11, -0.2), "pot_maker_chimney": POT_CHIMNEY,
@@ -1540,35 +1541,118 @@ def pole_frame(s, top, p=0.6, body=None):
         s.cyl((mid[0] * 1.08, top - 0.06, mid[1] * 1.08), (mid[0] * 1.16, top - 0.06, mid[1] * 1.16), PEG_R + 0.012, "peg", chamfer=0.01)
 
 
-TESLA_TOP = 1.8
+TESLA_BASE = {"wood": 0.16, "plank": 0.5, "stone": 0.9, "iron": 0.9}   # the top of each step's footing, where the mast stands
+TESLA_RINGS = {"wood": 3, "plank": 4, "stone": 5, "iron": 6}           # copper rings stacked up the mast, more with each step
 
 
-def build_tesla_tower(name, stone=False):
-    """The lightning tower: an open pole frame, an iron mast up the middle, a copper coil on top, three sparks round it."""
+def tesla_rings(step):
+    """(height, radius) of each copper ring, bottom first: wide low, narrowing up toward the crown, like a coil's cone."""
+    n = TESLA_RINGS[step]
+    y0, y1 = 1.15, TESLA_CROWN - 0.32
+    out = []
+    for k in range(n):
+        f = k / max(1, n - 1)
+        out.append((y0 + (y1 - y0) * f, 0.46 - 0.2 * f))
+    return out
+
+
+def tesla_hoop(s, y, r, thick, colour, n=16):
+    """A round hoop of beams lying flat at height y."""
+    pts = [(r * math.cos(2 * math.pi * k / n), y, r * math.sin(2 * math.pi * k / n)) for k in range(n + 1)]
+    for a, b in zip(pts, pts[1:]):
+        s.beam(a, b, thick, colour)
+
+
+def tesla_arc(s, path, rng, wide=0.032, jag=0.06):
+    """A jagged arc of light along the path (points), each stretch broken in two with a sideways kink."""
+    for a, b in zip(path, path[1:]):
+        m = tuple((a[i] + b[i]) / 2 + rng.uniform(-jag, jag) for i in range(3))
+        s.beam(a, m, wide, "crystal_light")
+        s.beam(m, b, wide, "crystal_light")
+
+
+def build_tesla_tower(name, stone=False, step=None):
+    """The lightning tower (26 Nov, card lightning-tower-look, his ask on FTT-140: "more like a big Tesla coil, really looking
+    scary because it hits hard"; our own design). A tall black iron mast on a footing, braced by four legs, with copper rings
+    stacked up it in a narrowing cone, and on top a spiked crown holding a glowing ball. Arcs of light jump from the ball to
+    the rings and between the rings while it charges. Steps: wood (field stone footing, log legs, three rings), plank (a
+    boarded plinth, sawn legs, four rings), stone (a cut stone plinth, stone legs, five rings), iron (the stone plinth strapped
+    in iron, black iron legs with spikes at the corners, six rings, a crown with more spikes).
+    Parts, the same in every step: _frame (still), _coil (the crown and ball: world spins it about local y and pulses its
+    scale as it charges), _spark_1.._3 (one arc each, joint at the crown's middle: world shows them in turn and turns them
+    about local y). The rings stay on the frame, round the mast, so an arc turned about the mast still lands on its ring."""
+    step = step or ("stone" if stone else "wood")
+    rng = random.Random(71)
     t = Shape(name + "_frame")
-    body = 1.3 if stone else None
-    pole_frame(t, TESLA_TOP, body=body)
-    t.cyl((0.0, 0.16 if body is None else body + 0.06, 0.0), (0.0, 2.0, 0.0), 0.07, "iron_dark", sides=8, chamfer=0.0)
-    for x, z in ((-0.6, -0.6), (0.6, -0.6), (0.6, 0.6), (-0.6, 0.6)):
-        t.beam((x, TESLA_TOP - 0.06, z), (0.0, TESLA_TOP + 0.05, 0.0), 0.05, "frame")
-    t.lathe((0.0, TESLA_TOP, 0.0), (0.0, 2.02, 0.0), [(0, 0.2), (1, 0.14)], "iron_dark", sides=10, smooth=False)
+    base = TESLA_BASE[step]
+    leg = {"wood": "frame", "plank": "table", "stone": "cut_stone_dark", "iron": "coal"}[step]
+    if step == "wood":
+        t.box((0.0, 0.08, 0.0), (1.6, 0.16, 1.6), "stone", chamfer=0.03)
+        for x, z in ((-0.62, -0.62), (0.62, -0.62), (0.62, 0.62), (-0.62, 0.62)):
+            t.lump((x, 0.2, z), 0.12, (1.0, 0.7, 1.0), "stone_dark", rng)
+    elif step == "plank":
+        t.box((0.0, 0.08, 0.0), (1.6, 0.16, 1.6), "stone", chamfer=0.03)
+        t.box((0.0, 0.33, 0.0), (1.4, 0.34, 1.4), "plank", chamfer=0.02)
+        for y in (0.2, 0.32, 0.44):                                     # the board seams
+            for sx in (-1.0, 1.0):
+                t.box((sx * 0.705, y, 0.0), (0.012, 0.012, 1.4), "seam", chamfer=0.0)
+                t.box((0.0, y, sx * 0.705), (1.4, 0.012, 0.012), "seam", chamfer=0.0)
+        t.box((0.0, base - 0.01, 0.0), (1.5, 0.04, 1.5), "table", chamfer=0.01)
+    else:
+        stone_body(t, base, wide=1.4, door=False)
+        if step == "iron":
+            for y in (0.35, 0.75):                                      # iron straps round the plinth
+                for sx in (-1.0, 1.0):
+                    t.box((sx * 0.715, y, 0.0), (0.03, 0.08, 1.46), "iron_dark", chamfer=0.0)
+                    t.box((0.0, y, sx * 0.715), (1.46, 0.08, 0.03), "iron_dark", chamfer=0.0)
+            for x, z in ((-0.66, -0.66), (0.66, -0.66), (0.66, 0.66), (-0.66, 0.66)):   # a spike on each corner
+                t.lathe((x, base, z), (x * 1.04, base + 0.42, z * 1.04), [(0, 0.06), (1, 0.0)], "iron_dark", sides=6, smooth=False)
+    # the mast: black iron, with a dark collar at its foot
+    t.lathe((0.0, base, 0.0), (0.0, base + 0.16, 0.0), [(0, 0.2), (1, 0.13)], "iron_dark", sides=10, smooth=False)
+    t.cyl((0.0, base + 0.1, 0.0), (0.0, TESLA_CROWN - 0.05, 0.0), 0.085, "coal", sides=10, chamfer=0.0)
+    # four legs bracing the mast, from the footing's corners to its middle height
+    foot = 0.6 if step in ("stone", "iron") else 0.64
+    for x, z in ((-foot, -foot), (foot, -foot), (foot, foot), (-foot, foot)):
+        t.beam((x, base, z), (x * 0.18, 1.55, z * 0.18), 0.07 if step != "iron" else 0.055, leg)
+        if step == "iron":
+            for f in (0.3, 0.6):                                        # rivets down the iron legs
+                t.lump((x * (1 - f * 0.82), base + (1.55 - base) * f, z * (1 - f * 0.82)), 0.03, (1.0, 1.0, 1.0), "iron", rng)
+    if step == "wood":
+        tesla_hoop(t, 0.85, 0.45, 0.04, "rope", n=12)                         # a rope lashing round the log legs
+    # the copper rings, each on four short dark arms with an insulator knob, a dark disc on the mast under it
+    for y, r in tesla_rings(step):
+        tesla_hoop(t, y, r, 0.032, "copper")
+        t.lathe((0.0, y - 0.05, 0.0), (0.0, y + 0.01, 0.0), [(0, 0.13), (1, 0.15)], "coal_light", sides=10, smooth=False)
+        for k in range(4):
+            a = math.pi / 4 + k * math.pi / 2
+            ux, uz = math.cos(a), math.sin(a)
+            t.beam((ux * 0.1, y, uz * 0.1), (ux * (r - 0.02), y, uz * (r - 0.02)), 0.014, "iron_dark")
+            t.lump((ux * r * 0.55, y, uz * r * 0.55), 0.03, (1.0, 1.3, 1.0), "coal_light", rng)
+    t.lathe((0.0, TESLA_CROWN - 0.2, 0.0), (0.0, TESLA_CROWN - 0.06, 0.0), [(0, 0.1), (1, 0.16)], "iron_dark", sides=10, smooth=False)
 
-    coil = Shape(name + "_coil")   # copper rings round the mast top with a ball on it: spin it about local y, or pulse its scale, as it charges
-    rings = 6
-    prof = []
-    for k in range(rings * 2 + 1):
-        prof.append((k / (rings * 2), 0.2 if k % 2 else 0.15))
-    coil.lathe((0.0, -0.28, 0.0), (0.0, 0.2, 0.0), prof, "copper", sides=12, smooth=False)
-    coil.lathe((0.0, 0.18, 0.0), (0.0, 0.42, 0.0), [(0, 0.05), (0.3, 0.12), (0.7, 0.12), (1, 0.03)], "copper", sides=10)
+    coil = Shape(name + "_coil")   # the crown and the ball, joint at the crown's middle: spin it about local y, pulse its scale
+    spikes = 8 if step == "iron" else 6
+    coil.lathe((0.0, -0.06, 0.0), (0.0, 0.06, 0.0), [(0, 0.16), (0.5, 0.2), (1, 0.12)], "iron_dark", sides=12, smooth=False)
+    tesla_hoop(coil, 0.0, 0.3, 0.05, "copper", n=18)
+    for k in range(spikes):
+        a = 2 * math.pi * k / spikes
+        ux, uz = math.cos(a), math.sin(a)
+        coil.beam((ux * 0.16, 0.0, uz * 0.16), (ux * 0.3, 0.0, uz * 0.3), 0.02, "iron_dark")
+        coil.lathe((ux * 0.3, 0.0, uz * 0.3), (ux * 0.47, 0.1, uz * 0.47), [(0, 0.035), (1, 0.0)], "iron_dark", sides=5, smooth=False)
+    ball = [(k / 10, 0.22 * math.sin(math.pi * k / 10)) for k in range(11)]
+    coil.lathe((0.0, 0.03, 0.0), (0.0, 0.47, 0.0), ball, "crystal_light", sides=14)                 # the glowing ball
+    coil.lathe((0.0, 0.04, 0.0), (0.0, 0.12, 0.0), [(0, 0.1), (1, 0.13)], "copper", sides=10, smooth=False)
 
+    rings = tesla_rings(step)
+    rel = [(y - TESLA_CROWN, r) for y, r in rings]
+    top, nxt, low = rel[-1], rel[-2], rel[max(0, len(rel) - 4)]
     sparks = []
-    for k in range(3):
-        sp = Shape(f"{name}_spark_{k + 1}")    # a little bolt of light beside the coil, pivot at the coil's middle: show, flick or turn it about local y
-        a = 2 * math.pi * k / 3
-        ux, uz = math.sin(a), math.cos(a)
-        pts = [(0.22, 0.25), (0.34, 0.1), (0.3, 0.0), (0.44, -0.14), (0.4, -0.22), (0.54, -0.36)]
-        for (r0, y0), (r1, y1) in zip(pts, pts[1:]):
-            sp.beam((ux * r0, y0, uz * r0), (ux * r1, y1, uz * r1), 0.025, "crystal_light")
+    for k, path in enumerate((
+            [(0.12, 0.3, 0.12), (0.34, 0.12, 0.2), (0.42, 0.0, 0.08), (top[1], top[0], 0.0)],            # ball to the top ring
+            [(nxt[1] * 0.2, top[0], top[1] * 0.98), (0.1, (top[0] + nxt[0]) / 2, nxt[1] * 1.15), (0.0, nxt[0], nxt[1])],   # down a ring
+            [(top[1] * 0.98, top[0], 0.0), (low[1] * 1.15, (top[0] + low[0]) / 2, -0.12), (low[1] * 0.9, low[0], -low[1] * 0.42)])):   # a long jump
+        sp = Shape(f"{name}_spark_{k + 1}")
+        tesla_arc(sp, path, random.Random(80 + k))
         sparks.append(sp)
     return [t, coil] + sparks
 

@@ -15,6 +15,9 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
+# The content files it reads. CONTENT_DIR points it at another content folder, the way content/audit.py takes it, so the audit's
+# balance check reads the same folder as the rest of the audit (26 Nov, FTT audit-content-dir).
+CONTENT = os.environ.get("CONTENT_DIR") or HERE
 ICONS = os.path.join(REPO, "unity", "Assets", "Hollowtide", "UI", "Resources", "Icons")
 OUT = os.path.join(REPO, "docs", "balance.html")
 # A camp needs about 8 trees and a mine about 3 rocks to run forever (DESIGN.md): what the page assumes is in a gatherer's reach,
@@ -25,7 +28,7 @@ TOWER = "arrow_tower"  # the page feeds this tower; its feeds list says which am
 
 
 def load(name):
-    with open(os.path.join(HERE, name)) as f:
+    with open(os.path.join(CONTENT, name)) as f:
         return json.load(f)
 
 

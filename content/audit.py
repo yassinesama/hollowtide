@@ -741,6 +741,7 @@ words_audit.run(fail, notes.append)
 _spec = importlib.util.spec_from_file_location("balance_page", os.path.join(os.path.dirname(os.path.abspath(__file__)), "balance_page.py"))
 balance_page = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(balance_page)
+balance_page.CONTENT = HERE  # the folder this audit reads, never the one next to balance_page.py
 try:
     if not balance_page.content_numbers()["pipes"]:
         fail("balance_page", "the balance page finds no ammo the content can make")

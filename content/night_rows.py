@@ -165,17 +165,22 @@ def split_heavy(night, rows):
 
 
 # 26 Nov (FTT-213, his pick on FTT-158: hoard rat, war drummer, wraith). The rat comes on night 6 (the only night before 12 with no new
-# kind: a small, fast raider of the stocks, counts grow a little each night). The drummer and the wraith both come on night 12, the
-# last night and the only other one with no new kind of its own (the drummer walks in the shield husks' pack: a bare "follows" keeps
+# kind: a small, fast raider of the stocks, counts grow a little each night). The wraith comes on night 12, the
+# last night and the only other one with no new kind of its own. 26 Nov (his order, drummer-earlier): the drummer comes from night 8, with the
+# shield husks' first big nights (the drummer walks in the shield husks' pack: a bare "follows" keeps
 # it under their dome; content/audit.py DECIDED_STEPS carries that night's two new kinds). Added after the night's own counts are
 # scaled, so these are the final counts. Start numbers, to tune by play and with the calculator.
 NEW_KINDS = {
     6: [{"enemy": "hoard_rat", "count": 6, "groups": 2, "secondsApart": 8, "delaySeconds": 35}],
     7: [{"enemy": "hoard_rat", "count": 8, "groups": 2, "secondsApart": 8, "delaySeconds": 35}],
-    8: [{"enemy": "hoard_rat", "count": 10, "groups": 2, "secondsApart": 8, "delaySeconds": 35}],
-    9: [{"enemy": "hoard_rat", "count": 12, "groups": 2, "secondsApart": 8, "delaySeconds": 35}],
-    10: [{"enemy": "hoard_rat", "count": 14, "groups": 2, "secondsApart": 8, "delaySeconds": 35}],
-    11: [{"enemy": "hoard_rat", "count": 16, "groups": 2, "secondsApart": 8, "delaySeconds": 35}],
+    8: [{"enemy": "hoard_rat", "count": 10, "groups": 2, "secondsApart": 8, "delaySeconds": 35},
+         {"enemy": "war_drummer", "count": 2, "groups": 1, "secondsApart": 0, "delaySeconds": 55, "follows": "shield_husk"}],
+    9: [{"enemy": "hoard_rat", "count": 12, "groups": 2, "secondsApart": 8, "delaySeconds": 35},
+         {"enemy": "war_drummer", "count": 2, "groups": 1, "secondsApart": 0, "delaySeconds": 55, "follows": "shield_husk"}],
+    10: [{"enemy": "hoard_rat", "count": 14, "groups": 2, "secondsApart": 8, "delaySeconds": 35},
+         {"enemy": "war_drummer", "count": 3, "groups": 1, "secondsApart": 0, "delaySeconds": 55, "follows": "shield_husk"}],
+    11: [{"enemy": "hoard_rat", "count": 16, "groups": 2, "secondsApart": 8, "delaySeconds": 35},
+         {"enemy": "war_drummer", "count": 3, "groups": 1, "secondsApart": 0, "delaySeconds": 55, "follows": "shield_husk"}],
     12: [{"enemy": "hoard_rat", "count": 18, "groups": 2, "secondsApart": 8, "delaySeconds": 35},
          {"enemy": "war_drummer", "count": 3, "groups": 1, "secondsApart": 0, "delaySeconds": 55, "follows": "shield_husk"},
          {"enemy": "wraith", "count": 12, "groups": 2, "secondsApart": 6, "delaySeconds": 45}],

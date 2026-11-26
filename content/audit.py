@@ -398,6 +398,8 @@ DECIDED_STEPS = {
     # 26 Nov (map, FTT-101 follow up): the abbey's nights 5 and 8 were raised or filled on purpose after the 21 Nov rule above.
     ("abbey.json", 5): "his 25 Nov call after playing: 'from night 5 or 6 you can start scaling the game a little more'; FTT-066 raised nights 5 to 8, and night 5 brings the drakelings with the exploders (his 23 Nov nights 5 and 6 design, the breaches and flyers begin there)",
     ("abbey.json", 8): "the sky night as he set it on 22 Nov (bats and kites together, with the rift mother and the ember drake), raised by FTT-066 after his 25 Nov 'scale a little more'",
+    # 26 Nov (his decision on FTT-163, night10-question): nights 10 to 12 stay as he tuned them; the smoother climb would have cut the runners of those nights by 40 to 60 percent against his words that monsters die too fast.
+    ("abbey.json", 10): "his 26 Nov decision on FTT-163: nights 10 to 12 stay as he tuned them (night 10 is about 2.3 times night 9 in count and in monster life); the smoother climb cut the runners by 40 to 60 percent, against his words that monsters die too fast",
     # 26 Nov (content, FTT-213): his picks on FTT-158, the war drummer and the wraith, both come on the abbey's night 12, the one night with no new kind of its own.
     ("abbey.json", 12): "his 26 Nov picks on FTT-158 (FTT-213): the war drummer, who walks in the shield giants' pack, and the wraith both arrive on the last night, the only night with no other new kind",
     # 26 Nov (map, FTT-147): the two gates map shares the abbey's nights between its two sides by the sheet's schedule.

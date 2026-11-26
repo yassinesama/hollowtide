@@ -668,6 +668,9 @@ Buildings/belt_junction.png
 Buildings/belt_merge.png
 Buildings/belt_overflow.png
 Buildings/belt_stone.png
+Buildings/belt_straight_iron.png
+Buildings/belt_straight_plank.png
+Buildings/belt_straight_stone.png
 Buildings/belt_water.png
 Buildings/catapult.png
 Buildings/catapult_iron.png

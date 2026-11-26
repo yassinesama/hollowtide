@@ -1,0 +1,882 @@
+{
+ "walk_0": {
+  "knob_l": {
+   "part": "war_drummer_stick_l",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    -0.17,
+    1.025,
+    0.227
+   ]
+  },
+  "knob_r": {
+   "part": "war_drummer_stick_r",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    0.175,
+    1.321,
+    -0.015
+   ]
+  },
+  "skin_l": {
+   "part": "war_drummer_drums",
+   "local": [
+    -0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    -0.17,
+    1.025,
+    0.226
+   ]
+  },
+  "skin_r": {
+   "part": "war_drummer_drums",
+   "local": [
+    0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    0.17,
+    1.025,
+    0.226
+   ]
+  },
+  "banner_top": {
+   "part": "war_drummer_banner",
+   "local": [
+    0.03,
+    1.12,
+    0.0
+   ],
+   "at": [
+    0.106,
+    2.271,
+    -0.1
+   ]
+  },
+  "head": {
+   "part": "war_drummer_head",
+   "local": [
+    0.0,
+    0.05,
+    0.05
+   ],
+   "at": [
+    0.0,
+    1.465,
+    0.094
+   ]
+  }
+ },
+ "walk_1": {
+  "knob_l": {
+   "part": "war_drummer_stick_l",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    -0.168,
+    1.065,
+    0.195
+   ]
+  },
+  "knob_r": {
+   "part": "war_drummer_stick_r",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    0.146,
+    1.283,
+    -0.034
+   ]
+  },
+  "skin_l": {
+   "part": "war_drummer_drums",
+   "local": [
+    -0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    -0.163,
+    1.024,
+    0.228
+   ]
+  },
+  "skin_r": {
+   "part": "war_drummer_drums",
+   "local": [
+    0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    0.176,
+    1.038,
+    0.203
+   ]
+  },
+  "banner_top": {
+   "part": "war_drummer_banner",
+   "local": [
+    0.03,
+    1.12,
+    0.0
+   ],
+   "at": [
+    0.001,
+    2.266,
+    -0.144
+   ]
+  },
+  "head": {
+   "part": "war_drummer_head",
+   "local": [
+    0.0,
+    0.05,
+    0.05
+   ],
+   "at": [
+    -0.024,
+    1.462,
+    0.09
+   ]
+  }
+ },
+ "walk_2": {
+  "knob_l": {
+   "part": "war_drummer_stick_l",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    -0.183,
+    1.151,
+    0.094
+   ]
+  },
+  "knob_r": {
+   "part": "war_drummer_stick_r",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    0.154,
+    1.173,
+    0.058
+   ]
+  },
+  "skin_l": {
+   "part": "war_drummer_drums",
+   "local": [
+    -0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    -0.162,
+    1.018,
+    0.222
+   ]
+  },
+  "skin_r": {
+   "part": "war_drummer_drums",
+   "local": [
+    0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    0.176,
+    1.038,
+    0.187
+   ]
+  },
+  "banner_top": {
+   "part": "war_drummer_banner",
+   "local": [
+    0.03,
+    1.12,
+    0.0
+   ],
+   "at": [
+    -0.021,
+    2.253,
+    -0.186
+   ]
+  },
+  "head": {
+   "part": "war_drummer_head",
+   "local": [
+    0.0,
+    0.05,
+    0.05
+   ],
+   "at": [
+    -0.035,
+    1.451,
+    0.087
+   ]
+  }
+ },
+ "walk_3": {
+  "knob_l": {
+   "part": "war_drummer_stick_l",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    -0.192,
+    1.266,
+    0.024
+   ]
+  },
+  "knob_r": {
+   "part": "war_drummer_stick_r",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    0.17,
+    1.079,
+    0.168
+   ]
+  },
+  "skin_l": {
+   "part": "war_drummer_drums",
+   "local": [
+    -0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    -0.163,
+    1.024,
+    0.228
+   ]
+  },
+  "skin_r": {
+   "part": "war_drummer_drums",
+   "local": [
+    0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    0.176,
+    1.038,
+    0.203
+   ]
+  },
+  "banner_top": {
+   "part": "war_drummer_banner",
+   "local": [
+    0.03,
+    1.12,
+    0.0
+   ],
+   "at": [
+    0.063,
+    2.27,
+    -0.148
+   ]
+  },
+  "head": {
+   "part": "war_drummer_head",
+   "local": [
+    0.0,
+    0.05,
+    0.05
+   ],
+   "at": [
+    -0.024,
+    1.462,
+    0.09
+   ]
+  }
+ },
+ "walk_4": {
+  "knob_l": {
+   "part": "war_drummer_stick_l",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    -0.182,
+    1.318,
+    0.003
+   ]
+  },
+  "knob_r": {
+   "part": "war_drummer_stick_r",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    0.17,
+    1.025,
+    0.225
+   ]
+  },
+  "skin_l": {
+   "part": "war_drummer_drums",
+   "local": [
+    -0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    -0.17,
+    1.025,
+    0.226
+   ]
+  },
+  "skin_r": {
+   "part": "war_drummer_drums",
+   "local": [
+    0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    0.17,
+    1.025,
+    0.226
+   ]
+  },
+  "banner_top": {
+   "part": "war_drummer_banner",
+   "local": [
+    0.03,
+    1.12,
+    0.0
+   ],
+   "at": [
+    0.194,
+    2.268,
+    -0.1
+   ]
+  },
+  "head": {
+   "part": "war_drummer_head",
+   "local": [
+    0.0,
+    0.05,
+    0.05
+   ],
+   "at": [
+    0.0,
+    1.465,
+    0.094
+   ]
+  }
+ },
+ "walk_5": {
+  "knob_l": {
+   "part": "war_drummer_stick_l",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    -0.155,
+    1.278,
+    -0.004
+   ]
+  },
+  "knob_r": {
+   "part": "war_drummer_stick_r",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    0.168,
+    1.065,
+    0.193
+   ]
+  },
+  "skin_l": {
+   "part": "war_drummer_drums",
+   "local": [
+    -0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    -0.176,
+    1.038,
+    0.203
+   ]
+  },
+  "skin_r": {
+   "part": "war_drummer_drums",
+   "local": [
+    0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    0.163,
+    1.024,
+    0.228
+   ]
+  },
+  "banner_top": {
+   "part": "war_drummer_banner",
+   "local": [
+    0.03,
+    1.12,
+    0.0
+   ],
+   "at": [
+    0.298,
+    2.25,
+    -0.122
+   ]
+  },
+  "head": {
+   "part": "war_drummer_head",
+   "local": [
+    0.0,
+    0.05,
+    0.05
+   ],
+   "at": [
+    0.024,
+    1.462,
+    0.09
+   ]
+  }
+ },
+ "walk_6": {
+  "knob_l": {
+   "part": "war_drummer_stick_l",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    -0.154,
+    1.173,
+    0.058
+   ]
+  },
+  "knob_r": {
+   "part": "war_drummer_stick_r",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    0.183,
+    1.151,
+    0.095
+   ]
+  },
+  "skin_l": {
+   "part": "war_drummer_drums",
+   "local": [
+    -0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    -0.176,
+    1.038,
+    0.187
+   ]
+  },
+  "skin_r": {
+   "part": "war_drummer_drums",
+   "local": [
+    0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    0.162,
+    1.018,
+    0.222
+   ]
+  },
+  "banner_top": {
+   "part": "war_drummer_banner",
+   "local": [
+    0.03,
+    1.12,
+    0.0
+   ],
+   "at": [
+    0.318,
+    2.232,
+    -0.155
+   ]
+  },
+  "head": {
+   "part": "war_drummer_head",
+   "local": [
+    0.0,
+    0.05,
+    0.05
+   ],
+   "at": [
+    0.035,
+    1.451,
+    0.087
+   ]
+  }
+ },
+ "walk_7": {
+  "knob_l": {
+   "part": "war_drummer_stick_l",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    -0.17,
+    1.079,
+    0.168
+   ]
+  },
+  "knob_r": {
+   "part": "war_drummer_stick_r",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    0.189,
+    1.264,
+    0.027
+   ]
+  },
+  "skin_l": {
+   "part": "war_drummer_drums",
+   "local": [
+    -0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    -0.176,
+    1.038,
+    0.203
+   ]
+  },
+  "skin_r": {
+   "part": "war_drummer_drums",
+   "local": [
+    0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    0.163,
+    1.024,
+    0.228
+   ]
+  },
+  "banner_top": {
+   "part": "war_drummer_banner",
+   "local": [
+    0.03,
+    1.12,
+    0.0
+   ],
+   "at": [
+    0.236,
+    2.257,
+    -0.126
+   ]
+  },
+  "head": {
+   "part": "war_drummer_head",
+   "local": [
+    0.0,
+    0.05,
+    0.05
+   ],
+   "at": [
+    0.024,
+    1.462,
+    0.09
+   ]
+  }
+ },
+ "war_raises": {
+  "knob_l": {
+   "part": "war_drummer_stick_l",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    -0.169,
+    1.462,
+    -0.332
+   ]
+  },
+  "knob_r": {
+   "part": "war_drummer_stick_r",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    0.169,
+    1.462,
+    -0.332
+   ]
+  },
+  "skin_l": {
+   "part": "war_drummer_drums",
+   "local": [
+    -0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    -0.17,
+    1.068,
+    0.153
+   ]
+  },
+  "skin_r": {
+   "part": "war_drummer_drums",
+   "local": [
+    0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    0.17,
+    1.068,
+    0.153
+   ]
+  },
+  "banner_top": {
+   "part": "war_drummer_banner",
+   "local": [
+    0.03,
+    1.12,
+    0.0
+   ],
+   "at": [
+    0.15,
+    2.172,
+    -0.471
+   ]
+  },
+  "head": {
+   "part": "war_drummer_head",
+   "local": [
+    0.0,
+    0.05,
+    0.05
+   ],
+   "at": [
+    0.0,
+    1.452,
+    -0.093
+   ]
+  }
+ },
+ "war_beats": {
+  "knob_l": {
+   "part": "war_drummer_stick_l",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    -0.171,
+    0.976,
+    0.249
+   ]
+  },
+  "knob_r": {
+   "part": "war_drummer_stick_r",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    0.171,
+    0.976,
+    0.249
+   ]
+  },
+  "skin_l": {
+   "part": "war_drummer_drums",
+   "local": [
+    -0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    -0.17,
+    0.976,
+    0.247
+   ]
+  },
+  "skin_r": {
+   "part": "war_drummer_drums",
+   "local": [
+    0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    0.17,
+    0.976,
+    0.247
+   ]
+  },
+  "banner_top": {
+   "part": "war_drummer_banner",
+   "local": [
+    0.03,
+    1.12,
+    0.0
+   ],
+   "at": [
+    0.15,
+    2.241,
+    0.169
+   ]
+  },
+  "head": {
+   "part": "war_drummer_head",
+   "local": [
+    0.0,
+    0.05,
+    0.05
+   ],
+   "at": [
+    0.0,
+    1.41,
+    0.205
+   ]
+  }
+ },
+ "war_roars": {
+  "knob_l": {
+   "part": "war_drummer_stick_l",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    -0.17,
+    1.252,
+    -0.026
+   ]
+  },
+  "knob_r": {
+   "part": "war_drummer_stick_r",
+   "local": [
+    0.0,
+    0.0,
+    0.32
+   ],
+   "at": [
+    0.17,
+    1.252,
+    -0.026
+   ]
+  },
+  "skin_l": {
+   "part": "war_drummer_drums",
+   "local": [
+    -0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    -0.17,
+    1.051,
+    0.178
+   ]
+  },
+  "skin_r": {
+   "part": "war_drummer_drums",
+   "local": [
+    0.17,
+    0.211,
+    0.202
+   ],
+   "at": [
+    0.17,
+    1.051,
+    0.178
+   ]
+  },
+  "banner_top": {
+   "part": "war_drummer_banner",
+   "local": [
+    0.03,
+    1.12,
+    0.0
+   ],
+   "at": [
+    0.15,
+    2.213,
+    -0.327
+   ]
+  },
+  "head": {
+   "part": "war_drummer_head",
+   "local": [
+    0.0,
+    0.05,
+    0.05
+   ],
+   "at": [
+    0.0,
+    1.467,
+    -0.05
+   ]
+  }
+ }
+}

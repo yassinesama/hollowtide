@@ -1,0 +1,1410 @@
+{
+ "joints": {
+  "war_drummer_hips": [
+   0.0,
+   0.78,
+   0.0
+  ],
+  "war_drummer_torso": [
+   0.0,
+   0.82,
+   0.0
+  ],
+  "war_drummer_drums": [
+   0.0,
+   0.82,
+   0.0
+  ],
+  "war_drummer_banner": [
+   0.12,
+   1.12,
+   -0.18
+  ],
+  "war_drummer_head": [
+   0.0,
+   1.4,
+   0.0
+  ],
+  "war_drummer_jaw": [
+   0.0,
+   1.37,
+   0.03
+  ],
+  "war_drummer_arm_l": [
+   -0.19,
+   1.28,
+   -0.04
+  ],
+  "war_drummer_forearm_l": [
+   -0.19,
+   1.0,
+   -0.04
+  ],
+  "war_drummer_stick_l": [
+   -0.19,
+   0.74,
+   -0.04
+  ],
+  "war_drummer_arm_r": [
+   0.19,
+   1.28,
+   -0.04
+  ],
+  "war_drummer_forearm_r": [
+   0.19,
+   1.0,
+   -0.04
+  ],
+  "war_drummer_stick_r": [
+   0.19,
+   0.74,
+   -0.04
+  ],
+  "war_drummer_thigh_l": [
+   -0.1,
+   0.78,
+   0.0
+  ],
+  "war_drummer_shin_l": [
+   -0.1,
+   0.4,
+   0.0
+  ],
+  "war_drummer_thigh_r": [
+   0.1,
+   0.78,
+   0.0
+  ],
+  "war_drummer_shin_r": [
+   0.1,
+   0.4,
+   0.0
+  ],
+  "war_drummer_head_glow": [
+   0.0,
+   1.4,
+   0.0
+  ]
+ },
+ "parents": {
+  "war_drummer_torso": "war_drummer_hips",
+  "war_drummer_drums": "war_drummer_torso",
+  "war_drummer_banner": "war_drummer_torso",
+  "war_drummer_head": "war_drummer_torso",
+  "war_drummer_jaw": "war_drummer_head",
+  "war_drummer_arm_l": "war_drummer_torso",
+  "war_drummer_forearm_l": "war_drummer_arm_l",
+  "war_drummer_stick_l": "war_drummer_forearm_l",
+  "war_drummer_arm_r": "war_drummer_torso",
+  "war_drummer_forearm_r": "war_drummer_arm_r",
+  "war_drummer_stick_r": "war_drummer_forearm_r",
+  "war_drummer_thigh_l": "war_drummer_hips",
+  "war_drummer_thigh_r": "war_drummer_hips",
+  "war_drummer_shin_l": "war_drummer_thigh_l",
+  "war_drummer_shin_r": "war_drummer_thigh_r",
+  "war_drummer_head_glow": "war_drummer_head"
+ },
+ "poses": {
+  "walk_0": {
+   "war_drummer_thigh_l": [
+    [
+     "rx",
+     -0.0
+    ]
+   ],
+   "war_drummer_thigh_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "war_drummer_shin_l": [
+    [
+     "rx",
+     40.0
+    ]
+   ],
+   "war_drummer_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "war_drummer_hips": [
+    [
+     "rz",
+     0.0
+    ],
+    [
+     "move",
+     [
+      0.0,
+      0.02,
+      0.0
+     ]
+    ]
+   ],
+   "war_drummer_torso": [
+    [
+     "rx",
+     4.0
+    ],
+    [
+     "ry",
+     0.0
+    ]
+   ],
+   "war_drummer_drums": [
+    [
+     "rx",
+     3.0
+    ]
+   ],
+   "war_drummer_banner": [
+    [
+     "rz",
+     2.26
+    ],
+    [
+     "rx",
+     -1.0
+    ]
+   ],
+   "war_drummer_head": [
+    [
+     "rx",
+     0.0
+    ],
+    [
+     "ry",
+     -0.0
+    ]
+   ],
+   "war_drummer_jaw": [
+    [
+     "rx",
+     14.0
+    ]
+   ],
+   "war_drummer_arm_l": [
+    [
+     "ry",
+     4.5
+    ],
+    [
+     "rx",
+     35.0
+    ]
+   ],
+   "war_drummer_forearm_l": [
+    [
+     "rx",
+     -70.5
+    ]
+   ],
+   "war_drummer_stick_l": [
+    [
+     "rx",
+     1.0
+    ]
+   ],
+   "war_drummer_arm_r": [
+    [
+     "ry",
+     60.0
+    ],
+    [
+     "rx",
+     -69.0
+    ]
+   ],
+   "war_drummer_forearm_r": [
+    [
+     "rx",
+     -109.0
+    ]
+   ],
+   "war_drummer_stick_r": [
+    [
+     "rx",
+     -28.0
+    ]
+   ]
+  },
+  "walk_1": {
+   "war_drummer_thigh_l": [
+    [
+     "rx",
+     -16.97
+    ]
+   ],
+   "war_drummer_thigh_r": [
+    [
+     "rx",
+     16.97
+    ]
+   ],
+   "war_drummer_shin_l": [
+    [
+     "rx",
+     28.28
+    ]
+   ],
+   "war_drummer_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "war_drummer_hips": [
+    [
+     "rz",
+     2.12
+    ],
+    [
+     "move",
+     [
+      0.0,
+      0.014,
+      0.0
+     ]
+    ]
+   ],
+   "war_drummer_torso": [
+    [
+     "rx",
+     4.0
+    ],
+    [
+     "ry",
+     4.24
+    ]
+   ],
+   "war_drummer_drums": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "war_drummer_banner": [
+    [
+     "rz",
+     3.93
+    ],
+    [
+     "rx",
+     -3.0
+    ]
+   ],
+   "war_drummer_head": [
+    [
+     "rx",
+     -4.0
+    ],
+    [
+     "ry",
+     -3.54
+    ]
+   ],
+   "war_drummer_jaw": [
+    [
+     "rx",
+     4.0
+    ]
+   ],
+   "war_drummer_arm_l": [
+    [
+     "ry",
+     5.5
+    ],
+    [
+     "rx",
+     40.0
+    ]
+   ],
+   "war_drummer_forearm_l": [
+    [
+     "rx",
+     -75.5
+    ]
+   ],
+   "war_drummer_stick_l": [
+    [
+     "rx",
+     -7.0
+    ]
+   ],
+   "war_drummer_arm_r": [
+    [
+     "ry",
+     60.0
+    ],
+    [
+     "rx",
+     -58.0
+    ]
+   ],
+   "war_drummer_forearm_r": [
+    [
+     "rx",
+     -115.5
+    ]
+   ],
+   "war_drummer_stick_r": [
+    [
+     "rx",
+     -30.5
+    ]
+   ]
+  },
+  "walk_2": {
+   "war_drummer_thigh_l": [
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "war_drummer_thigh_r": [
+    [
+     "rx",
+     24.0
+    ]
+   ],
+   "war_drummer_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "war_drummer_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "war_drummer_hips": [
+    [
+     "rz",
+     3.0
+    ],
+    [
+     "move",
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ]
+   ],
+   "war_drummer_torso": [
+    [
+     "rx",
+     4.0
+    ],
+    [
+     "ry",
+     6.0
+    ]
+   ],
+   "war_drummer_drums": [
+    [
+     "rx",
+     -3.0
+    ]
+   ],
+   "war_drummer_banner": [
+    [
+     "rz",
+     3.3
+    ],
+    [
+     "rx",
+     -5.0
+    ]
+   ],
+   "war_drummer_head": [
+    [
+     "rx",
+     -8.0
+    ],
+    [
+     "ry",
+     -5.0
+    ]
+   ],
+   "war_drummer_jaw": [
+    [
+     "rx",
+     4.0
+    ]
+   ],
+   "war_drummer_arm_l": [
+    [
+     "ry",
+     12.5
+    ],
+    [
+     "rx",
+     39.0
+    ]
+   ],
+   "war_drummer_forearm_l": [
+    [
+     "rx",
+     -79.0
+    ]
+   ],
+   "war_drummer_stick_l": [
+    [
+     "rx",
+     -31.0
+    ]
+   ],
+   "war_drummer_arm_r": [
+    [
+     "ry",
+     -12.5
+    ],
+    [
+     "rx",
+     -52.5
+    ]
+   ],
+   "war_drummer_forearm_r": [
+    [
+     "rx",
+     -91.5
+    ]
+   ],
+   "war_drummer_stick_r": [
+    [
+     "rx",
+     -64.5
+    ]
+   ]
+  },
+  "walk_3": {
+   "war_drummer_thigh_l": [
+    [
+     "rx",
+     -16.97
+    ]
+   ],
+   "war_drummer_thigh_r": [
+    [
+     "rx",
+     16.97
+    ]
+   ],
+   "war_drummer_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "war_drummer_shin_r": [
+    [
+     "rx",
+     28.28
+    ]
+   ],
+   "war_drummer_hips": [
+    [
+     "rz",
+     2.12
+    ],
+    [
+     "move",
+     [
+      0.0,
+      0.014,
+      0.0
+     ]
+    ]
+   ],
+   "war_drummer_torso": [
+    [
+     "rx",
+     4.0
+    ],
+    [
+     "ry",
+     4.24
+    ]
+   ],
+   "war_drummer_drums": [
+    [
+     "rx",
+     -0.0
+    ]
+   ],
+   "war_drummer_banner": [
+    [
+     "rz",
+     0.74
+    ],
+    [
+     "rx",
+     -3.0
+    ]
+   ],
+   "war_drummer_head": [
+    [
+     "rx",
+     -4.0
+    ],
+    [
+     "ry",
+     -3.54
+    ]
+   ],
+   "war_drummer_jaw": [
+    [
+     "rx",
+     4.0
+    ]
+   ],
+   "war_drummer_arm_l": [
+    [
+     "ry",
+     38.5
+    ],
+    [
+     "rx",
+     -61.5
+    ]
+   ],
+   "war_drummer_forearm_l": [
+    [
+     "rx",
+     -103.0
+    ]
+   ],
+   "war_drummer_stick_l": [
+    [
+     "rx",
+     -41.0
+    ]
+   ],
+   "war_drummer_arm_r": [
+    [
+     "ry",
+     -6.0
+    ],
+    [
+     "rx",
+     15.5
+    ]
+   ],
+   "war_drummer_forearm_r": [
+    [
+     "rx",
+     -46.0
+    ]
+   ],
+   "war_drummer_stick_r": [
+    [
+     "rx",
+     -32.0
+    ]
+   ]
+  },
+  "walk_4": {
+   "war_drummer_thigh_l": [
+    [
+     "rx",
+     -0.0
+    ]
+   ],
+   "war_drummer_thigh_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "war_drummer_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "war_drummer_shin_r": [
+    [
+     "rx",
+     40.0
+    ]
+   ],
+   "war_drummer_hips": [
+    [
+     "rz",
+     0.0
+    ],
+    [
+     "move",
+     [
+      0.0,
+      0.02,
+      0.0
+     ]
+    ]
+   ],
+   "war_drummer_torso": [
+    [
+     "rx",
+     4.0
+    ],
+    [
+     "ry",
+     0.0
+    ]
+   ],
+   "war_drummer_drums": [
+    [
+     "rx",
+     3.0
+    ]
+   ],
+   "war_drummer_banner": [
+    [
+     "rz",
+     -2.26
+    ],
+    [
+     "rx",
+     -1.0
+    ]
+   ],
+   "war_drummer_head": [
+    [
+     "rx",
+     0.0
+    ],
+    [
+     "ry",
+     -0.0
+    ]
+   ],
+   "war_drummer_jaw": [
+    [
+     "rx",
+     14.0
+    ]
+   ],
+   "war_drummer_arm_l": [
+    [
+     "ry",
+     39.0
+    ],
+    [
+     "rx",
+     -70.0
+    ]
+   ],
+   "war_drummer_forearm_l": [
+    [
+     "rx",
+     -102.5
+    ]
+   ],
+   "war_drummer_stick_l": [
+    [
+     "rx",
+     -34.5
+    ]
+   ],
+   "war_drummer_arm_r": [
+    [
+     "ry",
+     -4.5
+    ],
+    [
+     "rx",
+     14.0
+    ]
+   ],
+   "war_drummer_forearm_r": [
+    [
+     "rx",
+     -40.0
+    ]
+   ],
+   "war_drummer_stick_r": [
+    [
+     "rx",
+     -24.0
+    ]
+   ]
+  },
+  "walk_5": {
+   "war_drummer_thigh_l": [
+    [
+     "rx",
+     16.97
+    ]
+   ],
+   "war_drummer_thigh_r": [
+    [
+     "rx",
+     -16.97
+    ]
+   ],
+   "war_drummer_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "war_drummer_shin_r": [
+    [
+     "rx",
+     28.28
+    ]
+   ],
+   "war_drummer_hips": [
+    [
+     "rz",
+     -2.12
+    ],
+    [
+     "move",
+     [
+      0.0,
+      0.014,
+      0.0
+     ]
+    ]
+   ],
+   "war_drummer_torso": [
+    [
+     "rx",
+     4.0
+    ],
+    [
+     "ry",
+     -4.24
+    ]
+   ],
+   "war_drummer_drums": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "war_drummer_banner": [
+    [
+     "rz",
+     -3.93
+    ],
+    [
+     "rx",
+     -3.0
+    ]
+   ],
+   "war_drummer_head": [
+    [
+     "rx",
+     -4.0
+    ],
+    [
+     "ry",
+     3.54
+    ]
+   ],
+   "war_drummer_jaw": [
+    [
+     "rx",
+     4.0
+    ]
+   ],
+   "war_drummer_arm_l": [
+    [
+     "ry",
+     39.0
+    ],
+    [
+     "rx",
+     -63.5
+    ]
+   ],
+   "war_drummer_forearm_l": [
+    [
+     "rx",
+     -104.5
+    ]
+   ],
+   "war_drummer_stick_l": [
+    [
+     "rx",
+     -40.5
+    ]
+   ],
+   "war_drummer_arm_r": [
+    [
+     "ry",
+     -5.5
+    ],
+    [
+     "rx",
+     19.5
+    ]
+   ],
+   "war_drummer_forearm_r": [
+    [
+     "rx",
+     -51.0
+    ]
+   ],
+   "war_drummer_stick_r": [
+    [
+     "rx",
+     -28.0
+    ]
+   ]
+  },
+  "walk_6": {
+   "war_drummer_thigh_l": [
+    [
+     "rx",
+     24.0
+    ]
+   ],
+   "war_drummer_thigh_r": [
+    [
+     "rx",
+     -24.0
+    ]
+   ],
+   "war_drummer_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "war_drummer_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "war_drummer_hips": [
+    [
+     "rz",
+     -3.0
+    ],
+    [
+     "move",
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ]
+   ],
+   "war_drummer_torso": [
+    [
+     "rx",
+     4.0
+    ],
+    [
+     "ry",
+     -6.0
+    ]
+   ],
+   "war_drummer_drums": [
+    [
+     "rx",
+     -3.0
+    ]
+   ],
+   "war_drummer_banner": [
+    [
+     "rz",
+     -3.3
+    ],
+    [
+     "rx",
+     -5.0
+    ]
+   ],
+   "war_drummer_head": [
+    [
+     "rx",
+     -8.0
+    ],
+    [
+     "ry",
+     5.0
+    ]
+   ],
+   "war_drummer_jaw": [
+    [
+     "rx",
+     4.0
+    ]
+   ],
+   "war_drummer_arm_l": [
+    [
+     "ry",
+     12.5
+    ],
+    [
+     "rx",
+     -52.5
+    ]
+   ],
+   "war_drummer_forearm_l": [
+    [
+     "rx",
+     -91.5
+    ]
+   ],
+   "war_drummer_stick_l": [
+    [
+     "rx",
+     -64.5
+    ]
+   ],
+   "war_drummer_arm_r": [
+    [
+     "ry",
+     -12.0
+    ],
+    [
+     "rx",
+     33.5
+    ]
+   ],
+   "war_drummer_forearm_r": [
+    [
+     "rx",
+     -76.0
+    ]
+   ],
+   "war_drummer_stick_r": [
+    [
+     "rx",
+     -34.0
+    ]
+   ]
+  },
+  "walk_7": {
+   "war_drummer_thigh_l": [
+    [
+     "rx",
+     16.97
+    ]
+   ],
+   "war_drummer_thigh_r": [
+    [
+     "rx",
+     -16.97
+    ]
+   ],
+   "war_drummer_shin_l": [
+    [
+     "rx",
+     28.28
+    ]
+   ],
+   "war_drummer_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "war_drummer_hips": [
+    [
+     "rz",
+     -2.12
+    ],
+    [
+     "move",
+     [
+      0.0,
+      0.014,
+      0.0
+     ]
+    ]
+   ],
+   "war_drummer_torso": [
+    [
+     "rx",
+     4.0
+    ],
+    [
+     "ry",
+     -4.24
+    ]
+   ],
+   "war_drummer_drums": [
+    [
+     "rx",
+     -0.0
+    ]
+   ],
+   "war_drummer_banner": [
+    [
+     "rz",
+     -0.74
+    ],
+    [
+     "rx",
+     -3.0
+    ]
+   ],
+   "war_drummer_head": [
+    [
+     "rx",
+     -4.0
+    ],
+    [
+     "ry",
+     3.54
+    ]
+   ],
+   "war_drummer_jaw": [
+    [
+     "rx",
+     4.0
+    ]
+   ],
+   "war_drummer_arm_l": [
+    [
+     "ry",
+     6.0
+    ],
+    [
+     "rx",
+     15.5
+    ]
+   ],
+   "war_drummer_forearm_l": [
+    [
+     "rx",
+     -46.0
+    ]
+   ],
+   "war_drummer_stick_l": [
+    [
+     "rx",
+     -32.0
+    ]
+   ],
+   "war_drummer_arm_r": [
+    [
+     "ry",
+     -39.0
+    ],
+    [
+     "rx",
+     -61.5
+    ]
+   ],
+   "war_drummer_forearm_r": [
+    [
+     "rx",
+     -102.0
+    ]
+   ],
+   "war_drummer_stick_r": [
+    [
+     "rx",
+     -42.0
+    ]
+   ]
+  },
+  "war_raises": {
+   "war_drummer_thigh_l": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "war_drummer_shin_l": [
+    [
+     "rx",
+     8.0
+    ]
+   ],
+   "war_drummer_thigh_r": [
+    [
+     "rx",
+     10.0
+    ]
+   ],
+   "war_drummer_shin_r": [
+    [
+     "rx",
+     6.0
+    ]
+   ],
+   "war_drummer_torso": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "war_drummer_head": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "war_drummer_jaw": [
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "war_drummer_arm_l": [
+    [
+     "ry",
+     -8.0
+    ],
+    [
+     "rx",
+     -111.0
+    ]
+   ],
+   "war_drummer_forearm_l": [
+    [
+     "rx",
+     -94.0
+    ]
+   ],
+   "war_drummer_stick_l": [
+    [
+     "rx",
+     7.0
+    ]
+   ],
+   "war_drummer_arm_r": [
+    [
+     "ry",
+     8.0
+    ],
+    [
+     "rx",
+     -111.0
+    ]
+   ],
+   "war_drummer_forearm_r": [
+    [
+     "rx",
+     -94.0
+    ]
+   ],
+   "war_drummer_stick_r": [
+    [
+     "rx",
+     7.0
+    ]
+   ]
+  },
+  "war_beats": {
+   "war_drummer_thigh_l": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "war_drummer_shin_l": [
+    [
+     "rx",
+     8.0
+    ]
+   ],
+   "war_drummer_thigh_r": [
+    [
+     "rx",
+     10.0
+    ]
+   ],
+   "war_drummer_shin_r": [
+    [
+     "rx",
+     6.0
+    ]
+   ],
+   "war_drummer_torso": [
+    [
+     "rx",
+     14.0
+    ]
+   ],
+   "war_drummer_head": [
+    [
+     "rx",
+     8.0
+    ]
+   ],
+   "war_drummer_jaw": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "war_drummer_arm_l": [
+    [
+     "ry",
+     4.5
+    ],
+    [
+     "rx",
+     40.0
+    ]
+   ],
+   "war_drummer_forearm_l": [
+    [
+     "rx",
+     -77.0
+    ]
+   ],
+   "war_drummer_stick_l": [
+    [
+     "rx",
+     4.0
+    ]
+   ],
+   "war_drummer_arm_r": [
+    [
+     "ry",
+     -4.5
+    ],
+    [
+     "rx",
+     40.0
+    ]
+   ],
+   "war_drummer_forearm_r": [
+    [
+     "rx",
+     -77.0
+    ]
+   ],
+   "war_drummer_stick_r": [
+    [
+     "rx",
+     4.0
+    ]
+   ]
+  },
+  "war_roars": {
+   "war_drummer_thigh_l": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "war_drummer_shin_l": [
+    [
+     "rx",
+     8.0
+    ]
+   ],
+   "war_drummer_thigh_r": [
+    [
+     "rx",
+     10.0
+    ]
+   ],
+   "war_drummer_shin_r": [
+    [
+     "rx",
+     6.0
+    ]
+   ],
+   "war_drummer_torso": [
+    [
+     "rx",
+     -6.0
+    ]
+   ],
+   "war_drummer_head": [
+    [
+     "rx",
+     -30.0
+    ]
+   ],
+   "war_drummer_jaw": [
+    [
+     "rx",
+     40.0
+    ]
+   ],
+   "war_drummer_arm_l": [
+    [
+     "ry",
+     19.0
+    ],
+    [
+     "rx",
+     -57.0
+    ]
+   ],
+   "war_drummer_forearm_l": [
+    [
+     "rx",
+     -92.5
+    ]
+   ],
+   "war_drummer_stick_l": [
+    [
+     "rx",
+     -48.5
+    ]
+   ],
+   "war_drummer_arm_r": [
+    [
+     "ry",
+     -19.0
+    ],
+    [
+     "rx",
+     -57.0
+    ]
+   ],
+   "war_drummer_forearm_r": [
+    [
+     "rx",
+     -92.5
+    ]
+   ],
+   "war_drummer_stick_r": [
+    [
+     "rx",
+     -48.5
+    ]
+   ]
+  }
+ },
+ "notes": {
+  "root": "joints, poses and points share one frame: x right, y up, z forward, origin on the ground under the middle",
+  "walk": "walk_0..7 over one stride of 1.10 s at 1.5 m a second; the left stick hits the left drum at walk_0 (left foot down), the right stick the right drum at walk_4",
+  "walk_period_s": 1.1,
+  "speed_m_s": 1.5,
+  "beats": {
+   "l": "walk_0",
+   "r": "walk_4"
+  },
+  "war_order": [
+   "raises",
+   "beats",
+   "roars"
+  ],
+  "war_timing_s": {
+   "raises": 0.35,
+   "beats": 0.12,
+   "roars": 0.5,
+   "back_to_walk": 0.35
+  },
+  "war": "the attack or the rally: both sticks up, both down on the drums (the moment of the sound and of the rally's ring), the head back",
+  "knob_miss_m": {
+   "walk_0_l": 0.001,
+   "walk_4_r": 0.001,
+   "war_beats_l": 0.002,
+   "war_beats_r": 0.002
+  },
+  "size": "about 1.75 m to the plume, 2.05 m to the banner's top; built at that size"
+ }
+}

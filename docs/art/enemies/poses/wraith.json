@@ -1,0 +1,1116 @@
+{
+ "joints": {
+  "wraith_body": [
+   0.0,
+   1.25,
+   0.0
+  ],
+  "wraith_hem": [
+   0.0,
+   0.95,
+   0.0
+  ],
+  "wraith_tail_1": [
+   0.0,
+   0.4,
+   -0.3
+  ],
+  "wraith_tail_2": [
+   0.0,
+   0.36,
+   -0.8
+  ],
+  "wraith_head": [
+   0.0,
+   1.59,
+   0.0
+  ],
+  "wraith_jaw": [
+   0.0,
+   1.61,
+   0.06
+  ],
+  "wraith_arm_l": [
+   -0.27,
+   1.47,
+   -0.02
+  ],
+  "wraith_hand_l": [
+   -0.27,
+   0.97,
+   0.0
+  ],
+  "wraith_arm_r": [
+   0.27,
+   1.47,
+   -0.02
+  ],
+  "wraith_hand_r": [
+   0.27,
+   0.97,
+   0.0
+  ],
+  "wraith_body_glow": [
+   0.0,
+   1.25,
+   0.0
+  ],
+  "wraith_head_glow": [
+   0.0,
+   1.59,
+   0.0
+  ]
+ },
+ "parents": {
+  "wraith_hem": "wraith_body",
+  "wraith_tail_1": "wraith_hem",
+  "wraith_tail_2": "wraith_tail_1",
+  "wraith_head": "wraith_body",
+  "wraith_jaw": "wraith_head",
+  "wraith_arm_l": "wraith_body",
+  "wraith_hand_l": "wraith_arm_l",
+  "wraith_arm_r": "wraith_body",
+  "wraith_hand_r": "wraith_arm_r",
+  "wraith_body_glow": "wraith_body",
+  "wraith_head_glow": "wraith_head"
+ },
+ "poses": {
+  "drift_0": {
+   "wraith_body": [
+    [
+     "move",
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    [
+     "rx",
+     10.0
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "wraith_hem": [
+    [
+     "rx",
+     -16.87
+    ],
+    [
+     "rz",
+     2.87
+    ]
+   ],
+   "wraith_tail_1": [
+    [
+     "rx",
+     -21.85
+    ],
+    [
+     "ry",
+     -10.1
+    ]
+   ],
+   "wraith_tail_2": [
+    [
+     "rx",
+     -22.73
+    ],
+    [
+     "ry",
+     -17.99
+    ]
+   ],
+   "wraith_head": [
+    [
+     "rx",
+     -4.56
+    ],
+    [
+     "ry",
+     0.0
+    ]
+   ],
+   "wraith_jaw": [
+    [
+     "rx",
+     6.0
+    ]
+   ],
+   "wraith_arm_l": [
+    [
+     "rx",
+     -50.0
+    ],
+    [
+     "rz",
+     -14.0
+    ]
+   ],
+   "wraith_hand_l": [
+    [
+     "rx",
+     -9.24
+    ]
+   ],
+   "wraith_arm_r": [
+    [
+     "rx",
+     -40.68
+    ],
+    [
+     "rz",
+     18.66
+    ]
+   ],
+   "wraith_hand_r": [
+    [
+     "rx",
+     -6.36
+    ]
+   ]
+  },
+  "drift_1": {
+   "wraith_body": [
+    [
+     "move",
+     [
+      0.0,
+      0.042,
+      0.0
+     ]
+    ],
+    [
+     "rx",
+     10.0
+    ],
+    [
+     "rz",
+     2.12
+    ]
+   ],
+   "wraith_hem": [
+    [
+     "rx",
+     -14.06
+    ],
+    [
+     "rz",
+     0.06
+    ]
+   ],
+   "wraith_tail_1": [
+    [
+     "rx",
+     -17.77
+    ],
+    [
+     "ry",
+     -2.56
+    ]
+   ],
+   "wraith_tail_2": [
+    [
+     "rx",
+     -23.12
+    ],
+    [
+     "ry",
+     -13.09
+    ]
+   ],
+   "wraith_head": [
+    [
+     "rx",
+     -3.12
+    ],
+    [
+     "ry",
+     3.06
+    ]
+   ],
+   "wraith_jaw": [
+    [
+     "rx",
+     10.24
+    ]
+   ],
+   "wraith_arm_l": [
+    [
+     "rx",
+     -42.93
+    ],
+    [
+     "rz",
+     -17.54
+    ]
+   ],
+   "wraith_hand_l": [
+    [
+     "rx",
+     -5.0
+    ]
+   ],
+   "wraith_arm_r": [
+    [
+     "rx",
+     -40.85
+    ],
+    [
+     "rz",
+     18.58
+    ]
+   ],
+   "wraith_hand_r": [
+    [
+     "rx",
+     -14.77
+    ]
+   ]
+  },
+  "drift_2": {
+   "wraith_body": [
+    [
+     "move",
+     [
+      0.0,
+      0.06,
+      0.0
+     ]
+    ],
+    [
+     "rx",
+     10.0
+    ],
+    [
+     "rz",
+     3.0
+    ]
+   ],
+   "wraith_hem": [
+    [
+     "rx",
+     -11.21
+    ],
+    [
+     "rz",
+     -2.79
+    ]
+   ],
+   "wraith_tail_1": [
+    [
+     "rx",
+     -10.3
+    ],
+    [
+     "ry",
+     6.48
+    ]
+   ],
+   "wraith_tail_2": [
+    [
+     "rx",
+     -15.83
+    ],
+    [
+     "ry",
+     -0.53
+    ]
+   ],
+   "wraith_head": [
+    [
+     "rx",
+     -3.37
+    ],
+    [
+     "ry",
+     5.66
+    ]
+   ],
+   "wraith_jaw": [
+    [
+     "rx",
+     12.0
+    ]
+   ],
+   "wraith_arm_l": [
+    [
+     "rx",
+     -40.0
+    ],
+    [
+     "rz",
+     -19.0
+    ]
+   ],
+   "wraith_hand_l": [
+    [
+     "rx",
+     -9.55
+    ]
+   ],
+   "wraith_arm_r": [
+    [
+     "rx",
+     -46.38
+    ],
+    [
+     "rz",
+     15.81
+    ]
+   ],
+   "wraith_hand_r": [
+    [
+     "rx",
+     -26.24
+    ]
+   ]
+  },
+  "drift_3": {
+   "wraith_body": [
+    [
+     "move",
+     [
+      0.0,
+      0.042,
+      0.0
+     ]
+    ],
+    [
+     "rx",
+     10.0
+    ],
+    [
+     "rz",
+     2.12
+    ]
+   ],
+   "wraith_hem": [
+    [
+     "rx",
+     -10.0
+    ],
+    [
+     "rz",
+     -4.0
+    ]
+   ],
+   "wraith_tail_1": [
+    [
+     "rx",
+     -3.83
+    ],
+    [
+     "ry",
+     11.72
+    ]
+   ],
+   "wraith_tail_2": [
+    [
+     "rx",
+     -5.12
+    ],
+    [
+     "ry",
+     12.35
+    ]
+   ],
+   "wraith_head": [
+    [
+     "rx",
+     -5.16
+    ],
+    [
+     "ry",
+     7.39
+    ]
+   ],
+   "wraith_jaw": [
+    [
+     "rx",
+     10.24
+    ]
+   ],
+   "wraith_arm_l": [
+    [
+     "rx",
+     -42.93
+    ],
+    [
+     "rz",
+     -17.54
+    ]
+   ],
+   "wraith_hand_l": [
+    [
+     "rx",
+     -20.22
+    ]
+   ],
+   "wraith_arm_r": [
+    [
+     "rx",
+     -54.03
+    ],
+    [
+     "rz",
+     11.99
+    ]
+   ],
+   "wraith_hand_r": [
+    [
+     "rx",
+     -34.06
+    ]
+   ]
+  },
+  "drift_4": {
+   "wraith_body": [
+    [
+     "move",
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    [
+     "rx",
+     10.0
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "wraith_hem": [
+    [
+     "rx",
+     -11.13
+    ],
+    [
+     "rz",
+     -2.87
+    ]
+   ],
+   "wraith_tail_1": [
+    [
+     "rx",
+     -2.15
+    ],
+    [
+     "ry",
+     10.1
+    ]
+   ],
+   "wraith_tail_2": [
+    [
+     "rx",
+     2.73
+    ],
+    [
+     "ry",
+     17.99
+    ]
+   ],
+   "wraith_head": [
+    [
+     "rx",
+     -7.44
+    ],
+    [
+     "ry",
+     8.0
+    ]
+   ],
+   "wraith_jaw": [
+    [
+     "rx",
+     6.0
+    ]
+   ],
+   "wraith_arm_l": [
+    [
+     "rx",
+     -50.0
+    ],
+    [
+     "rz",
+     -14.0
+    ]
+   ],
+   "wraith_hand_l": [
+    [
+     "rx",
+     -30.76
+    ]
+   ],
+   "wraith_arm_r": [
+    [
+     "rx",
+     -59.32
+    ],
+    [
+     "rz",
+     9.34
+    ]
+   ],
+   "wraith_hand_r": [
+    [
+     "rx",
+     -33.64
+    ]
+   ]
+  },
+  "drift_5": {
+   "wraith_body": [
+    [
+     "move",
+     [
+      0.0,
+      -0.042,
+      0.0
+     ]
+    ],
+    [
+     "rx",
+     10.0
+    ],
+    [
+     "rz",
+     -2.12
+    ]
+   ],
+   "wraith_hem": [
+    [
+     "rx",
+     -13.94
+    ],
+    [
+     "rz",
+     -0.06
+    ]
+   ],
+   "wraith_tail_1": [
+    [
+     "rx",
+     -6.23
+    ],
+    [
+     "ry",
+     2.56
+    ]
+   ],
+   "wraith_tail_2": [
+    [
+     "rx",
+     3.12
+    ],
+    [
+     "ry",
+     13.09
+    ]
+   ],
+   "wraith_head": [
+    [
+     "rx",
+     -8.88
+    ],
+    [
+     "ry",
+     7.39
+    ]
+   ],
+   "wraith_jaw": [
+    [
+     "rx",
+     6.0
+    ]
+   ],
+   "wraith_arm_l": [
+    [
+     "rx",
+     -57.07
+    ],
+    [
+     "rz",
+     -10.46
+    ]
+   ],
+   "wraith_hand_l": [
+    [
+     "rx",
+     -35.0
+    ]
+   ],
+   "wraith_arm_r": [
+    [
+     "rx",
+     -59.15
+    ],
+    [
+     "rz",
+     9.42
+    ]
+   ],
+   "wraith_hand_r": [
+    [
+     "rx",
+     -25.23
+    ]
+   ]
+  },
+  "drift_6": {
+   "wraith_body": [
+    [
+     "move",
+     [
+      0.0,
+      -0.06,
+      0.0
+     ]
+    ],
+    [
+     "rx",
+     10.0
+    ],
+    [
+     "rz",
+     -3.0
+    ]
+   ],
+   "wraith_hem": [
+    [
+     "rx",
+     -16.79
+    ],
+    [
+     "rz",
+     2.79
+    ]
+   ],
+   "wraith_tail_1": [
+    [
+     "rx",
+     -13.7
+    ],
+    [
+     "ry",
+     -6.48
+    ]
+   ],
+   "wraith_tail_2": [
+    [
+     "rx",
+     -4.17
+    ],
+    [
+     "ry",
+     0.53
+    ]
+   ],
+   "wraith_head": [
+    [
+     "rx",
+     -8.63
+    ],
+    [
+     "ry",
+     5.66
+    ]
+   ],
+   "wraith_jaw": [
+    [
+     "rx",
+     6.0
+    ]
+   ],
+   "wraith_arm_l": [
+    [
+     "rx",
+     -60.0
+    ],
+    [
+     "rz",
+     -9.0
+    ]
+   ],
+   "wraith_hand_l": [
+    [
+     "rx",
+     -30.45
+    ]
+   ],
+   "wraith_arm_r": [
+    [
+     "rx",
+     -53.62
+    ],
+    [
+     "rz",
+     12.19
+    ]
+   ],
+   "wraith_hand_r": [
+    [
+     "rx",
+     -13.76
+    ]
+   ]
+  },
+  "drift_7": {
+   "wraith_body": [
+    [
+     "move",
+     [
+      0.0,
+      -0.042,
+      0.0
+     ]
+    ],
+    [
+     "rx",
+     10.0
+    ],
+    [
+     "rz",
+     -2.12
+    ]
+   ],
+   "wraith_hem": [
+    [
+     "rx",
+     -18.0
+    ],
+    [
+     "rz",
+     4.0
+    ]
+   ],
+   "wraith_tail_1": [
+    [
+     "rx",
+     -20.17
+    ],
+    [
+     "ry",
+     -11.72
+    ]
+   ],
+   "wraith_tail_2": [
+    [
+     "rx",
+     -14.88
+    ],
+    [
+     "ry",
+     -12.35
+    ]
+   ],
+   "wraith_head": [
+    [
+     "rx",
+     -6.84
+    ],
+    [
+     "ry",
+     3.06
+    ]
+   ],
+   "wraith_jaw": [
+    [
+     "rx",
+     6.0
+    ]
+   ],
+   "wraith_arm_l": [
+    [
+     "rx",
+     -57.07
+    ],
+    [
+     "rz",
+     -10.46
+    ]
+   ],
+   "wraith_hand_l": [
+    [
+     "rx",
+     -19.78
+    ]
+   ],
+   "wraith_arm_r": [
+    [
+     "rx",
+     -45.97
+    ],
+    [
+     "rz",
+     16.01
+    ]
+   ],
+   "wraith_hand_r": [
+    [
+     "rx",
+     -5.94
+    ]
+   ]
+  },
+  "attack_rises": {
+   "wraith_body": [
+    [
+     "move",
+     [
+      0.0,
+      0.18,
+      -0.1
+     ]
+    ],
+    [
+     "rx",
+     -14.0
+    ]
+   ],
+   "wraith_hem": [
+    [
+     "rx",
+     10.0
+    ]
+   ],
+   "wraith_tail_1": [
+    [
+     "rx",
+     6.0
+    ]
+   ],
+   "wraith_tail_2": [
+    [
+     "rx",
+     4.0
+    ]
+   ],
+   "wraith_head": [
+    [
+     "rx",
+     -18.0
+    ]
+   ],
+   "wraith_jaw": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "wraith_arm_l": [
+    [
+     "rx",
+     -130.0
+    ],
+    [
+     "rz",
+     -30.0
+    ]
+   ],
+   "wraith_hand_l": [
+    [
+     "rx",
+     -40.0
+    ]
+   ],
+   "wraith_arm_r": [
+    [
+     "rx",
+     -130.0
+    ],
+    [
+     "rz",
+     30.0
+    ]
+   ],
+   "wraith_hand_r": [
+    [
+     "rx",
+     -40.0
+    ]
+   ]
+  },
+  "attack_lunges": {
+   "wraith_body": [
+    [
+     "move",
+     [
+      0.0,
+      -0.05,
+      0.25
+     ]
+    ],
+    [
+     "rx",
+     32.0
+    ]
+   ],
+   "wraith_hem": [
+    [
+     "rx",
+     -30.0
+    ]
+   ],
+   "wraith_tail_1": [
+    [
+     "rx",
+     -18.0
+    ]
+   ],
+   "wraith_tail_2": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "wraith_head": [
+    [
+     "rx",
+     14.0
+    ]
+   ],
+   "wraith_jaw": [
+    [
+     "rx",
+     45.0
+    ]
+   ],
+   "wraith_arm_l": [
+    [
+     "rx",
+     -95.0
+    ],
+    [
+     "rz",
+     -10.0
+    ]
+   ],
+   "wraith_hand_l": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "wraith_arm_r": [
+    [
+     "rx",
+     -95.0
+    ],
+    [
+     "rz",
+     10.0
+    ]
+   ],
+   "wraith_hand_r": [
+    [
+     "rx",
+     -10.0
+    ]
+   ]
+  },
+  "attack_rakes": {
+   "wraith_body": [
+    [
+     "move",
+     [
+      0.0,
+      -0.1,
+      0.35
+     ]
+    ],
+    [
+     "rx",
+     38.0
+    ]
+   ],
+   "wraith_hem": [
+    [
+     "rx",
+     -35.0
+    ]
+   ],
+   "wraith_tail_1": [
+    [
+     "rx",
+     -21.0
+    ]
+   ],
+   "wraith_tail_2": [
+    [
+     "rx",
+     -14.0
+    ]
+   ],
+   "wraith_head": [
+    [
+     "rx",
+     22.0
+    ]
+   ],
+   "wraith_jaw": [
+    [
+     "rx",
+     50.0
+    ]
+   ],
+   "wraith_arm_l": [
+    [
+     "rx",
+     -30.0
+    ],
+    [
+     "rz",
+     -8.0
+    ]
+   ],
+   "wraith_hand_l": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "wraith_arm_r": [
+    [
+     "rx",
+     -30.0
+    ],
+    [
+     "rz",
+     8.0
+    ]
+   ],
+   "wraith_hand_r": [
+    [
+     "rx",
+     25.0
+    ]
+   ]
+  }
+ },
+ "notes": {
+  "root": "joints, poses and points share one frame: x right, y up, z forward, origin on the ground under the middle",
+  "drift": "drift_0..7 over one float cycle of 1.6 s; the hover and bob are in the body's move, so no extra height is needed",
+  "drift_period_s": 1.6,
+  "speed_m_s": 1.6,
+  "attack_order": [
+   "rises",
+   "lunges",
+   "rakes"
+  ],
+  "attack_timing_s": {
+   "rises": 0.4,
+   "lunges": 0.18,
+   "rakes": 0.15,
+   "back_to_drift": 0.4
+  },
+  "look": "drawn half see through and pale (world's material: robe parts at about 0.55 alpha, the glow parts, eyes and soul, solid and lit); the dark hood inside and the claws keep their shape through it",
+  "size": "about 2.0 m to the hood's top, the hem a hand above the ground; built at that size"
+ }
+}

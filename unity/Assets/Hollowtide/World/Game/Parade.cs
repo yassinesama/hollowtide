@@ -2013,8 +2013,23 @@ namespace Hollowtide.World
             // else. The spot is the first of 8 directions and 3 distances with no building, wall or belt within 20 m; it stands out
             // from the hearth along that direction, the necromancer another 16 m out (its reach is 14), so it walks in and throws at the bait.
             Vector2 field = new Vector2(hx + 60f, hy), outward = Vector2.right;
+            // The spot must be on the map, and every point of a 3 by 3 spread 8 m round it plain ground (not rock, water or woods).
+            bool Open(Vector2 at)
+            {
+                var map = runner.Map;
+                if (map == null || map.GridCell <= 0f) return false;
+                for (int ix = -1; ix <= 1; ix++)
+                    for (int iy = -1; iy <= 1; iy++)
+                    {
+                        float x = at.x + ix * 8f, y = at.y + iy * 8f;
+                        if (x < map.GridOriginX || y < map.GridOriginY || x >= map.GridOriginX + map.GridWidth * map.GridCell || y >= map.GridOriginY + map.GridHeight * map.GridCell) return false;
+                        if (map.TerrainAt(x, y) != 0) return false;
+                    }
+                return true;
+            }
             bool Clear(Vector2 at)
             {
+                if (!Open(at) || !Open(at + (at - new Vector2(hx, hy)).normalized * 16f)) return false;   // the bait's spot and the necromancer's
                 for (int i = 0; i < Cur.BuildingCount; i++) if (Vector2.Distance(new Vector2(Cur.BuildingX[i], Cur.BuildingY[i]), at) < 20f) return false;
                 for (int i = 0; i < Cur.WallCount; i++) if (Vector2.Distance(new Vector2(Cur.WallFromX[i], Cur.WallFromY[i]), at) < 20f || Vector2.Distance(new Vector2(Cur.WallToX[i], Cur.WallToY[i]), at) < 20f) return false;
                 return true;

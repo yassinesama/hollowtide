@@ -139,5 +139,11 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 
 - New family file /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/wood-set/build_gather_machines.py: gather_case (2 by 1 m, long side along z, plinth with brass rimmed holes over three wheels, bed tread at BED_Y 0.5, posts, a roof over the middle only, a balance wheel) and build_sawmill. The fletcher (FTT-299) reuses gather_case.
 - build_building_steps.py draws every saw_table step from build_sawmill (DRAWN saw_table = all four, own joints from sawmill_joints).
-- sawmill_headless.py: exports the four files (SAW_OUT_DIR while the lock is held, then with-lock.sh --no-grant cp), refuses differing parts or joints, pictures in docs/playtest/2026-11-26-sawmill.
+- gather_headless.py (was sawmill_headless.py; `-- saw_table` or `-- combiner`): exports the four files (SAW_OUT_DIR while the lock is held, then with-lock.sh --no-grant cp), refuses differing parts or joints, pictures in docs/playtest/2026-11-26-sawmill.
 - Open for others: the bed is 0.26 m above the belt (a tilted last belt piece), the arm, wheels and balance moves (FTT-301), the 2 by 1 size (FTT-297, FTT-300).
+
+## FTT-299 Fletcher model (26 Nov, in review)
+
+- build_gather_machines.build_fletcher on gather_case(roof_on=False): lower line stick blade, narrow upper track with the head hammer and a chute to the join press, feather wheel, sign arrow with four tip parts. Props combiner_stick, combiner_head (neutral grey), combiner_stick_head in Art/Feel/wood-set, with metas made by copying a glb meta with a fresh guid.
+- The old combiner_vise part is gone: OakMotion's "_vise" slide and MakerPass's combiner slide now find no vise (world, FTT-301).
+- At the 40 m opening camera the machine is about 90 photo pixels long: the two lines only just read. Said so on the card.

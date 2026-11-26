@@ -1,3 +1,11 @@
+# feed-the-towers-fight: state, 26 Nov, workshop arrows into towers, not the fire (FTT-205, card arrows-to-towers)
+
+- Cause: on the abbey every tower line runs on into the fire (the start camp's belt passes its towers, then reaches the fire), so the workshop's junction on it fed the fire: 468 stone arrows in 600 s, 30 shots in towers.
+- Fix abac7924 (PlanBot.Arrows.cs): ReachOf counts the fire as a wrong end, so LineJoins drops a line that runs on into it; LineJoins also offers tower ends, a free tile at one of a tower's doors (TakesOn and DoorAt) with two free tiles straight out, towers = that tower. LayArrows lays no junction for a tower end (TowerOn). The tower fills, the belt stops, the storehouse keeps the rest.
+- Test economy workshop-arrows-not-into-the-fire (BotTests.Economy.cs): abbey, fire level 2, need:damage up to 3 acts. Red on c985b668, green (no arrows into the fire, belt ends in the tower at (-2.5,-14.5), workshop on the east quarry at (17,3), 37 belt tiles).
+- Guard against c985b668, stage 4, 48 seeds to night 12: 209/219 of 576 both sides. Log tools/concept-learner/out/guard-abac7924-s4.log.
+- Open: one tower per workshop on the abbey; a belt past several tower doors would feed more.
+
 # feed-the-towers-fight: state, 26 Nov, iron arrows (FTT-201, card bot-iron-arrows)
 
 - Commits b0f2a7a8 and the follow-up below it. The arrow workshop (PlanBot.Arrows.cs) keeps its shape (mine for the ground input, one unloader for the pile's). PileInputNow: of the maker's most advanced recipe whose output is open and shot by a standing tower and whose other inputs the pile holds, the unloader hands the input the maker holds least of (stock over recipe count); the rules' maker then picks iron arrows. No second unloader, no new layout.

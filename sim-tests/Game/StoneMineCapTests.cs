@@ -75,6 +75,15 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_ruined_stone_mine_keeps_its_place_until_cleared_or_rebuilt()
+        {
+            var sim = Make(2);
+            var spots = new List<Vec2>();
+            foreach (var (x, y) in Stone) spots.Add(G.Foot(x, y, 2));
+            CapRuins.RuinKeepsItsPlace(sim, "mine", spots, 4, output);
+        }
+
+        [Fact]
         public void Before_rules_121_every_mine_counts()
         {
             var sim = Make(3, World.RulesNodeCap - 1);

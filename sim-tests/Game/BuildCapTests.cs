@@ -34,16 +34,23 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>Camps laid one after another round the fire until one is refused (or ten stand); the count laid and the last answer.</summary>
         static (int laid, string? why) LayCamps(Hollowtide.Game.Sim sim, int upTo = 10)
         {
-            var h = sim.State.Hearthfire.Pos;
             int laid = 0;
-            for (int i = 0; i < upTo; i++)
+            foreach (var at in Spots(sim, upTo))
             {
-                var at = sim.SnapBuilding(h + new Vec2(-20 + (i % 5) * 9, 14 + (i / 5) * 9), 2);
                 var r = sim.Apply(new PlaceBuilding("storehouse", at, 0) { ByPlayer = true });
                 if (!r.Ok) return (laid, r.Reason);
                 laid++;
             }
             return (laid, null);
+        }
+
+        /// <summary>Where the camps go, round the fire, two rows of five.</summary>
+        static System.Collections.Generic.List<Vec2> Spots(Hollowtide.Game.Sim sim, int count = 10)
+        {
+            var h = sim.State.Hearthfire.Pos;
+            var spots = new System.Collections.Generic.List<Vec2>();
+            for (int i = 0; i < count; i++) spots.Add(sim.SnapBuilding(h + new Vec2(-20 + (i % 5) * 9, 14 + (i / 5) * 9), 2));
+            return spots;
         }
 
         [Fact]
@@ -71,6 +78,13 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(8, top.State.BuildCap("storehouse").next);   // at the top level the next is the same: no "grow the fire" hint
             var flat = Make(new JArray(4, 6), startLevel: 2);
             Assert.Equal(6, flat.State.BuildCap("storehouse").next);  // past the list growing gives no more
+        }
+
+        [Fact]
+        public void A_ruined_camp_keeps_its_place_until_cleared_or_rebuilt()
+        {
+            var sim = Make(new JArray(4, 6, 8));
+            CapRuins.RuinKeepsItsPlace(sim, "storehouse", Spots(sim), 4, output);
         }
 
         [Fact]

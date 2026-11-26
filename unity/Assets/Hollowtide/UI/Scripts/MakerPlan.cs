@@ -13,6 +13,11 @@ namespace Hollowtide.UI
         // "7/10", or "7" when the game gives no cap.
         public static string Stock(int count, int cap) => cap > 0 ? count + "/" + cap : count.ToString();
 
+        // The number over a storehouse (26 Nov, his words): what THIS store holds, never the town total.
+        // Its one kind's icon when it holds something, else the store's own picture (itemIcon false) and 0.
+        public static (bool itemIcon, string text) StoreCounter(string item, int count) =>
+            (item != null, Math.Max(0, count).ToString());
+
         // A stock at its cap is full (drawn amber: the belt backs up there).
         public static bool Full(int count, int cap) => cap > 0 && count >= cap;
 

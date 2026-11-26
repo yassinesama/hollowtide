@@ -290,10 +290,7 @@ namespace Hollowtide.UI
             counters.Begin(); bars.Begin(); waves.Begin(); alarms.Begin(); floatLabels.Begin(); warnings.Begin(); locks.Begin();
             if (cam == null) { End(); return; }
             bool night = s.clock.phase == UiPhase.Night;
-            int pileTotal = 0;
-            foreach (var kv in s.pile) pileTotal += kv.Value;
-
-            foreach (var b in s.buildings) BuildingLabels(s, b, night, pileTotal);
+            foreach (var b in s.buildings) BuildingLabels(s, b, night);
             HealthBars(s);
             WaveTags(s);
             FloatingWords();
@@ -303,7 +300,7 @@ namespace Hollowtide.UI
         }
 
         // What floats over one building: its health bar, then one of a ruin sign, a coming down tag, a stuck tag, the empty alarm, ammo bars or its hopper counter.
-        void BuildingLabels(UiState s, UiBuilding b, bool night, int pileTotal)
+        void BuildingLabels(UiState s, UiBuilding b, bool night)
         {
             var row = catalog.Row(b.kind);
             float height = row != null ? row.height : 2f;
@@ -364,12 +361,12 @@ namespace Hollowtide.UI
             if ((row.showsHopper && b.hasHopper) || row.showsPile)
             {
                 if (!ToCanvas(top, out var cp)) return;
-                CounterOver(s, b, row, cp, pileTotal);
+                CounterOver(s, b, row, cp);
             }
         }
 
-        // The counter over a building: the pile's total over a store, else what its hoppers hold, the ammo fired last kept bright.
-        void CounterOver(UiState s, UiBuilding b, BarRow row, Vector2 cp, int pileTotal)
+        // The counter over a building: what that store itself holds (its one kind), else what its hoppers hold, the ammo fired last kept bright.
+        void CounterOver(UiState s, UiBuilding b, BarRow row, Vector2 cp)
         {
             var c = counters.Take();
             c.rect.anchoredPosition = cp + new Vector2(0, 8);
@@ -396,8 +393,10 @@ namespace Hollowtide.UI
             }
             if (row.showsPile)
             {
-                UiIcons.Apply(c.icon, UiIcons.Group.Buildings, b.kind, UiKit.Gold);   // the store's own picture
-                c.text.text = pileTotal.ToString();
+                var own = MakerPlan.StoreCounter(b.hopper.item, b.hopper.count);
+                if (own.itemIcon) UiIcons.Apply(c.icon, UiIcons.Group.Items, b.hopper.item, catalog.ItemColor(b.hopper.item));   // the kind it holds
+                else UiIcons.Apply(c.icon, UiIcons.Group.Buildings, b.kind, UiKit.Gold);   // empty: the store's own picture
+                c.text.text = own.text;
                 c.text.color = UiKit.Text;
             }
             else HopperCount(c.icon, c.text, b.hopper);

@@ -253,14 +253,14 @@ def catapult_plank(name, step):
 
 
 STEP_BUILDS = {"lumber_camp": lumber_camp_step, "saw_table": build_sawmill, "mine": mine_step, "mason": maker(oak.build_mason),
-               "forge": maker(oak.build_forge), "combiner": maker(oak.build_combiner), "storehouse_rack": storehouse_step,
+               "forge": maker(oak.build_forge), "combiner": build_fletcher, "storehouse_rack": storehouse_step,
                "outpost": outpost_step, "tesla_tower": tesla_step, "catapult": catapult_plank}
-DECKED = ("mason", "forge", "combiner")
-WIDE = {"storehouse_rack": 4.0, "saw_table": 2.0, "catapult": 3.0, **{k: 3.0 for k in DECKED}}      # metres; the rest are 2
+DECKED = ("mason", "forge")
+WIDE = {"storehouse_rack": 4.0, "saw_table": 2.0, "combiner": 2.0, "catapult": 3.0, **{k: 3.0 for k in DECKED}}      # metres; the rest are 2
 PLAIN = {"lumber_camp": oak.build_lumber_camp, "mine": oak.build_mine, "mason": oak.build_mason,
-         "forge": oak.build_forge, "combiner": oak.build_combiner, "storehouse_rack": oak.build_rack, "outpost": oak.build_outpost,
+         "forge": oak.build_forge, "storehouse_rack": oak.build_rack, "outpost": oak.build_outpost,
          "tesla_tower": oak.build_tesla_tower}
-DRAWN = {"catapult": ("plank",), "saw_table": STEPS}   # the sawmill: every step from build_gather_machines.build_sawmill (26 Nov)          # the steps drawn here; every other kind: plank, stone and iron
+DRAWN = {"catapult": ("plank",), "saw_table": STEPS, "combiner": STEPS}   # the steps drawn here (the sawmill and fletcher: every step from build_gather_machines.py, 26 Nov); every other kind: plank, stone and iron
 COLUMNS = {}                                                       # a kind drawn with fewer steps than STEPS
 
 
@@ -282,5 +282,7 @@ def building_step(kind, step):
         return shapes, C_PIVOTS, C_CHILDREN
     if kind == "saw_table":
         return (shapes,) + sawmill_joints(kind)
+    if kind == "combiner":
+        return (shapes,) + fletcher_joints(kind)
     return (shapes, {k: v for k, v in oak.PIVOTS.items() if k.startswith(kind + "_")},
             {k: v for k, v in oak.CHILDREN.items() if k.startswith(kind + "_")})

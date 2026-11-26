@@ -47,7 +47,22 @@ namespace Hollowtide.Core
 
         /// <summary>A store's Accepts: a store with its own stock takes its one kind up to its StoreMax; any other store (the goal) takes all.</summary>
         bool StoreTakes(in Building b, BuildingKind k, int item)
-            => !OwnStore(k) || (b.StockTotal < StoreMaxOf(b, k) && (b.StockTotal == 0 || b.Stock[item] > 0));
+            => !OwnStore(k) || (b.StockTotal < StoreMaxOf(b, k) && StoreTakesKind(b, item));
+
+        /// <summary>Room aside, does this store take this kind: a store with its own stock only the thing it holds (any when empty), the goal all.</summary>
+        public bool StoreTakesKind(in Building b, int item)
+            => !OwnStore(Tables.Buildings[b.Kind]) || b.StockTotal == 0 || b.Stock[item] > 0;
+
+        /// <summary>FTT-124 (his words: a hand "takes only what this storehouse holds"): how many of this thing a hand can take out here.
+        /// A store with its own stock gives only its stock; the goal gives from the pile.</summary>
+        public int TakeableAt(in Building b, int item) => OwnStore(Tables.Buildings[b.Kind]) ? b.Stock[item] : pile[item];
+
+        /// <summary>One of this thing taken out here by hand: from this store's own stock, or from the pile at the goal.</summary>
+        public void TakeOneAt(ref Building b, int item, int byId, Vec2 at)
+        {
+            if (OwnStore(Tables.Buildings[b.Kind])) StoreMove(ref b, item, -1);
+            else AddToPile(item, -1, byId, at);
+        }
 
         /// <summary>The one door of a store's stock: the stock and the pile move together, logged like any change of the pile.</summary>
         void StoreMove(ref Building b, int item, int delta)

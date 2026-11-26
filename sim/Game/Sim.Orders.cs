@@ -180,9 +180,9 @@ namespace Hollowtide.Game
             if (!World.ItemOpen(item)) return Result.Fail(Reasons.LockedAt(Content.Tables.ItemLevel[item]));
             int ls = SlotFor(item);
             if (ls < 0 || slotCount[ls] >= HeroStackMax) return Result.Fail(Reasons.StackFull);
-            if (World.PileOf(item) <= 0) return Result.Fail("not_enough_" + c.Item);
-            if (!apply) return Result.Success;
             ref readonly Building b = ref World.Buildings.Get(bs);
+            if (World.TakeableAt(b, item) <= 0) return Result.Fail("not_enough_" + c.Item);   // FTT-124: only what this storehouse holds
+            if (!apply) return Result.Success;
             task = HeroTask.Load;
             taskTarget = b.Id;
             taskItem = item;
@@ -228,7 +228,7 @@ namespace Hollowtide.Game
                 {
                     BuildingRole.Tower => Content.Tables.Buildings[b.Kind].FeedByItem[it] != null,
                     BuildingRole.Refiner or BuildingRole.Barracks => RecipesUse(b.Kind, it),
-                    BuildingRole.Storehouse => true,
+                    BuildingRole.Storehouse => World.StoreTakesKind(b, it),   // FTT-124: a second kind is the wrong item, not "full"
                     BuildingRole.Sink => World.Accepts(b, it),
                     _ => false,
                 };

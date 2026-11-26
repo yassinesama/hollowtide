@@ -254,6 +254,59 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(never.Hash(), back.Hash());
         }
 
+        /// <summary>Walks the hero to the storehouse and lets him work there for this many seconds.</summary>
+        static void Work(Hollowtide.Game.Sim sim, int seconds) => G.Run(sim, 20 * seconds);
+
+        static int Carrying(Hollowtide.Game.Sim sim, int item)
+        {
+            var h = sim.State.Hero;
+            int n = 0;
+            for (int i = 0; i < h.StackItems.Length; i++) if (h.StackItems[i] == item) n += h.StackCounts[i];
+            return n;
+        }
+
+        [Fact]
+        public void The_hero_loads_at_a_storehouse_only_what_that_storehouse_holds()
+        {
+            // FTT-124 (his words: "the hero takes only what this storehouse holds"): the pile's total does not count, this storehouse's stock does.
+            var sim = New();
+            int store = Store(sim), empty = Store(sim, 14, 8), wood = Item(sim, "wood"), stone = Item(sim, "stone");
+            sim.Apply(new DebugGive("stone", 500));                                    // plenty of stone at the fire
+            Assert.Equal(10, Feed(sim, store, wood, 10));
+            var r = sim.Apply(new HeroLoad(store, "stone"));
+            Assert.False(r.Ok, "stone is at the fire, not in this wood storehouse");
+            r = sim.Apply(new HeroLoad(empty, "wood"));
+            Assert.False(r.Ok, "an empty storehouse gives nothing");
+            r = sim.Apply(new HeroLoad(store, "wood"));
+            Assert.True(r.Ok, r.ToString());
+            int fireWood = sim.World.FireShare(wood);
+            Work(sim, 40);
+            Assert.Equal(10, Carrying(sim, wood));                                     // all ten, and no more
+            Assert.Equal(0, B(sim, store).Stock[wood]);
+            Assert.Equal(fireWood, sim.World.FireShare(wood));                         // the fire's wood stayed where it was
+            Assert.Equal(0, Carrying(sim, stone));
+        }
+
+        [Fact]
+        public void The_hero_unloads_into_a_storehouse_only_its_kind_and_the_refusal_says_wrong_item()
+        {
+            var sim = New();
+            int store = Store(sim), empty = Store(sim, 14, 8), wood = Item(sim, "wood");
+            Assert.Equal(5, Feed(sim, store, wood, 5));
+            sim.Apply(new DebugGive("stone", 500));
+            Assert.True(sim.Apply(new HeroLoad(sim.State.Hearthfire.Id, "stone")).Ok);  // he takes stone at the fire
+            Work(sim, 30);
+            int carried = Carrying(sim, Item(sim, "stone"));
+            Assert.True(carried > 0, "he carries stone");
+            var r = sim.Apply(new HeroUnload(store));
+            Assert.False(r.Ok, "a wood storehouse refuses stone");
+            Assert.Equal(Reasons.WrongItem, r.Reason);                                 // not "full": it has room, it is the wrong thing
+            r = sim.Apply(new HeroUnload(empty));
+            Assert.True(r.Ok, r.ToString());                                           // an empty one takes any kind
+            Work(sim, 40);
+            Assert.Equal(carried, B(sim, empty).Stock[Item(sim, "stone")]);
+        }
+
         [Fact]
         public void The_load_refuses_storeMax_off_a_storehouse_and_a_step_below_the_one_before()
         {

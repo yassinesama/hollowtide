@@ -236,16 +236,16 @@ namespace Hollowtide.Game
         {
             var h = Content.Hero;
             if (!World.Buildings.TryResolve(taskTarget, out int bs)) { task = HeroTask.None; return false; }
-            ref readonly Building b = ref World.Buildings.Get(bs);
+            ref Building b = ref World.Buildings.items[bs];
             if (!InReach(b)) { Order(taskPos); return false; }
             StopWalking();
             int ls = SlotFor(taskItem);
-            if (ls < 0 || slotCount[ls] >= HeroStackMax || World.PileOf(taskItem) <= 0) { task = HeroTask.None; return true; }
+            if (ls < 0 || slotCount[ls] >= HeroStackMax || World.TakeableAt(b, taskItem) <= 0) { task = HeroTask.None; return true; }
             taskTimer += SimTime.Dt;
             if (taskTimer >= h.LoadSecondsPerItem)
             {
                 taskTimer -= h.LoadSecondsPerItem;
-                World.AddToPile(taskItem, -1, heroUnitId, heroPos);
+                World.TakeOneAt(ref b, taskItem, heroUnitId, heroPos);
                 AddToSlot(ls, taskItem);
                 if (slotCount[ls] >= HeroStackMax) events.Add((int)EventType.HeroStackFull, heroUnitId, taskItem, 0, 0, heroPos);
                 events.Add((int)EventType.HeroLoaded, heroUnitId, taskItem, taskTarget, 1, heroPos);

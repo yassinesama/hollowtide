@@ -19,12 +19,24 @@ if [ -n "${PROOF_SRC:-}" ]; then
   # did not run on c68d9f46). A missing folder is said plainly.
   PROOF_SRC="$(cd "$PROOF_SRC" 2>/dev/null && pwd -P)" || { echo "build failed (the pinned commit): its folder is not there"; exit 1; }
   dll="$PROOF_SRC/tools/concept-learner/bin/Release/net8.0/Hollowtide.ConceptLearner.dll"
-  if [ ! -f "$dll" ]; then
+  # FTT-198 (26 Nov): a program found in the folder was played as it was, so a copy of a built pin with new files in it replayed the
+  # old program (the FTT-181 and FTT-186 guards measured the same code twice). The program now carries the fingerprint of the code it
+  # was built from (every file of sim, tools/headless and tools/concept-learner: path and contents, bin and obj left out, links not
+  # followed); other files rebuild it from clean (bin and obj cleared first), and an old program that cannot be cleared refuses to play.
+  fingerprint() { ( cd "$PROOF_SRC" && find sim tools/headless tools/concept-learner \( -name bin -o -name obj \) -prune -o -type f -print | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256 | cut -c1-16 ); }
+  fp="$(fingerprint)"; stamp="$(dirname "$dll")/BUILT_FROM"
+  if [ ! -f "$dll" ] || [ "$(cat "$stamp" 2>/dev/null)" != "$fp" ]; then
+    [ -f "$dll" ] && echo "$(date +%H:%M:%S) the program in the folder was built from $(cat "$stamp" 2>/dev/null || echo 'unknown files'), the files are $fp: building again from clean"
+    find "$PROOF_SRC/sim" "$PROOF_SRC/tools/headless" "$PROOF_SRC/tools/concept-learner" -type d \( -name bin -o -name obj \) -prune -exec rm -r {} + 2>/dev/null
+    [ -f "$dll" ] && { echo "refused: the old program could not be cleared from the pinned folder ($dll)"; exit 1; }
     "$repo/unity/tools/build-step.sh" "$dotnet" build -c Release "$PROOF_SRC/tools/concept-learner/Hollowtide.ConceptLearner.csproj" -v q -nologo > "$here/out/build-proof.log" 2>&1
     s=$?
     if [ $s -ne 0 ]; then grep -E 'error' "$here/out/build-proof.log" | sort -u | head -20; echo "build failed (the pinned commit)"; exit $s; fi
+    [ -f "$dll" ] || { echo "refused: the build left no program (the pinned commit)"; exit 1; }
+    echo "$fp" > "$stamp"
     echo "$(date +%H:%M:%S) built the pinned commit"
   fi
+  echo "$(date +%H:%M:%S) playing the program built from $fp"
   "$dotnet" "$dll" "$@"; exit $?
 fi
 # PROOF_BIN: a proof run plays a copy of the built program kept in that folder, so a commit landing during the run cannot change it

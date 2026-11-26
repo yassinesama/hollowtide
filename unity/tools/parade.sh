@@ -77,8 +77,8 @@ edges           maps/valley            small  front  -
 abbeyfirst      maps/abbey             proof  front  480
 newmonsters     maps/test-flat-arena   proof  -      150   # 26 Nov (FTT-214): the wraith, hoard rat and war drummer, four sides walking and winding up
 coilglow        maps/test-flat-arena   proof  -      120   # 26 Nov (coil-glow-drummer-scale): the lightning tower charged, four sides
-arrowfire       maps/test-flat-arena   proof  -      300   # 26 Nov (FTT-214): the fire arrow from three towers, in the air and on the wraith
-arrowstun       maps/test-flat-arena   proof  -      300   # 26 Nov (FTT-214): the stun arrow from three towers, in the air and on the war drummer
+arrowfire       maps/test-flat-arena   proof  -      240   # 26 Nov (FTT-214): the fire arrow from three towers, in the air and on the wraith
+arrowstun       maps/test-flat-arena   proof  -      240   # 26 Nov (FTT-214): the stun arrow from three towers, in the air and on the war drummer
 meteor          maps/test-flat-arena   -      -      -   # 26 Nov (FTT-093): fixed spots picked from this map (the abbey has no open grass far from its base)
 unloaderlook    maps/test-flat-arena   -      -      -   # 26 Nov (FTT-119): one unloader and its steps on open ground
 belttierlook    maps/test-flat-arena   -      -      -   # 26 Nov (FTT-222): a belt run per step (wood, plank, stone, iron), four sides each

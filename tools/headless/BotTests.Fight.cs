@@ -719,6 +719,22 @@ namespace Hollowtide.Headless
                 Console.WriteLine("     " + got);
                 return dear > 0 && up >= 4 && !bot.Skipped.Any(l => l.Contains("need:damage: not_enough_stone")) ? null : got;
             }),
+            // 26 Nov (FTT-181): the same opening on today's rules (127, no building on a sloped tile, a junction included). The start belt runs
+            // down the west slope; every branch was tried from its sloped tiles and refused, so it built 1 tower by dusk ("no spot beside a line
+            // reaches where the monsters are held"). Branching from a flat tile of the belt, at least 4 towers stand by dusk (180 s).
+            ("need:damage abbey-towers-on-the-flat", set =>
+            {
+                var mj = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")));
+                mj["startPile"] = new JObject { ["wood"] = 2000, ["plank"] = 200 }; mj["startLevel"] = 2;
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true }); PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "volley_tower", "ballista_mast" }, Scorer = (b, c) => c == "need:damage" ? 2 : c == "need:income" || c == "need:supply" ? 1 : 0 });
+                bot.Live = SenseRules.LiveRifts(sim, System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json"));
+                for (int t = 0; t < 240 * SimTime.TicksPerSecond && sim.State.Clock.Phase == Phase.Day; t++) { bot.Step(); sim.Tick(); }
+                var fresh = New(sim, "arrow_tower", StartTower).Concat(Standing(sim, "volley_tower")).Concat(Standing(sim, "ballista_mast")).ToList();
+                string got = $"{fresh.Count} towers by {sim.State.Clock.Tick / SimTime.TicksPerSecond} s: {At(fresh)}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:damage")).TakeLast(6)) + " | " + string.Join(" | ", bot.Skipped.Where(l => l.Contains("need:damage")).TakeLast(4));
+                Console.WriteLine("     " + got);
+                return fresh.Count >= 4 ? null : got;
+            }),
             // Design, 24 Nov: a tower on stone arrows read its wood feed. A standing tower counts by the best feed it holds shots of.
             ("cover a-tower-counts-by-what-it-holds", set =>
             {

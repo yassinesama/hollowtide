@@ -212,7 +212,7 @@ namespace Hollowtide.Headless
                 Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s lengthens the line: its end at ({end.x:0.#},{end.y:0.#}) goes on {len} m; {lengthenWhy}");
                 return true;
             }
-            var free = line.Cells.Where(c => !w.TouchesJunction(c) && Vec2.Dist(grid.CellCentre(c), fire) >= 4).Select(c => grid.CellCentre(c)).OrderBy(c => outer.Min(q => Vec2.Dist(q, c))).Take(6).ToList();
+            var free = line.Cells.Where(c => JunctionGoes(c) && Vec2.Dist(grid.CellCentre(c), fire) >= 4).Select(c => grid.CellCentre(c)).OrderBy(c => outer.Min(q => Vec2.Dist(q, c))).Take(6).ToList();
             foreach (var at in free)
             {
                 var near = outer.OrderBy(q => Vec2.Dist(q, at)).First();
@@ -304,7 +304,7 @@ namespace Hollowtide.Headless
             var avoid = new HashSet<int>();
             foreach (var q in fullRoad.Where(q => Vec2.Dist(q, want) <= 40)) for (int x = -4; x <= 4; x++) for (int y = -4; y <= 4; y++) avoid.Add(grid.CellOf(q + new Vec2(x, y)));
             var starts = line.Junctions.Select(j => w.Buildings.TryResolve(j, out int x) ? grid.CellOf(w.Buildings.items[x].Pos) : -1).Where(c => c >= 0).Select(c => (c, stands: true))
-                .Concat(line.Cells.Where(c => !w.TouchesJunction(c) && !w.Pinned(c)).Select(c => (c, stands: false)))
+                .Concat(line.Cells.Where(c => !w.Pinned(c) && JunctionGoes(c)).Select(c => (c, stands: false)))
                 .OrderBy(x => Vec2.Dist(grid.CellCentre(x.c), want)).Take(12).ToList();
             string why = "no way for a belt";
             foreach (var band in new[] { 10f, 16f })
@@ -374,6 +374,18 @@ namespace Hollowtide.Headless
             bool In(float dx, float dy) => line.Contains(grid.CellOf(c + new Vec2(dx, dy)));
             bool e = In(1, 0), wv = In(-1, 0), n = In(0, 1), so = In(0, -1);
             return (e && wv && !n && !so) || (n && so && !e && !wv);
+        }
+
+        /// <summary>
+        /// A line tile a new junction can go on: none touching it, and the rules take a junction there now (paying aside). From rules 127 a junction on
+        /// a sloped belt tile is refused "slope" like any building; the abbey's start belt runs down its west slope, and every branch was tried from
+        /// the 12 sloped tiles nearest the road and none from the flat (26 Nov, FTT-181, test need:damage abbey-towers-on-the-flat: 1 tower by dusk).
+        /// </summary>
+        bool JunctionGoes(int cell)
+        {
+            if (sim.World.TouchesJunction(cell)) return false;
+            var r = sim.Check(new PlaceBuilding(CommandLog.Junction, sim.World.Grid.CellCentre(cell), 0));
+            return r.Ok || r.Reason == Reasons.WalkToBuild || (r.Reason ?? "").StartsWith("not_enough");
         }
 
         /// <summary>A maker with nowhere to send its goods joins the nearest junction of another belt network within JoinReach (merged, not a belt of its own).</summary>

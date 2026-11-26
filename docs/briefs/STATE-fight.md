@@ -1,3 +1,10 @@
+# feed-the-towers-fight: state, 26 Nov, replay resync test (FTT-135, card replay-resync-test)
+
+- Test "replay resync-ends-on-his-last-state" in tools/headless/BotTests.Replay.cs (ReplayTests, listed in BotTests.cs); runs in make bots-test, alone with ONLY=resync.
+- Fixture tools/headless/fixtures/replay-resync: run.jsonl (two lumber camps and a free order at tick 500), run.200.state, run.500.state, and content/ (the root json files and maps/abbey.json as of 78f6dfdd, so a content change never refuses its states). The game that wrote it was given 7 wood with no log line at ticks 100 and 300: the stand-in for his Mono drift.
+- What it proves: resynced, the replay ends on his end (his last state, the commands at its tick, one tick); with no resync, or the last state taken away, it ends elsewhere; REPLAY_RESYNC=self ends where a plain replay does; both states are read and the first already differs. Seen red with Replay.cs made to drop its last state.
+- Write it again: HT_REPLAY_FIXTURE_WRITE=1 make bots-test ONLY=resync, then read the diff. A rules change that cannot load these states any more fails it with the load's reason.
+
 # feed-the-towers-fight: state, 26 Nov, tower spots off the slopes (FTT-181, card bot-slope-spots)
 
 - Cause: rules 127 refuse a junction on a sloped belt tile too (CheckMergeOnBelt ends in CheckBuilding, FootprintGroundWhy says "slope"). STATE-core said the opposite; core told. The abbey start belt runs down the west slope at x -4.5 from y -3.5 to -13.5, so Lengthen and GrowTo only tried sloped tiles (the 12 nearest the road) and the bot built 1 tower by dusk.

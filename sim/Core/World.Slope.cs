@@ -26,11 +26,12 @@ namespace Hollowtide.Core
         /// 20 Nov, rules 92 (his pick B, stone only): the slope extra of a building of this kind at pos: Cost.Free on flat ground, below rules
         /// 92 or with no slope item; over a ramp tile, Tables.RampSurchargeItem only, RampSurchargePct percent of the count of its whole price,
         /// rounded up, at least RampSurchargeMin. Placing pays its price with it, a move onto a ramp pays it and off one gets it back, a ruin's
-        /// rebuild pays half of both and taking down gives back what was paid (PriceAt, half for a ruin).
+        /// rebuild pays half of both and taking down gives back what was paid (PriceAt, half for a ruin). From rules 127 always free: no building
+        /// stands on a sloped tile, and a flat ramp tile is plain ground.
         /// </summary>
         public Cost SlopeExtra(int kind, Vec2 pos)
         {
-            if (Rules < RulesRampBuild || Tables.RampSurchargeItem < 0 || !FootprintOnRamp(kind, pos)) return Cost.Free;
+            if (Rules < RulesRampBuild || Rules >= RulesNoSlope || Tables.RampSurchargeItem < 0 || !FootprintOnRamp(kind, pos)) return Cost.Free;
             if (slopeExtra == null || slopeExtra.Length != Tables.Buildings.Count) slopeExtra = new Cost?[Tables.Buildings.Count];
             return slopeExtra[kind] ??= SlopeExtraOf(Tables.Buildings[kind]);
         }
@@ -53,13 +54,24 @@ namespace Hollowtide.Core
         }
 
         /// <summary>20 Nov, rules 92: a building of this kind at pos covers a ramp tile (its price takes the slope surcharge).</summary>
-        public bool FootprintOnRamp(int kind, Vec2 pos)
+        public bool FootprintOnRamp(int kind, Vec2 pos) => FootprintCovers(kind, pos, sloped: false);
+
+        /// <summary>26 Nov, rules 127: a building of this kind at pos covers a sloped ramp tile (Grid.Sloped), so it is refused with SlopeReason.</summary>
+        public bool FootprintOnSlope(int kind, Vec2 pos) => FootprintCovers(kind, pos, sloped: true);
+
+        bool FootprintCovers(int kind, Vec2 pos, bool sloped)
         {
             FootprintCells(kind, pos, out int x0, out int y0, out int x1, out int y1);
             for (int y = Math.Max(0, y0); y <= Math.Min(Grid.Height - 1, y1); y++)
                 for (int x = Math.Max(0, x0); x <= Math.Min(Grid.Width - 1, x1); x++)
-                    if (Grid.ramp[y * Grid.Width + x]) return true;
+                {
+                    int c = y * Grid.Width + x;
+                    if (sloped ? Grid.Sloped(c) : Grid.ramp[c]) return true;
+                }
             return false;
         }
+
+        /// <summary>26 Nov, rules 127 (his words: "we should never be able to build on them"): why a building is refused over a sloped tile.</summary>
+        public const string SlopeReason = "slope";
     }
 }

@@ -73,7 +73,8 @@ namespace Hollowtide.Core
         }
 
         /// <summary>A ramp cell with a slope drawn (an uphill way).</summary>
-        bool Sloped(int c) => ramp[c] && (RampUpX[c] != 0 || RampUpY[c] != 0);
+        /// <summary>A ramp tile that leans (it has an uphill way): from rules 127 no building stands on one (World.SlopeReason).</summary>
+        public bool Sloped(int c) => ramp[c] && (RampUpX[c] != 0 || RampUpY[c] != 0);
 
         /// <summary>
         /// Rules 102: the ground's height at a cell in metres: its level's height on a plateau, how far up times the plateau's height on a

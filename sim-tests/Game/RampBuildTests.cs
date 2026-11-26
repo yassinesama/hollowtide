@@ -14,7 +14,8 @@ namespace Hollowtide.Sim.Tests.Game
     /// <summary>
     /// 20 Nov, rules 92 (Yassine: a building may stand on ramp tiles, like a villa on a slope; his pick B: the slope is paid in stone only).
     /// Over a ramp a building pays its own price plus a slope extra in stone (a fifth of its whole price's count, rounded up, at least 2),
-    /// and it is refused before stone's level (slope_needs_stone_2). Belts on ramps stay allowed at every level.
+    /// and it is refused before stone's level (slope_needs_stone_2). Belts on ramps stay allowed at every level. From rules 127 (FTT-097) no
+    /// building stands on a sloped tile and the price is gone (SlopeRefuseTests): these tests play rules 126, the last level with the price.
     /// </summary>
     public class RampBuildTests
     {
@@ -31,7 +32,7 @@ namespace Hollowtide.Sim.Tests.Game
             }
         }
 
-        static Hollowtide.Game.Sim Make(string file, int startLevel, int rules = 0)
+        static Hollowtide.Game.Sim Make(string file, int startLevel, int rules = World.RulesNoSlope - 1)
         {
             var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(file), GameContent.Build(G.RealContent()), 1, new SimOptions { IgnoreFog = true, StartLevel = startLevel, Rules = rules });
             foreach (var item in sim.World.Tables.Items.Names) sim.Apply(new DebugGive(item, 5000));
@@ -76,7 +77,7 @@ namespace Hollowtide.Sim.Tests.Game
             var w = late.World;
             var g = w.Grid;
             var t = w.Tables;
-            Assert.Equal(World.RulesNow, w.Rules);
+            Assert.Equal(World.RulesNoSlope - 1, w.Rules);
             Assert.Equal(World.RulesRampBuild - 1, before.World.Rules);
             int stone = t.Items.Find("stone");
             Assert.True(stone >= 0 && t.RampSurchargeItem == stone, "the slope item is stone");

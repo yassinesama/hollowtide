@@ -2320,6 +2320,27 @@ namespace Hollowtide.World
             }
         }
 
+        // Gives every item of these buildings' prices, read from content, three times over (a scene that builds towers must not be
+        // refused for a missing item: not_enough_iron, then not_enough_plank, then not_enough_copper, one at a time).
+        void GrantPriceOf(params string[] kinds)
+        {
+            if (!(runner.Sim is RealSim real)) return;
+            var tables = real.Sim.Content.Tables; var names = runner.Sim.ItemNames;
+            var total = new Dictionary<string, int>();
+            foreach (string kind in kinds)
+                for (int b = 0; b < tables.Buildings.Count; b++)
+                {
+                    if (tables.Buildings[b].Name != kind) continue;
+                    var cost = tables.Buildings[b].Cost;
+                    for (int i = 0; i < cost.Items.Length; i++)
+                    {
+                        string item = names[cost.Items[i]];
+                        total[item] = (total.TryGetValue(item, out int n) ? n : 0) + 3 * Mathf.CeilToInt(cost.Counts[i]);
+                    }
+                }
+            foreach (var kv in total) Send(new DebugGive { item = kv.Key, count = kv.Value }, "price item " + kv.Key);
+        }
+
         // Card coil-glow-drummer-scale: the lightning tower (its new coil look) charged and firing at a lone runner on the flat arena,
         // four sides at the charged moment. Look for the glow round the top ball and the arcs jumping between the copper rings.
         IEnumerator CoilGlowScene()
@@ -2333,8 +2354,7 @@ namespace Hollowtide.World
             Send(new DebugSetCoreLevel { level = 3 }, "level 3");
             Send(new DebugGive { item = "wood", count = 500 }, "wood");
             Send(new DebugGive { item = "block", count = 500 }, "block");
-            Send(new DebugGive { item = "iron", count = 500 }, "iron");
-            Send(new DebugGive { item = "plank", count = 500 }, "plank");
+            GrantPriceOf("tesla_tower");
             Send(new DebugBuildRadius { tiles = 40f }, "radius");
             yield return new WaitForSeconds(0.5f);
             var at = RealSim.SnapBuilding(new Vector2(Cur.HearthX - 14f, Cur.HearthY - 14f), 2f);
@@ -2377,8 +2397,7 @@ namespace Hollowtide.World
             Send(new DebugSetPhase { phase = "Day" }, "day");
             Send(new DebugGive { item = "wood", count = 500 }, "wood");
             Send(new DebugGive { item = "block", count = 500 }, "block");
-            Send(new DebugGive { item = "iron", count = 500 }, "iron");
-            Send(new DebugGive { item = "plank", count = 500 }, "plank");
+            GrantPriceOf("arrow_tower", "ballista_mast", "volley_tower");
             Send(new DebugBuildRadius { tiles = 40f }, "radius");
             yield return new WaitForSeconds(0.5f);
             // Three towers far apart so each is shot at on its own ground: the arrow tower, the ballista mast and the volley tower.

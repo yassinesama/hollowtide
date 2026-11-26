@@ -51,3 +51,8 @@ Drop the cloth and keep only the lantern on a short pole, the colour on the glas
 - A click selects a belt tile (PickAt, Picked.Kind.Belt); Panels has a belt branch: title, life, speed and burn lines from BeltCardPlan (the belt row ladder, UiStep incl. burnScale), Upgrade (UpgradeBuilding on the tile) and Whole run (UpgradeBeltRun through restoreCmd, R key), prices and reasons from Check.
 - The step is read from RenderSnapshot.BeltTier in FillBelts. Live life and burning are not on the card: the rules give only the tier.
 - Needs the belt row tiers in content (belt-tier-icons) before any button shows; with no tiers the card has no upgrade buttons. Not played in the game yet.
+
+## belt-drag-upgrade FTT-233 (26 Nov)
+- New bar tool "Upgrade belts" (PlaceMode.UpgradeBelts, row "upgrade_belts" in the Tools group of UiCatalog), swept like Repair: PlacementTool.UpgradeBeltsFrame sends UpgradeBuilding on each belt tile passed (one tile one step, paid per tile), the cursor names the price or the refusal. BarRow.IsTool is now the one list of the UI's own tools.
+- ui-check 719 green and ui-compile 0 errors; not compiled in Unity, not played. Needs the belt tiers in content (belt-tier-icons) before any tile can step. No key assigned to the tool yet.
+- Also FTT-221: the selected belt's run is lit (HollowtideUI.SelectedBeltIds, WorldGame.SelectedBeltIds), commits f9b0e111 and a594a7ac.

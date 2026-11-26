@@ -33,7 +33,7 @@ ModelImporter:
     clipAnimations:
     - serializedVersion: 16
       name: 1H_Melee_Attack_Chop
-      takeName: 1H_Melee_Attack_Chop
+      takeName: Rig|1H_Melee_Attack_Chop
       internalID: 3963595363326709879
       firstFrame: 0
       lastFrame: 32
@@ -62,7 +62,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: 1H_Melee_Attack_Slice_Diagonal
-      takeName: 1H_Melee_Attack_Slice_Diagonal
+      takeName: Rig|1H_Melee_Attack_Slice_Diagonal
       internalID: 7624655660056751624
       firstFrame: 0
       lastFrame: 30
@@ -91,7 +91,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: 1H_Melee_Attack_Slice_Horizontal
-      takeName: 1H_Melee_Attack_Slice_Horizontal
+      takeName: Rig|1H_Melee_Attack_Slice_Horizontal
       internalID: 1543802850930067805
       firstFrame: 0
       lastFrame: 32
@@ -120,7 +120,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: 2H_Melee_Attack_Chop
-      takeName: 2H_Melee_Attack_Chop
+      takeName: Rig|2H_Melee_Attack_Chop
       internalID: 4057375184749903609
       firstFrame: 0
       lastFrame: 49
@@ -149,7 +149,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: 2H_Ranged_Aiming
-      takeName: 2H_Ranged_Aiming
+      takeName: Rig|2H_Ranged_Aiming
       internalID: -2767709846786070005
       firstFrame: 0
       lastFrame: 48
@@ -178,7 +178,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: 2H_Ranged_Reload
-      takeName: 2H_Ranged_Reload
+      takeName: Rig|2H_Ranged_Reload
       internalID: -1954687964646988558
       firstFrame: 0
       lastFrame: 48
@@ -207,7 +207,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: 2H_Ranged_Shoot
-      takeName: 2H_Ranged_Shoot
+      takeName: Rig|2H_Ranged_Shoot
       internalID: 7083891485487361019
       firstFrame: 0
       lastFrame: 32
@@ -236,7 +236,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Cheer
-      takeName: Cheer
+      takeName: Rig|Cheer
       internalID: 7769419075285740307
       firstFrame: 0
       lastFrame: 50
@@ -265,7 +265,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Death_A
-      takeName: Death_A
+      takeName: Rig|Death_A
       internalID: -1923750366902163184
       firstFrame: 0
       lastFrame: 24
@@ -294,7 +294,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Death_C_Skeletons
-      takeName: Death_C_Skeletons
+      takeName: Rig|Death_C_Skeletons
       internalID: 4195386022990170606
       firstFrame: 0
       lastFrame: 60
@@ -323,7 +323,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Hit_A
-      takeName: Hit_A
+      takeName: Rig|Hit_A
       internalID: 2825485217256495706
       firstFrame: 0
       lastFrame: 20
@@ -352,7 +352,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Idle
-      takeName: Idle
+      takeName: Rig|Idle
       internalID: -3100369314251171874
       firstFrame: 0
       lastFrame: 32
@@ -381,7 +381,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Interact
-      takeName: Interact
+      takeName: Rig|Interact
       internalID: 1701519168366769839
       firstFrame: 0
       lastFrame: 39
@@ -410,7 +410,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Running_A
-      takeName: Running_A
+      takeName: Rig|Running_A
       internalID: 3543698089625107784
       firstFrame: 0
       lastFrame: 24
@@ -439,7 +439,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Running_C
-      takeName: Running_C
+      takeName: Rig|Running_C
       internalID: -7800337380646078255
       firstFrame: 0
       lastFrame: 24
@@ -468,7 +468,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Running_Strafe_Left
-      takeName: Running_Strafe_Left
+      takeName: Rig|Running_Strafe_Left
       internalID: -1640272175068026219
       firstFrame: 0
       lastFrame: 24
@@ -497,7 +497,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Running_Strafe_Right
-      takeName: Running_Strafe_Right
+      takeName: Rig|Running_Strafe_Right
       internalID: -6877218540166537120
       firstFrame: 0
       lastFrame: 24
@@ -526,7 +526,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Sit_Floor_Idle
-      takeName: Sit_Floor_Idle
+      takeName: Rig|Sit_Floor_Idle
       internalID: 1789385927864635141
       firstFrame: 0
       lastFrame: 120
@@ -555,7 +555,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Spellcast_Raise
-      takeName: Spellcast_Raise
+      takeName: Rig|Spellcast_Raise
       internalID: 5352130994113808372
       firstFrame: 0
       lastFrame: 63
@@ -584,7 +584,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Spellcast_Shoot
-      takeName: Spellcast_Shoot
+      takeName: Rig|Spellcast_Shoot
       internalID: 5237015913805051347
       firstFrame: 0
       lastFrame: 28
@@ -613,7 +613,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Spellcast_Summon
-      takeName: Spellcast_Summon
+      takeName: Rig|Spellcast_Summon
       internalID: 4932680608809549955
       firstFrame: 0
       lastFrame: 129
@@ -642,7 +642,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Walking_A
-      takeName: Walking_A
+      takeName: Rig|Walking_A
       internalID: 7060811993321468294
       firstFrame: 0
       lastFrame: 32
@@ -671,7 +671,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Walking_Backwards
-      takeName: Walking_Backwards
+      takeName: Rig|Walking_Backwards
       internalID: -6411013857362534180
       firstFrame: 0
       lastFrame: 32
@@ -700,7 +700,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Walking_D_Skeletons
-      takeName: Walking_D_Skeletons
+      takeName: Rig|Walking_D_Skeletons
       internalID: -4431010552204222233
       firstFrame: 0
       lastFrame: 48
@@ -729,7 +729,7 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Idle_B
-      takeName: Idle_B
+      takeName: Rig|Idle_B
       internalID: 345275505875579249
       firstFrame: 0
       lastFrame: 64

@@ -105,6 +105,11 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - sim/Core/World.TowerPace.cs: TowerReloadSeconds, TowerShotsPerMinute, TowerShotDamage, read by the shot (StepTowers) and the three card readers (State.Rated, Rates, TowerStats). A new tower figure on a card goes through these, never the row's ShotsPerSecond or Damage.
 - Left: TrackFed (World.Towers.cs, the "fed %" figure) still counts the row pace times the aura, without the step or the techs. Changing it moves a number the rules may read, so it needs its own card and a rules level if it does.
 
+## Landed 26 Nov: FTT-182 measure and FTT-177 WallBlow (c3ae0eb9, e21056f1)
+
+- FTT-182: of his three 25 Nov games, 0 towers and 3 of 274 buildings (belt_overflow junctions on one ramp spot) stood on a sloped tile. HisSlopeCountTests (HT_MEASURE=1). His saves load only on their exact content: read the run log orders on the log commit's content instead (git archive, content/fill_moved_fields.py, missing limits blocks from live).
+- FTT-177: World.WallBlow(EnemyKind, wallKind) is one blow on a wall at tonight's SpawnStrength and the night's form, through WallBlowAt, which the fight's WallHit also uses. EnemyDamageAt is EnemyDamage with no enemy slot. A fire arrow (FireArrowDamage x ArrowTakes, then the burn) is not in it.
+
 ## Open
 
 - Next jobs: FTT-102, FTT-122, FTT-123.

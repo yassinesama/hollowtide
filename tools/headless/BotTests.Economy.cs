@@ -941,8 +941,7 @@ namespace Hollowtide.Headless
             }),
             // His iron arrows (26 Nov, card bot-iron-arrows, left from FTT-116): on the abbey at fire level 3 with iron in the pile, the arrow workshop
             // the bot builds for stone arrows is also handed the pile's iron, so its maker makes iron arrows (it takes the better recipe whose inputs are
-            // all there) and they reach a tower by the workshop's line. Not asked here: on the abbey the workshop joins the start belt, which ends at
-            // the fire, so most of its arrows (stone ones too, before this card) feed the fire.
+            // all there) and they reach a tower by the workshop's line.
             ("economy iron-arrows-reach-a-tower", set =>
             {
                 string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
@@ -967,6 +966,34 @@ namespace Hollowtide.Headless
                 if (!Standing(sim, "combiner").Any()) return "no workshop: " + got;
                 if (PlanBot.WrongRoutes(sim).Count > 0) return "a wrong route: " + got;
                 return most > 0 ? null : got;
+            }),
+            // The workshop's arrows go to towers, not into the fire (26 Nov, card arrows-to-towers, found on FTT-201): on the abbey the workshop joined
+            // the start belt, which ends at the fire, and 757 stone arrows of 900 s fed the fire. Red before (468 in 600 s), green with the belt into a tower.
+            ("economy workshop-arrows-not-into-the-fire", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 3000, ["plank"] = 400, ["block"] = 300 };
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                PlanBot? bot = null; bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "mine", "combiner", "storehouse", "unloader" }, Scorer = (b, c) => c == "need:damage" && Acts(bot!, c) < 3 ? 1 : 0 });
+                bot.Live = SenseRules.LiveRifts(sim, dir);
+                int sa = sim.State.ItemIndex("stone_arrow"), wi = sim.Content.Tables.Items.Find("wood");
+                for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                sim.Apply(new DebugSetCoreLevel(2));
+                int Held() => Standing(sim, "arrow_tower").Concat(Standing(sim, "volley_tower")).Sum(x => sim.World.Buildings.TryResolve(x.id, out int q) ? sim.World.Buildings.items[q].Shots[sa] : 0);
+                int most = 0;
+                for (int secs = 0; secs < 600; secs++)
+                    for (int t = 0; t < SimTime.TicksPerSecond; t++)
+                    {
+                        if (t == 0) { if (sim.State.Clock.Phase != Phase.Day) sim.Apply(new DebugSkipNight()); sim.Apply(new DebugFireImmortal(true)); if (secs % 10 == 0) FillTowers(sim, wi, 0); }
+                        bot.Step(); sim.Tick();
+                        if (t == 0) most = Math.Max(most, Held());
+                    }
+                int fire = sim.World.FireShare(sa), stored = Standing(sim, "storehouse").Sum(x => sim.World.Buildings.TryResolve(x.id, out int q) ? sim.World.Buildings.items[q].Stock[sa] : 0);
+                string got = $"stone arrows into the fire {fire}, most held by towers {most} shots, in storehouses {stored}; combiner {Stall(sim, "combiner")}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[arrows]")).TakeLast(4).Select(l => l.Substring(0, Math.Min(120, l.Length)))) + " why " + bot.LastArrowsWhy;
+                Console.WriteLine("     " + got);
+                if (!Standing(sim, "combiner").Any()) return "no workshop: " + got;
+                if (most == 0) return "no stone arrows in a tower: " + got;
+                return fire <= 10 ? null : got;
             }),
             // His overflow rule at the end of a tower line (arrow chain, 24 Nov): a line of full towers stands still, the camp stops, nothing passes. With the outlet
             // the surplus reaches the pile; a tower that empties is fed first and is full again, the others not left short.

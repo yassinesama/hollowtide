@@ -22,7 +22,7 @@ namespace Hollowtide.Headless
         public string LastArrowsWhy => arrowsWhy;
         public bool ArrowsStand => arrows != null && arrows.Joined;
 
-        /// <summary>The towers goods put on this tile reach, and the first thing on the way that could not take them ("" when none): a maker, a store, a tower whose row does not shoot it.</summary>
+        /// <summary>The towers goods put on this tile reach, and the first thing on the way that could not take them ("" when none): a maker, a store, a tower whose row does not shoot it, the fire.</summary>
         (HashSet<int> towers, string stuck) ReachOf(int cell, int item)
         {
             var w = sim.World; var towers = new HashSet<int>(); string stuck = ""; var seen = new HashSet<(int, int)>(); var queue = new Queue<(int c, int p)>();
@@ -38,6 +38,9 @@ namespace Hollowtide.Headless
                 if (bo >= 0)
                 {
                     var b = w.Buildings.items[bo]; var k = T.Buildings[b.Kind];
+                    // the fire burns what it is given: a line that ends there feeds it most of the goods (26 Nov, FTT-205: 468 of the workshop's
+                    // stone arrows in 600 s on the abbey's start belt)
+                    if (b.Id == St.Hearthfire.Id) { stuck = "the fire"; return; }
                     if (k.Role == BuildingRole.Tower) Tower(bo, true);
                     else if (k.Role == BuildingRole.Merge) { if (seen.Add((n, -1))) queue.Enqueue((n, -1)); }
                     else if (b.Id != St.Hearthfire.Id && k.Role == BuildingRole.Refiner && !k.Recipes.Any(r => r.In.Contains(item)) && back >= 0) stuck = "a " + Words(k.Name);
@@ -110,7 +113,7 @@ namespace Hollowtide.Headless
             foreach (var it in plan.Try.Price)
                 if (St.PileByItem[it.Key] < it.Value) { Blocked(ArrowsOwner, $"not_enough_{T.Items[it.Key]} ({St.PileByItem[it.Key]:0} of {it.Value:0})"); return; }
             arrows = plan; plan.Try.OwnBelts = true; Reserve(ArrowsOwner, plan.Try);   // its mine waits for its own belt, never belted to the fire
-            Did(ArrowsOwner, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s plans {T.Items[plan.Item]}: {plan.Try.Pieces.Count} pieces, {plan.Try.BeltTiles} belt tiles, {plan.Towers} towers reached by the junction at ({plan.Join.x:0.#},{plan.Join.y:0.#})");
+            Did(ArrowsOwner, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s plans {T.Items[plan.Item]}: {plan.Try.Pieces.Count} pieces, {plan.Try.BeltTiles} belt tiles, {plan.Towers} towers reached by the {(TowerOn(plan.Join) >= 0 ? "belt's end" : "junction")} at ({plan.Join.x:0.#},{plan.Join.y:0.#})");
             LayArrows(plan);
         }
 
@@ -206,8 +209,29 @@ namespace Hollowtide.Headless
                         joins.Add((grid.CellCentre(z), grid.CellCentre(a2) - grid.CellCentre(z), grid.CellCentre(c), towers));
                     }
                 }
+            // 26 Nov, FTT-205: a belt may also end in a tower that shoots the item, at one of its doors, with two free tiles straight out. The
+            // abbey's tower lines all run on into the fire, which burned most of the workshop's arrows; a belt into a tower stops when it is full
+            // and the storehouse keeps the rest.
+            for (int s = 0; s < St.Buildings.High; s++)
+            {
+                if (!St.Buildings.IsAlive(s)) continue;
+                var tb = St.Buildings.Items[s]; var tk = T.Buildings[tb.Kind];
+                if (tb.Wrecked || tb.Rising || tk.Role != BuildingRole.Tower || !Takes(tk, item) || !w.Buildings.TryResolve(tb.Id, out int slot)) continue;
+                var own = new HashSet<int>(); float h = tk.Size / 2;
+                for (float x = -h + 0.5f; x < h; x++) for (float y = -h + 0.5f; y < h; y++) { var q = tb.Pos + new Vec2(x, y); if (grid.InMap(q)) own.Add(grid.CellOf(q)); }
+                foreach (int tc in own)
+                    for (int side = 0; side < 4; side++)
+                    {
+                        int z = w.Neighbour(tc, side); if (z < 0 || own.Contains(z) || !w.TileEmpty(z) || w.TouchesJunction(z) || !w.TakesOn(slot, side) || !w.DoorAt(slot, tc, side)) continue;
+                        int a2 = w.Neighbour(z, side); if (a2 < 0 || !w.TileEmpty(a2)) continue;
+                        joins.Add((grid.CellCentre(z), grid.CellCentre(a2) - grid.CellCentre(z), grid.CellCentre(tc), new HashSet<int> { slot }));
+                    }
+            }
             return joins;
         }
+
+        /// <summary>The tower standing on this tile (-1 none).</summary>
+        int TowerOn(Vec2 at) { var w = sim.World; int bo = w.Grid.InMap(at) ? w.BuildingOn(w.Grid.CellOf(at)) : -1; return bo >= 0 && T.Buildings[w.Buildings.items[bo].Kind].Role == BuildingRole.Tower ? bo : -1; }
 
         /// <summary>
         /// The best belt out of a storehouse (its middle and half size) to one of these joins: two tiles straight out of one of the given sides, then the
@@ -248,6 +272,11 @@ namespace Hollowtide.Headless
             if (St.Clock.Phase == Phase.Night) return;
             for (int guard = 0; guard < 12; guard++)
             {
+                if (ws.Try.Next >= ws.Try.Pieces.Count && TowerOn(ws.Join) >= 0)
+                {
+                    ws.Joined = true; Release(ArrowsOwner); Did(ArrowsOwner, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the storehouse's belt ends in the tower at ({ws.Join.x:0.#},{ws.Join.y:0.#})");
+                    return;
+                }
                 if (ws.Try.Next >= ws.Try.Pieces.Count)
                 {
                     var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, ws.Join, 0));

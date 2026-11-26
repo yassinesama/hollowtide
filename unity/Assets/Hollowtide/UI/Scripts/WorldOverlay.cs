@@ -146,14 +146,17 @@ namespace Hollowtide.UI
             return w;
         }
 
+        // FTT-100: smaller, and half see-through (one group alpha for the disc and both texts) so the tower under it shows.
+        const float AlarmAlpha = 0.5f;
         Alarm MakeAlarm()
         {
             var disc = UiKit.Image("alarm", layer, UiKit.Bad, UiKit.Circle);
+            disc.gameObject.AddComponent<CanvasGroup>().alpha = AlarmAlpha;
             var a = new Alarm { rect = disc.rectTransform, disc = disc };
-            a.rect.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(40, 40));
-            UiKit.Label("mark", disc.transform, "!", 30, Color.white, TextAnchor.MiddleCenter, true).rectTransform.Fill();
-            var t = UiKit.Label("empty", disc.transform, "EMPTY", 13, UiKit.Bad, TextAnchor.MiddleCenter, true);
-            t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -1), new Vector2(80, 16));
+            a.rect.Place(Vector2.zero, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, new Vector2(24, 24));
+            UiKit.Label("mark", disc.transform, "!", 18, Color.white, TextAnchor.MiddleCenter, true).rectTransform.Fill();
+            var t = UiKit.Label("empty", disc.transform, "EMPTY", 10, UiKit.Bad, TextAnchor.MiddleCenter, true);
+            t.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -1), new Vector2(56, 12));
             return a;
         }
 

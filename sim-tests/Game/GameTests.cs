@@ -45,7 +45,20 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (var row in c.Nodes.Properties()) (row.Value as Newtonsoft.Json.Linq.JObject)?.Remove("cutSeconds");
             c.Hero.Remove("buildRadius");
             c.Limits?.Remove("enemyForms");   // 16 Nov: the day and moon forms change every blow and step by day; tests of a blow or a walk keep their numbers (FormsTests read the real ones)
+            EndlessSink(c);
             return c;
+        }
+
+        /// <summary>
+        /// 26 Nov, rules 123: the belt scenes end their belts in a storehouse that takes anything, drawn 4 tiles wide. The live storehouse holds
+        /// one kind up to its storeMax on 2 tiles; here it stays the endless sink those scenes were drawn for. StoreStockTests write their own.
+        /// </summary>
+        public static void EndlessSink(ContentSet c)
+        {
+            if (c.Buildings["storehouse"] is not Newtonsoft.Json.Linq.JObject row || row["storeMax"] == null) return;
+            row.Remove("storeMax");
+            row["tiles"] = 4;
+            if (row["tiers"] is Newtonsoft.Json.Linq.JArray tiers) foreach (var t in tiers) (t as Newtonsoft.Json.Linq.JObject)?.Remove("storeMax");
         }
 
         static void Instant(Newtonsoft.Json.Linq.JObject row) => row?.Remove("buildSeconds");

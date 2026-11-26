@@ -297,7 +297,7 @@ namespace Hollowtide.Core
             if (Rules >= RulesGates && Tables.Buildings[m.Kind].BeltFilter)
             {
                 // 17 Nov, rules 32 (Yassine: "like a transistor"): everything carries on straight through (out of the side opposite the one it came
-                // in by); its chosen item turns out of the yellow arrow side (its front, turned with R), or straight on when that way is missing or full.
+                // in by); its chosen item turns out of the yellow arrow side (its front, turned with R), or straight on when that way is missing (or full, before rules 137; from 137 it waits).
                 int straight = (filterInSide + 2) % 4, yellow = Sides.FirstSide(Sides.Rotate(Tables.Buildings[m.Kind].FrontSide, m.Rotation));
                 int sw = -1, yw = -1;
                 for (int w = 0; w < m.OutWayCount; w++)
@@ -305,7 +305,7 @@ namespace Hollowtide.Core
                     int side = SideToward(m.Pos, WayPoint(m.OutWays[w]));
                     if (side == straight) sw = w; else if (side == yellow) yw = w;
                 }
-                if (item == FilterOf(m.Id) && yw >= 0 && WayOpen(ref m, m.OutWays[yw], item, spacing, now)) return yw;
+                if (item == FilterOf(m.Id) && yw >= 0) { if (WayOpen(ref m, m.OutWays[yw], item, spacing, now)) return yw; if (Rules >= RulesFilterHolds) return -1; }   // rules 137 (his: "it should really block"): its lane full, it holds the item
                 return sw >= 0 && WayOpen(ref m, m.OutWays[sw], item, spacing, now) ? sw : -1;
             }
             if (Tables.Buildings[m.Kind].Switch)

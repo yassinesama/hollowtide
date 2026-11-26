@@ -15,7 +15,7 @@ namespace Hollowtide.Sim.Tests.Game
     {
         static Vec2 T(int x, int y) => G.T(x, y);
 
-        static Hollowtide.Game.Sim New()
+        static Hollowtide.Game.Sim New(int rules = World.RulesNow)
         {
             var c = G.Content();
             c.Buildings["belt_gate"] = JObject.Parse(@"{""group"": ""belts"", ""shape"": ""junction"", ""level"": 1, ""ring"": 0, ""buildSeconds"": 1, ""cost"": {""wood"": 2}, ""hp"": 60, ""repairShare"": 0.5, ""tiles"": 1, ""kind"": ""merge"", ""beltGate"": true, ""front"": ""south""}");
@@ -23,7 +23,7 @@ namespace Hollowtide.Sim.Tests.Game
             c.Buildings["watcher"] = JObject.Parse(@"{""group"": ""belts"", ""level"": 1, ""ring"": 0, ""buildSeconds"": 1, ""cost"": {""wood"": 1}, ""hp"": 60, ""repairShare"": 0.5, ""tiles"": 1, ""watcher"": true, ""emptySeconds"": 3, ""front"": ""north""}");
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, Rules = rules };
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
@@ -120,9 +120,9 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         /// <summary>Wood and arrows in from the north into a filter at (6, 4): straight on is south, its yellow arrow west (front south turned 90).</summary>
-        static (Hollowtide.Game.Sim sim, int input, int filter) Line(bool sideBelt)
+        static (Hollowtide.Game.Sim sim, int input, int filter) Line(bool sideBelt, int rules = World.RulesNow)
         {
-            var sim = New();
+            var sim = New(rules);
             int f = Place(sim, "belt_filter", T(6, 4), 90);
             int input = Belt(sim, T(6, 9), T(6, 5));
             Belt(sim, T(6, 3), T(6, 0));                                                         // straight on: storage
@@ -160,6 +160,31 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new SetFilter(filter, "arrow")).Ok);
             Feed(sim, input, 3, "arrow");
             Assert.Equal(3, ItemsOn(sim, T(6, 0), T(6, 3)));
+        }
+
+        /// <summary>
+        /// 26 Nov, rules 137 (card filter-blocks, his words: "if the lane gets stuck ... it should really block instead of not filtering"): arrows
+        /// into a filter for arrows whose aside belt ends in nothing and fills. Arrows that reach the straight belt.
+        /// </summary>
+        int ArrowsStraightOnWithTheLaneFull(int rules, out Hollowtide.Game.Sim sim)
+        {
+            var line = Line(true, rules); sim = line.sim; int input = line.input, filter = line.filter;
+            Assert.True(sim.Apply(new SetFilter(filter, "arrow")).Ok);
+            Feed(sim, input, 20, "arrow");
+            return ItemsOn(sim, T(6, 0), T(6, 3));
+        }
+
+        [Fact]
+        public void A_filter_whose_lane_is_full_holds_its_item_and_lets_it_go_when_the_lane_moves()
+        {
+            int straight = ArrowsStraightOnWithTheLaneFull(World.RulesNow, out var sim);
+            int aside = ItemsOn(sim, T(1, 4), T(5, 4));
+            Assert.Equal(0, straight);                                                           // no arrow past the filter the wrong way
+            Belt(sim, T(0, 4), T(-4, 4));                                                        // the aside lane carries on west: it moves again
+            G.Run(sim, 20 * 10);
+            Assert.Equal(0, ItemsOn(sim, T(6, 0), T(6, 3)));
+            Assert.True(ItemsOn(sim, T(-4, 4), T(5, 4)) > aside, $"the held arrows went aside once the lane moved ({aside} before)");
+            Assert.True(ArrowsStraightOnWithTheLaneFull(World.RulesFilterHolds - 1, out _) > 0, "before rules 137 the arrows went straight on");
         }
 
         [Fact]

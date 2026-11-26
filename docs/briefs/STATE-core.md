@@ -46,6 +46,13 @@ Files: sim/ (the rules: sim/Core has no game words, sim/Game is this game, sim/V
 - StoreJunctionTests (storehouse, sawmill, combiner, tower; 139 case; the store still gives onto its own belt). Unity needs a sim sync at b7eee5b5; nothing to repoint.
 - Not mine, seen on the way: NightTenCrowdTests.Before_rules_133 is red on live content at a3fbbdc3 (no throw), from a content change; lead told.
 
+## 26 Nov late: FTT-293 wall-gap-cells (c04433ad, read only)
+
+- World.WallGaps() (sim/Core/World.WallGaps.cs): two wall ends one step apart on the corner grid (east, north, north east, south east from each end), each wall running away from the other, open ground under the gap (both tiles of an edge gap with no cliff between; the crossed tile of a corner gap; Grid.Solid or a blocker fills it). Mirrors Grid.WallBetween: a step is stopped only by a wall on an edge it touches. Cached on structureVersion; WallGapSearches counts the searches.
+- RenderSnapshot.WallGapCount, WallGapX, WallGapY (middle of the gap, sim metres, MaxWallGaps 256), filled in FillWalls through SnapshotFiller.WallGaps.cs. RenderSnapshot is partial now.
+- Not covered on purpose: a gap two or more tiles wide (an opening he can see), a gap against a cliff or the map edge (one wall end only).
+- Unity needs a sim sync at c04433ad for world's FTT-292; nothing to repoint.
+
 ## Same play everywhere (records and the web)
 
 A record (the learner's, in unity/build/web/records) is commands plus a header with its rules level; it must replay to the same hash on .NET, Mac IL2CPP and the browser.

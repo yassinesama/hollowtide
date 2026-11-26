@@ -2680,6 +2680,14 @@ namespace Hollowtide.World
             }
         }
 
+        // 26 Nov (FTT-256): every stake row the sim holds, as (from x, y to x), so a red trap check says where the rows really are.
+        string TrapRowsText()
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < Cur.TrapCount; i++) sb.Append($"[{Cur.TrapId[i]}: ({Cur.TrapFromX[i]:0.0}, {Cur.TrapFromY[i]:0.0}) to x {Cur.TrapToX[i]:0.0}, tiles {Cur.TrapTiles[i]}] ");
+            return sb.Length == 0 ? "none" : sb.ToString();
+        }
+
         // Gives every item of these buildings' prices, read from content, three times over (a scene that builds towers must not be
         // refused for a missing item: not_enough_iron, then not_enough_plank, then not_enough_copper, one at a time).
         void GrantPriceOf(params string[] kinds)
@@ -8637,7 +8645,7 @@ namespace Hollowtide.World
                 int sixId = 0, sixTiles = 0, sixDrawn = 0;
                 for (int i = 0; i < Cur.TrapCount; i++) if (Mathf.Abs(Cur.TrapFromY[i] - gy) < 0.6f && Mathf.Abs((Cur.TrapFromX[i] + Cur.TrapToX[i]) * 0.5f - (gx + 2.5f)) < 1.2f) { sixId = Cur.TrapId[i]; sixTiles = Cur.TrapTiles[i]; }
                 if (sixId != 0) sixDrawn = WorldGame.Current.TrapTilesOf(sixId);
-                Check("a trap row draws stakes on every tile the sim laid (6 asked)", sixTiles >= 2 && sixDrawn == sixTiles, $"trap {sixId}: the sim's tiles {sixTiles}, sets of stakes drawn {sixDrawn}");
+                Check("a trap row draws stakes on every tile the sim laid (6 asked)", sixTiles >= 2 && sixDrawn == sixTiles, $"trap {sixId}: the sim's tiles {sixTiles}, sets of stakes drawn {sixDrawn}; asked row ({gx}, {gy}) to ({gx + 5f}, {gy}), grass answer {grassWhy ?? "none"}, rows the sim holds: {TrapRowsText()}");
                 Check("stake traps laid on grass and road, ringed while a trap is in hand", grassWhy == "ok" && roadWhy == "ok" && ringed >= 2,
                       $"grass {grassWhy ?? "no answer"}, road at ({road.x}, {road.y}) {roadWhy ?? "no answer"}, rows ringed with the tool {ringed}");
             }

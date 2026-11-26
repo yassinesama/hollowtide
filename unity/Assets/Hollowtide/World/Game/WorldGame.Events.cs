@@ -211,6 +211,7 @@ namespace Hollowtide.World
             {
                 float secs = e.Other / 20f;   // ticks to seconds (20 ticks a second)
                 int ws = SimIds.Slot(e.Id);
+                NoteWindupSpot(e.Id, e.X, e.Y);
                 if (ws >= 0 && ws < lastWindup.Length) { lastWindup[ws] = Time.time; lastWindupLen[ws] = secs; }
                 crowd.Swing(ws, secs);   // the attack clip, timed so the blow lands when the sim deals the damage
             }

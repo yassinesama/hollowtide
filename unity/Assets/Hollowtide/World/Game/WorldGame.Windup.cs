@@ -12,7 +12,7 @@ namespace Hollowtide.World
     // burning where it lands. No kind is named here: a second grown shot is a second row.
     public sealed partial class WorldGame
     {
-        static readonly bool newRunWindup = PerRun(w => { w.windupShotOf = null; w.balls.Clear(); w.debris.Clear(); });
+        static readonly bool newRunWindup = PerRun(w => { w.windupShotOf = null; w.balls.Clear(); w.debris.Clear(); w.windupSpots.Clear(); w.windupSeen.Clear(); });
 
         // One grown shot's parts, read once from its model: each part's mesh and where it sits in the finished ball.
         sealed class GrownShot
@@ -29,7 +29,11 @@ namespace Hollowtide.World
         MaterialPropertyBlock glowBlock => glowBlockMade ??= new MaterialPropertyBlock();   // made on first use: Unity refuses one made while a MonoBehaviour is being constructed (health B1k)
         // Where each thrower's ball was last drawn, and when, so the flying shot leaves from it.
         readonly Dictionary<int, (Vector3 at, float time)> balls = new Dictionary<int, (Vector3, float)>();
-        public static int WindupsDrawn, DebrisThrown;   // checks
+        public static int WindupsDrawn, DebrisThrown, WindupCirclesDrawn;   // checks
+        // 26 Nov (card meteor-circle): where each winding-up enemy's shot will land, from its AttackWindup event (Pos), kept until the wind-up ends.
+        readonly Dictionary<int, Vector2> windupSpots = new Dictionary<int, Vector2>();
+        readonly HashSet<int> windupSeen = new HashSet<int>();
+        void NoteWindupSpot(int enemyId, float x, float y) => windupSpots[enemyId] = new Vector2(x, y);
 
         sealed class Piece { public Mesh Mesh; public Material Material; public Vector3 At, Fly, Spin; public Quaternion Turn, Rest; public float Start, Size, Glow; public bool Down, HasRest; }
         readonly List<Piece> debris = new List<Piece>();
@@ -82,6 +86,7 @@ namespace Hollowtide.World
         void ShowWindups(RenderSnapshot prev, RenderSnapshot cur, float a)
         {
             var en = cur.Enemies;
+            windupSeen.Clear();
             if (en.Charge01 != null)
                 for (int slot = 0; slot < en.High; slot++)
                 {
@@ -96,10 +101,25 @@ namespace Hollowtide.World
                     var feet = WorldKit.ToWorld(x, y);
                     var centre = feet + Vector3.up * g.Height + turn * Vector3.forward * g.Ahead;
                     DrawGrowing(g, slot, en.Charge01[slot], feet, centre, turn);
+                    ShowWindupCircle(cur, shot, SimIds.Enemy(slot, en.Generation[slot]), en.Charge01[slot], en.Blast[slot]);
                     balls[SimIds.Enemy(slot, en.Generation[slot])] = (centre, Time.time);
                     WindupsDrawn++;
                 }
+            DropGone(windupSpots, windupSeen);
             ShowDebris();
+        }
+
+        // A red circle on the ground where the grown shot will land, as wide as its blast (the snapshot's Enemies.Blast, the rules' own radius),
+        // there from the start of the wind-up and clearer as it climbs. A shot's "grows" block asks for it with "circle" (and "circleAlpha").
+        void ShowWindupCircle(RenderSnapshot cur, string shot, int enemyId, float charge, float blast)
+        {
+            var grows = LookTable.Block(LookTable.Shot(shot), "grows");
+            if (!LookTable.Is(grows, "circle") || blast <= 0f || marks == null) return;
+            windupSeen.Add(enemyId);
+            if (!windupSpots.TryGetValue(enemyId, out var spot) || !FogRenderer.Revealed(cur, spot.x, spot.y)) return;
+            float alpha = LookTable.F(grows, "circleAlpha", 0.9f) * Mathf.Lerp(0.5f, 1f, charge);
+            marks.Now(GroundMarks.Kind.WarnRing, WorldKit.ToWorld(spot.x, spot.y) + Vector3.up * 0.05f, 2f * blast / GroundMarks.WarnEdge, alpha);
+            WindupCirclesDrawn++;
         }
 
         void DrawGrowing(GrownShot g, int slot, float grown, Vector3 feet, Vector3 centre, Quaternion turn)

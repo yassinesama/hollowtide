@@ -136,7 +136,7 @@ namespace Hollowtide.World
                 case Kind.Bone: return (Disc(0.2f), new Color(0.92f, 0.9f, 0.82f, 1f));
                 case Kind.Wing: return (WingTex(), new Color(0.18f, 0.12f, 0.2f, 1f));
                 case Kind.Spark: return (StarTex(), Color.white);
-                case Kind.WarnRing: return (Ring(0.9f, 0.1f), new Color(1f, 0.2f, 0.15f, 0.9f));
+                case Kind.WarnRing: return (Ring(WarnEdge, 0.1f), new Color(1f, 0.2f, 0.15f, 0.9f));
                 case Kind.Empty: return (NoSign(), new Color(0.95f, 0.15f, 0.12f, 1f));
                 case Kind.Paused: return (PauseSign(), new Color(0.96f, 0.86f, 0.42f, 1f));
                 case Kind.Heal: return (PlusSign(), new Color(0.45f, 0.85f, 0.35f, 1f));   // ui's Good green, as on the hero panel
@@ -228,6 +228,7 @@ namespace Hollowtide.World
 
         // The landing circle: a thin ring at LandingEdge of the half size, and a faint even fill inside it.
         public const float LandingEdge = 0.94f;
+        public const float WarnEdge = 0.9f;   // the red warning ring's line, as a share of half the mark's size
         static Texture2D LandingTex()
         {
             return Paint((x, y) =>

@@ -1,0 +1,119 @@
+{
+  "_about": "The cartoon shock and the shot zapped in the air (card FTT-249, art, 26 Nov). A proposal for world: the 'shock' block is one shared look played on ANY monster when a lightning hit stuns it, whatever draws it (crowd, creature, posed, boss drawer), sized by the body's height in metres (height below means the drawn body's height). No kind is named: a monster that needs it smaller or off says so on its effects row (for example 'shockSize': 0.8). Stuns from stun arrows keep their stars; only the lightning hit plays the shock. Bosses are never stunned by the rules, so they never show it. 'zappedInAir' goes on the shot rows (meteor, rock) as a 'zapped' block. Colours are 0 to 1 RGB. docs/art/shock/build_shock.py draws the pictures from these very numbers.",
+  "shock": {
+    "pick": "The rules' stun seconds pick the profile: under jolt.under seconds plays 'jolt' (copper, about 0.2 s), else the full shock for the whole stun (silver, 1 s), then 'after'.",
+    "jolt": {
+      "under": 0.4,
+      "flips": 2,
+      "arcs": 1,
+      "sparks": 5,
+      "hair": false,
+      "after": false,
+      "_about": "copper: one bright flash then one dark flip, one bolt on the body, a few sparks, a small shake; no hair, no soot."
+    },
+    "body": {
+      "_about": "The body flickers between bright and dark, each with an ink outline (an inverted shell pushed out by outline times height). Starts bright on the hit, then swaps every flipSeconds. A flat colour on every part: the shape stays, the detail goes, the cartoon x-ray feel without a skeleton per monster.",
+      "flipSeconds": 0.07,
+      "bright": [0.86, 0.97, 1.0],
+      "brightStrength": 2.2,
+      "brightOutline": [0.05, 0.07, 0.2],
+      "brightOutlineStrength": 1.0,
+      "dark": [0.06, 0.08, 0.22],
+      "darkStrength": 1.0,
+      "darkOutline": [0.45, 0.92, 1.0],
+      "darkOutlineStrength": 3.0,
+      "outline": 0.035,
+      "soot": [0.16, 0.15, 0.15],
+      "glowLight": [0.5, 0.85, 1.0],
+      "glowEnergy": 40
+    },
+    "arcs": {
+      "_about": "Little bolts crawling on the body: from one point of the body to another reach times height away, zigs corners, jag the sideways kick, a short fork outward from the middle. A fresh set on every flip.",
+      "count": 4,
+      "reach": [0.25, 0.6],
+      "zigs": 6,
+      "jag": 0.22,
+      "fork": 0.18,
+      "width": 0.02,
+      "core": [1.0, 0.88, 0.2],
+      "coreStrength": 6.0,
+      "glow": [0.35, 0.75, 1.0],
+      "glowStrength": 2.0
+    },
+    "sparks": {
+      "_about": "Four point stars popping off the body, flyOut times height out, living about sparkSeconds.",
+      "perFlip": 6,
+      "flyOut": [0.08, 0.3],
+      "size": 0.05,
+      "sparkSeconds": 0.15,
+      "colour": [1.0, 0.95, 0.4],
+      "strength": 6.0
+    },
+    "hair": {
+      "_about": "The cartoon hair (or bones) standing up: dark jagged spikes rising straight from the top of the body, fanning out a little. Up from the first flip to the end of 'after'; a spark on each tip while shocked.",
+      "spikes": 7,
+      "height": 0.22,
+      "width": 0.012,
+      "apart": 0.06,
+      "fan": 0.6,
+      "colour": [0.08, 0.08, 0.1]
+    },
+    "shake": {
+      "_about": "The body is held stiff (its clip stops, as stunned does today) and jitters sideways metres times height, hz times a second; stretched up by stiff at the hit. Three curved strokes each side in the pictures stand for it; the game shows the real jitter.",
+      "metres": 0.05,
+      "hz": 28,
+      "stiff": 1.06,
+      "lines": 3,
+      "lineColour": [1.0, 1.0, 0.85]
+    },
+    "after": {
+      "_about": "When the stun ends: the body goes soot coloured and fades back to its own colours over sootSeconds, the hair stays up until then, a puff of grey smoke rises from the head.",
+      "sootSeconds": 1.0,
+      "puffs": 3,
+      "puffSize": 0.09,
+      "smoke": [0.42, 0.42, 0.44]
+    }
+  },
+  "zappedInAir": {
+    "_about": "A 'zapped' block on a shot row: how it bursts when a lightning tower shoots it down. height and modelScale only place the pictures. The tower's bolt is the game's existing lightning bolt, drawn from the tower to the shot. On the hit the shot flashes bright (the shock body look) for flashSeconds, then bursts: a flash ball and ring, pieces flying out spread metres, then they fall and land as debris with a small dust puff each (no damage, no crater, no scorch).",
+    "meteor": {
+      "height": 5.0,
+      "modelScale": 1.8,
+      "size": 1.8,
+      "pieceScale": 1.0,
+      "flashSeconds": 0.08,
+      "burst": {
+        "flash": 0.6,
+        "flashColour": [1.0, 0.85, 0.5],
+        "ring": 1.6,
+        "ringColour": [0.5, 0.85, 1.0],
+        "pieces": 6,
+        "pieceModel": "meteor_debris",
+        "spread": 2.4,
+        "embers": 22,
+        "emberColour": [1.0, 0.55, 0.15],
+        "smokePuffs": 6
+      },
+      "land": {"dustPuffs": 1, "dustSize": 0.3, "dustColour": [0.55, 0.5, 0.44], "stays": 4.0, "glowFades": 2.0}
+    },
+    "stone": {
+      "height": 4.0,
+      "modelScale": 1.0,
+      "size": 0.6,
+      "flashSeconds": 0.08,
+      "burst": {
+        "flash": 0.55,
+        "flashColour": [0.95, 0.97, 1.0],
+        "ring": 0.9,
+        "ringColour": [0.5, 0.85, 1.0],
+        "pieces": 7,
+        "pieceColour": [0.55, 0.53, 0.5],
+        "spread": 1.4,
+        "dust": 6,
+        "dustColour": [0.62, 0.6, 0.56],
+        "smokePuffs": 4
+      },
+      "land": {"dustPuffs": 1, "dustSize": 0.25, "dustColour": [0.6, 0.56, 0.5], "stays": 2.0}
+    }
+  }
+}

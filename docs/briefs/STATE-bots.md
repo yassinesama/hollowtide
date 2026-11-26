@@ -1,4 +1,4 @@
-# feed-the-towers-bots: state, 26 Nov
+# feed-the-towers-bots: state, 26 Nov (after FTT-199)
 
 The session that writes the economy part of the bot's body for the concept learner: the economy needs' scripts and facts, their arithmetic, their fault tests. Design (shift-game-design) orders, the learner reads facts and needs. Method: docs/bot-method.md. Code: tools/headless.
 
@@ -12,21 +12,22 @@ The reference brain (Iterative 12, tools/concept-learner/guard/brain-night8-pass
 - On 24 Nov (rules 115 and older) the same brain held nights 1 to 8 in 48 of 48 full games and 47 of 48 towers alone. Everything since (walls by day only, the wall target rule, scarce ammo, the plank, stone and iron ladder, the mine limit, the new waves) took it to night 5 or 6 and night 3. Old guard numbers in this file and in STATE-fight.md do not compare with this one.
 - Guard from now: the same command on the newest landed base, a change lands only if neither setting's nights held drops; numbers in the commit message.
 
-## 26 Nov: bot-storage (FTT-115), A1 landed, A2 and A3 handed to a new card
+## 26 Nov: bot-storage-rest (FTT-199), A2 and A3 landed
 
-- Landed: 57879c80 (the arrow workshop at a quarry: mine, combiner, its own storehouse, an unloader on the storehouse feeding the pile's wood back into the combiner, one belt out to a tower line; PlanBot.Arrows.cs rewritten; Lines.cs dead-belt cleanup asks World.GivesOutput; test economy arrows-through-the-storehouse; the three stone tests exclude the combiner; fight's stack-point test set aside for card bot-feed-before-tower), b35a17a4 (stage 6 in stages.json, base.json no longer excludes the storehouse), 9e7f99a4 (changelog, flow).
-- Guard on 98bbdc06, stage 4 against stage 6, reference brain baseline-ref, 48 seeds to night 12: towers alone 104 to 122 of 576, full game 180 to 180 (every full game the same: the workshop is planned but every plain belt route from the storehouse to a line is boxed in, even with a 70 tile cap).
-- Next for A1: a bridges fallback for the storehouse's belt out (like BridgedOutlet: the rules' RouteBeltPoints cut into legs, each checked with sim.Check), then guard the full game.
-- A2 done, not guarded: tmp/bot-storage/a2-outlet-into-a-storehouse.patch applies on 9e7f99a4 (StoreOutlet in PlanBot.Outlet.cs, test economy outlet-into-a-storehouse, outlet-rides-over-a-belt excludes the storehouse). All 176 bot tests passed with it. Guard it after fight's guard-rebuilds lands.
-- A3 not started: a storehouse at a line's end, filled before night 7, feeds the line back in winter, paused while its towers are full, its towers added to the unloader's served set. LineJoins and WayOutOf in PlanBot.Arrows.cs are the shared helpers.
-- Guard method now (replaces guard9.sh below): tmp/bot-storage/session-scripts/guard.sh <base> <tag> <stage before> <stage after> <files>; it pins the base, copies it, deletes bin and obj of tools/headless AND tools/concept-learner in the after copy (else the after copy measures stale code), copies the changed files from a side copy, runs seed-classes --seeds 1,3,4,8,9,14,15,17,101-140 --nights 12 --state baseline-ref --stage N --camp-cap 0 --hidden 12, then held.py prints nights held per setting. Edit its WT line to the side copy.
-- Gotchas: a guard with equal numbers may be a void guard (base.json barred the storehouse); prove the thing gets built with one Log line under a known tag such as [need:stone], the eval drops unknown tags. The commit hook refuses tools/headless and tools/concept-learner in one commit.
+- 2c700425 A2: a full line's end gives its overflow into a storehouse of its own (StoreOutlet, PlanBot.Outlet.cs), preferred to the way to the base where the stage allows a storehouse. Test economy outlet-into-a-storehouse.
+- 2569e41e A3: that storehouse is the line's winter reserve (PlanBot.Unloader.cs): once it holds something, a belt out of it to a straight tile of a line is laid by day with the fire unloader's planner (now Joins plus BestFeed); it is paused until the coldest season's dark finds a tower it reaches short; the fire unloader skips the towers it serves. Test economy storehouse-feeds-the-line-in-winter (holds the night with DebugSetPhase each second: a night with no monster ends at once).
+- Guard on fc06bc40, stage 6: A2 alone towers alone 207 to 206, full game 213 to 225; A2 plus A3 213 and 219. Only seed 109 reaches winter (falls on 8), so the winter feed itself has barely played: its real test comes once the bot lives to night 7.
+- A1's open point stays: the workshop's belt out of its storehouse is boxed in on every full game (a bridges fallback like BridgedOutlet).
+
+## How to guard now (FTT-198)
+
+make bots-guard BASE=<commit> AFTER=<commit or side folder> TAG=<name>, with FILES="<paths>" for a folder and STAGE=6 for the storehouse scripts. It pins both sides, rebuilds from clean, refuses when the sides played the same program, and prints nights held of 576 per setting. A before log for the same base and stage is reused. The old guard.sh and guard9.sh copies in tmp/ are retired. Side checkouts: git worktree add --detach in the session scratchpad.
 
 ## How to work
 
 - Every fault: a small scene in BotTests.Economy.cs first, seen red, then the fix, then all tests. Work in a side checkout of HEAD, never in the shared folder: other sessions have open edits there (Tournament.cs, the Codex files).
-- Test a side checkout: build with -nodeReuse:false, then dotnet run bot-tests --content <its content> --only <part>, under unity/tools/with-lock.sh --no-grant --light.
-- Guard: chunk.sh eval --nights 6 --record no --state <copy of tools/concept-learner/guard/brain-round-90-centre.json> --hidden 12 --camp-cap 0 --hero extra (and fight) --stage 3, seeds 1 to 4, before and after on the same commit. Weights from before 837821bc play the centre unless --play best. Seeds 1 to 4 often play nearly the same game: read them so. Judge nights held, fire, kills; rewards only inside one reward version. A drop is fixed or reported, never hidden.
+- Test a side checkout: make -C <side checkout> bots-test ONLY=<part> (it takes the light lock), then the whole bots-test.
+- Guard: make bots-guard, see "How to guard now" above. A drop is fixed or reported to the lead with its numbers, never hidden.
 - The commit gate tests HEAD plus the commit in a copy; "commit again" keeps the place. Commit by explicit path, no AI line, no dashes in prose. A shared file with another session's edits: apply only my lines to the index.
 - A run is not a proof until the setup shows the fault: hero three hid the first ask fault, seed 1 alone hid a false count, a pin with the centre played another brain. Say so when it happens.
 
@@ -54,13 +55,6 @@ Mine: PlanBot.Needs.Economy.cs, PlanBot.Facts.Economy.cs, PlanBot.Economy.cs, Pl
 - A sawmill's overflow turned to towers on its other side (held 8 full game 16 to 15, planks by the dawn after night 8 430 to 322; it was turned in 7 full games and 2 towers alone games). tmp/economy-mill/mill-yields.patch.
 - 06ec31da (fight) cost 5 of 29 games beside a7b5807e and was reverted: a guard's base decides.
 
-## How to guard now
-
-guard9.sh in the session scratchpad: tests, then nights to 9, seeds 1 to 16, both settings, brain-night8-passed, stage 4, change against base on one commit. Held 8 may not go lower. A run counts only when the base is the newest commit; say landed or out to fight, and hold when asked.
-
-- A line's Given by the season's regrowth (season-given.patch): held 8 full game 16 to 14, towers alone 15 to 14; empty seconds on night 8 882 to 341 and 476 to 300, but fewer towers stand on night 6. Design: waits until after night 8 is settled, maybe never.
-- A second unloader on a short line while its unloaders give less than its towers use (second-unloader-probe.patch, e6109700 in the base 4fbf85f0): every figure the same in 32 games and no game got more unloaders. Not traced why no plan came.
-
 ## Open
 
 - Winter: the pile holds wood, planks and blocks at nightfall 8 (about 1,000 to 1,300, 400 to 600 and 450 to 530), the lines count 274 to 308 wood a minute given (the summer row; about 135 by the season) against 411 to 520 used. The unloader gives 60 a minute by its row, a belt carries about 200 by its rows (2.5 m a second, 0.75 m apart); while running it waits on a full belt in 18 to 25 percent of samples and reaches about 13 to 14 towers that use about 220.
@@ -68,10 +62,6 @@ guard9.sh in the session scratchpad: tests, then nights to 9, seeds 1 to 16, bot
 - belts' 38d25eeb refuses a bent leg in the core: TurnedRound and Beside in PlanBot.Chain.cs may go, each guarded (Beside may keep out more than a reversed leg).
 - fight's catapult call on StoneSources and belts' PlanTowerLane: nothing of mine to do unless they ask.
 - The fire-side leak at (-3.5,2.5) is the first sawmill's overflow (read, refused, not fixed).
-
-## How to guard (scripts kept in tmp/economy-mill/session-scripts, they need the side copies wt-m (change) and wt-p (base) in the scratchpad)
-
-isom.sh <part> builds and tests wt-m; guard9.sh <name> does tests then nights to 9, 16 seeds, both settings, brain-night8-passed, stage 4; land2.py <patch> <message file> <files> lands when green. A run counts only on the newest commit. Newest base at writing: 4fbf85f0.
 
 ## Known
 

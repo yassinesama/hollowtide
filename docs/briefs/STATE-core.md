@@ -94,6 +94,11 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - The card's rated figure (State.Rated) now reads World.GiveRateScale, the one reader of a giving building's pace (step rateScale from rules 125, 1 before), the same as StepGiveOut. Test: UnloaderRateTests card test.
 - Two different rate scales, do not mix them: b.RateScale is the hero's aura boost (Sim.Hero sets it each tick); TowerRateScale(b) is the upgrade step. The tower line in State.Rated reads only b.RateScale, not the step, so a stepped tower's rated shots a minute may also be low on its card (not checked, not this card).
 
+## Landed 26 Nov: FTT-206 rules 130, buildings on ramps again for stone (4f7e9381)
+
+- His decision of 20 Nov is back: a building over a tile that leans is placed and pays the stone slope extra (slope_needs_stone_2 before stone). Rules 127 to 129 refused it (a misreading of his words on the cliff faces). World.PaysSlope says who pays (92 to 126 any ramp tile; 127 to 129 none; 130 a leaning tile, never a belt piece) and World.SlopeRefuses holds the old refusal, 127 to 129 only. A level ramp-top tile (rules 129) is plain ground, free. "cliff" (astride a cliff edge) is refused at every level.
+- Tests: RampBuildTests play RulesNow; SlopeRefuseTests play 129 for the refusal and add the cliff check on every map.
+
 ## Landed 26 Nov: FTT-204 WallBlow at dusk and on the dawn tick (5d4f55ad, 71332ee1)
 
 - Sim.HandOverToWorld is the one place the calendar hands values to the world (SpawnStrength, WallsShut, MoonComing). It runs before World.Step and again after CalendarAfterStep, so State.Refresh on a tick that brought dawn or dusk sees the new day. MoonComing is now "the moon WallBlow speaks of": MoonTonight while a night runs, else ComingMoon (dusk included, where MoonTonight is still the plain moon from the last dawn). WallBlow reads only MoonComing. Play unchanged: the safety net is the same.

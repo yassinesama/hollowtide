@@ -738,6 +738,30 @@ namespace Hollowtide.Headless
                 Console.WriteLine("     " + got);
                 return fresh.Count >= 4 ? null : got;
             }),
+            // Card bot-iron-blast B6 (FTT-116): towers where a blast cannot take them all. On the abbey's first day, no new tower stands within the widest
+            // blast of the monsters' rows (a crush, a fuse, a splash) of a wall on the road on its own level (the rules' Reaches: higher ground is safe), and
+            // no blast of that size on the road (where the monsters are) takes three towers.
+            ("need:damage towers-out-of-one-blast", set =>
+            {
+                var mj = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")));
+                mj["startPile"] = new JObject { ["wood"] = 2000, ["plank"] = 200 }; mj["startLevel"] = 2;
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "volley_tower", "ballista_mast" }, Scorer = (b, c) => c == "need:damage" ? 2 : c == "need:income" || c == "need:supply" ? 1 : 0 });
+                bot.Live = SenseRules.LiveRifts(sim, System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json"));
+                for (int t = 0; t < 240 * SimTime.TicksPerSecond && sim.State.Clock.Phase == Phase.Day; t++) { bot.Step(); sim.Tick(); }
+                var w = sim.World; float r = sim.Content.Tables.Enemies.Max(e => Math.Max(Math.Max(e.BlastRadius, e.SmashRadius), e.Shot?.Splash ?? 0));
+                var road = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), bot.Live);
+                var walls = new List<Vec2>(); for (int s = 0; s < w.Walls.High; s++) if (w.Walls.IsAlive(s) && w.Walls.items[s].Hp > 0) { var c = (w.Walls.items[s].From + w.Walls.items[s].To) * 0.5f; if (road.Any(q => Vec2.Dist(q, c) <= r)) walls.Add(c); }   // the wall across the road, as far as a monster standing on the road at it reaches
+                var towers = Standing(sim, "arrow_tower").Concat(Standing(sim, "volley_tower")).Concat(Standing(sim, "ballista_mast")).ToList();
+                var fresh = towers.Where(x => Vec2.Dist(x.at, StartTower) > 0.5f).ToList();
+                var byWall = fresh.Where(x => walls.Any(c => Vec2.Dist(c, x.at) <= r && w.Reaches(c, x.at, ReachWay.Floor))).ToList();
+                // a blast lands where the monsters are: on the road
+                var rows = road.Where(q => towers.Count(y => Vec2.Dist(q, y.at) <= r && w.Reaches(q, y.at, ReachWay.Floor)) >= 3).Select(q => (0, q)).ToList();
+                string got = $"blast {r:0.#} m, {walls.Count} road wall pieces, {fresh.Count} new towers {At(fresh)}; within a blast of a road wall: {At(byWall)}; road points where one blast takes three: {rows.Count} {At(rows.Take(4))}";
+                Console.WriteLine("     " + got);
+                if (fresh.Count < 3) return "too few towers to judge: " + got;
+                return byWall.Count == 0 && rows.Count == 0 ? null : got;
+            }),
             // FTT-193 (26 Nov): rules 128 let a junction stand on a sloped tile and the bot branched from the abbey's sloped start belt first. Its
             // junctions stay on the flat.
             ("lines no-junction-on-a-slope", set =>

@@ -125,7 +125,7 @@ namespace Hollowtide.UI
             for (int i = 0; i < 4; i++) cornerH[i] = HeightAt(corners[i]);
             for (int i = 0; i < 4; i++)
                 for (int j = i + 1; j < 4; j++)
-                    if (TilePlan.SpansStep(cornerH[i], cornerH[j], (corners[i] - corners[j]).magnitude)) return true;
+                    if (TilePlan.SpansStep(cornerH[i], cornerH[j], (corners[i] - corners[j]).magnitude, SteepestGrade)) return true;
             return false;
         }
         static readonly Vector2[] corners = new Vector2[4];
@@ -235,6 +235,9 @@ namespace Hollowtide.UI
         // The ground's height under a point (11 Nov, the valley's high ground is 3 m up): set by the
         // world (WorldKit), unset means flat ground at 0. Every ghost, mark, bar and float stands on it.
         public static System.Func<Vector2, float> HeightAt;
+        // The steepest slope the rules allow, metres up per metre along (MapView.SteepestGrade, set by the world beside HeightAt); a rise
+        // steeper than it is a cliff face. Unset: no rise counts as a step.
+        public static float SteepestGrade = float.PositiveInfinity;
         public static Vector3 Ground(Vector2 p, float y = 0f)
         {
             float h = HeightAt != null ? HeightAt(p) : 0f;

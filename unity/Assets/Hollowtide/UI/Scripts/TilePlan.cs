@@ -26,14 +26,14 @@ namespace Hollowtide.UI
         public const float Bend = 0.01f, Shortest = 0.1f;
 
         // A ghost piece whose ground at its two ends (h0, h1, apart metres apart) rises more than StepRise and steeper than any ramp
-        // (SteepestGrade, 2 up for 1 along) spans a step: it cannot lie on the ground, so it is not drawn (22 Nov, ghostground: a
+        // (the rules' steepest grade, handed in: Ghost.SteepestGrade, from MapView.SteepestGrade) spans a step: it cannot lie on the ground, so it is not drawn (22 Nov, ghostground: a
         // range ring's or an arrow's piece cut to a sliver at a cliff's edge was stood up as a 3 m sheet, or laid flat with one
         // corner under the raised ground). A ramp, its foot and its top stay drawn.
-        public const float StepRise = 0.25f, SteepestGrade = 2f;
-        public static bool SpansStep(float h0, float h1, float apart)
+        public const float StepRise = 0.25f;
+        public static bool SpansStep(float h0, float h1, float apart, float steepestGrade)
         {
             float rise = System.Math.Abs(h1 - h0);
-            return rise > StepRise && rise > System.Math.Max(apart, 1e-4f) * SteepestGrade;
+            return rise > StepRise && rise > System.Math.Max(apart, 1e-4f) * steepestGrade;
         }
         public static System.Collections.Generic.List<(float from, float to)> BarPieces(float length, float width, float tile, System.Func<float, float> groundAlong = null)
         {

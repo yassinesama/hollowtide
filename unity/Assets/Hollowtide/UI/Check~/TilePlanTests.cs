@@ -310,11 +310,12 @@ namespace Hollowtide.UI.Check
             // 22 Nov (ghostground: a range ring's piece cut to a sliver at a 3 m step was stood up as a sheet or laid flat with a
             // corner under the raised ground): across a cliff the cutting ends on one short piece that spans the step, and that piece
             // alone is flagged; the pieces on either side, and every piece up a 1 in 1 ramp, its foot and its top, are drawn.
+            const float Steepest = 2f;   // the rules' steepest grade as this test's own number (the game hands it in from MapView.SteepestGrade)
             float Cliff(float t) => t < 2.3f ? 0f : 3f;
             var p = TilePlan.BarPieces(5f, 0.12f, 1f, Cliff);
             int over = 0;
             foreach (var (from, to) in p)
-                if (TilePlan.SpansStep(Cliff(from + (to - from) * 0.01f), Cliff(to - (to - from) * 0.01f), (to - from) * 0.98f))
+                if (TilePlan.SpansStep(Cliff(from + (to - from) * 0.01f), Cliff(to - (to - from) * 0.01f), (to - from) * 0.98f, Steepest))
                 {
                     over++;
                     Assert.True(to - from <= TilePlan.Shortest + 1e-4f);
@@ -323,8 +324,8 @@ namespace Hollowtide.UI.Check
             Assert.Equal(1, over);
             float Ramp(float t) => System.Math.Clamp(t - 1.3f, 0f, 2.4f);
             foreach (var (from, to) in TilePlan.BarPieces(5f, 0.12f, 1f, Ramp))
-                Assert.False(TilePlan.SpansStep(Ramp(from), Ramp(to), to - from));
-            Assert.False(TilePlan.SpansStep(0f, 0.2f, 0.05f));   // a small rise is never a step
+                Assert.False(TilePlan.SpansStep(Ramp(from), Ramp(to), to - from, Steepest));
+            Assert.False(TilePlan.SpansStep(0f, 0.2f, 0.05f, Steepest));   // a small rise is never a step
         }
     }
 }

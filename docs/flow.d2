@@ -63,7 +63,10 @@ game: "THE GAME on his Mac (the app he plays)" {
     orders: "4. Orders\nBuild, upgrade (ONE order for every step), move...\nEach is accepted or refused with a reason word" {class: rules_fn}
     picture: "5. The picture\nAfter each step: where everything is, plus the events\n(hit, died, landed). Ground height comes from here too" {class: rules_fn}
     slope: "Slopes\nA building may stand on a ramp: its floor flat at its\nhighest corner, its price 20 percent more (one value in content)" {class: rules_fn}
+    stock: "Stock (World.StoreStock.cs)\nThe pile is the total: the fire's share plus every storehouse.\nA storehouse holds one thing up to its step's number and\nsends it down any belt drawn out of it; paying takes\nfrom the fire first, then the storehouses" {class: rules_fn}
     load -> core -> hooks -> picture
+    core -> stock
+    orders -> stock: "pay"
     orders -> slope
     orders -> core
   }

@@ -79,7 +79,7 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - Test helper G.EndlessSink (inside G.Content): the belt scenes keep the storehouse as their endless 4 tile sink. Four belt tests went red on the live row without it (the store backed up). A test of the new store writes its own row (StoreStockTests.Content).
 - The night retry's restore (Sim.ResumeState of SaveState) is the save test to use with state fed by World.Insert; Sim.Resume replays commands and a direct Insert is not a command.
 - Unity: a store with storeMax now gives out (GivesOutput, OutSidesFor), so the ghost arrows and the belt drawing from a storehouse follow at the next sim sync. Nothing to repoint.
-- Content (storehouse row: 60, plank 100, stone 150, iron 250, 2 by 2, 30 wood and 8 planks) waits on the storehouse_iron icon (shift-audit's make icons); then commit it with make data-model.
+- Content row landed (7d71829e): 60, plank 100 (model storehouse_open_plank), stone 150, iron 250, 2 by 2, 30 wood and 8 planks. Icons by shift-audit (af96ddcd); map dropped check.py's FOOTPRINTS table (edfc6479), the tiles side lives only in the row. Live content run green (1322).
 
 ## Open
 

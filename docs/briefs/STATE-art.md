@@ -128,3 +128,9 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 - Scripts: docs/sound/build_night_start.py and build_fight_pulse.py, with "write" they write the picks. Source packs in the old session's scratchpad (oga folder from fetch_oga.py).
 - Commits 9b17eda4 (scripts, credits), 5d7893e0 (audio, licences), 205ac692 (rows plus world facts). Proof: scene attackedloop in the next side build (shift-audit, lead's grant) must list fight.pulse as audible. Both cards in review, check play.
 - Gotchas: audio files under unity/ are world's area, docs/sound is design's: separate commits. A content or audio commit must carry the world facts golden written from the STAGED files (health.head_copy(FACT_INPUTS, "index") then world_facts.facts()), never from the shared tree. The facts check read the enemy list from the shared tree until shift-audit's 5c233285.
+
+## Card FTT-274 runner-ladder (26 Nov evening, for map): the Raider without the helmet
+- Characters/Raider.fbx (Art/Feel/Resources/Characters, commit 47f95501): the heavy runner's armour minus every helm piece, the bare skull showing. Same rig and 95 takes as the runner, bones checked identical. Built by docs/art/enemies/build_heavy_runner.py with HEAVY_KIND=raider (fc14600f); without it the script still builds Heavy_Runner.fbx as before.
+- Scamp needs no model: the crowd draws a kind at its look row's "scale" (CrowdRenderer KindLook.Scale), not its content size, so scamp gets scale 0.8125 (0.65 / 0.8). Told map the two look rows to write.
+- Pictures (not in git): docs/playtest/2026-11-26-runner-ladder (four sides, a crowd at the game camera, raider run, hit, death), on FTT-274.
+- Not done: raider.png is still the heavy runner's icon copy; a side build with ICONS=1 redraws it once the look row points at Characters/Raider.

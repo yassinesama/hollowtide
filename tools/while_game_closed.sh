@@ -12,7 +12,9 @@ set -m                      # the command gets its own process group, so one kil
 pid=$!
 while kill -0 "$pid" 2>/dev/null; do
   if [ -n "$(games)" ]; then
-    echo "$(date +%H:%M:%S) his game opened: stopping the run (it never runs beside his game); run it again later"
+    # Said on both outputs so a log, a bot chunk's report and the terminal all show it. The learners save their state through a
+    # temporary file and a move, and resume from it, so a stopped chunk loses only its own unsaved minutes, never the saved state.
+    echo "$(date +%H:%M:%S) STOPPED, his game opened: this run never goes beside his game. Run it again when he is done: $*" | tee /dev/stderr
     kill -TERM -- "-$pid" 2>/dev/null
     sleep 5
     kill -KILL -- "-$pid" 2>/dev/null

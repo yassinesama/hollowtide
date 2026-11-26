@@ -1,3 +1,11 @@
+# feed-the-towers-fight: state, 26 Nov, towers off the ramps at rules 130 (FTT-207, card bot-ramps-130)
+
+- Rules 130 (FTT-206) take a building on a leaning ramp tile again, for a stone extra (World.SlopeExtra). Guard (48 seeds to night 12, stage 4): abac7924 (rules 129) 209/219 of 576; 2ee8c170 (rules 130, bot unchanged) 208/219; with towers kept off ramps 209/219. The only seed that moved: 124 base alone, an arrow tower at (14,-18) on the abbey's east ramp on day 4 at 1110 s, then the fire fell on night 5, not 6.
+- Fix: BuildOnLine (PlanBot.Spots.cs) passes a spot whose SlopeExtra is not free ("on a slope"). Junctions stay off slopes as in FTT-195. A ramp spot only shows up beside a junction that already stands at or on a ramp (JunctionGoes never lays one there), so it is rare.
+- Test need:damage towers-off-the-ramps (BotTests.Fight.cs): the abbey, stone in the pile, a camp at (24,-20) belted across the east ramp, junctions at (14.5,-19.5), (11.5,-19.5), (8.5,-16.5), (8.5,-11.5); red before (a tower at (11,-21)), green after. The east ramp spans x 8 to 14, y -7 to -22.
+- Three bot tests were red from other cards (c3c82612): the replay fixture (old saves refused since rules 131/132) rewritten with HT_REPLAY_FIXTURE_WRITE=1; two scene piles doubled for FTT-185's doubled tower wood.
+- Gotchas: the commit gate tests each commit on its own, so test fixes that depend on each other go in one commit. The shared index gets other sessions' staged files; I committed from a private index (GIT_INDEX_FILE, read-tree HEAD, update-index my blobs). The concept learner's trace drops a --kind with a space ("base alone"): pinned.sh passes args through make ARGS.
+
 # feed-the-towers-fight: state, 26 Nov, workshop arrows into towers, not the fire (FTT-205, card arrows-to-towers)
 
 - Cause: on the abbey every tower line runs on into the fire (the start camp's belt passes its towers, then reaches the fire), so the workshop's junction on it fed the fire: 468 stone arrows in 600 s, 30 shots in towers.

@@ -2,6 +2,8 @@
   "lengthsIn": "tiles",
   "tileMetres": 1,
   "name": "The two gates",
+  "menuLine": "Two rifts, east and west: one side attacks some nights, both on boss nights.",
+  "menuOrder": 1,
   "width": 204,
   "height": 108,
   "origin": "centre",

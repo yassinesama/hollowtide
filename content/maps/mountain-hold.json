@@ -2,6 +2,8 @@
   "lengthsIn": "tiles",
   "tileMetres": 1,
   "name": "Mountain hold",
+  "menuLine": "The first map: one hold in the hills.",
+  "menuOrder": 2,
   "width": 100,
   "height": 130,
   "origin": "centre",

@@ -2,6 +2,7 @@
   "lengthsIn": "tiles",
   "tileMetres": 1,
   "name": "Guided: stone",
+  "menu": false,
   "width": 80,
   "height": 60,
   "origin": "centre",

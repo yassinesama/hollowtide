@@ -2,6 +2,7 @@
   "lengthsIn": "tiles",
   "tileMetres": 1,
   "name": "Test: flat arena",
+  "menuLine": "A flat empty field, the plain ground for trying things.",
   "width": 60,
   "height": 60,
   "origin": "centre",

@@ -1,4 +1,5 @@
 {
+ "menu": false,
  "chapters": [
   {
    "name": "wood",
@@ -649,6 +650,14 @@
      "groups": 2,
      "secondsApart": 8,
      "delaySeconds": 35
+    },
+    {
+     "enemy": "war_drummer",
+     "count": 2,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 55,
+     "follows": "shield_husk"
     }
    ],
    "day": {
@@ -820,6 +829,14 @@
      "groups": 2,
      "secondsApart": 8,
      "delaySeconds": 35
+    },
+    {
+     "enemy": "war_drummer",
+     "count": 2,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 55,
+     "follows": "shield_husk"
     }
    ],
    "day": {
@@ -1024,6 +1041,14 @@
      "groups": 2,
      "secondsApart": 8,
      "delaySeconds": 35
+    },
+    {
+     "enemy": "war_drummer",
+     "count": 3,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 55,
+     "follows": "shield_husk"
     }
    ],
    "day": {
@@ -1257,6 +1282,14 @@
      "groups": 2,
      "secondsApart": 8,
      "delaySeconds": 35
+    },
+    {
+     "enemy": "war_drummer",
+     "count": 3,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 55,
+     "follows": "shield_husk"
     }
    ],
    "day": {

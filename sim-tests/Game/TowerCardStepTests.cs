@@ -55,5 +55,32 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(plain.needed * 2f, step.needed, 2);
             Assert.Equal(plain.damage * 3f, step.damage, 2);
         }
+
+        /// <summary>The fed share of an arrow tower with this many steps after the same trickle: one wood every two seconds for eight seconds, no enemy.</summary>
+        static float Fed(int steps)
+        {
+            var sim = New();
+            var p = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(10, 10, 2), 0));
+            Assert.True(p.Ok, p.ToString());
+            G.Run(sim, 20 * 20);
+            for (int i = 0; i < steps; i++) { var up = sim.Apply(new UpgradeBuilding(p.Id)); Assert.True(up.Ok, up.ToString()); G.Run(sim, 20 * 20); }
+            int wood = sim.State.ItemIndex("wood");
+            Assert.True(sim.World.Buildings.TryResolve(p.Id, out int s));
+            for (int i = 0; i < 4; i++)
+            {
+                Assert.True(sim.World.Insert(ref sim.World.Buildings.items[s], wood, new EventBuffer(256)));
+                G.Run(sim, 2 * SimTime.TicksPerSecond);
+            }
+            return sim.World.Buildings.items[s].FedPercent;
+        }
+
+        /// <summary>FTT fed-percent-step: a step that fires twice as fast needs twice the wood, so the same trickle feeds it half as well.</summary>
+        [Fact]
+        public void A_stepped_tower_fed_share_uses_its_step_pace()
+        {
+            float plain = Fed(0), step = Fed(1);
+            Assert.True(plain > 0 && plain < 100, $"plain fed share {plain}");
+            Assert.Equal(plain / 2f, step, 1);
+        }
     }
 }

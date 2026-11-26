@@ -180,7 +180,7 @@ namespace Hollowtide.Core
             float sps = 0;
             var feed = b.Ammo >= 0 ? k.FeedByItem[b.Ammo] : null;
             if (feed == null) for (int i = 0; i < k.FeedByItem.Length && feed == null; i++) feed = k.FeedByItem[i];
-            if (feed != null) sps = feed.ShotsPerSecond * b.RateScale;
+            if (feed != null) sps = b.RateScale / TowerReloadSeconds(b, feed);   // 26 Nov: the pace the shot itself keeps (step, techs; World.TowerPace.cs)
             int bucket = (Tick / SimTime.TicksPerSecond) % FedBuckets;
             if (Tick % SimTime.TicksPerSecond == 0) { b.FedDelivered[bucket] = 0; b.FedPossible[bucket] = 0; }
             b.FedDelivered[bucket] += b.ArrivedThisTick;

@@ -37,3 +37,6 @@ Drop the cloth and keep only the lantern on a short pole, the colour on the glas
 
 ## slope-words (26 Nov, commit f56ae321)
 - ReasonWords has slope (A slope: build on the flat); cliff reads A cliff edge: build on the flat. ReasonCoverageTests reads the rules' Reasons class, so a new refusal code fails ui-check until it has words.
+
+## tileplan-test-grade FTT-192 (26 Nov, commit c8e9ac85)
+- TilePlanTests reads Hollowtide.Core.Grid.SteepestGrade (the rules constant) for the cliff test, no typed 2f. ui-check green (712).

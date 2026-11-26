@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 namespace Hollowtide.World
@@ -47,14 +48,22 @@ namespace Hollowtide.World
         // Blast (26 Nov, card meteor-look): the big explosion a shot's "blast" block asks for, sized by its splash radius. Every number is
         // the row's (a share of the blast's width unless said): "flash" the white-hot flash and its light, "ball" the fireball that swells
         // and fades, "scorch" the burnt ground and how many seconds it lasts, "smoke" how many puffs rise, "flames" how many tongues fly out.
-        public static void Blast(GroundMarks m, Vector3 at, WorldGame world, float radius, System.Func<string, float, float> value)
+        // 26 Nov (card meteor-impact-look, art's FTT-144 files): a row can also name "crater" (a model laid at the impact, its origin the impact
+        // point; "craterScale" its size, "craterSeconds" how long it stays), "glowMaterial" (the material name on it whose glow cools over
+        // "scorchSeconds"), and "scorchPicture" (a flat picture lying on the ground, the blast's width, instead of the scorch blotch).
+        // The chunks art made ("debrisModel") are thrown by WorldGame.ThrowDebris, which reads the same block.
+        public static void Blast(GroundMarks m, Vector3 at, WorldGame world, float radius, System.Func<string, float, float> value, System.Func<string, string> word = null)
         {
             float width = Mathf.Max(2f, radius * 2f);
             float flash = value("flash", 1f), ball = value("ball", 1f), scorch = value("scorch", 1f), seconds = value("scorchSeconds", 8f);
             int smoke = Mathf.RoundToInt(value("smoke", 6f)), flames = Mathf.RoundToInt(value("flames", 10f));
             m.Spawn(GroundMarks.Kind.Fireball, at + Vector3.up * width * 0.15f, width * 0.3f * flash, width * 0.9f * flash, 0.18f, 0.18f, 0.12f);
             m.Spawn(GroundMarks.Kind.FireBurst, at, width * 0.3f, width * ball, 0.7f, 0.35f, 0.35f);
-            m.Spawn(GroundMarks.Kind.Scorch, at, width * 0.6f * scorch, width * scorch, seconds, 0.1f, seconds * 0.6f);
+            var picture = word?.Invoke("scorchPicture") is string pn ? ArtTable.Texture(pn) : null;
+            if (picture == null) m.Spawn(GroundMarks.Kind.Scorch, at, width * 0.6f * scorch, width * scorch, seconds, 0.1f, seconds * 0.6f);
+            var craterModel = word?.Invoke("crater") is string cn ? ArtTable.Model(cn) : null;
+            if (picture != null || craterModel != null)
+                world.StartCoroutine(Lay(at, width * scorch, seconds, picture, craterModel, value("craterScale", 1f), value("craterSeconds", 40f), word?.Invoke("glowMaterial")));
             for (int i = 0; i < flames; i++)
             {
                 float a = i * Mathf.PI * 2f / Mathf.Max(1, flames) + Random.Range(-0.3f, 0.3f);
@@ -66,6 +75,60 @@ namespace Hollowtide.World
                 m.Spawn(GroundMarks.Kind.Smoke, at + new Vector3(Mathf.Cos(a) * r, 0.5f, Mathf.Sin(a) * r), width * 0.2f, width * 0.55f, Random.Range(1.6f, 2.6f), 1.2f, 1.0f, Vector3.up * 0.8f, 1.5f);
             }
             world.Flash(at + Vector3.up * 1.5f, new Color(1f, 0.6f, 0.25f), 0.35f);
+        }
+
+        // The crater and the scorch picture where a blast came down: the picture is see-through at its edges and fades over the scorch
+        // seconds; the crater model stays its own seconds, its glow (the material named by "glowMaterial") cooling over the scorch seconds.
+        static IEnumerator Lay(Vector3 at, float width, float seconds, Texture2D picture, GameObject craterModel, float craterScale, float craterSeconds, string glowMaterial)
+        {
+            at.y = Ground.At(at.x, at.z);
+            GameObject sheet = null; Material sheetMat = null;
+            if (picture != null)
+            {
+                sheet = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                Object.Destroy(sheet.GetComponent<Collider>());
+                sheet.name = "blast scorch picture";
+                sheet.transform.SetPositionAndRotation(at + Vector3.up * 0.015f, Quaternion.Euler(90f, Random.Range(0f, 360f), 0f));
+                sheet.transform.localScale = new Vector3(width, width, 1f);
+                sheetMat = new Material(Resources.Load<Shader>("World/WorldMark"));
+                sheetMat.SetTexture("_BaseMap", picture);
+                sheet.GetComponent<MeshRenderer>().sharedMaterial = sheetMat;
+            }
+            GameObject crater = null;
+            var glows = new System.Collections.Generic.List<(Renderer r, Color baseColour)>();
+            if (craterModel != null)
+            {
+                crater = Object.Instantiate(craterModel, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+                crater.name = "blast crater";
+                crater.transform.localScale = Vector3.one * craterScale;
+                foreach (var r in crater.GetComponentsInChildren<Renderer>(true))
+                {
+                    var mat = r.sharedMaterial;
+                    if (mat == null || glowMaterial == null || !mat.name.StartsWith(glowMaterial)) continue;
+                    var c = mat.HasProperty("_EmissionColor") ? mat.GetColor("_EmissionColor") : mat.HasProperty("emissiveFactor") ? mat.GetColor("emissiveFactor") : Color.white;
+                    glows.Add((r, c.maxColorComponent > 0.01f ? c : Color.white));
+                }
+            }
+            float born = Time.time;
+            var block = new MaterialPropertyBlock();
+            while (Time.time - born < craterSeconds)
+            {
+                float age = Time.time - born;
+                float cool = 1f - Mathf.Clamp01(age / Mathf.Max(0.1f, seconds));
+                foreach (var (r, c) in glows)
+                {
+                    if (r == null) continue;
+                    block.Clear();
+                    block.SetColor("_EmissionColor", c * cool); block.SetColor("emissiveFactor", c * cool);
+                    r.SetPropertyBlock(block);
+                }
+                if (sheetMat != null) sheetMat.SetColor("_BaseColor", new Color(1f, 1f, 1f, Mathf.Clamp01(1f - age / Mathf.Max(0.1f, seconds))));
+                if (sheet != null && age >= seconds) { Object.Destroy(sheet); sheet = null; }
+                yield return null;
+            }
+            if (sheet != null) Object.Destroy(sheet);
+            if (sheetMat != null) Object.Destroy(sheetMat);
+            if (crater != null) Object.Destroy(crater);
         }
 
         // A runner climbing out of the rift mother: a purple ring and a burst.

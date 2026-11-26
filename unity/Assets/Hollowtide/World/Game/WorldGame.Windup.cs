@@ -31,7 +31,7 @@ namespace Hollowtide.World
         readonly Dictionary<int, (Vector3 at, float time)> balls = new Dictionary<int, (Vector3, float)>();
         public static int WindupsDrawn, DebrisThrown;   // checks
 
-        sealed class Piece { public Mesh Mesh; public Material Material; public Vector3 At, Fly, Spin; public Quaternion Turn; public float Start, Size, Glow; public bool Down; }
+        sealed class Piece { public Mesh Mesh; public Material Material; public Vector3 At, Fly, Spin; public Quaternion Turn, Rest; public float Start, Size, Glow; public bool Down, HasRest; }
         readonly List<Piece> debris = new List<Piece>();
         const float DebrisSeconds = 1.6f;
 
@@ -149,6 +149,9 @@ namespace Hollowtide.World
         {
             var g = Grown(shot);
             if (g == null) return;
+            // 26 Nov (meteor-impact-look): a "debrisModel" on the blast block is art's own chunks, each thrown to the place the file rests it.
+            var chunks = LookTable.S(LookTable.Block(LookTable.Shot(shot), "blast"), "debrisModel") is string dm ? ArtTable.Model(dm) : null;
+            if (chunks != null) { ThrowChunks(g, chunks, ground); return; }
             var all = new List<(Mesh mesh, Matrix4x4 at)>(g.Pieces);
             if (g.Core != null) all.Add((g.Core, g.CoreAt));
             float reach = Mathf.Max(1.5f, radius);
@@ -160,6 +163,31 @@ namespace Hollowtide.World
                 {
                     Mesh = mesh, Material = g.Material, At = ground + Vector3.up * 0.6f, Fly = fly, Turn = at.rotation,
                     Spin = Random.insideUnitSphere * 540f, Start = Time.time, Size = at.lossyScale.x * g.Size * (mesh == g.Core ? 0.5f : 1f), Glow = g.GlowBase + g.GlowTimes,
+                });
+                DebrisThrown++;
+            }
+        }
+
+        // Art's chunks: each starts at the impact and flies in an arc that comes down on the spot its node holds in the file (metres from the
+        // impact point), settling at the angle the file gives it; burning while it flies as the other debris does.
+        void ThrowChunks(GrownShot g, GameObject chunks, Vector3 ground)
+        {
+            var root = chunks.transform.worldToLocalMatrix;
+            const float gravity = 14f, startUp = 0.6f;
+            foreach (var mf in chunks.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                var at = root * mf.transform.localToWorldMatrix;
+                var rest = ground + (Vector3)at.GetColumn(3);
+                float vy = Random.Range(5f, 7f);
+                float flight = (vy + Mathf.Sqrt(vy * vy + 2f * gravity * startUp)) / gravity;   // up and down onto its resting height
+                var start = ground + Vector3.up * startUp;
+                var mat = mf.TryGetComponent<MeshRenderer>(out var mr) && mr.sharedMaterial != null ? mr.sharedMaterial : g.Material;
+                debris.Add(new Piece
+                {
+                    Mesh = mf.sharedMesh, Material = mat, At = start, Turn = Random.rotation, Rest = at.rotation, HasRest = true,
+                    Fly = new Vector3((rest.x - start.x) / flight, vy, (rest.z - start.z) / flight),
+                    Spin = Random.insideUnitSphere * 360f, Start = Time.time, Size = at.lossyScale.x, Glow = g.GlowBase + g.GlowTimes,
                 });
                 DebrisThrown++;
             }
@@ -179,7 +207,7 @@ namespace Hollowtide.World
                     p.At += p.Fly * dt;
                     p.Turn = Quaternion.Euler(p.Spin * dt) * p.Turn;
                     float floor = Ground.At(p.At.x, p.At.z);
-                    if (p.At.y <= floor) { p.At.y = floor; p.Down = true; if (marks != null) marks.Spawn(GroundMarks.Kind.Smoke, p.At, 0.2f, 0.7f, 0.8f, 1f, 0.6f, Vector3.up * 0.4f, 0.6f); }
+                    if (p.At.y <= floor) { p.At.y = floor; p.Down = true; if (p.HasRest) p.Turn = p.Rest; if (marks != null) marks.Spawn(GroundMarks.Kind.Smoke, p.At, 0.2f, 0.7f, 0.8f, 1f, 0.6f, Vector3.up * 0.4f, 0.6f); }
                     else if (marks != null && Random.value < dt * 10f) marks.Spawn(GroundMarks.Kind.Smoke, p.At, 0.12f, 0.35f, 0.5f, 1f, 0.6f, Vector3.up * 0.3f, 0.4f);
                 }
                 // Burning bright while it flies, going dark and small as it lies.

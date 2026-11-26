@@ -96,7 +96,7 @@
     "combiner":      {"hex": "building_lumbermill_blue", "oak": "combiner", "maker": "joiner"},
     "kiln":          {"hex": "building_home_A_blue", "oak": "kiln", "maker": "kiln", "smoke": true, "fireGlow": true},
     "pot_maker":     {"hex": "building_tavern_blue", "oak": "pot_maker", "smoke": true},
-    "storehouse":    {"hex": "building_market_blue", "oak": "storehouse_rack", "wooden": true, "store": "crates"},
+    "storehouse":    {"hex": "building_market_blue", "oak": "storehouse_open", "wooden": true, "store": "crates"},
     "barracks":      {"hex": "building_barracks_blue", "oak": "barracks", "wooden": true},
     "outpost":       {"hex": "tent", "made": "fenced_tent", "oak": "outpost"},
     "lumber_camp":   {"made": "stump", "oak": "lumber_camp", "gather": "wood"},

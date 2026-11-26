@@ -2341,10 +2341,17 @@ namespace Hollowtide.World
             Spawn("runner", hx, hy + 22f, 6, 1f);
             yield return WaitFor(() => SoundPlayer.AnyHittingStructure(Cur), 40f);
             Check("on while monsters hit the wall", SoundPlayer.AnyHittingStructure(Cur), "nobody hit the wall in 40 s");
-            Debug.Log($"parade {scene}: loops audible now: {string.Join(", ", SoundPlayer.Audible)}");
+            // 26 Nov (build 61efc70c: the runners hit the wall yet fight.pulse was not audible and the phase stayed day): the loop's own row
+            // must be heard while the wall is hit (it fades in over 1 s; its row comes from art), and the phase is said so a day is plain.
+            yield return WaitFor(() => SoundPlayer.Audible.Contains("fight.pulse"), 6f);
+            Check("the fight.pulse loop is audible while the wall is hit", SoundPlayer.Audible.Contains("fight.pulse"), $"audible: {string.Join(", ", SoundPlayer.Audible)}; phase {Cur.Phase} (the night sets it at the start)");
+            Debug.Log($"parade {scene}: loops audible now: {string.Join(", ", SoundPlayer.Audible)}, phase {Cur.Phase}");
             Send(new DebugKillAllEnemies(), "clear");
             yield return WaitFor(() => !SoundPlayer.AnyHittingStructure(Cur), 5f);
             Check("off once the last attacker is dead", !SoundPlayer.AnyHittingStructure(Cur), "still hitting after every monster died");
+            // The loop fades out over 3 s once nothing is hit (art's row): gone from the audible list after 3.5 s.
+            yield return WaitFor(() => !SoundPlayer.Audible.Contains("fight.pulse"), 3.5f);
+            Check("the fight.pulse loop is gone 3.5 s after the last attacker died", !SoundPlayer.Audible.Contains("fight.pulse"), $"audible: {string.Join(", ", SoundPlayer.Audible)}");
         }
 
         // ---------- the start menu's Tests row (26 Nov, card FTT-266) ----------
@@ -2364,12 +2371,11 @@ namespace Hollowtide.World
             Check("every listed map has its line", maps.TrueForAll(m => !string.IsNullOrEmpty(m.line)), string.Join(" | ", maps.ConvertAll(m => m.id + ": " + (string.IsNullOrEmpty(m.line) ? "NO LINE" : "ok"))));
             hud.MenuShowStart();
             for (int f = 0; f < 30; f++) { FrameCap.Stir(); yield return null; }
-            // the buttons drawn, left to right (test only: read from the screen's objects, never written)
-            var drawn = new List<(float x, string id)>();
+            // the buttons drawn, in reading order (test only: read from the screen's objects, never written)
+            var drawn = new List<(float x, float y, string id)>();
             foreach (var rt in Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None))
-                if (rt.gameObject.activeInHierarchy && rt.name.StartsWith("test ") && rt.name != "test his builds") drawn.Add((rt.anchoredPosition.x, rt.name.Substring(5)));
-            drawn.Sort((a, b) => a.x.CompareTo(b.x));
-            var order = drawn.ConvertAll(d => d.id);
+                if (rt.gameObject.activeInHierarchy && rt.name.StartsWith("test ") && rt.name != "test his builds") drawn.Add((rt.anchoredPosition.x, rt.anchoredPosition.y, rt.name.Substring(5)));
+            var order = TestsGridPlan.ReadingOrder(drawn);   // row by row, not by x alone (FTT-266, build 61efc70c)
             var want = maps.ConvertAll(m => m.id);
             Check("the Tests row draws the maps in the bridge's order", order.Count == want.Count && order.SequenceEqual(want), $"drawn {string.Join(", ", order)}; asked {string.Join(", ", want)}");
             Photo(System.IO.Path.Combine(ShotDir("startmenu"), "1-start-menu-tests-row.png"));
@@ -2813,7 +2819,10 @@ namespace Hollowtide.World
                 if (FirstOf(monster) < 0) Spawn(monster, Cur.HearthX, Cur.HearthY + 14f, 1, 1f);   // one ballista bolt (120) can end it: another walks in
                 drawnAt = null;
                 string dir = ShotDir("arrowflight-" + shot);
-                yield return WaitFor(() => shotKind >= 0 && Flying() && drawnAt.HasValue, 40f);
+                // 26 Nov (build 61efc70c red: the volley fired 0 shots by tick 1140): the slower towers get 90 s, and a target walks in again whenever
+                // the last one is dead, so a tower that shoots once in three seconds always has something to aim at.
+                float nextSpawn = 0f;
+                yield return WaitFor(() => { if (shotKind >= 0 && !Flying() && FirstOf(monster) < 0 && Time.time > nextSpawn) { nextSpawn = Time.time + 3f; Spawn(monster, Cur.HearthX, Cur.HearthY + 14f, 1, 1f); } return shotKind >= 0 && Flying() && drawnAt.HasValue; }, 90f);
                 Check($"{shot} is in the air (shot {shotKind})", shotKind >= 0 && Flying(), shotKind < 0 ? "the rules have no such shot" : $"{Cur.ProjectileCount} shots at tick {Cur.Tick}");
                 if (shotKind >= 0 && Flying() && drawnAt.HasValue) yield return PhotoAround(dir, "1-in-flight", drawnAt.Value, 4f);
                 ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);

@@ -118,6 +118,7 @@ namespace Hollowtide.World
         // meanwhile. `startDistance` is how far the camera stands at the start.
         bool gliding; float glideT, glideSeconds, glideHold, glideStartDistance, glideEndDistance; Vector3 glideFrom; System.Func<Vector3> glideTo;
         public bool Gliding => gliding;
+        public void SkipGlide() { if (gliding) glideT = glideHold + glideSeconds; }   // what any key or click does; the proof scene asks for it too
         public void Glide(Vector3 from, System.Func<Vector3> to, float seconds, float hold, float startDistance, float endDistance)
         {
             gliding = true; glideT = 0f; glideSeconds = Mathf.Max(0.1f, seconds); glideHold = Mathf.Max(0f, hold);
@@ -128,7 +129,7 @@ namespace Hollowtide.World
         // True while it holds the camera this frame.
         bool GlideStep(float dt)
         {
-            if (ExternalControl || (glideT > 0.2f && (Input.anyKeyDown || Input.touchCount > 0))) glideT = glideHold + glideSeconds;
+            if (ExternalControl || (glideT > 0.2f && (Input.anyKeyDown || Input.touchCount > 0))) SkipGlide();
             glideT += dt;
             float k = Mathf.Clamp01((glideT - glideHold) / glideSeconds);
             float e = k * k * (3f - 2f * k);

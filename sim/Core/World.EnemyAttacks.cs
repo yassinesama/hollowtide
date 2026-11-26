@@ -189,7 +189,7 @@ namespace Hollowtide.Core
         /// <summary>
         /// 26 Nov (FTT-177, fight's wall facts): one blow or arrow of an enemy of this kind on a wall of this kind tonight, with no enemy needed:
         /// tonight's spawn strength (SpawnStrength) and the night's form (the moon from rules 17). The same arithmetic the fight hits with (WallHit).
-        /// By day and at dusk (wallblow-moon-ahead, wallblow-edges) the coming night's: SpawnStrength is already its strength, and its moon is
+        /// Whenever no night runs (wallblow-moon-ahead, wallblow-edges) the coming night's: SpawnStrength is already its strength, and its moon is
         /// MoonComing. Both are handed over by the game before each step and again after its calendar.
         /// </summary>
         public float WallBlow(EnemyKind k, int wallKind) => WallBlowAt(k, wallKind, SpawnStrength, Rules < RulesMoons ? 1f : Tables.FormValue(MoonComing, 1));

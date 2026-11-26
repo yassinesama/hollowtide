@@ -228,7 +228,7 @@ namespace Hollowtide.Core
             {
                 b.Stock[item]++;
                 b.StockTotal++;
-                if (role == BuildingRole.Tower) { b.ArrivedThisTick++; b.Ammo = BestAmmo(b, Tables.Buildings[b.Kind]); }
+                if (role == BuildingRole.Tower) { b.ArrivedThisTick += bk.FeedByItem[item].ShotsPerItem; b.Ammo = BestAmmo(b, Tables.Buildings[b.Kind]); }
             }
             events.Add(CoreEvents.ItemArrived, b.Id, item, 0, 1, b.Pos);
             return true;

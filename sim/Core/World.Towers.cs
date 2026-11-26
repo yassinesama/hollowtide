@@ -172,7 +172,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>
-        /// Keeps ten one second buckets per tower: items delivered against shots the tower could have fired while its hopper had room.
+        /// Keeps ten one second buckets per tower: shots delivered (items times ShotsPerItem) against shots it could have fired while it had room.
         /// FedPercent is their ratio over the last ten seconds: 100 means the belt keeps up with full fire (or the hopper stayed full), 0 means starving.
         /// </summary>
         void TrackFed(ref Building b, BuildingKind k)

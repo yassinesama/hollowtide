@@ -146,7 +146,7 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
 
   health: "make health" {
     class: check
-    counts: "The counts (37 of them)\nKind names typed in code, content parsed by hand,\nnumbers the content reader types instead of a row,\ncopied blocks, long or hard functions, big files...\nEach has a ceiling that only goes down" {class: tool}
+    counts: "The counts (39 of them)\nKind names typed in code, content parsed by hand,\nnumbers the content reader types instead of a row,\ncopied blocks, long or hard functions, big files,\na height case called outside the height reach,\na hit that measures its reach flat...\nEach has a ceiling that only goes down" {class: tool}
     bake: "B1j: one way to read a drawn body back\nEnemyPresence.BakeDrawn bakes a skinned body and\nplaces it with its own scale; any other BakeMesh\ncall is counted and refused" {class: tool}
     fieldmade: "B1k: no engine object made in a field\na MaterialPropertyBlock, Material or Mesh made where\nUnity loads the script throws at scene open;\neach one is counted, goal 0" {class: tool}
     lockorder: "Lock in arrival order (lock_order_check.sh)\nthe build lock goes to whoever has waited longest,\nnever back to a run that just ended and asked again;\nand every run ends with its machine recorder;\none chunk of each learner may share a turn (--pair),\nbut a build or test waiting ahead goes before the next chunk;\nup to two light runs (make bots-build, bots-quick, bots-test)\nmay join beside learner chunks, stopped after 5 minutes;\nthe push check proves it on a lock of its own" {class: tool}
@@ -233,6 +233,7 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
 
   thing.all -> commit
   health.counts -> commit
+  health.counts -> _.game.rules.reach: "counts every hit that does not ask it"
   health.facts -> push
   health.gameguard -> push: "stops a push when his game opens"
   health.net -> push

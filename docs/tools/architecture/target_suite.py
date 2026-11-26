@@ -421,6 +421,58 @@ def t_height_side_door():
     return len(hits), hits[:5]
 
 
+# 26 Nov, FTT-106 (rules 124, his "one shared ... automatic for all"): whether a hit reaches across a change of height is ONE question,
+# World.Reaches, and the cases behind it live in one file. Calling a case from anywhere else is a second door that drifts from the first.
+REACH_DOOR = "sim/Core/World.Reaches.cs"
+REACH_CASES = ("Joined", "MeleeReaches", "OurBlowReaches", "ShotClear", "FlightClear", "OurFlightClear", "InSight")
+REACH_CALL = re.compile(r"(?:([\w.]+?)\s*\.\s*)?\b(" + "|".join(REACH_CASES) + r")\s*\(")
+DECLARED_BEFORE = re.compile(r"\b(?!return\b|await\b|throw\b|else\b)\w+[?>\]]?\s+$")
+
+
+def reach_case_calls(text):
+    """Line numbers of the calls to one of World's reach cases in this C# text. Counted: a call on something named World (sim.World.Joined,
+    world.InSight), or a bare call inside the World class itself (partial class World). Not counted: the same names on other things, the tile
+    rule Grid.Joined(int, int) that walking code uses, the fog's InSight(point), FeelHooks.InSight (on screen or not), and declarations."""
+    in_world = re.search(r"\bpartial\s+class\s+World\b", text) is not None
+    hits = []
+    for n, line in enumerate(text.splitlines(), 1):
+        code = line.split("//")[0]
+        if code.strip().startswith(("*", "///")):
+            continue
+        for m in REACH_CALL.finditer(code):
+            receiver = m.group(1)
+            if receiver is None:
+                if in_world and not DECLARED_BEFORE.search(code[:m.start()]):
+                    hits.append(n)
+            elif receiver.split(".")[-1].lower() == "world":
+                hits.append(n)
+    return hits
+
+
+REACH_SAMPLE = (
+    "public sealed partial class World {\n"
+    "  bool Joined(Vec2 a, Vec2 b) => Grid.Joined(Grid.CellOf(a), Grid.CellOf(b));\n"   # a declaration and the tile rule: 0
+    "  void Hit() { if (Joined(a, b)) Hurt(); }\n"                                       # a bare call inside World: 1
+    "  bool Seen(Vec2 p) => Fog.InSight(p) && FeelHooks.InSight(p.x, p.y);\n"           # other things' InSight: 0
+    "}\n"
+    "class Bot { bool Warm(Vec2 p) => sim.World.Joined(home, p); }\n")                    # a call on the World: 1
+
+
+def t_reach_case_calls():
+    """Calls of World's reach cases (Joined, MeleeReaches, OurBlowReaches, ShotClear, FlightClear, OurFlightClear, InSight) from any file but
+    sim/Core/World.Reaches.cs: everything else asks Reaches (26 Nov, FTT-106 and its why note docs/why/Reaches.md). Counted in the rules, their
+    tests, the play bots and the Unity code. A self check on a tiny sample runs first: if it miscounts, the count says NOT MEASURED."""
+    if reach_case_calls(REACH_SAMPLE) != [3, 6]:
+        return -1, [f"self check: the sample gave lines {reach_case_calls(REACH_SAMPLE)}, not [3, 6]"]
+    hits = []
+    for rel in ("sim", "sim-tests", "tools/headless", "unity/Assets/Hollowtide"):
+        for p in cs_files(rel, proof=True):
+            if short(p) == REACH_DOOR:
+                continue
+            hits += [f"{short(p)}:{n}" for n in reach_case_calls(open(p, errors="ignore").read())]
+    return len(hits), hits[:5]
+
+
 # The pose tables are the drawing side's OWN data (how a body is posed and shown), not rules content: its one reader may parse them.
 POSE_TABLE_READERS = ("PosedLook.cs", "PosedPresenter.cs", "LookTable.cs")   # LookTable: the look table, the drawing side's own data too
 
@@ -629,8 +681,27 @@ def lizard_rows():
             text = subprocess.run(cmd, capture_output=True, text=True, check=False).stdout
         except FileNotFoundError:
             text = ""
-        _lizard = [(int(r[1]), int(r[0]), short(r[6]), r[7]) for r in csv.reader(io.StringIO(text)) if len(r) > 7]
+        found = [r for r in csv.reader(io.StringIO(text)) if len(r) > 10]
+        _lizard = [(int(r[1]), int(r[0]), short(r[6]), r[7]) for r in found]
+        for r in found:   # where each function starts and ends, for the flat reach count (T5)
+            _lizard_spans.setdefault(short(r[6]), []).append((int(r[9]), int(r[10])))
     return _lizard
+
+
+_lizard_spans = {}
+
+
+def lizard_spans(paths):
+    """(first line, last line) of every function of these files, by lizard; for a sample outside the repo (the self checks)."""
+    try:
+        text = subprocess.run(["lizard", "-l", "csharp", "--csv"] + list(paths), capture_output=True, text=True, check=False).stdout
+    except FileNotFoundError:
+        text = ""
+    spans = {}
+    for r in csv.reader(io.StringIO(text)):
+        if len(r) > 10:
+            spans.setdefault(r[6], []).append((int(r[9]), int(r[10])))
+    return spans
 
 
 def hard(over):
@@ -650,6 +721,67 @@ def t_very_hard_functions():
 def t_hard_functions():
     """Functions with more than 30 branches. No goal of zero: the count must not rise."""
     return hard(30)
+
+
+_P = r"\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)"   # a bracket, up to three deep: Vec2.Dist(pos, new Vec2(e.x[s], e.y[s]))
+_DISTANCE = r"(?:\b(?:Dist|DistSq|DistPointSegment|RectGap)\s*" + _P + r"|\bdx\s*\*\s*dx\s*\+\s*dy\s*\*\s*dy\b)"
+_SIDE = r"[^;&|?:,{})=]+"   # one side of the comparison: it ends at a bracket that closes, so "< 9f) near++" is a bare number
+DISTANCE_COMPARED = re.compile(_DISTANCE + r"\s*(?:<=|>=|<|>)\s*(" + _SIDE + ")|(" + _SIDE + r")(?<![=<>])(?:<=|>=|<|>)\s*" + _DISTANCE)
+RADIUS_WORD = re.compile(r"(?i)\b\w*(radius|reach|range|splash|near|within|leash|aura)\w*\b|\b[rR]2?\b|\bsp2\b")
+ASKS_REACH = re.compile(r"\b(Reaches|ThingsAround)\s*\(")
+FLAT_FOLDERS = ("sim/Core/", "sim/Game/")
+
+
+def flat_reach_lines(text, spans):
+    """For one C# file: {(first, last) of a function: [line numbers]} of the functions that compare a distance with a radius (Vec2.Dist(a, b) <=
+    reach, DistSq(..) > r2, RectGap(..) <= reach, dx * dx + dy * dy <= r * r; the other side a named size, a bare number like 1e-6f is not
+    one) and call neither Reaches nor ThingsAround. A line goes to the innermost function holding it (a lambda inside a function is its own)."""
+    lines = text.splitlines()
+    out = {}
+    for n, line in enumerate(lines, 1):
+        code = line.split("//")[0]
+        hit = False
+        for m in DISTANCE_COMPARED.finditer(code):
+            other = m.group(1) or m.group(2) or ""
+            hit = hit or RADIUS_WORD.search(other) is not None
+        if not hit:
+            continue
+        holding = [s for s in spans if s[0] <= n <= s[1]]
+        if not holding:
+            continue
+        a, b = min(holding, key=lambda s: s[1] - s[0])
+        if not ASKS_REACH.search("\n".join(l.split("//")[0] for l in lines[a - 1:b])):
+            out.setdefault((a, b), []).append(n)
+    return out
+
+
+FLAT_SAMPLE = (
+    "class World {\n"
+    "  bool Flat(Vec2 at, float reach) { return Vec2.Dist(at, p) <= reach; }\n"                                       # flat: 1
+    "  bool Asks(Vec2 at, float radius) { return Vec2.Dist(at, p) <= radius && Reaches(at, p, ReachWay.Floor); }\n"   # asks Reaches: 0
+    "  bool Still(Vec2 at) { return Vec2.Dist(at, p) > 1.5f; }\n"                                                    # a bare number: 0
+    "  int Round(float r2) {\n    int n = 0;\n    if (dx * dx + dy * dy <= r2) n++;\n    return n;\n  }\n"              # flat: 1
+    "}\n")
+
+
+def t_flat_reaches():
+    """Functions in the rules (sim/Core, sim/Game) that measure a reach flat: they compare a distance with a radius and ask neither World.Reaches
+    nor World.ThingsAround, so a change of height does not stop them (26 Nov, FTT-106: the ox's charge flattened a tower on high ground; his "one
+    shared ... automatic for all"). No goal of zero yet: most are not hits (a bot's planning, a build radius), so the count must not rise and a
+    new hit asks Reaches. A self check on a tiny sample runs first: if it miscounts, the count says NOT MEASURED."""
+    sample = os.path.join(tempfile.mkdtemp(prefix="ht-flat-"), "Sample.cs")
+    open(sample, "w").write(FLAT_SAMPLE)
+    got = sorted(n for ls in flat_reach_lines(FLAT_SAMPLE, lizard_spans([sample]).get(sample, [])).values() for n in ls)
+    if got != [2, 7]:
+        return -1, [f"self check: the sample gave lines {got}, not [2, 7] (needs lizard: pipx install lizard)"]
+    lizard_rows()
+    hits = []
+    for f, spans in sorted(_lizard_spans.items()):
+        if not f.startswith(FLAT_FOLDERS) or "/.build/" in f:
+            continue
+        found = flat_reach_lines(open(os.path.join(ROOT, f), errors="ignore").read(), spans)
+        hits += [f"{f}:{ls[0]}" for _, ls in sorted(found.items())]
+    return len(hits), hits
 
 
 def t_long_functions():
@@ -720,6 +852,7 @@ TARGETS = [
     ("B2b", "Unknown monster silently drawn as a runner", t_silent_default_look, 0, "jam"),
     ("B3", "Building rows with an old upgrade ladder", t_upgrade_ladders, 0, "jam"),
     ("B4", "Ground height worked out outside the rules", t_height_side_door, 0, "jam"),
+    ("B4b", "Calls of World's reach cases (Joined, ShotClear, InSight...) outside World.Reaches.cs instead of asking Reaches", t_reach_case_calls, 0, "jam"),
     ("B5a", "JSON parsed by hand in the bridge", t_json_reads_bridge, 0, "jam"),
     ("B5b", "JSON parsed by hand in drawing code", t_json_reads_world, 0, "jam"),
     ("B5c", "Second readers of a content file (rules and screens both reading it)", t_second_content_readers, 0, "jam"),
@@ -743,6 +876,7 @@ TOOL_TARGETS = [
     ("T2", "Functions with over 60 branches", t_very_hard_functions, 0, "jam"),
     ("T3", "Functions over 150 lines", t_long_functions, 0, "jam"),
     ("T4", "Functions with over 30 branches (must not rise)", t_hard_functions, None, "hold"),
+    ("T5", "Rules functions that measure a reach flat, asking neither Reaches nor ThingsAround (must not rise)", t_flat_reaches, None, "hold"),
 ]
 # Not a tool target, but a ratchet with no goal by the deadline: in TARGETS below.
 

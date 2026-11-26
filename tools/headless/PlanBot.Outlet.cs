@@ -14,7 +14,7 @@ namespace Hollowtide.Headless
     /// </summary>
     public sealed partial class PlanBot
     {
-        public sealed class Outlet { public LayoutTry Try = null!; public Vec2 End; public int EndRotation; public Vec2? Join; public bool Faced; }
+        public sealed class Outlet { public LayoutTry Try = null!; public Vec2 End; public int EndRotation; public Vec2? Join; public bool Faced, Store; }
         Outlet? outletNow; int outletTriedAt = -1; readonly HashSet<int> outletEnds = new HashSet<int>(); string outletWhy = "";
         public string LastOutletWhy => outletWhy;
 
@@ -38,6 +38,9 @@ namespace Hollowtide.Headless
                 if (tower < 0 || ins == 0 || on) continue;      // it gives on, or to two towers: not an end this plan can serve
                 if (stub.Count > 1) continue;
                 var starts = stub.Count == 1 ? stub.Select(e => (e.at, e.d, side: -1)).ToList() : free.Select(f => (at: grid.CellCentre(cell), d: grid.CellCentre(w.Neighbour(cell, f)) - grid.CellCentre(cell), side: f)).ToList();
+                // his "send to storage if overflow" (card bot-storage A2): a storehouse of the line's one good just past its end, when the stage has one
+                if (StoreOutlet(line, cell, tower, free, starts) is Outlet kept && (best == null || !best.Store || kept.Try.BeltTiles < best.Try.BeltTiles)) { best = kept; bestLen = 0; continue; }
+                if (best != null && best.Store) continue;
                 var ends = FireEdge().Concat(BaseJoins()).ToList();
                 foreach (var (at, d, side) in starts)
                 {
@@ -111,6 +114,35 @@ namespace Hollowtide.Headless
             }
             return best;
         }
+        /// <summary>
+        /// The line's end into a storehouse of its own (A2): two to four tiles of belt straight on from the end, then the storehouse, its middle on the belt's
+        /// row (half a tile aside for an even one). Only for a line that carries one good (a storehouse holds the first kind that comes, and the next would stop
+        /// the belt) and only where the stage allows a storehouse and the fire's level opens it. Null when none goes.
+        /// </summary>
+        Outlet? StoreOutlet(SupplyLine line, int cell, int tower, List<int> free, List<(Vec2 at, Vec2 d, int side)> starts)
+        {
+            var w = sim.World; var grid = w.Grid; int sk = RowOf(BuildingRole.Storehouse);
+            if (sk < 0 || Barred(T.Buildings[sk].Name) || St.Hearthfire.Level < T.Buildings[sk].Level) return null;
+            var goods = new HashSet<int>(line.Makers.SelectMany(m => w.Buildings.TryResolve(m, out int x) ? GoodsOf(sim, w.Buildings.items[x]) : Enumerable.Empty<int>()));
+            if (arrows != null && arrows.Joined && line.Cells.Contains(grid.CellOf(arrows.Join))) goods.Add(arrows.Item);
+            if (goods.Count != 1) { outletWhy = $"the line carries {goods.Count} goods, a storehouse holds one"; return null; }
+            var row = T.Buildings[sk]; float sh = row.Size / 2; Outlet? best = null;
+            foreach (var (at, d, side) in starts)
+            {
+                var across = new Vec2(-d.y, d.x);
+                for (int k = 2; k <= 4 && best == null; k++)
+                    foreach (float off in row.Size % 2 < 0.5f ? new[] { 0.5f, -0.5f } : new[] { 0f })
+                    {
+                        var pieces = new List<LayoutPiece> { LayoutPiece.Building(row.Name, at + d * (k + 0.5f + sh) + across * off), LayoutPiece.Belt(at + d, at + d * k) };
+                        // the other free sides of the end stay free, or the overflow would give there too
+                        if (side >= 0 && free.Any(f => f != side && pieces.SelectMany(CellsOf).Contains(w.Neighbour(cell, f)))) continue;
+                        var t = TryLayout(pieces, new Vec2(0, 0), 0, false, "outlet");
+                        if (!t.Ok) { outletWhy = $"{t.Refused[0].piece}: {t.Refused[0].why}"; continue; }
+                        best = new Outlet { Try = t, End = grid.CellCentre(cell), EndRotation = tower == 1 ? 270 : tower == 3 ? 90 : tower == 0 ? 180 : 0, Store = true }; break;
+                    }
+            }
+            return best;
+        }
         /// <summary>The open end of the belt that begins on this tile: its last tile and its way, null when it hands on to anything.</summary>
         (Vec2 at, Vec2 d)? OpenEnd(int cell, int piece)
         {
@@ -157,7 +189,7 @@ namespace Hollowtide.Headless
                     {
                         var r = sim.Apply(new PlaceBuilding(CommandLog.Junction, j, 0)); if (!r.Ok) { Blocked("outlet", "the junction on the base belt: " + r.Reason); return; }
                     }
-                    Did("outlet", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the line's end at ({u.End.x:0.#},{u.End.y:0.#}) gives what its tower leaves to the base");
+                    Did("outlet", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the line's end at ({u.End.x:0.#},{u.End.y:0.#}) gives what its tower leaves to {(u.Store ? "a storehouse of its own" : "the base")}");
                     Release("outlet"); outletNow = null; keptLines = null; return;
                 }
                 var step = LayNext(u.Try, "outlet", out var why);

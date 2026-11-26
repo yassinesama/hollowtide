@@ -957,6 +957,25 @@ namespace Hollowtide.Headless
                 bool allFull = Standing(sim, "arrow_tower").All(x => sim.World.Buildings.TryResolve(x.id, out int q) && TowerFull(sim, q, wi));
                 return allFull ? null : $"towers not filled first: {string.Join(" ", held)} after 60 s, {sim.State.PileByItem[at] - p0} wood to the pile; " + got;
             }),
+            // His "also send to storage if overflow" (26 Nov, card bot-storage A2): a line of full towers whose camp stands full ends through an overflow into a
+            // storehouse of its own good, beside its end, not into the fire. Its tower is fed first; what is left fills the storehouse, the fire's share stays.
+            ("economy outlet-into-a-storehouse", set =>
+            {
+                var scene = FullLine(400); scene.Pile["plank"] = 60; scene.Walls.Clear(); scene.Belts.RemoveAt(2); scene.Options = new SimOptions { HeroDoesNotAttack = true };
+                scene.Buildings.RemoveAll(b => b.kind == "belt_overflow"); scene.Belts[1] = new List<Vec2> { new Vec2(-8.5f, -3.5f), new Vec2(-6.5f, -3.5f), new Vec2(-4.5f, -3.5f), new Vec2(-4.5f, -9.5f) }; scene.Belts.RemoveAt(0);
+                var sim = scene.Make(set); int wi = sim.Content.Tables.Items.Find("wood"); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "storehouse" }, Scorer = (_, _) => 0 });
+                void Go(int s) { for (int t = 0; t < s * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); } }
+                int Stock() => Standing(sim, "storehouse").Sum(x => sim.World.Buildings.TryResolve(x.id, out int q) ? sim.World.Buildings.items[q].Stock[wi] : 0);
+                for (int i = 0; i < 120 && !bot.Log.Any(l => l.StartsWith("[outlet]") && l.Contains("gives what")); i++) Go(1);
+                int fire0 = sim.World.FireShare(wi); Go(40);
+                string got() => $"storehouses {Standing(sim, "storehouse").Count()} holding {Stock()} wood, fire's share {fire0} to {sim.World.FireShare(wi)}; camp {Stall(sim, "lumber_camp")}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[outlet]")).Select(l => l.Substring(0, Math.Min(110, l.Length)))) + " why " + bot.LastOutletWhy + " " + string.Join("; ", bot.Skipped.Where(l => l.Contains("outlet")).TakeLast(2));
+                Console.WriteLine("     " + got());
+                if (Stock() < 15 || sim.World.FireShare(wi) > fire0) return got();
+                foreach (var x in Standing(sim, "arrow_tower")) if (sim.World.Buildings.TryResolve(x.id, out int q)) sim.World.Buildings.items[q].Shots[wi] = StoreOfSlot(sim, q, wi) * 4 / 10;
+                Go(60);
+                bool allFull = Standing(sim, "arrow_tower").All(x => sim.World.Buildings.TryResolve(x.id, out int q) && TowerFull(sim, q, wi));
+                return allFull ? null : "towers not filled first: " + got();
+            }),
             // Probe, round 91: 11 of 18 line ends were closed by the bot's own belts and open with one to three bridges. A running belt rings the line's end: the outlet
             // rides over it, the surplus reaches the pile and the ring's own goods stay on it (no item of the line on the ring, none of the ring's on the outlet).
             ("economy outlet-rides-over-a-belt", set =>
@@ -964,7 +983,7 @@ namespace Hollowtide.Headless
                 var scene = FullLine(400); scene.Pile["plank"] = 60; scene.Walls.Clear(); scene.Belts.RemoveAt(2); scene.Options = new SimOptions { HeroDoesNotAttack = true };
                 scene.Buildings.RemoveAll(b => b.kind == "belt_overflow"); scene.Belts[1] = new List<Vec2> { new Vec2(-8.5f, -3.5f), new Vec2(-6.5f, -3.5f), new Vec2(-4.5f, -3.5f), new Vec2(-4.5f, -9.5f) }; scene.Belts.RemoveAt(0);
                 scene.Belts.Add(new List<Vec2> { new Vec2(-5.5f, -5.5f), new Vec2(-6.5f, -5.5f), new Vec2(-6.5f, -22.5f), new Vec2(1.5f, -22.5f), new Vec2(1.5f, -5.5f), new Vec2(-3.5f, -5.5f) });   // a belt all the way round it
-                var sim = scene.Make(set); int wi = sim.Content.Tables.Items.Find("wood"), at = sim.State.ItemIndex("wood"); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 });
+                var sim = scene.Make(set); int wi = sim.Content.Tables.Items.Find("wood"), at = sim.State.ItemIndex("wood"); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Exclude = new HashSet<string> { "storehouse" }, Scorer = (_, _) => 0 });   // the end into a storehouse barred: this is the way to the base over bridges (card bot-storage)
                 void Go(int s) { for (int t = 0; t < s * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); } }
                 for (int i = 0; i < 110 && !bot.Log.Any(l => l.StartsWith("[outlet]") && l.Contains("gives what")); i++) Go(1);
                 int before = sim.State.PileByItem[at]; Go(60); int came = sim.State.PileByItem[at] - before; int bridges = 0; for (int c = 0; c < sim.World.Grid.CellCount; c++) if (sim.World.BridgeOn(c) >= 0) bridges++;

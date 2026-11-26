@@ -94,6 +94,11 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - The card's rated figure (State.Rated) now reads World.GiveRateScale, the one reader of a giving building's pace (step rateScale from rules 125, 1 before), the same as StepGiveOut. Test: UnloaderRateTests card test.
 - Two different rate scales, do not mix them: b.RateScale is the hero's aura boost (Sim.Hero sets it each tick); TowerRateScale(b) is the upgrade step. The tower line in State.Rated reads only b.RateScale, not the step, so a stepped tower's rated shots a minute may also be low on its card (not checked, not this card).
 
+## Landed 26 Nov: FTT-178 the steepest grade, once (a15a044b)
+
+- Grid.SteepestGrade = 2 (metres up per metre along) beside Grid.Sloped; Grid.TooSteep refuses at map load a plateau whose height over its slope run is steeper (live maps lean at most 0.67, valley and test-cliff-ramp). MapView.SteepestGrade passes it to the drawing. SteepestGradeTests.
+- Waiting on world (WorldKit.Pick.cs:9) and screens (TilePlan.cs:32, through the bridge) to drop their typed 2; lines on the card.
+
 ## Landed 26 Nov: FTT-183 fed share of a tower at its real pace (33c654df)
 
 - TrackFed counts the shots a tower could fire through World.TowerReloadSeconds (step, reload techs), the same reader as the shot and the card. FedPercent is read only by the picture and headless prints, so no rules level. Test: TowerCardStepTests.A_stepped_tower_fed_share_uses_its_step_pace.

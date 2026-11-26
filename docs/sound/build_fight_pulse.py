@@ -5,8 +5,9 @@ last attacker is dead or gone), and its pick page.
 
 Usage: build_fight_pulse.py <folder from fetch_oga.py> [write]
 The folder holds these OpenGameArt packs, all CC0 (in CREDITS.md): 52-cc0-drums-and-synths horde-war-drums-loop.
-Without "write" it builds docs/sound/fight-pulse.html; with "write" it also writes the first card to Art/Audio
-(fight_pulse_loop.ogg), the name content/sounds.json is pointed at. Not picked by ear.
+Without "write" it builds docs/sound/fight-pulse.html; with "write" it also writes his pick to Art/Audio
+(fight_pulse_loop.ogg), the name content/sounds.json is pointed at. His pick (26 Nov): F3, the war drums band as recorded
+(William Hector's loop, a seamless loop as published).
 
 Every made take is whole bars long and the tail of each hit that runs past the end is laid back over the start, so it
 loops with no seam. The loop is played like fire.burning: a "near" loop whose volume follows a state of the world.
@@ -124,7 +125,7 @@ def main():
                ("War drums band, slower", siege(t["slow"], rng), "William Hector, Horde war drums loop", CC0)]
     bc.build(page(t, moments), "fight-pulse.html")
     if len(sys.argv) > 2 and sys.argv[2] == "write":
-        report("fight_pulse_loop.ogg", write_clip(t["heart"], AUDIO / "fight_pulse_loop.ogg", FILE_DB))
+        report("fight_pulse_loop.ogg", write_clip(t["horde"], AUDIO / "fight_pulse_loop.ogg", FILE_DB))
 
 
 if __name__ == "__main__":

@@ -268,3 +268,10 @@ Day nature bed, page /Users/yassineboujida/workspace/game-jams/game-off-2026/hol
 - Bird chorus: isaiah658, Ambient bird sounds, https://opengameart.org/content/ambient-bird-sounds
 - Chirps: syncopika, Bird chirping sounds, https://opengameart.org/content/bird-chirping-sounds
 - Crows: IgnasD, Crows singing, https://opengameart.org/content/crows-singing, and zeroisnotnull, Crow caw, https://opengameart.org/content/crow-caw
+
+Night start and fight pulse, pages /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/night-start.html and /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/fight-pulse.html (made by build_night_start.py and build_fight_pulse.py, 26 Nov 2026, cards FTT-268 and FTT-269). His picks: N3, the war drums roll, as night_start_1 and 2 (and no dusk horn any more); F3, the war drums band as recorded, as fight_pulse_loop. Candidates, all CC0 (licence read on each page, 26 Nov 2026):
+
+- War drums: William Hector, Horde war drums loop, https://opengameart.org/content/horde-war-drums-loop
+- Kicks and hand drums: fvcalderan, 52 CC0 drums and synths, https://opengameart.org/content/52-cc0-drums-and-synths
+- Horn: StumpyStrust, Their coming (generic horn sound), https://opengameart.org/content/their-coming-generic-horn-sound
+- Gong: rubberduck, 100 CC0 SFX, https://opengameart.org/content/100-cc0-sfx

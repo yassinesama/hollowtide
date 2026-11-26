@@ -5,7 +5,8 @@ boss nights had a sound when the monsters arrive), and its pick page.
 Usage: build_night_start.py <folder from fetch_oga.py> [write]
 The folder holds these OpenGameArt packs, all CC0 (in CREDITS.md): 52-cc0-drums-and-synths horde-war-drums-loop
 their-coming-generic-horn-sound 100-cc0-sfx. Without "write" it builds docs/sound/night-start.html; with "write" it also
-writes the first card to Art/Audio (night_start_1 and 2), the names content/sounds.json is pointed at. Not picked by ear.
+writes his pick to Art/Audio (night_start_1 and 2), the names content/sounds.json is pointed at. His pick (26 Nov): N3, the
+war drums roll (William Hector, both takes), and the dusk horn dropped so only the drum plays as the night starts.
 
 Event: the rules already send WaveStarted when a rift lets its night's monsters out (Kind -1 when no boss, GameTests
 Day_then_dusk_then_night_then_the_next_day), one per rift, so a plain "WaveStarted" row plays it; a boss wave keeps its
@@ -107,7 +108,7 @@ def main():
                ("Low gong", nightfall(t["gong"][0]), "rubberduck, 100 CC0 SFX", CC0)]
     bc.build(page(t, moments), "night-start.html")
     if len(sys.argv) > 2 and sys.argv[2] == "write":
-        for i, x in enumerate(t["three"]):
+        for i, x in enumerate(t["roll"]):
             report("night_start_%d.ogg" % (i + 1), write_clip(x, AUDIO / ("night_start_%d.ogg" % (i + 1)), LEVEL))
 
 

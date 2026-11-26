@@ -1366,7 +1366,7 @@
 {
 "enemy": "skull_colossus",
 "rift": "rift_east",
-"hpScale": 0.8
+"hpScale": 1.0
 },
 {
 "enemy": "ember_drake",
@@ -2104,7 +2104,7 @@
 {
 "enemy": "skull_colossus",
 "rift": "rift_east",
-"hpScale": 0.8
+"hpScale": 1.0
 },
 {
 "enemy": "rift_ox",

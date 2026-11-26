@@ -872,7 +872,7 @@
     {
      "enemy": "skull_colossus",
      "count": 1,
-     "hpScale": 0.8
+     "hpScale": 1.0
     },
     {
      "enemy": "bone_drakeling",
@@ -1227,7 +1227,7 @@
     {
      "enemy": "skull_colossus",
      "count": 1,
-     "hpScale": 0.8
+     "hpScale": 1.0
     },
     {
      "enemy": "rift_ox",

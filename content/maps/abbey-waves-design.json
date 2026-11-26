@@ -389,7 +389,7 @@
     {
      "enemy": "rift_ox",
      "count": 1,
-     "hpScale": 1.0
+     "hpScale": 0.5
     }
    ],
    "day": {

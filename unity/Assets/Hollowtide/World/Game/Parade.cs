@@ -2102,7 +2102,15 @@ namespace Hollowtide.World
             int picked = selField?.GetValue(hud) is SelectionPanel sel ? sel.SelectedId : -1;   // test only: ui's own field, read not written
             bool onRun = false; foreach (var bl in hud.Game.State.belts) if (bl.id == picked) onRun = true;
             Check("a click on the belt selects a belt tile and opens its card", onRun, $"clicked ({mid.x:0.0}, {mid.y:0.0}), selected {picked}, tile under it {tileId}");
-            yield return PhotoAround(ShotDir("beltselect"), "selected-run-with-card", WorldKit.ToWorld(mid.x, mid.y, 0.3f), 9f);
+            // The run lights up (FTT-221, world a594a7ac): the belts' lit set holds the clicked tile and more than it, the whole run. Waits
+            // for a drawn frame that has filled it (never a fixed count), then the pictures are taken.
+            var beltsField = typeof(WorldGame).GetField("belts", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);   // test only: read, not written
+            HashSet<int> Lit() => (beltsField?.GetValue(WorldGame.Current) as BeltRenderer)?.HighlightIds;
+            yield return WaitFor(() => { FrameCap.Stir(); var l = Lit(); return l != null && l.Count > 1; }, 5f);
+            var lit = Lit();
+            Check("the selected run is lit in the drawing: its whole run, the clicked tile among it", lit != null && lit.Count > 1 && lit.Contains(picked), $"lit tiles {(lit == null ? -1 : lit.Count)}, clicked tile {picked}");
+            for (int f = 0; f < 3; f++) { FrameCap.Stir(); yield return null; }
+            yield return PhotoAround(ShotDir("beltselect"), "selected-run-with-card",WorldKit.ToWorld(mid.x, mid.y, 0.3f), 9f);
         }
 
         // ---------- the unloader's look (26 Nov, card FTT-119) ----------

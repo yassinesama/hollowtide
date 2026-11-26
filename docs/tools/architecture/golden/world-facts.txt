@@ -114,6 +114,7 @@ arrow_tower_stone
 ballista_bolt
 ballista_mast
 ballista_mast_iron
+ballista_mast_plank
 ballista_mast_stone
 ballista_shot_1.ogg
 ballista_shot_2.ogg
@@ -200,6 +201,7 @@ burnt_collapse_2.ogg
 carrion_kite
 catapult
 catapult_iron
+catapult_plank
 catapult_stone
 catapult_throw_1.ogg
 catapult_throw_2.ogg
@@ -210,6 +212,8 @@ chop_wood_3.ogg
 climb_bonk.ogg
 clogger_chatter.ogg
 combiner
+combiner_iron
+combiner_plank
 combiner_stone
 corpse_raise_1.ogg
 corpse_raise_2.ogg
@@ -259,6 +263,8 @@ fire_grow.ogg
 fire_hit.wav
 flag_red
 forge
+forge_iron
+forge_plank
 forge_stone
 gate
 gate_plank
@@ -327,8 +333,12 @@ leaves_rustle_4.ogg
 lever
 lost.ogg
 lumber_camp
+lumber_camp_iron
+lumber_camp_plank
 lumber_camp_stone
 mason
+mason_iron
+mason_plank
 mason_stone
 melee_swing_1.ogg
 melee_swing_2.ogg
@@ -336,6 +346,8 @@ melee_swing_3.ogg
 melee_swing_4.ogg
 meteor
 mine
+mine_iron
+mine_plank
 mine_stone
 mire_eel
 moon_howl_1.ogg
@@ -364,6 +376,8 @@ night_wind_loop.ogg
 oak_palette
 oak_slats
 outpost
+outpost_iron
+outpost_plank
 outpost_stone
 palisade
 palisade_post
@@ -422,6 +436,8 @@ runner_fling_yell_1.ogg
 runner_fling_yell_2.ogg
 sack
 saw_table
+saw_table_iron
+saw_table_plank
 saw_table_stone
 shield_burnt_1.ogg
 shield_burnt_2.ogg
@@ -475,11 +491,18 @@ stone_collapse_3.ogg
 stone_hit_1.ogg
 stone_hit_2.ogg
 stone_hit_3.ogg
+storehouse_open
+storehouse_open_iron
+storehouse_open_plank
+storehouse_open_stone
 storehouse_rack
+storehouse_rack_iron
+storehouse_rack_plank
 storehouse_rack_stone
 tent
 tesla_crackle_loop.wav
 tesla_tower
+tesla_tower_plank
 tesla_tower_stone
 tnt_boom_1.ogg
 tnt_boom_2.ogg
@@ -512,6 +535,10 @@ trees_B_large
 ui_click.ogg
 unit_made.ogg
 unloader
+unloader_hall
+unloader_hall_iron
+unloader_hall_plank
+unloader_hall_stone
 unpause.ogg
 volley
 volley_arrow
@@ -521,6 +548,7 @@ volley_shot_1.ogg
 volley_shot_2.ogg
 volley_tower
 volley_tower_iron
+volley_tower_plank
 volley_tower_stone
 wall_crack_stone_1.ogg
 wall_crack_stone_2.ogg

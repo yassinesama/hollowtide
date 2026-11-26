@@ -447,6 +447,10 @@ namespace Hollowtide.Game
         public readonly List<float> PlateauHeights = new List<float>();
         /// <summary>Node id to its tree kind ("tree": pine...), for the nodes that say one; null when no node of the map does.</summary>
         public Dictionary<string, string> NodeTree;
+        /// <summary>26 Nov, FTT-266: the start menu lists every map file the rules accept, from the map's own words: its one line ("menuLine"), whether it shows ("menu": false hides it) and where in the row ("menuOrder", lower first; 100 when not written).</summary>
+        public string MenuLine;
+        public bool InMenu = true;
+        public float MenuOrder = 100f;
 
         public static readonly float DefaultPlateauHeight = Hollowtide.Core.Grid.DefaultLevelHeight;   // one number: the rules grid's
         static readonly string NoName = new MapData().Name;
@@ -458,6 +462,7 @@ namespace Hollowtide.Game
             if (m.Raw?["plateaus"] is JArray plateaus)
                 foreach (var p in plateaus) r.PlateauHeights.Add(p is JObject po ? J.F(po, "height", DefaultPlateauHeight) : DefaultPlateauHeight);
             foreach (var n in m.Nodes) if (n.Tree != null && n.Name != null) (r.NodeTree ??= new Dictionary<string, string>())[n.Name] = n.Tree;   // 23 Nov: read once, by MapData
+            if (m.Raw is JObject raw) { r.MenuLine = J.S(raw, "menuLine"); r.InMenu = J.B(raw, "menu", true); r.MenuOrder = J.F(raw, "menuOrder", 100f); }
             return r;
         }
     }

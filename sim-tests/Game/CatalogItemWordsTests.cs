@@ -32,6 +32,24 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("planks", c.Item("plank").Plural);   // a plural that differs from the name
         }
 
+        // 26 Nov, FTT-266: the start menu lists maps from the map files' own words, so a new file needs no code.
+        [Fact]
+        public void A_map_row_carries_its_menu_line_whether_it_shows_and_where()
+        {
+            var j = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "test-flat-arena.json")));
+            var plain = MapRow.Of(MapData.FromJson(j.ToString(), "maps/test-menu-plain"));
+            Assert.True(plain.InMenu);
+            Assert.Null(plain.MenuLine);
+            Assert.Equal(100f, plain.MenuOrder);
+            j["menuLine"] = "A new map with its own words.";
+            j["menu"] = false;
+            j["menuOrder"] = 3;
+            var shown = MapRow.Of(MapData.FromJson(j.ToString(), "maps/test-menu"));
+            Assert.Equal("A new map with its own words.", shown.MenuLine);
+            Assert.False(shown.InMenu);
+            Assert.Equal(3f, shown.MenuOrder);
+        }
+
         // 26 Nov, FTT-251: his game showed a belt card with no Upgrade because the belt row came out of the catalog with no steps.
         [Fact]
         public void The_belt_row_carries_its_ladder_with_each_step_s_price()

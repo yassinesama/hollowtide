@@ -94,6 +94,11 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - The card's rated figure (State.Rated) now reads World.GiveRateScale, the one reader of a giving building's pace (step rateScale from rules 125, 1 before), the same as StepGiveOut. Test: UnloaderRateTests card test.
 - Two different rate scales, do not mix them: b.RateScale is the hero's aura boost (Sim.Hero sets it each tick); TowerRateScale(b) is the upgrade step. The tower line in State.Rated reads only b.RateScale, not the step, so a stepped tower's rated shots a minute may also be low on its card (not checked, not this card).
 
+## Landed 26 Nov: FTT-204 WallBlow at dusk and on the dawn tick (5d4f55ad, 71332ee1)
+
+- Sim.HandOverToWorld is the one place the calendar hands values to the world (SpawnStrength, WallsShut, MoonComing). It runs before World.Step and again after CalendarAfterStep, so State.Refresh on a tick that brought dawn or dusk sees the new day. MoonComing is now "the moon WallBlow speaks of": MoonTonight while a night runs, else ComingMoon (dusk included, where MoonTonight is still the plain moon from the last dawn). WallBlow reads only MoonComing. Play unchanged: the safety net is the same.
+- Codex point 3 (stuck watch between its once-a-second checks) not changed: asking WayOpen every tick costs a walk of every wall, building and queue for each standing enemy; the comment now says what a report means (the way was open at every check).
+
 ## Landed 26 Nov: FTT-191 WallBlow by day reads the coming night (b50edb87)
 
 - By day WallBlow uses World.MoonComing ([NotSaved], set each tick from Sim.ComingMoon, the same reading the dusk banner uses). SpawnStrength is already the coming night's by day (Sim.Tick sets NightStrength(day); day d comes before night d): fight's worry did not hold, the test proves it. Gotcha: G.Content strips limits enemyForms and the shipped nightlyStrength is 1.0, so a moon or strength test must put them back (WallBlowTests, NecroMeteorTests).

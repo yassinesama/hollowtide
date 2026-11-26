@@ -54,7 +54,7 @@ His board: http://127.0.0.1:8796/ (project `hollowtide`). You own it.
 
 - Keep `board wait hollowtide` running in the background. When it ends: `board hollowtide inbox`, act, `board hollowtide reply <comment id> '<text>'`, start the wait again.
 - A card moves when its worker reports. One note per card when its work is done, a few bullets. No progress notes.
-- Finished work goes to review with what to look at and what right looks like. Only his Verified closes a card. A question for him is a card with status question and options.
+- Finished work goes to review with what to look at and what right looks like. **You review and close a card yourself (his order, 26 Nov: "review some of the tickets yourself plz, only make me when you couldn't see a test or it needs in game")** when a test proves its done_when: read the commits, check the test is red before and green after, run it if cheap, close with one line of proof. Only a card with no test, or one that needs his eyes or a game, waits for his Verified. A question for him is a card with status question and options.
 - 27 cards wait on him today. Do not add to that pile without need: fold a new question into the card it belongs to.
 
 ## Builds and grants

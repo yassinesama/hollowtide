@@ -20,7 +20,6 @@ Run headless:
 Pictures go to docs/playtest/2026-11-19-bone-drakeling/. ENEMY_EXPORT=1 writes Art/Feel/enemies/bone_drakeling.glb
 (ENEMY_OUT_DIR for a dry run elsewhere). Poses and key points always go to docs/art/enemies/poses/.
 """
-import json
 import math
 import os
 import random
@@ -29,20 +28,14 @@ import subprocess
 import bpy
 from mathutils import Matrix, Vector
 
-REPO = "/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide"
-HERE = REPO + "/docs/art/enemies/"
-ns = {"__file__": HERE + "build_enemies.py", "__name__": "enemies"}
-src = open(HERE + "build_enemies.py").read()
-src = src[:src.rindex("\nmain()")]
-exec(compile(src, HERE + "build_enemies.py", "exec"), ns)
+exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/enemies/new_monster.py").read(), globals())
 PICS = REPO + "/docs/playtest/2026-11-19-bone-drakeling/"
 ns["PICS"] = PICS
 os.makedirs(PICS, exist_ok=True)
-kit = ns["kit"]
-Shape, ribs, sheet, wing_curve = kit["Shape"], kit["ribs"], ns["sheet"], ns["wing_curve"]
+ribs, sheet, wing_curve = kit["ribs"], ns["sheet"], ns["wing_curve"]
 P = "bone_drakeling"
 SCALE = float(os.environ.get("DRAKELING_SCALE", "1.95"))   # every size and joint of the model, one number
-DRAGON = os.environ.get("DRAGON_GLB", "/tmp/bone_dragon_out/bone_dragon.glb")   # the winged bone dragon, for size
+DRAGON = os.environ.get("DRAGON_GLB", REPO + "/unity/Assets/Hollowtide/Art/Feel/enemies/bone_dragon.glb")   # the winged bone dragon, for size
 
 
 def spike(s, at, long, r, colour="bone"):
@@ -215,8 +208,7 @@ def label(path, items, y=16, stagger=True):
 
 
 # ---------------------------------------------------------------- build, poses, key points, export
-sc, cam = ns["stage"]()
-MAT = kit["bo"].material("creature", kit["palette"]())
+sc, cam, MAT = stage()
 shapes, piv, kids = build()
 obs = ns["make_model"](shapes, piv, kids, MAT)
 piv_all = {o.name: None for o in obs}
@@ -225,24 +217,14 @@ print("parts:", sorted(o.name for o in obs))
 poses = {"fly_%.3f" % t: fly(t) for t in [i * FLY_T / 8 for i in range(8)]}
 for lab, p in attack():
     poses["attack_" + lab] = p
-kp = {}
-exec(open(HERE + "key_points.py").read(), kp)
-plain = lambda pose: {part: [[m[0], [round(c, 3) for c in m[1]] if isinstance(m[1], (tuple, list)) else round(float(m[1]), 2)] for m in moves] for part, moves in pose.items()}
-table = {k: plain(v) for k, v in poses.items()}
-os.makedirs(HERE + "poses", exist_ok=True)
-json.dump({"joints": {k: [round(c, 3) for c in v] for k, v in piv.items()}, "poses": table,
-           "notes": {"root": "joints, poses and points share one frame: x right, y up, z forward, origin at the middle of the body (world lifts it into the air like the bat)",
-                     "fly_period_s": FLY_T, "fly": "8 poses over one wing beat", "scale": "built at 1.0 and grown by %.2f: every joint and point here is already at the grown size" % SCALE, "attack_order": ["hovers", "dives", "bites"], "spit": "attack_spits: held about 0.6 s while world spits fire from the 'spit' point (the throat fire at the jaw), forward and down",
-                     "attack_timing_s": {"hovers": 0.3, "dives": 0.35, "bites": 0.12, "back_to_fly": 0.3},
-                     "glow": "bone_drakeling_body_glow the core, bone_drakeling_head_glow the eyes, bone_drakeling_jaw_glow the throat fire"}},
-          open(HERE + "poses/bone_drakeling.json", "w"), indent=1)
-kp["write"](HERE + "poses/bone_drakeling.points.json", piv, kids, table,
-            {"bite": (P + "_jaw", (0.0, 0.0, 0.2 * SCALE)), "spit": (P + "_jaw", (0.0, 0.02 * SCALE, 0.12 * SCALE)), "snout": (P + "_head", (0.0, 0.0, 0.25 * SCALE)),
-             "wing_tip_l": (P + "_hand_l", (-0.68 * SCALE, 0.0, 0.1 * SCALE)), "wing_tip_r": (P + "_hand_r", (0.68 * SCALE, 0.0, 0.1 * SCALE))})
-if os.environ.get("ENEMY_EXPORT"):
-    exec(open(HERE + "export_enemy.py").read(), globals())
-    export_enemy(obs, P)
-    raise SystemExit(0)
+table(P, piv, kids, poses,
+      {"root": "joints, poses and points share one frame: x right, y up, z forward, origin at the middle of the body (world lifts it into the air like the bat)",
+       "fly_period_s": FLY_T, "fly": "8 poses over one wing beat", "scale": "built at 1.0 and grown by %.2f: every joint and point here is already at the grown size" % SCALE, "attack_order": ["hovers", "dives", "bites"], "spit": "attack_spits: held about 0.6 s while world spits fire from the 'spit' point (the throat fire at the jaw), forward and down",
+       "attack_timing_s": {"hovers": 0.3, "dives": 0.35, "bites": 0.12, "back_to_fly": 0.3},
+       "glow": "bone_drakeling_body_glow the core, bone_drakeling_head_glow the eyes, bone_drakeling_jaw_glow the throat fire"},
+      {"bite": (P + "_jaw", (0.0, 0.0, 0.2 * SCALE)), "spit": (P + "_jaw", (0.0, 0.02 * SCALE, 0.12 * SCALE)), "snout": (P + "_head", (0.0, 0.0, 0.25 * SCALE)),
+       "wing_tip_l": (P + "_hand_l", (-0.68 * SCALE, 0.0, 0.1 * SCALE)), "wing_tip_r": (P + "_hand_r", (0.68 * SCALE, 0.0, 0.1 * SCALE))})
+export_if_asked(obs, P)
 
 # ---------------------------------------------------------------- pictures
 GLOW = emission_mat("glow_light", GLOW_RGB, 0.3)

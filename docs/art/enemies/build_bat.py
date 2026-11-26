@@ -16,7 +16,6 @@ Pictures go to docs/playtest/2026-11-19-bat/. ENEMY_EXPORT=1 writes Art/Feel/ene
 elsewhere). Poses and key points always go to docs/art/enemies/poses/.
 """
 import ast
-import json
 import math
 import os
 import random
@@ -25,17 +24,10 @@ import subprocess
 import bpy
 from mathutils import Matrix, Vector
 
-REPO = "/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide"
-HERE = REPO + "/docs/art/enemies/"
-ns = {"__file__": HERE + "build_enemies.py", "__name__": "enemies"}
-src = open(HERE + "build_enemies.py").read()
-src = src[:src.rindex("\nmain()")]
-exec(compile(src, HERE + "build_enemies.py", "exec"), ns)
+exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/enemies/new_monster.py").read(), globals())
 PICS = REPO + "/docs/playtest/2026-11-19-bat/"
 ns["PICS"] = PICS
 os.makedirs(PICS, exist_ok=True)
-kit = ns["kit"]
-Shape = kit["Shape"]
 P = "bat"
 SCALE = float(os.environ.get("BAT_SCALE", "1.6"))
 LIFT = 2.2       # world's flying height for the bat (WorldGame bakes the stand-in at 2.2)
@@ -125,8 +117,7 @@ def label(path, items, y=16, stagger=True):
 
 
 # ---------------------------------------------------------------- build, poses, key points, export
-sc, cam = ns["stage"]()
-MAT = kit["bo"].material("creature", kit["palette"]())
+sc, cam, MAT = stage()
 shapes, piv, kids = build()
 obs = ns["make_model"](shapes, piv, kids, MAT)
 print("parts:", sorted(o.name for o in obs))
@@ -134,26 +125,17 @@ print("parts:", sorted(o.name for o in obs))
 poses = {"fly_%.3f" % t: fly(t) for t in [i * FLAP_T / 8 for i in range(8)]}
 for lab, p in attack():
     poses["attack_" + lab] = p
-kp = {}
-exec(open(HERE + "key_points.py").read(), kp)
-plain = lambda pose: {part: [[m[0], [round(c, 3) for c in m[1]] if isinstance(m[1], (tuple, list)) else round(float(m[1]), 2)] for m in moves] for part, moves in pose.items()}
-table = {k: plain(v) for k, v in poses.items()}
-json.dump({"joints": {k: [round(c, 3) for c in v] for k, v in piv.items()}, "poses": table,
-           "notes": {"root": "joints, poses and points share one frame: x right, y up, z forward, origin at the middle of the body; world lifts it %.1f m into the air" % LIFT,
-                     "fly_period_s": FLAP_T, "fly": "8 poses over one wing beat",
-                     "scale": "built at 1.0 and grown by %.2f: every joint and point here is already at the grown size (about 2.4 m across the wings)" % SCALE,
-                     "attack_order": ["hovers", "dives", "bites"],
-                     "attack_timing_s": {"hovers": 0.25, "dives": 0.3, "bites": 0.1, "back_to_fly": 0.25},
-                     "glow": "bat_body_glow the core behind the ribs, bat_head_glow the eyes"}},
-          open(HERE + "poses/bat.json", "w"), indent=1)
-kp["write"](HERE + "poses/bat.points.json", piv, kids, table,
-            {"bite": (P + "_jaw", (0.0, 0.0, 0.09 * SCALE)), "snout": (P + "_head", (0.0, 0.0, 0.12 * SCALE)),
-             "feet": (P + "_feet", (0.0, -0.14 * SCALE, -0.03 * SCALE)),
-             "wing_tip_l": (P + "_hand_l", (-0.36 * SCALE, 0.0, 0.1 * SCALE)), "wing_tip_r": (P + "_hand_r", (0.36 * SCALE, 0.0, 0.1 * SCALE))})
-if os.environ.get("ENEMY_EXPORT"):
-    exec(open(HERE + "export_enemy.py").read(), globals())
-    export_enemy(obs, P)
-    raise SystemExit(0)
+table(P, piv, kids, poses,
+      {"root": "joints, poses and points share one frame: x right, y up, z forward, origin at the middle of the body; world lifts it %.1f m into the air" % LIFT,
+       "fly_period_s": FLAP_T, "fly": "8 poses over one wing beat",
+       "scale": "built at 1.0 and grown by %.2f: every joint and point here is already at the grown size (about 2.4 m across the wings)" % SCALE,
+       "attack_order": ["hovers", "dives", "bites"],
+       "attack_timing_s": {"hovers": 0.25, "dives": 0.3, "bites": 0.1, "back_to_fly": 0.25},
+       "glow": "bat_body_glow the core behind the ribs, bat_head_glow the eyes"},
+      {"bite": (P + "_jaw", (0.0, 0.0, 0.09 * SCALE)), "snout": (P + "_head", (0.0, 0.0, 0.12 * SCALE)),
+       "feet": (P + "_feet", (0.0, -0.14 * SCALE, -0.03 * SCALE)),
+       "wing_tip_l": (P + "_hand_l", (-0.36 * SCALE, 0.0, 0.1 * SCALE)), "wing_tip_r": (P + "_hand_r", (0.36 * SCALE, 0.0, 0.1 * SCALE))})
+export_if_asked(obs, P)
 
 # ---------------------------------------------------------------- pictures
 GLOW = emission_mat("glow_light", GLOW_RGB, 0.3)

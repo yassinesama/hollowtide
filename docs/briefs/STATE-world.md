@@ -1,15 +1,11 @@
-# STATE-world (feed-the-towers-world), 25 Nov 2026
+# STATE-world (feed-the-towers-world), 26 Nov 2026
 
-Job: card FTT-058 towers-rock, draw rock at the rules' heights (brief BRIEF-world-rock-heights.md).
+Last job: card FTT-093 meteor-look (brief BRIEF-meteor.md), commit 2dd35b84. The earlier job (FTT-058 towers-rock, peaks drawn at the rules' heights, scene rockheights) is landed and its notes are on its card.
 
-Done, in unity/Assets/Hollowtide/World/Game/WorldGame.Terrain.cs:
-- BuildMountains no longer chooses peaks. The depth sweep and the staggered peak loop are gone. It lays one peak model per MapView.RockPeaks entry, centred on (X, Y), footprint Wide across, height exactly Tall. Model pick and turn stay random.
-- The floor's height is read from the rules: WorldGame.MassHeight is now set from the lowest rock tile of the map (MapView.RockTopAt), which is limits.json rocks.floorMetres (0.5).
-- BuildRockTops (and so WorldGame.RockTopAt, which lifts flyers and the crowd) is ground plus map.RockTopAt per 1 m point. The meshes' boxes are not used any more.
-- Edge rocks and corner rocks are as before.
-- New check: scene "rockheights" in Parade.cs holds every drawn peak's height against the rules' Tall and shoots the tallest peak from four sides. WorldGame.DrawnPeakHeights feeds it.
+What the meteor look is now, all values on the "meteor" row of unity/Assets/Hollowtide/World/Resources/World/Looks.json:
+- Flight: "modelScale" 1.8 makes the model bigger, "fireball" 3.2 draws the white-yellow fire picture with its six-piece tail on the model (before, only plain balls had it), and "heat": "hot" lights the ground it flies over. "modelScale" and the fireball/light on model shots are new general options in ShotLook (WorldGame.Looks.cs), no kind name in code.
+- Landing: a new "blast" block on the row, read by Landing.Blast (Landing.cs) when the landing is "crater": flash, swelling fireball, scorch with its seconds, smoke puffs, flame tongues flying out, sized from the shot's splash radius (3 tiles for the meteor). "shake" is 1.2 (was 0.5). Rock and skull rock are untouched.
+- Proof: scene "meteor" in Parade.cs now takes four pictures of one throw at the playing height (16 m), game paused for each: 1-hands, 2-mid-flight, 3-impact, 4-after, in the scene's ShotDir.
 
-Also: the rules copy in Unity was synced to 9e1cc2ca (it lacked RockPeaks; make sim-sync SIM_REF=HEAD). That sync needed one fix outside the card: FeelHooks.cs line 518, RenderSnapshot.CorpseLifetime is now per snapshot (s.CorpseLifetime).
-
-Not verified: make compile-check passes, nothing ran in Unity (not open, no build). Still to do: a side build and the scenes rockheights and (for the arrow over a peak and one stopped by a peak) a ridge scene with an arrow tower. I did not write that arrow scene; rockheights only compares heights and shoots the peak. The brief's arrow proof needs a scene beside the existing arrow ones.
-Watch: the peak model is scaled in height to Tall, so a mountain_A or mountain_C that is steep or flat now looks stretched or squashed against its width. If it reads badly, the fix is the rules' peakTallPerWide, not the drawing.
+Verified: make compile-light is green, make health shows only the PlanBot count B1m (not mine) and the facts list of other sessions (planks and iron rows). Not verified: nothing ran in Unity (his game is open), so the look is untested by eye. shift-audit's run of scene "meteor" is what shows it.
+Watch: the numbers (modelScale 1.8, fireball 3.2, blast values, shake 1.2) are a first guess. If the pictures read too small or too wild, change them in the row only. The Fireball mark and the smoke marks share the GroundMarks cap, so a very busy night may drop older marks early.

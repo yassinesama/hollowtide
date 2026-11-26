@@ -77,6 +77,9 @@ namespace Hollowtide.UI
         // A tower's damage a shot per ammo item (content's feed rows, the bridge fills it): the building card's numbers.
         public Dictionary<string, float> damage = new Dictionary<string, float>();
         public bool takesAnything;
+        // A storehouse that keeps its own stock: one kind (the first that arrives, until it is empty), up to storeMax. The bridge fills both from the catalog row (rules 123).
+        public bool holdsOneKind;
+        public int storeMax;
         // A lumber camp or mine works the trees or rocks inside this circle (metres); 0 for the rest.
         public float workRadius;
         // How long the hero takes to build it, in seconds; 0 says nothing (the bridge fills it once the sim has it).
@@ -208,7 +211,7 @@ namespace Hollowtide.UI
             switch (e.contentKind)
             {
                 case "tower": r.isTower = true; r.showsHopper = true; r.hasTargetRule = true; r.height = 4f; break;
-                case ContentWords.RoleStore: r.showsPile = true; r.takesAnything = true; break;
+                case ContentWords.RoleStore: r.showsPile = true; break;   // what it takes (anything, or one kind up to a max) comes from the catalog row via the bridge
                 case ContentWords.RoleBarracks: r.showsHopper = true; r.hasRally = true; break;
                 case "refiner": r.inSides = 11; r.outSides = 4; break;   // 19 Nov: one out side, the other three take in   // the bridge fills the real sides
             }

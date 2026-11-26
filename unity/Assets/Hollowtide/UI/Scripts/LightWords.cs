@@ -54,6 +54,7 @@ namespace Hollowtide.UI
             { "PileEmpty", "Idle: pile empty" },
             { "UnitCap", "Idle: unit cap reached" },
             { "NoPath", "Idle: no way to get there" },
+            { "NoWayOut", "Idle: no belt out" },   // a storehouse holding its own stock with no belt drawn out of it (sim, 26 Nov, FTT-131)
             { "NoTaker", "Stuck: nothing it feeds can take this item" },   // a router holding an item no exit takes (sim, 14 Nov evening)
         };
 

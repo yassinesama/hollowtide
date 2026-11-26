@@ -165,7 +165,8 @@ namespace Hollowtide.UI
                     Item(e, row.feedNote.TryGetValue(e, out var note) ? catalog.ItemName(e) + " (" + note + ")"
                         : row.shotsPerItem.TryGetValue(e, out int shots) && shots > 1 ? catalog.ItemName(e) + " (1 = " + shots + " shots)" : null);
             }
-            if (row.takesAnything) { Line("Takes"); Words("anything, into your pile"); }
+            if (row.holdsOneKind) { Line("Holds"); Words("one kind at a time, up to " + row.storeMax); }
+            else if (row.takesAnything) { Line("Takes"); Words("anything, into your pile"); }
         }
     }
 }

@@ -1,3 +1,12 @@
+# feed-the-towers-fight: state, 26 Nov, why the bot holds fewer nights since rules 128 (FTT-193, card bot-drop-rules128)
+
+- Measure: reference brain (baseline-ref, stage 4, camp cap 0, hidden 12), 48 seeds to night 12, content 0a0c96a0 for all. Nights held, base alone / together, of 576: a15a044b 163/189; 4f1eb010 (rules 128) 104/158.
+- Cause: the bot, not the rules. Rules 128 let a junction sit on a sloped belt tile again, so PlanBot.JunctionGoes (Lines.cs, added in FTT-181 for rules 127) now says yes to sloped tiles, and Lengthen, GrowTo and the tower spots pick them first (they sort by nearness to the road, and the abbey start belt runs down the west slope).
+- Proof: the 4f1eb010 copy with one line in JunctionGoes (no junction on a Grid.Sloped tile) holds 163/189, and all 48 games of both settings end on the same hash as a15a044b. Run kept in tools/concept-learner/out/fight-exp-flatjn-4f1eb010.log; the copy is out/proof-src/fight-exp-flatjn-4f1eb010.
+- What it does to a game (seed 1, base alone; a15a044b falls on night 6, 4f1eb010 on night 3): day 1 is the same until 80 s; then the line is lengthened from a junction at (8.5,-19.5), the sloped end of the 36 m belt (9 m branch), instead of (8.5,-6.5) (22 m branch). After that the base differs: on night 1 the walls take 1141 and one piece falls (95 and none before); the lines count as full (gives 300, towers use 282), so on day 2 need:damage is offered once and builds nothing, need:supply is never offered, 1400 wood sits in the pile, and night 2 lets 15 monsters in.
+- Not the drop from 33c654df (166/214) to a15a044b (163/189): that one sits in 4ecc4720 or a15a044b and is outside this card.
+- The fix is its own card: either JunctionGoes keeps off slopes as a choice of the bot (measured above: back to 163/189 exactly), or Lengthen stops preferring the tile nearest the road when that tile is on the start belt's slope.
+
 # feed-the-towers-fight: state, 26 Nov, replay resync test (FTT-135, card replay-resync-test)
 
 - Test "replay resync-ends-on-his-last-state" in tools/headless/BotTests.Replay.cs (ReplayTests, listed in BotTests.cs); runs in make bots-test, alone with ONLY=resync.

@@ -11,6 +11,15 @@ if grep -qiE '^(Co-Authored-By:.*(claude|noreply@anthropic\.com)|Claude-Session:
   echo "CLAUDE.md, Committing: plain commit messages, no AI attribution. Take the line out and commit again." >&2
   exit 1
 fi
+# Every commit names its card (26 Nov, feed-the-towers-lead, FTT-089): the message starts with the card's key and a space, "FTT-089 ...",
+# so a commit leads back to its card on the board (board hollowtide cards). The lead's own notes start "no-card:". A merge git writes
+# itself ("Merge ...") passes. The first line that is not a comment is the one read.
+first=$(grep -v '^#' "$1" | grep -m1 -v '^[[:space:]]*$')
+if ! echo "$first" | grep -qE '^(FTT-[0-9]+ |no-card:|Merge )'; then
+  echo "Refused: the message does not start with its card's key, for example \"FTT-089 what changed\"." >&2
+  echo "Find the key with: board hollowtide cards. The lead's own notes may start \"no-card:\"." >&2
+  exit 1
+fi
 # A test first for each new behaviour (guard 5, his yes on 20 Nov, shift-audit).
 #
 # A commit that changes the rules' code (sim/**/*.cs) must change a test in the same commit (sim-tests/), so a new or changed

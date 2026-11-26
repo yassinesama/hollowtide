@@ -1,3 +1,10 @@
+# feed-the-towers-fight: state, 26 Nov, junctions off the slopes (FTT-195, card bot-junction-off-slopes)
+
+- Fix 78ee8828: PlanBot.JunctionGoes (Lines.cs) refuses a Grid.Sloped tile before asking the rules. Rules 128 allow a junction on a slope, the bot keeps off them by choice (FTT-193 found the cost).
+- Test "lines no-junction-on-a-slope" (BotTests.Fight.cs; the card named PlanBotTests.cs, which does not exist): abbey day 1, red without the line (13 new junctions, 9 on the slope at x -5), green with it (8, none).
+- Guard on 78ee8828 (fresh pin, "built the pinned commit" in the log), reference brain, 48 seeds to night 12: 203/214 of 576, above the 163/189 target and the old best 166/214 (HEAD also carries bot-storage and rules 129). Log: tools/concept-learner/out/fight-before-78ee8828.log.
+- Next: bot-feed-before-tower (towers that starve on night 4, FTT-196); its done_when turns the skipped stack-point test back on (red since rules 129: the first tower sits on a 60-wood line and the bot stops at 3 towers).
+
 # feed-the-towers-fight: state, 26 Nov, the drop from 214 to 189 (FTT-196, card bot-drop-first-step)
 
 - Commit: 4ecc4720 (FTT-181, JunctionGoes, my own). Reference brain, 48 seeds to night 12, content 0a0c96a0, base alone / together of 576: f301f489 166/214, 33c654df 166/214, 4ecc4720 163/189, a15a044b 163/189. So FTT-114 (f62adf03) and FTT-183 changed nothing, a15a044b changed nothing, all 25 nights are 4ecc4720.

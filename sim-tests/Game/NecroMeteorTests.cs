@@ -216,6 +216,65 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal((100f, 0f, 0f), Shares(World.RulesNow, "{\"units\": 0, \"other\": 0}"));   // what "onlyTowersHurt" means
         }
 
+        /// <summary>
+        /// 26 Nov (board hollowtide FTT-092, his night 9 on the abbey: "His meteor shouldn't one shot stone towers"). The cause: night 9 there is
+        /// the blood moon, and a moon raises every enemy hit (limits.json bloodMoon damage 1.5), so the 300 meteor came down as 450 on a stone
+        /// tower of 400. One meteor, one hit: the splash leaves out what the meteor struck. The guard reads the necromancer's row and the
+        /// strongest moon from the content it runs on (it bites on the live content, `make sim-on-live-content`): a full life stone tower beside
+        /// the fire takes one meteor, never two hits from it, and still stands.
+        /// </summary>
+        [Fact]
+        public void A_full_life_stone_tower_stands_after_one_meteor_under_the_strongest_moon()
+        {
+            var c = G.Content();
+            if (G.RealContent().Limits?["enemyForms"] is JObject forms) c.Limits!["enemyForms"] = forms.DeepClone();   // G.Content leaves the moons out; this test is about them
+            var n = (JObject)c.Enemies["necromancer"];
+            float rowDamage = (float)n["damage"]!;
+            n["raiseEverySeconds"] = 0; n["summonEverySeconds"] = 0;
+            if (n["projectile"] == null) { Meteor(n); n["damage"] = rowDamage; n["splashTiles"] = 3; }   // the frozen content's row is from before the meteor
+            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5 };
+            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
+            var w = sim.World; var t = sim.Content.Tables;
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            Assert.True(sim.Apply(new DebugSetCoreLevel(5)).Ok);
+            for (int item = 0; item < t.Items.Count; item++) w.AddToPile(item, 9000);
+            var h = sim.State.Hearthfire.Pos;
+            bool Stone(BuildingKind k) => k.Role == BuildingRole.Tower && k.Tiers != null && k.Tiers.Any(s => s.Material == Materials.Stone);
+            var kind = t.Buildings.FirstOrDefault(k => k.Name == "arrow_tower" && Stone(k)) ?? t.Buildings.First(Stone);   // the frozen content's arrow tower has no stone step
+            var tower = sim.Apply(new PlaceBuilding(kind.Name, sim.SnapBuilding(h + new Vec2(0, 4), kind.Size), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            G.Run(sim, Ticks * 5);
+            Assert.True(w.Buildings.TryResolve(tower.Id, out int tb));
+            for (int step = 0; step < 8 && w.Buildings.items[tb].Material != Materials.Stone; step++) { var up = sim.Apply(new UpgradeBuilding(tower.Id)); Assert.True(up.Ok, up.ToString()); sim.Tick(); }
+            Assert.Equal(Materials.Stone, w.Buildings.items[tb].Material);
+            w.Buildings.items[tb].Hp = w.Buildings.items[tb].MaxHp;
+            float full = w.Buildings.items[tb].MaxHp;
+
+            Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
+            Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
+            byte moon = t.FormValue(Forms.BloodMoon, 1) >= t.FormValue(Forms.FullMoon, 1) ? Forms.BloodMoon : Forms.FullMoon;
+            w.MoonTonight = moon;
+            float scale = w.EnemyDamageScale > 0 ? w.EnemyDamageScale : 1f;
+            float oneMeteor = rowDamage * t.FormValue(moon, 1) * scale;
+            int necro = w.SpawnEnemy(t.FindEnemy("necromancer"), h + new Vec2(0, 20), -1);
+
+            var drops = new List<float>();
+            float last = full;
+            for (int tick = 0; tick < Ticks * 60 && drops.Count == 0; tick++)
+            {
+                sim.Tick();
+                if (!w.Buildings.TryResolve(tower.Id, out tb)) { drops.Add(last); break; }
+                float hp = w.Buildings.items[tb].Hp;
+                if (hp < last - 1e-3f) drops.Add(last - hp);
+                last = hp;
+            }
+            output.WriteLine($"stone tower {full:0} life; meteor {rowDamage:0} x moon {t.FormValue(moon, 1):0.##} x scale {scale:0.##} = {oneMeteor:0}; the first meteor took {(drops.Count > 0 ? drops[0] : 0):0}, left {last:0}");
+            Assert.True(drops.Count == 1, "a meteor came down on the tower within a minute");
+            Assert.True(t.FormValue(moon, 1) > 1f || G.RealContent().Limits?["enemyForms"] == null, "the moon raises the hit");
+            Assert.InRange(drops[0], oneMeteor - 0.5f, oneMeteor + 0.5f);   // one hit, not the hit and its splash
+            Assert.True(last > 0f && w.Buildings.TryResolve(tower.Id, out tb) && !w.Buildings.items[tb].Wrecked, $"the stone tower stands: {last:0} of {full:0} left");
+        }
+
         [Fact]
         public void A_takes_row_that_names_no_source_is_refused()
         {

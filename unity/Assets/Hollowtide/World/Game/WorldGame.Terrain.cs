@@ -116,7 +116,7 @@ namespace Hollowtide.World
                 }
             // 26 Nov (FTT-291, his "never use that grey tile, on any map"): a rock cell no peak covers was the bare top of the mass, a flat grey
             // slab that looks like ground. Every such cell gets its own low rock, so it reads as mountain. The rules are untouched.
-            BareRockFilled = FillBareRock(map, IsRock, (px, py) => Lay(2, c, px, py, Quaternion.Euler(0, rng.Next(4) * 90f, 0)));
+            BareRockFilled = FillBareRock(map, IsRock, (px, py) => Lay(rng.Next(2), c * 2.2f, px, py, Quaternion.Euler(0, rng.Next(360), 0), 1.6f + (float)rng.NextDouble() * 1.4f));   // 26 Nov (lead: still a flat floor with stones): the peaks' own mountain models, a cell and a bit wide and 1.6 to 3 m tall, packed so they overlap into a ridge
             Blocked = (cx, cy) => BlockRock(cx - cx % step, cy - cy % step);
             BuildRockMass(map, mat);
             SmallRocksDrawn = 0;

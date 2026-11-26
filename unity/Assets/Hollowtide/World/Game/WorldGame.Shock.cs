@@ -13,6 +13,7 @@ namespace Hollowtide.World
     {
         public int ShockedDrawn { get; private set; }     // checks: monsters drawn shocked this frame
         public int ZapsDrawn { get; private set; }        // checks: zapped shots burst so far
+        public static System.Action<Vector3> ZapBurst;    // checks: called the moment a zapped shot bursts, so a proof scene can stop the clock on that frame
         public Vector3 LastZapAt { get; private set; }    // checks: where in the air the last zapped shot burst (the pictures aim here)
         public int JoltsDrawn { get; private set; }       // checks: of the shocked ones, the short jolt (copper)
         readonly Dictionary<int, float> shockFlipAt = new Dictionary<int, float>();
@@ -99,6 +100,7 @@ namespace Hollowtide.World
             var air = WorldKit.ToWorld(e.X, e.Y, height);
             var ground = WorldKit.ToWorld(e.X, e.Y, 0f);
             LastZapAt = air;
+            ZapBurst?.Invoke(air);
             shockChain.Clear();
             var from = TowerTop(s, e.Id, e.X, e.Y); var to = air;
             shockChain.Add(from);

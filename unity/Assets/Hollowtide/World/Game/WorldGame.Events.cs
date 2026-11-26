@@ -81,6 +81,7 @@ namespace Hollowtide.World
         {
             LookAtStrikes();
             HeroBoost(cur);
+            ShockLooks(cur);
             resistedNow.Clear(); resistedAt.Clear();
             foreach (var e in runner.Events)
                 if (e.Type == EventTypes.Resisted) { resistedNow.Add(e.Id); resistedAt.Add(new Vector2(e.X, e.Y)); }
@@ -96,6 +97,7 @@ namespace Hollowtide.World
                 SmallMarks(cur, e);
                 Landings(cur, e);
                 Shots(cur, e);
+                Zapped(cur, e);
                 Breaks(e);
             }
         }

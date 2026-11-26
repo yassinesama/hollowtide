@@ -129,6 +129,7 @@ namespace Hollowtide.World
                 "unloaderlook" => UnloaderLookScene(),
                 "storehouselook" => StorehouseLookScene(),
                 "storelabel" => StoreLabelScene(),
+                "shock" => ShockScene(),
                 "startmenu" => StartMenuScene(),
                 "attackedloop" => AttackedLoopScene(),
                 "openingshot" => OpeningShotScene(),
@@ -2370,6 +2371,47 @@ namespace Hollowtide.World
             Check("the Tests row draws the maps in the bridge's order", order.Count == want.Count && order.SequenceEqual(want), $"drawn {string.Join(", ", order)}; asked {string.Join(", ", want)}");
             Photo(System.IO.Path.Combine(ShotDir("startmenu"), "1-start-menu-tests-row.png"));
             yield return new WaitForEndOfFrame();
+        }
+
+        // ---------- the lightning tower's shock and zapped shots (26 Nov, cards FTT-250 and FTT-272) ----------
+        // A lightning tower with its feed meets runners: a shocked monster is drawn with the shock (four sides), then a necromancer's meteor
+        // and a catapult's stone come in range and are zapped in the air; each zap asks the ShotZapped sound row (by projectile).
+        IEnumerator ShockScene()
+        {
+            // parade limit: 200
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugHeroGodMode { on = true }, "hero immortal");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugBuildRadius { tiles = 40f }, "radius");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            GrantPriceOf("tesla_tower");
+            foreach (var it in new[] { "wood", "plank", "stone", "block", "iron", "copper", "silver" }) Send(new DebugGive { item = it, count = 500 }, it);
+            yield return new WaitForSeconds(0.5f);
+            var wg = WorldGame.Current; wg.Rig.Locked = false; CameraRig.NoInput = true;
+            float hx = Cur.HearthX, hy = Cur.HearthY;
+            SoundPlayer.RowsAsked.Clear();
+            Send(new PlaceBuilding { kind = "tesla_tower", pos = new Vector2(hx, hy + 12f), byPlayer = true }, "lightning tower");
+            yield return new WaitForSeconds(4f);
+            Send(new DebugFillHoppers(), "fill");
+            Send(new SetSpeed { speed = 1 }, "run");
+            Spawn("runner", hx, hy + 30f, 5, 1f);
+            yield return WaitFor(() => wg.ShockedDrawn > 0, 60f);
+            Check("a monster stunned by lightning is drawn shocked", wg.ShockedDrawn > 0, "no shocked monster in 60 s");
+            Debug.Log($"parade {scene}: shocked drawn {wg.ShockedDrawn}, short jolts among them {wg.JoltsDrawn}; loops audible: {string.Join(", ", SoundPlayer.Audible)}");
+            int slot = -1; var en = Cur.Enemies;
+            for (int i = 0; i < en.High; i++) if (en.Alive[i] && (en.Effects[i] & (byte)Hollowtide.Core.Effects.Shocked) != 0) { slot = i; break; }
+            if (slot >= 0) yield return PhotoAround(ShotDir("shock"), "1-shocked-monster", WorldKit.ToWorld(en.X[slot], en.Y[slot], 1f), 5f);
+            Send(new DebugKillAllEnemies(), "clear");
+            yield return new WaitForSeconds(0.6f);
+            Spawn("necromancer", hx, hy + 34f, 1, 1f);
+            Spawn("skeleton_catapult", hx + 6f, hy + 34f, 1, 1f);
+            yield return WaitFor(() => wg.ZapsDrawn > 0, 90f);
+            Check("a thrown stone or meteor is zapped in the air and bursts", wg.ZapsDrawn > 0, "nothing zapped in 90 s");
+            if (wg.ZapsDrawn > 0) yield return PhotoAround(ShotDir("shock"), "2-zapped-in-the-air", WorldKit.ToWorld(hx, hy + 20f, 3f), 14f);
+            int zapRows = 0; foreach (var kv in SoundPlayer.RowsAsked) if (kv.Key.StartsWith("ShotZapped")) zapRows += kv.Value;
+            Check("the zap asked for its ShotZapped sound row", zapRows > 0 || wg.ZapsDrawn == 0, $"rows asked: {string.Join(", ", SoundPlayer.RowsAsked.Keys)}");
         }
 
         // ---------- the label over a storehouse (26 Nov, card FTT-253) ----------

@@ -384,6 +384,7 @@ namespace Hollowtide.World.Editor
             // middle, not on what is drawn): framed on the drawn pixels themselves. Rendered once, the camera moved so the drawn
             // shape's middle is the picture's middle, and widened a little while the shape still touches a side; at most four tries.
             var big = Render();
+            WarnIfBlank(big, b, root, cam, path);
             for (int pass = 0; pass < 4; pass++)
             {
                 var (cx, cy, touches) = DrawnMiddle(big);
@@ -406,6 +407,15 @@ namespace Hollowtide.World.Editor
             UnityEngine.Object.DestroyImmediate(small);
             UnityEngine.Object.DestroyImmediate(root.gameObject);
             return 1;
+        }
+
+        // FTT-246 (heavy runner blank): say what the camera looked at, so a blank picture explains itself in the icon log.
+        static void WarnIfBlank(Texture2D picture, Bounds b, Transform root, Camera cam, string path)
+        {
+            if (DrawnMiddle(picture).x >= 0f) return;
+            int rends = 0, live = 0;
+            foreach (var rr in root.GetComponentsInChildren<Renderer>(true)) { rends++; if (rr.enabled && rr.gameObject.activeInHierarchy) live++; }
+            Debug.LogWarning($"icons: BLANK {Path.GetFileName(path)}: bounds {b.center} size {b.size}, {rends} renderers ({live} live), camera size {cam.orthographicSize}, at {cam.transform.position}");
         }
 
         // The middle of the drawn (non transparent) pixels, 0 to 1 across and up, and whether they touch the left or right edge.

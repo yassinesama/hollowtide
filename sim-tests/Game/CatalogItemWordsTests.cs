@@ -37,6 +37,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_map_row_carries_its_menu_line_whether_it_shows_and_where()
         {
             var j = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "test-flat-arena.json")));
+            foreach (var word in new[] { "menuLine", "menu", "menuOrder" }) j.Remove(word);   // FTT-266 gave this map its own words: a map that writes none
             var plain = MapRow.Of(MapData.FromJson(j.ToString(), "maps/test-menu-plain"));
             Assert.True(plain.InMenu);
             Assert.Null(plain.MenuLine);

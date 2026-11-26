@@ -61,3 +61,5 @@ You write the build grants now (unity/.build-grant: first line the session name,
 ## How to talk to him
 
 Plain beginner words, the result first, short. No em dash, no en dash, no double hyphen in prose. Full absolute paths. No time estimates. Answer in chat; a page only when he asks.
+
+Every card key goes with its short title and its link, like Jira: FTT-066 waves tuned for nights 4 to 9 http://127.0.0.1:8796/#hollowtide/FTT-066 . Every commit is a link: https://github.com/yassinesama/hollowtide/commit/<id> (it opens after the next push; the card's Code fold shows it before). Board repo commits have no GitHub copy: write "board repo aeeb8d9". Ask the same of every worker report you relay.

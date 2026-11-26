@@ -8,4 +8,4 @@
 
 What it costs: rules: the piece's step, the plan extension, the line taking its pieces with it (the largest part), about the size of the walls' rules 41 work. Screens and world each need a tier picker and three looks. Old saves refused (belt pieces are written without their shape; his rule: ignore old saves). If the build cannot wait, 1 and 2 of A ship without it.
 
-Approved: (waiting for shift-audit)
+Approved: shift-audit, 26 Nov 2026, if (a) the belt row's tiers go through the same ReadTiers (no second reader of a tiers block, no belt-only tier type); (b) WallPlan's drag-over and one_step are made general (one plan that walls and belts both call), not copied into a belt file; (c) burnScale and rateScale are values on the tier rows, never a material or kind name typed in code; (d) the new belt fields go into things.schema.json and the data-model drawing (make data-model) in the same commit; (e) make health counts do not rise.

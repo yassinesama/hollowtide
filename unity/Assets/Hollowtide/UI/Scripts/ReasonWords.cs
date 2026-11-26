@@ -57,7 +57,8 @@ namespace Hollowtide.UI
             ["no_cross"] = "Cannot cross here",
             ["already_stone"] = "Already stone",
             ["no_node"] = "Nothing to work within reach",
-            ["cliff"] = "A cliff edge: build on the flat or on a ramp",   // 20 Nov, rules 92: buildings stand on ramps now
+            ["cliff"] = "A cliff edge: build on the flat",   // 26 Nov: rules 127 refuse a building on a ramp too (see slope), so no "or on a ramp"
+            ["slope"] = "A slope: build on the flat",   // 26 Nov, rules 127 (0998282c): a building on a sloped ramp tile
             ["no_store"] = "It must touch a storehouse",
             ["not_enough_item"] = "Not enough in your pile",
             ["too_far"] = "Too far: walk closer",

@@ -42,7 +42,8 @@ namespace Hollowtide.UI.Check
         [InlineData("blocked", "Something is in the way here: pick a free tile")]
         [InlineData("under_attack", "Under attack")]
         [InlineData("needs_gate", "A belt crosses here, build the gate first")]
-        [InlineData("cliff", "A cliff edge: build on the flat or on a ramp")]   // 20 Nov, rules 92: buildings stand on ramps now
+        [InlineData("cliff", "A cliff edge: build on the flat")]   // 26 Nov: rules 127 refuse a ramp too
+        [InlineData("slope", "A slope: build on the flat")]   // 26 Nov, rules 127 (0998282c)
         [InlineData("forest", "Trees in the way here: take them down or go around")]   // "That is a wall of trees" rejected 12 Nov
         [InlineData("too_far_at_night", "Too far from the hero at night: build closer to him")]
         [InlineData("too_far_in_winter", "Too far from the hero in winter: build closer to him")]
@@ -79,7 +80,8 @@ namespace Hollowtide.UI.Check
         [InlineData("not_enough_iron", "not enough iron ore")]
         [InlineData("out_of_fog", "you cannot see that part yet")]
         [InlineData("bad_shape", "walls run straight: north, south, east or west")]
-        [InlineData("cliff", "a cliff edge: build on the flat or on a ramp")]
+        [InlineData("cliff", "a cliff edge: build on the flat")]
+        [InlineData("slope", "a slope: build on the flat")]
         public void A_skipped_wall_reads_inside_a_sentence(string reason, string words) => Assert.Equal(words, W.Wall(reason));
 
         [Fact]

@@ -73,6 +73,9 @@ namespace Hollowtide.World.Editor
                 foreach (var k in LookTable.KindsOf(section))
                 {
                     var row = section == "walls" ? LookTable.Wall(k) : LookTable.Building(k);
+                    // FTT-121 (Codex on the batch: the lumber camp's icon was its "made" stump while the game draws its "oak" model): as in
+                    // the game, a building's "oak" model wins over its made and hex looks; the loop below draws it.
+                    if (section == "buildings" && OakOf(k) != null) continue;
                     if (Retired.Contains(k) || !((LookTable.S(row, "icon") ?? LookTable.S(row, "made")) is string how) || !byCode.TryGetValue(how, out var draw)) continue;
                     made += Shoot(cam, stage, Path.Combine(buildings, k + ".png"), r => draw(r));
                 }

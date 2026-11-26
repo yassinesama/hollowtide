@@ -62,7 +62,7 @@ namespace Hollowtide.Core
             if (waits) return true;   // the big ones go first
             var at = new Vec2(e.x[ts], e.y[ts]);
             if (Vec2.Dist(pos, GoalPos) < Vec2.Dist(at, GoalPos) - PaceLead) return true;   // ahead of its setter: it waits
-            float setterSpeed = Tables.Enemies[e.kind[ts]].Speed * FormMul(ts, 0) * ((e.effects[ts] & (byte)Effects.Slowed) != 0 ? e.slowFactor[ts] : 1f);
+            float setterSpeed = WalkSpeed(ts);
             speed = Math.Min(speed, setterSpeed);
             return false;
         }

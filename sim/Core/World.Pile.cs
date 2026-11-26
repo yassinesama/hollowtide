@@ -177,7 +177,7 @@ namespace Hollowtide.Core
             float gap = Vec2.Dist(pos, spot);
             if (gap > 0.15f)
             {
-                float speed = k.Speed * FormMul(s, 0) * ((e.effects[s] & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
+                float speed = WalkSpeed(s);
                 MoveEnemy(s, k, pos, (spot - pos).Normalized, Math.Min(gap, speed * SimTime.Dt), events);
                 return true;
             }

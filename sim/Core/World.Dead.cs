@@ -78,9 +78,26 @@ namespace Hollowtide.Core
             e.summonNext[s] = n + 1;
             e.nextSummon[s] = n + 1 < k.Summons.Length ? k.Summons[n + 1] : -1;
             if (e.nextSummon[s] < 0) e.summonIn[s] = 0;                          // the list is done: nothing more to count down
-            if (Enemies.TryResolve(child, out int cs)) e.raised[cs] = true;      // no body to raise again
+            if (Enemies.TryResolve(child, out int cs))
+            {
+                e.raised[cs] = true;                                             // no body to raise again
+                if (Rules >= RulesSummonScale) ScaleSummons(cs, k, n);
+            }
             events.Add(CoreEvents.EnemySpawned, child, k.Summons[n], e.IdOf(s), 2f, at);
             events.Add(CoreEvents.Summoned, e.IdOf(s), k.Summons[n], child, n + 1, at);
+        }
+
+        /// <summary>
+        /// 26 Nov, rules 132 (his order: the monster's own row is the one source, the summoner only adds coefficients): the n-th summons comes out as
+        /// any of its kind on that night would, then its life, its hits and its walking pace are times its entry's "life", "damage", "speed".
+        /// </summary>
+        void ScaleSummons(int cs, EnemyKind caller, int n)
+        {
+            var e = Enemies;
+            float life = EnemyKind.SummonScale(caller.SummonLife, n);
+            e.hp[cs] *= life; e.maxHp[cs] *= life;
+            e.strength[cs] *= EnemyKind.SummonScale(caller.SummonDamage, n);   // every hit it lands reads its strength (EnemyDamage, WallHit)
+            e.pace[cs] = EnemyKind.SummonScale(caller.SummonSpeed, n);         // WalkSpeed reads it
         }
 
         /// <summary>A living enemy whose kind holds the phase open (HoldsPhase).</summary>

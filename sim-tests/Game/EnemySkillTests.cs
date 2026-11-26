@@ -161,9 +161,9 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(hit - windup >= (int)(k.WindupSeconds * 20) - 1, "the blow waits for the wind-up");
         }
     
-        static Hollowtide.Game.Sim Necro(out int necro, Vec2 at)
+        static Hollowtide.Game.Sim Necro(out int necro, Vec2 at, System.Action<ContentSet> more = null, int rules = World.RulesNow)
         {
-            var sim = Sim(c => { Still(c, "necromancer"); c.Enemies["necromancer"]["damage"] = 0; });
+            var sim = Sim(rules, c => { Still(c, "necromancer"); c.Enemies["necromancer"]["damage"] = 0; more?.Invoke(c); });
             necro = Enemy(sim, "necromancer", at);
             return sim;
         }
@@ -255,12 +255,13 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_necromancer_calls_one_boss_each_summonEverySeconds_weakest_first_once_each_then_no_more()
         {
             var at = new Vec2(10, 30);
-            var sim = Necro(out int necro, at);
+            var names = new[] { "bone_hound", "rift_ox", "rift_mother", "bone_dragon", "skull_colossus" };
+            // 26 Nov: the test's own list (content's changes, FTT-225); plain names, as content may still write them.
+            var sim = Necro(out int necro, at, c => c.Enemies["necromancer"]["summons"] = new JArray(names));
             sim.Apply(new DebugHeroGodMode(true));
             var t = sim.Content.Tables;
             var k = t.Enemies[t.FindEnemy("necromancer")];
             Assert.Equal(60f, k.SummonEverySeconds, 3);
-            var names = new[] { "bone_hound", "rift_ox", "rift_mother", "bone_dragon", "skull_colossus" };
             Assert.Equal(names.Select(t.FindEnemy).Where(i => i >= 0), k.Summons);
             Assert.Equal(5, k.Summons.Length);
             k.SummonEverySeconds = 3f;                                                             // content's 60 s, shortened so the test runs fast
@@ -289,6 +290,95 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.All(gap, d => Assert.InRange(d, 0f, k.Radius + 2.5f));                       // beside him, wherever he stands then
             var first = called[0].Other;
             if (sim.World.Enemies.TryResolve(first, out int fs)) Assert.Equal(sim.World.SpawnStrength, sim.World.Enemies.strength[fs], 3);
+        }
+
+        // 26 Nov, rules 132 (his order): a summons takes its numbers from its own row; the necromancer's entry only adds coefficients.
+
+        /// <summary>A necromancer whose only summons is this entry, called after one second; returns the sim, the called one's slot and a wave one of the same kind's slot.</summary>
+        static Hollowtide.Game.Sim SummonOne(JToken entry, string kind, out int called, out int wave, int rules = World.RulesNow)
+        {
+            var sim = Necro(out int necro, new Vec2(10, 30), c =>
+            {
+                c.Enemies["necromancer"]["summons"] = new JArray(entry);
+                c.Enemies["necromancer"]["summonEverySeconds"] = 1;
+            }, rules);
+            sim.Apply(new DebugHeroGodMode(true));
+            int child = 0;
+            for (int tick = 0; tick < 20 * 3 && child == 0; tick++)
+                foreach (var e in sim.Tick().ToArray()) if (e.Type == CoreEvents.Summoned && e.Id == necro) child = e.Other;
+            Assert.True(sim.World.Enemies.TryResolve(child, out called), "the necromancer called it");
+            Assert.True(sim.World.Enemies.TryResolve(Enemy(sim, kind, new Vec2(10, 20)), out wave));   // one as a wave puts it out, the same night
+            Assert.Equal(sim.Content.Tables.FindEnemy(kind), sim.World.Enemies.kind[called]);
+            return sim;
+        }
+
+        [Fact]
+        public void A_summoned_rift_ox_with_life_half_starts_with_half_the_life_of_a_wave_rift_ox_on_the_same_night()
+        {
+            var sim = SummonOne(new JObject { ["enemy"] = "rift_ox", ["life"] = 0.5, ["damage"] = 1, ["speed"] = 1 }, "rift_ox", out int ox, out int waveOx);
+            var e = sim.World.Enemies;
+            Assert.Equal(e.maxHp[waveOx] * 0.5f, e.maxHp[ox], 2);
+            Assert.Equal(e.maxHp[ox], e.hp[ox], 2);                                                    // it starts full, of its smaller life
+            Assert.Equal(e.strength[waveOx], e.strength[ox], 4);                                       // damage and speed 1: as its row
+            Assert.Equal(sim.World.WalkSpeed(waveOx), sim.World.WalkSpeed(ox), 4);
+        }
+
+        [Fact]
+        public void A_damage_of_two_doubles_the_summoned_ones_hits_and_a_speed_of_two_its_walk()
+        {
+            var sim = SummonOne(new JObject { ["enemy"] = "bone_hound", ["life"] = 1, ["damage"] = 2, ["speed"] = 2 }, "bone_hound", out int hound, out int waveHound);
+            var e = sim.World.Enemies;
+            Assert.Equal(sim.World.EnemyDamage(waveHound, 20f) * 2f, sim.World.EnemyDamage(hound, 20f), 3);   // the one function every hit of it goes through
+            Assert.Equal(sim.World.WalkSpeed(waveHound) * 2f, sim.World.WalkSpeed(hound), 3);
+            Assert.Equal(e.maxHp[waveHound], e.maxHp[hound], 2);                                         // life 1: as its row
+            Vec2 from = new Vec2(e.x[hound], e.y[hound]), waveFrom = new Vec2(e.x[waveHound], e.y[waveHound]);
+            G.Run(sim, 10);
+            float went = Vec2.Dist(from, new Vec2(e.x[hound], e.y[hound])), waveWent = Vec2.Dist(waveFrom, new Vec2(e.x[waveHound], e.y[waveHound]));
+            Assert.True(went > waveWent * 1.6f, $"half a second: the fast one walked {went:0.00} m, the wave one {waveWent:0.00} m");
+        }
+
+        [Fact]
+        public void A_plain_name_in_the_list_comes_out_as_a_wave_one()
+        {
+            var sim = SummonOne(new JValue("rift_ox"), "rift_ox", out int ox, out int waveOx);
+            var e = sim.World.Enemies;
+            Assert.Equal(e.maxHp[waveOx], e.maxHp[ox], 2);
+            Assert.Equal(e.strength[waveOx], e.strength[ox], 4);
+            Assert.Equal(sim.World.WalkSpeed(waveOx), sim.World.WalkSpeed(ox), 4);
+            var k = sim.Content.Tables.Enemies[sim.Content.Tables.FindEnemy("necromancer")];
+            Assert.Equal(1f, EnemyKind.SummonScale(k.SummonLife, 0)); Assert.Equal(1f, EnemyKind.SummonScale(k.SummonDamage, 0)); Assert.Equal(1f, EnemyKind.SummonScale(k.SummonSpeed, 0));
+        }
+
+        [Fact]
+        public void An_entry_that_leaves_out_a_coefficient_is_refused_at_load_naming_it()
+        {
+            var c = G.Content();
+            c.Enemies["necromancer"]["summons"] = new JArray(new JObject { ["enemy"] = "rift_ox", ["life"] = 0.5, ["damage"] = 1 });
+            var ex = Assert.Throws<ContentException>(() => GameContent.Build(c, 3, "desktop"));
+            Assert.Contains("necromancer summons rift_ox", ex.Message);
+            Assert.Contains("\"speed\" is missing", ex.Message);
+        }
+
+        [Fact]
+        public void Under_rules_131_a_summons_comes_out_as_a_wave_one_whatever_its_coefficients()
+        {
+            var sim = SummonOne(new JObject { ["enemy"] = "rift_ox", ["life"] = 0.5, ["damage"] = 2, ["speed"] = 2 }, "rift_ox", out int ox, out int waveOx, World.RulesBeltTiers);
+            var e = sim.World.Enemies;
+            Assert.Equal(e.maxHp[waveOx], e.maxHp[ox], 2);
+            Assert.Equal(e.strength[waveOx], e.strength[ox], 4);
+            Assert.Equal(sim.World.WalkSpeed(waveOx), sim.World.WalkSpeed(ox), 4);
+        }
+
+        [Fact]
+        public void A_wave_monster_walks_hits_and_lives_by_its_row_alone()
+        {
+            var sim = Sim();
+            Assert.True(sim.World.Enemies.TryResolve(Enemy(sim, "rift_ox", new Vec2(10, 20)), out int s));
+            var e = sim.World.Enemies;
+            var k = sim.Content.Tables.Enemies[sim.Content.Tables.FindEnemy("rift_ox")];
+            Assert.Equal(1f, e.pace[s]);
+            Assert.Equal(sim.World.SpawnStrength, e.strength[s], 4);
+            Assert.Equal(k.Speed * sim.World.FormMul(s, 0), sim.World.WalkSpeed(s), 4);
         }
 
         static Hollowtide.Game.Sim ShortNight(float nightSeconds, float summonEvery)

@@ -365,7 +365,7 @@ namespace Hollowtide.Core
             var k = Tables.Enemies[e.kind[s]];
             var now = new Vec2(e.x[s], e.y[s]);
             if (speed <= 0 || k.Stationary || e.state[s] != (byte)EnemyState.Walking) return now;
-            float walk = k.Speed * FormMul(s, 0) * ((e.effects[s] & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
+            float walk = WalkSpeed(s);
             if (e.freezeLeft[s] > 0 || e.stunLeft[s] > 0) walk = 0;
             var at = now;
             // Rules 87: the guess settles in more passes (two swung between a near and a far spot for a walker coming at the tower).

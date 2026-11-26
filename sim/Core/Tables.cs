@@ -101,6 +101,11 @@ namespace Hollowtide.Core
         /// <summary>10 Nov, the necromancer bigger: every SummonEverySeconds it calls the next kind of Summons beside it (once each, in order, then no more). Empty: never.</summary>
         public int[] Summons = new int[0];
         public float SummonEverySeconds;
+        /// <summary>26 Nov, rules 132: what the summons at the same place in Summons is given on top of its own row: its life, its hits and its walking
+        /// pace times these (content: an entry's "life", "damage", "speed", 1 when left out). Read through SummonScale; null or short (a save before them): 1.</summary>
+        [SaveAdded(35)] public float[] SummonLife, SummonDamage, SummonSpeed;
+        /// <summary>The coefficient of the n-th summons in one of the three lists above; 1 when the list does not say.</summary>
+        public static float SummonScale(float[] list, int n) => list != null && n >= 0 && n < list.Length ? list[n] : 1f;
         /// <summary>While one of these lives the clock does not move past the end of its phase (10 Nov, the necromancer holds the night).</summary>
         public bool HoldsPhase;
         /// <summary>25 Nov: with IgnitesOnTouch, a wall it sets alight burns at least this many seconds (content "touchBurnSeconds").</summary>

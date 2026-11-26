@@ -372,7 +372,7 @@ namespace Hollowtide.Core
                     float gap = Vec2.Dist(pos, at) - k.Radius - WallTouchMargin - Club(k);   // rules 70: a club strikes from further off
                     if (gap > (Rules >= RulesWallStandOff ? 0.01f : 0f))   // level 11: held off the line by KeepOffWalls, a float hair short must not keep it walking
                     {
-                        float pace = k.Speed * FormMul(s, 0) * ((Enemies.effects[s] & (byte)Effects.Slowed) != 0 ? Enemies.slowFactor[s] : 1f) * SimTime.Dt;
+                        float pace = WalkSpeed(s) * SimTime.Dt;
                         MoveEnemy(s, k, pos, (at - pos).Normalized, Math.Min(pace, gap), events);
                         if (Enemies.x[s] != pos.x || Enemies.y[s] != pos.y) return;
                         // Something solid holds it short of the wall: this is as near as it gets.

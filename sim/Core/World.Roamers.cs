@@ -65,6 +65,17 @@ namespace Hollowtide.Core
         /// <summary>The form's number for this enemy (0 speed, 1 damage, 2 hp, 3 size); 1 before rules 17.</summary>
         public float FormMul(int s, int what) => Rules < RulesMoons ? 1f : Tables.FormValue(FormOf(s), what);
 
+        /// <summary>
+        /// 26 Nov: the one walking pace of an enemy now, metres a second: its row's speed, times its form's, times its slow while slowed, times its own
+        /// pace (a summons' "speed" coefficient, rules 132; 1 for everyone else). A charge's run and the unstick walk keep the row's speed.
+        /// </summary>
+        internal float WalkSpeed(int s)
+        {
+            var e = Enemies;
+            float own = e.pace[s] > 0 ? e.pace[s] : 1f;
+            return Tables.Enemies[e.kind[s]].Speed * FormMul(s, 0) * ((e.effects[s] & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f) * own;
+        }
+
         public bool OnDeadSoil(Vec2 p)
         {
             int c = Grid.CellOf(p);

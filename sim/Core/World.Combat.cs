@@ -103,7 +103,7 @@ namespace Hollowtide.Core
             if (LanePassive && laneOf != null && laneOf.TryGetValue(e.IdOf(s), out int passiveLane))
             {
                 e.targetId[s] = 0;
-                float pspeed = k.Speed * FormMul(s, 0) * ((fx & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
+                float pspeed = WalkSpeed(s);
                 LaneWalk(s, k, new Vec2(e.x[s], e.y[s]), passiveLane, F32.Mul(pspeed, dt), events);
                 return true;
             }
@@ -152,7 +152,7 @@ namespace Hollowtide.Core
             if (FightUnit(s, k, pos, victim, events)) return;
             if (k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; return; }
 
-            float speed = k.Speed * FormMul(s, 0) * ((fx & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
+            float speed = WalkSpeed(s);
             if (Rules >= RulesPace && paceBreak != null && paceBreak.Count > 0 && PaceHolds(s, pos, ref speed)) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; return; }   // rules 96: with its group
             float step = F32.Mul(speed, dt);
             if (e.homeR[s] > 0) { StepRoamer(s, k, pos, reach, step, events); return; }

@@ -451,16 +451,25 @@ namespace Hollowtide.Game
                     if (t.Enemies[ki].OnDeathKind < 0) throw new ContentException($"{p.Name}: onDeath names an unknown enemy {J.S(od, "enemy")}");
                     t.Enemies[ki].OnDeathCount = J.I(od, "count", 1);
                 }
-                if (p.Value["summons"] is JArray sl)                          // the necromancer's bosses, weakest first; one outside the run's ring is left out
+                if (p.Value["summons"] is JArray sl)                          // the necromancer's calls, in order; one outside the run's ring is left out
                 {
                     var list = new List<int>();
-                    foreach (var sn in sl)
+                    var life = new List<float>(); var damage = new List<float>(); var speed = new List<float>();
+                    foreach (var entry in sl)
                     {
-                        if (c.Enemies[(string)sn] == null) throw new ContentException($"{p.Name}: summons names an unknown enemy {(string)sn}");
-                        int sk = t.FindEnemy((string)sn);
-                        if (sk >= 0) list.Add(sk);
+                        // 26 Nov: an entry is a plain name (comes out as a wave one would), or {"enemy": name, "life": x, "damage": x, "speed": x}
+                        // with all three written (his 25 Nov rule: a number the rules need is on its row; a missing one is a load error).
+                        var row = entry as JObject;
+                        string sn = row != null ? J.S(row, "enemy") ?? "" : (string)entry;
+                        if (c.Enemies[sn] == null) throw new ContentException($"{p.Name}: summons names an unknown enemy {sn}");
+                        int sk = t.FindEnemy(sn);
+                        if (sk < 0) continue;
+                        list.Add(sk);
+                        string where = $"{p.Name} summons {sn}";
+                        life.Add(row != null ? Need(row, "life", where) : 1f); damage.Add(row != null ? Need(row, "damage", where) : 1f); speed.Add(row != null ? Need(row, "speed", where) : 1f);
                     }
                     t.Enemies[ki].Summons = list.ToArray();
+                    t.Enemies[ki].SummonLife = life.ToArray(); t.Enemies[ki].SummonDamage = damage.ToArray(); t.Enemies[ki].SummonSpeed = speed.ToArray();
                 }
                 if (p.Value["throwsJunk"] is JObject tj)
                 {

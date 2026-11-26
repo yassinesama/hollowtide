@@ -593,18 +593,21 @@ for p, text in sorted(code.items()):
 
 # Animation clips: the names each look plays, checked inside the character model they play on.
 clip_const = dict(re.findall(r'(\w+) = "([^"]+)"', read(os.path.join(HOLLOW, "World", "Core", "Clips.cs"))))
-char_dir = os.path.join(HOLLOW, "Resources", "Characters")
+# Resources folders merge at load, so a model may sit in Resources/Characters or in feel's Art/Feel/Resources/Characters (Heavy_Runner).
+char_dirs = [os.path.join(HOLLOW, "Resources", "Characters"), os.path.join(HOLLOW, "Art", "Feel", "Resources", "Characters")]
 fbx_clips = {}
 
 
 def has_clip(model, clip):
     if model not in fbx_clips:
         b = b""
-        try:
-            with open(os.path.join(char_dir, model + ".fbx"), "rb") as f:
-                b = f.read()
-        except OSError:
-            pass
+        for d in char_dirs:
+            try:
+                with open(os.path.join(d, model + ".fbx"), "rb") as f:
+                    b = f.read()
+                break
+            except OSError:
+                pass
         fbx_clips[model] = {m.decode() for m in re.findall(rb"([A-Za-z0-9_]+)\x00\x01AnimStack", b)}
     return clip in fbx_clips[model]
 

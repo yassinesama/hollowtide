@@ -32,7 +32,7 @@
   },
   "rift_ox": {
     "displayName": "Rift ox", "what": "A huge boss that walks to your fire.", "special": "Close to a wall it charges and breaks it in one blow, and runners spill out when it dies; put several walls in its way and send your hero.", "plural": "rift oxen",
-    "behaviour": "walker", "class": "giant", "colour": "#9a3b2e", "specialName": "Charge", "counter": "Several wall lines and the hero", "beats": "A single straight wall line", "ring": 0, "boss": true, "hp": 10500, "speed": 2.5, "size": 3.6, "range": 0.7, "noStagger": true, "damage": 30, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "behaviour": "walker", "class": "giant", "colour": "#9a3b2e", "specialName": "Charge", "counter": "Several wall lines and the hero", "beats": "A single straight wall line", "ring": 0, "boss": true, "raisable": true, "hp": 10500, "speed": 2.5, "size": 3.6, "range": 0.7, "noStagger": true, "damage": 30, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "chargeWithinTiles": 8, "chargeBackOffTiles": 4, "chargeSpeedScale": 2, "chargeDamage": 960, "chargeRecoverySeconds": 3, "chargeThrowTiles": 2, "chargeTrampleDamage": 36, "onDeath": {"enemy": "runner", "count": 5}
   },
   "bone_dragon": {

@@ -60,7 +60,7 @@ row("runner", 38, 0), dict(row("runner", 48, 30), follows="shield_husk", leaves=
          dict(row("runner", 52, 60), follows="shield_husk", leaves="after"), dict(row("bone_archer", 13, 40), follows="shield_husk"),
          row("exploder", 11, 45), row("husk", 5, 45), row("shield_husk", 5, 20), row("bone_drakeling", 9, 50),
          row("bat", 7, 30), row("bat", 7, 70), row("carrion_kite", 5, 80), row("skeleton_catapult", 2, 80),
-         {"enemy": "necromancer", "count": 1, "hpScale": 0.1}, {"enemy": "ember_drake", "count": 1, "hpScale": 1.0}], {}, None),
+         {"enemy": "necromancer", "count": 1, "hpScale": 0.5}, {"enemy": "ember_drake", "count": 1, "hpScale": 1.0}], {}, None),
     # 26 Nov (design, FTT-110 follow up). First night10-soften (ebe6d39a) cut the four runner groups of nights 10 to 12 to x0.38, x0.5
     # and x0.63 so every night stayed within 1.6 times the one before; design reversed it the same night (the cut was too deep against his
     # 25 Nov scale-up and his words that monsters die too fast): the runner groups are as he tuned them again. What stays: the two cloggers

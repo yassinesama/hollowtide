@@ -1046,7 +1046,7 @@
     {
      "enemy": "necromancer",
      "count": 1,
-     "hpScale": 0.1
+     "hpScale": 0.5
     },
     {
      "enemy": "ember_drake",

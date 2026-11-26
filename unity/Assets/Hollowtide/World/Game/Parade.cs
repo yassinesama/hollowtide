@@ -8651,10 +8651,14 @@ namespace Hollowtide.World
                     yield return new WaitForEndOfFrame(); yield return null;
                     hudL.Select(0);
                 }
-                int sixId = 0, sixTiles = 0, sixDrawn = 0;
-                for (int i = 0; i < Cur.TrapCount; i++) if (Mathf.Abs(Cur.TrapFromY[i] - gy) < 0.6f && Mathf.Abs((Cur.TrapFromX[i] + Cur.TrapToX[i]) * 0.5f - (gx + 2.5f)) < 1.2f) { sixId = Cur.TrapId[i]; sixTiles = Cur.TrapTiles[i]; }
-                if (sixId != 0) sixDrawn = WorldGame.Current.TrapTilesOf(sixId);
-                Check("a trap row draws stakes on every tile the sim laid (6 asked)", sixTiles >= 2 && sixDrawn == sixTiles, $"trap {sixId}: the sim's tiles {sixTiles}, sets of stakes drawn {sixDrawn}; asked row ({gx}, {gy}) to ({gx + 5f}, {gy}), grass answer {grassWhy ?? "none"}, rows the sim holds: {TrapRowsText()}");
+                // 26 Nov (build 61efc70c: "trap 0", the sim held rows of 3 and 2 at (-7.5, -6.5)): the row the drag laid sits at gy + 4, not at gy,
+                // and the sim may split it in two where the ground refuses a tile. Every row on that line inside the dragged span counts, the
+                // tiles the sim laid are added up, and so are the sets of stakes drawn.
+                int sixRows = 0, sixTiles = 0, sixDrawn = 0;
+                for (int i = 0; i < Cur.TrapCount; i++)
+                    if (Mathf.Abs(Cur.TrapFromY[i] - (gy + 4f)) < 0.6f && Mathf.Min(Cur.TrapFromX[i], Cur.TrapToX[i]) > gx - 1.1f && Mathf.Max(Cur.TrapFromX[i], Cur.TrapToX[i]) < gx + 6.1f)
+                    { sixRows++; sixTiles += Cur.TrapTiles[i]; sixDrawn += WorldGame.Current.TrapTilesOf(Cur.TrapId[i]); }
+                Check("a trap row draws stakes on every tile the sim laid (6 asked)", sixTiles >= 2 && sixDrawn == sixTiles, $"{sixRows} rows on the line, the sim's tiles {sixTiles}, sets of stakes drawn {sixDrawn}; asked ({gx}, {gy + 4f}) to ({gx + 5f}, {gy + 4f}), rows the sim holds: {TrapRowsText()}");
                 Check("stake traps laid on grass and road, ringed while a trap is in hand", grassWhy == "ok" && roadWhy == "ok" && ringed >= 2,
                       $"grass {grassWhy ?? "no answer"}, road at ({road.x}, {road.y}) {roadWhy ?? "no answer"}, rows ringed with the tool {ringed}");
             }

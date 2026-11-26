@@ -190,6 +190,7 @@ namespace Hollowtide.Headless
                         var r = sim.Apply(new PlaceBuilding(CommandLog.Junction, j, 0)); if (!r.Ok) { Blocked("outlet", "the junction on the base belt: " + r.Reason); return; }
                     }
                     Did("outlet", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the line's end at ({u.End.x:0.#},{u.End.y:0.#}) gives what its tower leaves to {(u.Store ? "a storehouse of its own" : "the base")}");
+                    if (u.Store) reserves.Add(u.Try.Pieces.First(p => p.What == PieceWhat.Building).At);   // its line's winter reserve (A3, PlanBot.Unloader.cs)
                     Release("outlet"); outletNow = null; keptLines = null; return;
                 }
                 var step = LayNext(u.Try, "outlet", out var why);

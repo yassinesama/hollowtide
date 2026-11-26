@@ -976,6 +976,36 @@ namespace Hollowtide.Headless
                 bool allFull = Standing(sim, "arrow_tower").All(x => sim.World.Buildings.TryResolve(x.id, out int q) && TowerFull(sim, q, wi));
                 return allFull ? null : "towers not filled first: " + got();
             }),
+            // His "unloader for the winter" (26 Nov, card bot-storage-rest A3): the storehouse at a line's end is the line's winter reserve. By summer it
+            // only fills (it gives nothing); its belt out is laid into the line by day; in the coldest season's dark, with towers short, it gives them its
+            // stock, and the fire's unloader is not laid for the towers it serves.
+            ("economy storehouse-feeds-the-line-in-winter", set =>
+            {
+                var scene = FullLine(900); scene.Pile["plank"] = 60; scene.Walls.Clear(); scene.Belts.RemoveAt(2); scene.Options = new SimOptions { HeroDoesNotAttack = true };
+                scene.Buildings.RemoveAll(b => b.kind == "belt_overflow"); scene.Belts[1] = new List<Vec2> { new Vec2(-8.5f, -3.5f), new Vec2(-6.5f, -3.5f), new Vec2(-4.5f, -3.5f), new Vec2(-4.5f, -9.5f) }; scene.Belts.RemoveAt(0);
+                var sim = scene.Make(set); int wi = sim.Content.Tables.Items.Find("wood"); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "storehouse", "unloader" }, Scorer = (_, _) => 0 });
+                void Go(int s) { for (int t = 0; t < s * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); } }
+                int Stock() => Standing(sim, "storehouse").Sum(x => sim.World.Buildings.TryResolve(x.id, out int q) ? sim.World.Buildings.items[q].Stock[wi] : 0);
+                int Max(int q) => sim.World.StoreOf(sim.State.Buildings.Items[q], sim.Content.Tables.Buildings[sim.State.Buildings.Items[q].Kind], wi);
+                string got() => $"storehouse holds {Stock()}, unloaders {Standing(sim, "unloader").Count()}, day {sim.State.Clock.Day} {sim.State.Clock.Phase} season {sim.State.Clock.SeasonIndex}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[unloader]") || (l.StartsWith("[outlet]") && l.Contains("gives what"))).Select(l => l.Substring(0, Math.Min(120, l.Length)))) + " why " + bot.LastUnloadWhy + " " + string.Join("; ", bot.Skipped.Where(l => l.Contains("unloader")).TakeLast(2));
+                // summer by day: the storehouse fills, and its belt into the line is laid but gives nothing
+                for (int i = 0; i < 170 && sim.State.Clock.Phase == Phase.Day && !(Stock() >= 30 && bot.Log.Any(l => l.StartsWith("[unloader]") && l.Contains("storehouse"))); i++) Go(1);
+                Console.WriteLine("     summer: " + got());
+                if (Stock() < 30 || !bot.Log.Any(l => l.StartsWith("[unloader]") && l.Contains("storehouse"))) return "no reserve laid by day: " + got();
+                int kept = Stock(); Go(20);
+                if (Stock() < kept) return $"the reserve gave in summer ({kept} to {Stock()}): " + got();
+                // winter dark, towers at 40 percent, the camp at rest: what reaches them is the storehouse's
+                string cold = sim.Content.Calendar.Seasons.OrderBy(s => s.RegrowMultiplier).First().Name;
+                void Winter() { if (sim.State.Clock.Phase != Phase.Night) sim.Apply(new DebugSetPhase("Night")); sim.Apply(new DebugSetSeason(cold)); }   // a night with no monster ends at once: held by hand
+                Winter();
+                foreach (var m in Standing(sim, "lumber_camp").ToList()) sim.Apply(new SetPaused(m.id, true));
+                foreach (var x in Standing(sim, "arrow_tower")) if (sim.World.Buildings.TryResolve(x.id, out int q)) sim.World.Buildings.items[q].Shots[wi] = Max(q) * 4 / 10;
+                kept = Stock(); for (int i = 0; i < 40; i++) { Winter(); Go(1); }
+                Console.WriteLine("     winter: " + got());
+                if (Stock() >= kept) return $"the reserve gave nothing in winter ({kept} to {Stock()}): " + got();
+                if (Standing(sim, "unloader").Any()) return "the fire's unloader was laid for towers the storehouse serves: " + got();
+                return null;
+            }),
             // Probe, round 91: 11 of 18 line ends were closed by the bot's own belts and open with one to three bridges. A running belt rings the line's end: the outlet
             // rides over it, the surplus reaches the pile and the ring's own goods stay on it (no item of the line on the ring, none of the ring's on the outlet).
             ("economy outlet-rides-over-a-belt", set =>

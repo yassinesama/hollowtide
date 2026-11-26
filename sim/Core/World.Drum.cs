@@ -46,6 +46,7 @@ namespace Hollowtide.Core
                 d.Shields ??= new List<int>();
                 d.Slot = s; d.Pos = new Vec2(e.x[s], e.y[s]); d.Radius = k.DrumRadius; d.Shields.Clear(); d.Members = 0; d.Pace = float.MaxValue;
                 var head = new Vec2(e.headX[s], e.headY[s]);
+                if (Rules >= RulesDrumRoad) { var road = DrumRoad(s, d.Pos); if (head.LengthSq < 1e-6f || road.LengthSq < 1e-6f || (head.x * road.x + head.y * road.y) < DrumRoadCos * head.Length * road.Length) head = road; }   // rules 135: never turned off its road
                 if (head.LengthSq < 1e-6f) head = GoalPos - d.Pos;
                 d.Ahead = head.LengthSq < 1e-6f ? new Vec2(0, -1) : head.Normalized;
                 d.Side = new Vec2(-d.Ahead.y, d.Ahead.x);
@@ -93,6 +94,25 @@ namespace Hollowtide.Core
             drumBuilding = false;
         }
 
+        /// <summary>
+        /// Rules 135 (FTT-252, fight's trace): the drummer's road to the goal (its kind's road field), for the way its pack faces when its own
+        /// heading points back from that road (the crowd or a cliff turned it); otherwise the pack keeps its heading. It aims at the cell
+        /// DrumRoadCells along that road, so it does not wobble with each cell's centre. No road known: straight at the goal.
+        /// </summary>
+        Vec2 DrumRoad(int s, Vec2 pos)
+        {
+            int c = Grid.CellOf(pos), at = -1;
+            var field = FieldAt(Enemies.kind[s], c);
+            for (int i = 0; i < DrumRoadCells; i++) { int next = field.NextCell(c); if (next < 0 || next == c) break; at = c = next; }
+            return at >= 0 ? Grid.CellCentre(at) - pos : GoalPos - pos;
+        }
+
+        /// <summary>How many cells down its road a drummer looks for the way its pack faces (DrumRoad).</summary>
+        const int DrumRoadCells = 4;
+
+        /// <summary>A drummer heading more than 60 degrees off its road is taken as turned by the crowd or a cliff: its pack faces the road instead.</summary>
+        const float DrumRoadCos = 0.5f;
+
         /// <summary>How far ahead of the drummer (the pack's way) this one stands; behind is below 0.</summary>
         float AheadOf(in DrumPack d, int s) => (Enemies.x[s] - d.Pos.x) * d.Ahead.x + (Enemies.y[s] - d.Pos.y) * d.Ahead.y;
 
@@ -139,7 +159,7 @@ namespace Hollowtide.Core
         /// <summary>
         /// A shielder of a pack steers to its place in the front line, still walking the pack's way. Anyone else of a pack with shielders
         /// caught in front of the line (a metre behind it, as DrumPace measures) falls back to the drummer's side of it, out of the shields'
-        /// way. The drummer and the rest as they were.
+        /// way. The drummer and the rest as they were. From rules 135 "in front" is measured along the drummer's road (DrumRoad).
         /// </summary>
         Vec2 Formation(int s, EnemyKind k, Vec2 pos, Vec2 dir)
         {
@@ -155,7 +175,7 @@ namespace Hollowtide.Core
             }
             var to = FrontSpot(d, s, drumPlace[s]) - pos;
             if (to.LengthSq < 0.04f) return dir;
-            var want = to.Normalized + d.Ahead * 0.5f;   // to its place, leaning the pack's way
+            var want = to.Normalized + d.Ahead * 0.5f; if (Rules >= RulesDrumRoad && want.LengthSq > 1e-6f && AheadOf(d, s) >= 0f) want = dir * 1.5f + want.Normalized;   // to its place, leaning the pack's way; rules 135: once level with the drummer, never more than about 34 degrees off its own road (a shield turned across a narrow way jams the pack)
             return want.LengthSq < 1e-6f ? dir : want.Normalized;
         }
 

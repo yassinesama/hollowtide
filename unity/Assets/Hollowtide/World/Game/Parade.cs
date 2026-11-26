@@ -2675,8 +2675,8 @@ namespace Hollowtide.World
             Check("the giant and the drummer stand side by side", gi >= 0 && di >= 0, $"giant {gi}, drummer {di}");
             if (gi >= 0 && di >= 0)
             {
-                var mid = WorldKit.ToWorld((Cur.Enemies.X[gi] + Cur.Enemies.X[di]) * 0.5f, (Cur.Enemies.Y[gi] + Cur.Enemies.Y[di]) * 0.5f, 1.5f);
-                yield return PhotoAround(ShotDir("newmonsters-drummer-and-giant"), "beside", mid, 10f);
+                var mid = WorldKit.ToWorld((Cur.Enemies.X[gi] + Cur.Enemies.X[di]) * 0.5f, (Cur.Enemies.Y[gi] + Cur.Enemies.Y[di]) * 0.5f, 2.5f);
+                yield return PhotoAround(ShotDir("newmonsters-drummer-and-giant"), "beside", mid, 16f);
             }
         }
 

@@ -56,6 +56,24 @@ namespace Hollowtide.UI
         // Where the info line's bottom edge is, from the card's bottom: the burn line must stay under it.
         public static float InfoBottom(bool hasStep) => Height(hasStep) - InfoTopGap;
 
+        // What the proof scene reads off the screen (FTT-251, build 9742328e). The titles on screen: texts that are not on a button and
+        // read as the card's title. The build bar's "Belts" tab is a button, so it is not a title.
+        public static int TitleCount(IEnumerable<(string text, bool onButton)> texts, string cardTitle)
+        {
+            int n = 0;
+            foreach (var (text, onButton) in texts)
+                if (!onButton && string.Equals(text.Trim(), cardTitle, StringComparison.OrdinalIgnoreCase)) n++;
+            return n;
+        }
+
+        // A step's price is drawn as a bill under its head (pictures with have and need), so it is a number in the texts beside the head.
+        public static bool HasPriceBeside(IEnumerable<string> textsBesideHead)
+        {
+            foreach (var t in textsBesideHead)
+                foreach (char c in t) if (char.IsDigit(c)) return true;
+            return false;
+        }
+
         static string Num(float v) => Math.Round(v, 1).ToString("0.#", CultureInfo.InvariantCulture);
     }
 }

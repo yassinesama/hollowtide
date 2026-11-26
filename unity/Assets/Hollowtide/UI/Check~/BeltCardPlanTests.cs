@@ -27,6 +27,23 @@ namespace Hollowtide.UI.Check
             }
         }
 
+        // FTT-251 proof build 9742328e: the scene counted the build bar's "Belts" tab as a second title and looked for the price inside
+        // the button, but the card shows each step's price as a bill (pictures with have and need) under its head. The scene's reading
+        // now lives here: titles are texts that are not on a button, and a step's price is a number beside its head.
+        [Fact]
+        public void One_card_title_is_counted_without_the_bar_tab_and_a_head_has_its_price_beside_it()
+        {
+            var screen = new List<(string text, bool onButton)> { ("Belts", true), ("BELT", false), ("Step 0 of 3", false), ("Whole run to Plank", true) };
+            Assert.Equal(1, BeltCardPlan.TitleCount(screen, "Belt"));
+            screen.Add(("BELTS", false));   // not the card title, not counted
+            Assert.Equal(1, BeltCardPlan.TitleCount(screen, "Belt"));
+            screen.Add(("BELT", false));   // a second card title is counted
+            Assert.Equal(2, BeltCardPlan.TitleCount(screen, "Belt"));
+            Assert.Equal(1, BeltCardPlan.TitleCount(new List<(string, bool)> { ("PLANK BELT", false), ("Belts", true) }, "Plank belt"));
+            Assert.True(BeltCardPlan.HasPriceBeside(new[] { "Whole run to Plank", "0/3" }));
+            Assert.False(BeltCardPlan.HasPriceBeside(new[] { "Whole run to Plank" }));
+        }
+
         [Fact]
         public void The_belt_card_reads_the_ladder_through_the_one_ladder_plan()
         {

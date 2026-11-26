@@ -611,26 +611,23 @@ namespace Hollowtide.Bridge
 
         static List<string> ReqList(string[] ids) { var l = new List<string>(); if (ids != null) foreach (var id in ids) if (!string.IsNullOrEmpty(id)) l.Add(id); return l; }
 
-        // The menu's Tests row.
-        static readonly string[] TestMapIds = { "two-gates", "mountain-hold", "first", "test-belt-lab" };   // the belt lab shows once content's map lands (13 Nov night)
-        static readonly Dictionary<string, string> TestMapLines = new Dictionary<string, string>
-        {
-            { "mountain-hold", "The first map: one hold in the hills." }, { "first", "First light, the small starter map." },
-            { "two-gates", "Two rifts, east and west: one side attacks some nights, both on boss nights." },
-            { "test-belt-lab", "Try belts: deposits on one side, a storehouse on the other, free building, no enemies." },
-        };
+        // The menu's Tests row (26 Nov, FTT-266): every map file the rules accept, from the map's own words: its name, its one line
+        // ("menuLine"), whether it shows ("menu": false hides it) and where ("menuOrder"). A new file in content/maps needs no code.
         List<UiMenuMap> testMaps;
         public List<UiMenuMap> TestMaps
         {
             get
             {
                 if (testMaps != null) return testMaps;
-                testMaps = new List<UiMenuMap>();
-                foreach (var id in TestMapIds)
+                var rows = new List<Hollowtide.Game.MapRow>();
+                foreach (var id in ContentSource.Catalog.MapIds)
                 {
-                    string title = MapTitle("maps/" + id);
-                    if (title != null) testMaps.Add(new UiMenuMap { id = id, name = title, line = TestMapLines[id] });
+                    var row = ContentSource.Map(Hollowtide.Game.Catalog.MapPrefix + id);
+                    if (row != null && row.Data != null && row.InMenu) { row.Id ??= id; rows.Add(row); }   // a file the rules refuse (the waves design) has no data and does not show
                 }
+                rows.Sort((x, y) => { int o = x.MenuOrder.CompareTo(y.MenuOrder); return o != 0 ? o : string.CompareOrdinal(x.Id, y.Id); });
+                testMaps = new List<UiMenuMap>();
+                foreach (var row in rows) testMaps.Add(new UiMenuMap { id = row.Id, name = row.Name ?? row.Id, line = row.MenuLine ?? "" });
                 return testMaps;
             }
         }

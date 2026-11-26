@@ -220,7 +220,8 @@ namespace Hollowtide.World
                     WorldGame.LookAt = new Vector2(building.position.x, building.position.z);
                     WorldGame.LookDistance = CameraDistance;
                 }
-                string shows = "";
+                // A storehouse has no ammo of its own: it shows the pile's arrows (StoreLooks.PileShows); a tower shows its ammo.
+                string shows = FeelKinds.Is(kind, "store", "crates") ? StoreLooks.PileShows() : "";
                 foreach (var ammo in line.Ammo) shows += ammo.Item + StoreLooks.ArrowsShown(ammo.Shots, ammo.MaxShots);
                 if (shows == storeShows) return;
                 storeShows = shows;

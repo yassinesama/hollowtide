@@ -33,6 +33,14 @@ namespace Hollowtide.World
         public static int ArrowsShown(int shots, int maxShots) =>
             shots <= 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt(MostArrows * (float)shots / Mathf.Max(1, maxShots)), 1, MostArrows);
 
+        /// <summary>What a storehouse shows right now, as one word per arrow kind with its tub's arrows ("stone_arrow3"): the proof shot watcher takes a picture when it changes.</summary>
+        public static string PileShows()
+        {
+            string shows = "";
+            foreach (var kind in ArrowKinds) { int shown = PileArrowsShown(FeelHooks.PileOf(kind)); if (shown > 0) shows += kind + shown; }
+            return shows;
+        }
+
         public static int PileArrowsShown(int count) => count <= 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt(count / (float)ArrowsPerShown), 1, MostArrows);
 
         Bundle BundleOf(string item)

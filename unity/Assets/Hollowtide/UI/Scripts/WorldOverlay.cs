@@ -366,6 +366,7 @@ namespace Hollowtide.UI
         }
 
         // The counter over a building: what that store itself holds (its one kind), else what its hoppers hold, the ammo fired last kept bright.
+        const float StoreLabelScale = 1.7f;
         void CounterOver(UiState s, UiBuilding b, BarRow row, Vector2 cp)
         {
             var c = counters.Take();
@@ -373,7 +374,10 @@ namespace Hollowtide.UI
             int extra = row.showsPile ? 0 : Mathf.Min(2, b.moreHoppers.Count);
             c.icon.rectTransform.localScale = Vector3.one;
             for (int k = 0; k < 2; k++) c.icons2[k].rectTransform.localScale = Vector3.one;
-            c.rect.sizeDelta = new Vector2(58 + extra * 58, 20);
+            // A store's label is the big obvious one (his words, 26 Nov): its own "72 / 150" with its kind's icon, drawn 1.7 times the size.
+            c.rect.sizeDelta = row.showsPile ? new Vector2(86, 20) : new Vector2(58 + extra * 58, 20);
+            c.rect.localScale = row.showsPile ? new Vector3(StoreLabelScale, StoreLabelScale, 1f) : Vector3.one;
+            c.text.rectTransform.sizeDelta = new Vector2(row.showsPile ? 64 : 38, 0);
             for (int k = 0; k < 2; k++)
             {
                 bool on = k < extra;
@@ -388,12 +392,12 @@ namespace Hollowtide.UI
                     var w = warnings.Take();
                     w.text.text = line;
                     w.rect.sizeDelta = new Vector2(w.text.preferredWidth + 34, 22);
-                    w.rect.anchoredPosition = cp + new Vector2(0, 32);
+                    w.rect.anchoredPosition = cp + new Vector2(0, 8 + 20 * StoreLabelScale + 8);   // above the big store label
                 }
             }
             if (row.showsPile)
             {
-                var own = MakerPlan.StoreCounter(b.hopper.item, b.hopper.count);
+                var own = MakerPlan.StoreCounter(b.hopper.item, b.hopper.count, b.hopper.max);
                 if (own.itemIcon) UiIcons.Apply(c.icon, UiIcons.Group.Items, b.hopper.item, catalog.ItemColor(b.hopper.item));   // the kind it holds
                 else UiIcons.Apply(c.icon, UiIcons.Group.Buildings, b.kind, UiKit.Gold);   // empty: the store's own picture
                 c.text.text = own.text;

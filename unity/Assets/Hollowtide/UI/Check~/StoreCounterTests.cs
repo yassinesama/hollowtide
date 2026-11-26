@@ -8,20 +8,20 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void Two_stores_of_one_kind_show_their_own_numbers_with_the_kind_icon()
         {
-            var a = MakerPlan.StoreCounter("wood", 12);
-            var b = MakerPlan.StoreCounter("wood", 3);
+            var a = MakerPlan.StoreCounter("wood", 72, 150);
+            var b = MakerPlan.StoreCounter("wood", 3, 150);
             Assert.True(a.itemIcon);
             Assert.True(b.itemIcon);
-            Assert.Equal("12", a.text);
-            Assert.Equal("3", b.text);
+            Assert.Equal("72 / 150", a.text);
+            Assert.Equal("3 / 150", b.text);
         }
 
         [Fact]
         public void An_empty_store_shows_zero_and_its_own_picture()
         {
-            var e = MakerPlan.StoreCounter(null, 0);
+            var e = MakerPlan.StoreCounter(null, 0, 150);
             Assert.False(e.itemIcon);
-            Assert.Equal("0", e.text);
+            Assert.Equal("0 / 150", e.text);
         }
     }
 }

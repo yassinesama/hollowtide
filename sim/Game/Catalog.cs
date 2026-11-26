@@ -317,8 +317,12 @@ namespace Hollowtide.Game
         public float Tiles = 1;
         /// <summary>A gate's length in tile edges; 0 for anything else.</summary>
         public int GateTiles;
-        /// <summary>Every item that arrives joins the pile (the storehouse, the fire).</summary>
+        /// <summary>Every item that arrives joins the pile (a store row without storeMax, the fire).</summary>
         public bool TakesAnything;
+        /// <summary>A storehouse that keeps its own stock: the first kind that arrives, until it is empty, up to StoreMax (rules 123, FTT-077).</summary>
+        public bool HoldsOneKind;
+        /// <summary>The most a storehouse that holds one kind keeps, as built (its steps write their own); 0 for anything else.</summary>
+        public int StoreMax;
         public readonly List<RecipeRow> Recipes = new List<RecipeRow>();
         public readonly List<FeedRow> Feeds = new List<FeedRow>();
         /// <summary>A tower's ammo, the one it shoots first at the head.</summary>
@@ -368,7 +372,11 @@ namespace Hollowtide.Game
             Kind = b;
             Ring = ((GameBuildingKind)b).Ring; ContentKind = ((GameBuildingKind)b).ContentKind; Vs = c.VsByClass(((GameBuildingKind)b).Vs);
             Level = b.Level; Retired = b.Retired; Price = c.Price(b.Cost); Tiles = b.Size / GameContent.TileSize;
-            TakesAnything = b.Role == BuildingRole.Storehouse && index != c.Rules.OutpostKind;
+            // 26 Nov (FTT-080 review): a storehouse with its own stock takes one kind, the first that arrives, until it is empty; only a store row without storeMax takes anything.
+            bool store = b.Role == BuildingRole.Storehouse && index != c.Rules.OutpostKind;
+            HoldsOneKind = store && b.StoreMax > 0;
+            StoreMax = HoldsOneKind ? b.StoreMax : 0;
+            TakesAnything = store && !HoldsOneKind;
             if (b.Tiers != null)
                 foreach (var tier in b.Tiers) Steps.Add(new StepRow { Tier = tier, Price = c.Price(tier.Cost) });
             foreach (var rec in b.Recipes)

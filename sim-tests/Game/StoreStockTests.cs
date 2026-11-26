@@ -122,6 +122,56 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void With_no_belt_out_it_keeps_all_its_stock_and_its_idle_line_says_no_belt_out()
+        {
+            // FTT-080 review: a storehouse with stock and no belt drawn out of it said "output full", a full way out it does not have.
+            var sim = New();
+            int store = Store(sim), wood = Item(sim, "wood");
+            Assert.Equal(20, Feed(sim, store, wood, 20));
+            G.Run(sim, 20 * 10);
+            Assert.Equal(20, B(sim, store).Stock[wood]);
+            Assert.Equal(20, B(sim, store).StockTotal);
+            Assert.Equal("NoWayOut", B(sim, store).Stall.ToString());
+            Assert.Equal("NoWayOut", B(sim, store).Idle.ToString());
+        }
+
+        [Fact]
+        public void Paused_it_gives_nothing_out_of_its_belt_and_its_idle_line_says_paused()
+        {
+            var sim = New();
+            int store = Store(sim), wood = Item(sim, "wood");
+            Assert.Equal(20, Feed(sim, store, wood, 20));
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { G.T(8, 7), G.T(8, 1) })).Ok);
+            Assert.True(sim.Apply(new SetPaused(store, true)).Ok);
+            G.Run(sim, 20 * 6);
+            Assert.Equal(20, B(sim, store).Stock[wood]);
+            Assert.Equal(0, sim.World.BeltItems.Count);
+            Assert.Equal(IdleReason.Paused, B(sim, store).Idle);
+            Assert.True(sim.Apply(new SetPaused(store, false)).Ok);
+            G.Run(sim, 20 * 3);
+            Assert.True(B(sim, store).Stock[wood] < 20, "unpaused, it gives out again");
+            Assert.Equal(IdleReason.None, B(sim, store).Idle);
+        }
+
+        [Fact]
+        public void Its_light_is_green_while_its_own_stock_fills_and_amber_when_nothing_came_for_ten_seconds()
+        {
+            // Its light reads when something last arrived; the stock it now keeps itself must count as arriving.
+            var sim = New();
+            int store = Store(sim), wood = Item(sim, "wood");
+            G.Run(sim, 20 * 12);
+            Assert.Equal(BuildingLight.Amber, B(sim, store).Light);
+            Assert.Equal(LightReason.NoBelt, B(sim, store).LightReason);
+            for (int s = 0; s < 8; s++) { Feed(sim, store, wood, 1); G.Run(sim, 20); }
+            Assert.Equal(8, B(sim, store).Stock[wood]);
+            Assert.Equal(BuildingLight.Green, B(sim, store).Light);
+            G.Run(sim, 20 * 20);                                       // its 10 s window, then the light's 5 s hold
+            Assert.Equal(BuildingLight.Amber, B(sim, store).Light);
+            Assert.Equal(LightReason.NoBelt, B(sim, store).LightReason);
+            Assert.Equal(8, B(sim, store).Stock[wood]);
+        }
+
+        [Fact]
         public void The_pile_is_the_total_and_a_spend_takes_from_the_fire_first()
         {
             var sim = New();

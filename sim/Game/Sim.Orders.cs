@@ -64,8 +64,10 @@ namespace Hollowtide.Game
         {
             if (!World.Buildings.TryResolve(c.BuildingId, out int bs)) return Result.Fail(Reasons.NoTarget);
             ref var b = ref World.Buildings.items[bs];
-            var role = Content.Tables.Buildings[b.Kind].Role;
-            if (role != BuildingRole.Extractor && role != BuildingRole.Refiner && role != BuildingRole.Barracks && role != BuildingRole.Unloader) return Result.Fail(Reasons.CannotPause);
+            var kind = Content.Tables.Buildings[b.Kind];
+            var role = kind.Role;
+            // 26 Nov (FTT-080 review): a storehouse that keeps its own stock gives it out on a belt, so it stops like an unloader.
+            if (role != BuildingRole.Extractor && role != BuildingRole.Refiner && role != BuildingRole.Barracks && role != BuildingRole.Unloader && !World.OwnStore(kind)) return Result.Fail(Reasons.CannotPause);
             if (b.Wrecked) return Result.Fail(Reasons.NoTarget);
             if (apply) b.Paused = c.Paused;
             return Result.Success;

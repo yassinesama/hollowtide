@@ -347,9 +347,9 @@ namespace Hollowtide.Core
     // The few things that rarely change: plain structs with public fields. The screen reads them through
     // ReadOnlySpan, the sim changes them through ref.
 
-    /// <summary>Why a building is not working right now, for the screen.</summary>
-    /// <summary>Why a building is not working. NoRecipe: its hoppers hold items that no recipe takes together (a combiner given a pair it has no recipe for).</summary>
-    public enum StallReason : byte { None = 0, NodeEmpty = 1, NoInput = 2, OutputFull = 3, Frozen = 4, NoRecipe = 5, NothingPicked = 6, PileEmpty = 7, UnitCap = 8, Paused = 9, NoTaker = 10 }
+    /// <summary>Why a building is not working. NoRecipe: its hoppers hold items that no recipe takes together (a combiner given a pair it has no recipe for).
+    /// NoWayOut: a storehouse holding its own stock with no belt drawn out of it (FTT-080 review; it keeps its stock, nothing is full).</summary>
+    public enum StallReason : byte { None = 0, NodeEmpty = 1, NoInput = 2, OutputFull = 3, Frozen = 4, NoRecipe = 5, NothingPicked = 6, PileEmpty = 7, UnitCap = 8, Paused = 9, NoTaker = 10, NoWayOut = 11 }
 
     /// <summary>
     /// Why a tower that holds ammo holds its fire (11 Nov evening). OnlyImmune: every enemy in its range is one none of its ammo hurts (a ghost under rocks).
@@ -368,6 +368,8 @@ namespace Hollowtide.Core
         NodeEmpty = 9, NoRecipe = 10, NothingPicked = 11, PileEmpty = 12, UnitCap = 13, NoPath = 14,
         /// <summary>14 Nov evening (his iron arrows packed at a router whose every exit led to a flame tower): a router with an item waiting and nothing it gives into takes that item.</summary>
         NoTaker = 15,
+        /// <summary>26 Nov (FTT-080 review): a storehouse holding its own stock with no belt drawn out of it. It keeps what it holds; a belt out gives it out.</summary>
+        NoWayOut = 16,
     }
 
     /// <summary>The light on a standing building. None: no light at all; its reason says NotLit or Grace.</summary>

@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 
 namespace Hollowtide.Core
@@ -200,6 +201,7 @@ namespace Hollowtide.Core
                 case StallReason.PileEmpty: return IdleReason.PileEmpty;
                 case StallReason.UnitCap: return IdleReason.UnitCap;
                 case StallReason.NoTaker: return IdleReason.NoTaker;
+                case StallReason.NoWayOut: return IdleReason.NoWayOut;
                 default: return IdleReason.None;
             }
         }
@@ -220,6 +222,7 @@ namespace Hollowtide.Core
         BuildingLight StoreLight(in Building b, out LightReason why)
         {
             why = LightReason.None;
+            if (b.Paused) { why = LightReason.Paused; return BuildingLight.Amber; }   // a storehouse with its own stock, stopped by the player
             if (Tick - b.ArrivedTick <= LightWindowTicks) return BuildingLight.Green;
             why = b.BeltsIn > 0 ? LightReason.QuietStore : LightReason.NoBelt;
             return BuildingLight.Amber;

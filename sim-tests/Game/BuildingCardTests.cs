@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
+using Hollowtide.Bridge;
 using Hollowtide.Core;
 using Hollowtide.Game;
+using Hollowtide.View;
 using Newtonsoft.Json.Linq;
 using Xunit;
 using TargetRule = Hollowtide.Game.TargetRule;
@@ -38,6 +40,56 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         static int Enemy(Hollowtide.Game.Sim sim, string kind, Vec2 at) => sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy(kind), at, -1);
+
+        /// <summary>The frozen content's files, the storehouse given its own stock of 60 as the live row has it (FTT-077).</summary>
+        static Dictionary<string, string> FilesWithStoreStock(bool storeMax = true)
+        {
+            var files = new Dictionary<string, string>();
+            foreach (var path in System.IO.Directory.GetFiles(Fixtures.ContentDir, "*.json")) files[System.IO.Path.GetFileNameWithoutExtension(path)] = System.IO.File.ReadAllText(path);
+            var b = JObject.Parse(files["buildings"]);
+            if (storeMax) { ((JObject)b["storehouse"])["storeMax"] = 60; ((JObject)b["storehouse"])["itemsPerSecond"] = 1; }
+            files["buildings"] = b.ToString();
+            return files;
+        }
+
+        [Fact]
+        public void A_storehouses_card_says_it_holds_one_kind_up_to_its_most_not_that_it_takes_anything()
+        {
+            // FTT-080 review: Catalog said TakesAnything for a storehouse that now takes the first kind that arrives, until it is empty.
+            var row = Catalog.From(FilesWithStoreStock()).Building("storehouse");
+            Assert.False(row.TakesAnything, "a storehouse with its own stock takes one kind, not anything");
+            Assert.True(row.HoldsOneKind);
+            Assert.Equal(60, row.StoreMax);
+            var old = Catalog.From(FilesWithStoreStock(storeMax: false)).Building("storehouse");
+            Assert.True(old.TakesAnything, "a store row with no storeMax still joins everything to the pile");
+            Assert.False(old.HoldsOneKind);
+        }
+
+        [Fact]
+        public void A_placed_storehouse_names_the_one_thing_it_holds_and_how_many()
+        {
+            var c = G.Content();
+            ((JObject)c.Buildings["storehouse"])["storeMax"] = 60; ((JObject)c.Buildings["storehouse"])["itemsPerSecond"] = 1;
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            var r = sim.Apply(new PlaceBuilding("storehouse", G.Foot(8, 8, 2), 0));
+            Assert.True(r.Ok, r.ToString());
+            G.Run(sim, 2);
+            Assert.True(sim.World.Buildings.TryResolve(r.Id, out int s));
+            int wood = sim.Content.Tables.Items.Find("wood");
+            Assert.Equal(-1, World.StoreKindOf(sim.World.Buildings.items[s]));          // empty: it holds nothing yet, any kind may come
+            var ev = new EventBuffer(64);
+            for (int i = 0; i < 12; i++) sim.World.Insert(ref sim.World.Buildings.items[s], wood, ev);
+            Assert.Equal(wood, World.StoreKindOf(sim.World.Buildings.items[s]));
+            var snap = new RenderSnapshot(Caps.Default(false));
+            new SnapshotFiller(sim).Fill(snap);
+            int bc = System.Array.IndexOf(snap.BuildingId, r.Id, 0, snap.BuildingCount);
+            Assert.True(bc >= 0);
+            Assert.Equal(1, snap.HopperN[bc]);
+            Assert.Equal(wood, snap.HopperItem[bc * RenderSnapshot.MaxHoppers]);
+            Assert.Equal(12, snap.HopperCount[bc * RenderSnapshot.MaxHoppers]);
+        }
 
         [Fact]
         public void A_rock_does_full_damage_up_to_sixty_health_then_scales_down_never_under_four()

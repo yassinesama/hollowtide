@@ -126,7 +126,8 @@ namespace Hollowtide.Core
             b.Stall = b.Paused ? StallReason.Paused
                 : item < 0 ? (fromStock ? StallReason.NoInput : StallReason.NothingPicked)
                 : have < 1 ? StallReason.PileEmpty
-                : b.OutTotal >= k.OutputCap || (fromStock && b.OutWayCount == 0) ? StallReason.OutputFull : StallReason.None;
+                : fromStock && b.OutWayCount == 0 ? StallReason.NoWayOut   // a store with no belt out keeps its stock: nothing is full
+                : b.OutTotal >= k.OutputCap ? StallReason.OutputFull : StallReason.None;
             if (b.Stall != StallReason.None) { b.ExtractCarry = 0; b.Progress = 0; return; }
             b.ExtractCarry += dt / Math.Max(0.01f, k.SecondsPerItem);
             b.Progress = b.ExtractCarry;

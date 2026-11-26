@@ -283,7 +283,7 @@ namespace Hollowtide.Core
                 // 22 Nov, rules 97 (board hollowtide/enemy-stuck, his abbey night 9: archers stood in a line at the gate shooting over it and held
                 // the ram and its group back all night): the back line gives way to the front line. One that fights from range (Shooter) is
                 // never in the way of one that fights at the wall: the shooter takes the whole shove and the other walks on.
-                bool backLine = Rules >= RulesPassFighters && Shooter(k);
+                bool backLine = Rules >= RulesPassFighters && Shooter(k) && (Rules < RulesNewMonsters || e.state[s] == (byte)EnemyState.Attacking);   // rules 133 (FTT-236): only while it stands shooting; walking it is one of the crowd
                 // The same day (valley, a crowd of runners held for good behind the one striking the wall beside a one metre gap): one whose road's
                 // next PassCells cells are clear is not held back by one standing to fight either; it passes it.
                 bool passes = Rules >= RulesPassFighters && !holds && RoadClear(s, pos, PassCells);
@@ -301,7 +301,7 @@ namespace Hollowtide.Core
                     if (d2 >= min * min) continue;
                     if (d2 < 1e-6f) { px += o < s ? 0.05f : -0.05f; continue; } // same spot: split by slot order
                     bool otherHolds = HoldsGround(o, ko);
-                    bool otherBackLine = Rules >= RulesPassFighters && Shooter(ko);
+                    bool otherBackLine = Rules >= RulesPassFighters && Shooter(ko) && (Rules < RulesNewMonsters || e.state[o] == (byte)EnemyState.Attacking);   // rules 133: the same
                     if (otherBackLine && !backLine) continue;                    // rules 97: a shooter never holds back the front line
                     if (passes && otherHolds) continue;                          // rules 97: nor one fighting beside a clear road
                     if (backLine && !otherBackLine) { float dd = (float)Math.Sqrt(d2); float give = (min + SpacingSlop - dd) / dd; px += dx * give; py += dy * give; continue; }   // it steps aside, all of the shove its own

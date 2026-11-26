@@ -25,9 +25,9 @@ namespace Hollowtide.Sim.Tests.Game
             var g = w.Buildings.Items[0];
             for (int i = 0; i < w.Buildings.High; i++) if (w.Buildings.IsAlive(i) && w.Buildings.Items[i].Id == w.GoalId) g = w.Buildings.Items[i];
             var f = w.Flow;
-            for (int i = 0; i < 60; i++) f.Build(g.Min, g.Max, g.Id, false);                     // warm up (the JIT tiers up)
+            for (int i = 0; i < 60; i++) f.Build(w.FootMin(g), w.FootMax(g), g.Id, false);                     // warm up (the JIT tiers up)
             var sw = Stopwatch.StartNew();
-            for (int i = 0; i < 20; i++) f.Build(g.Min, g.Max, g.Id, false);
+            for (int i = 0; i < 20; i++) f.Build(w.FootMin(g), w.FootMax(g), g.Id, false);
             sw.Stop();
             double ms = sw.Elapsed.TotalMilliseconds / 20;
             output.WriteLine($"one road on {w.Grid.Width} x {w.Grid.Height}: {ms:0.00} ms");

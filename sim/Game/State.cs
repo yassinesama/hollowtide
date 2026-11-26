@@ -781,7 +781,7 @@ namespace Hollowtide.Game
             {
                 if (!w.Buildings.IsAlive(i)) continue;
                 ref readonly Building x = ref w.Buildings.items[i];
-                if (x.BurnLeft > 0 && !x.Wrecked) burning.Add(new BurningView { Id = x.Id, Thing = 1, Pos = x.Pos, HalfWidth = x.Half, SecondsLeft = x.BurnLeft, DamagePerSecond = x.BurnDps });
+                if (x.BurnLeft > 0 && !x.Wrecked) burning.Add(new BurningView { Id = x.Id, Thing = 1, Pos = x.Pos, HalfWidth = w.FootRadius(x), SecondsLeft = x.BurnLeft, DamagePerSecond = x.BurnDps });
             }
             for (int i = 0; i < w.BeltPieces.High; i++)
             {

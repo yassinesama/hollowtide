@@ -345,7 +345,7 @@ namespace Hollowtide.Core
             {
                 // A big boss walks the road to the core; it only turns aside for what its stall guard picked.
                 int cid = e.chaseId[s];
-                if (cid != 0 && Buildings.TryResolve(cid, out int cb) && Working(cb)) { destBuilding = cb; dest = Buildings.items[cb].Pos; destHalf = Buildings.items[cb].Half; chasing = true; }
+                if (cid != 0 && Buildings.TryResolve(cid, out int cb) && Working(cb)) { destBuilding = cb; dest = Buildings.items[cb].Pos; destHalf = FootRadius(Buildings.items[cb]); chasing = true; }
                 else e.chaseId[s] = 0; // what it went for is down: back on the road
             }
             else if (targets != EnemyTarget.Goal && targets != EnemyTarget.Nothing && targets != EnemyTarget.Walls)   // rules 107: walls only walks the goal's road
@@ -360,7 +360,7 @@ namespace Hollowtide.Core
                 int cid = e.chaseId[s];
                 if (cid != 0 && Buildings.TryResolve(cid, out int cb))
                 {
-                    destBuilding = cb; dest = Buildings.items[cb].Pos; destHalf = Buildings.items[cb].Half; chasing = cb != goalSlot;
+                    destBuilding = cb; dest = Buildings.items[cb].Pos; destHalf = FootRadius(Buildings.items[cb]); chasing = cb != goalSlot;
                 }
                 else if (cid != 0 && Units.TryResolve(cid, out int cu))
                 {
@@ -377,7 +377,7 @@ namespace Hollowtide.Core
                 ref Building db = ref Buildings.items[destBuilding];
                 bool near = k.Damage <= 0 && k.SmashRadius > 0
                     ? RectGap(pos, db) <= reach // a crusher measures as its crush does, round, or it stops at a corner just out of it
-                    : Math.Abs(pos.x - db.Pos.x) <= destHalf + reach && Math.Abs(pos.y - db.Pos.y) <= destHalf + reach;
+                    : InFoot(db, pos, reach);   // 26 Nov: its own two halves, a 2 by 1 too (destHalf is the one for the chase)
                 if (near && rolling) near = false;   // rules 79: sent on, it comes on till the game layer stops it close
                 if (near && !onSoil && Reaches(k, pos, db.Pos, ReachWay.Floor) && Reaches(k, pos, db.Pos, ReachWay.Flight)) // below a cliff it walks on (the road goes by the ramp) instead of swinging at it
                 {

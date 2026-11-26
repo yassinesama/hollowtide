@@ -615,7 +615,7 @@ namespace Hollowtide.Core
                 float h = Grid.CellSize * 0.5f;
                 f.Build(new Vec2(lc.x - h, lc.y - h), new Vec2(lc.x + h, lc.y + h), 0, lakesFrozen);
             }
-            else f.Build(g.Min, g.Max, g.Id, lakesFrozen);
+            else f.Build(FootMin(g), FootMax(g), g.Id, lakesFrozen);
             if (Profile) { if (ClassTime.Length != classFields.Count) ClassTime = new long[classFields.Count]; ClassTime[i] += System.Diagnostics.Stopwatch.GetTimestamp() - t; ClassBuilds++; }
         }
 

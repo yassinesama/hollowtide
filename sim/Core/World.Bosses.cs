@@ -423,7 +423,7 @@ namespace Hollowtide.Core
             if (b.Protected && b.Hp < 0) b.Hp = 0;
         }
 
-        static Vec2 ClosestOnRect(Vec2 p, in Building b) => new Vec2(Math.Max(b.Pos.x - b.Half, Math.Min(b.Pos.x + b.Half, p.x)), Math.Max(b.Pos.y - b.Half, Math.Min(b.Pos.y + b.Half, p.y)));
+        Vec2 ClosestOnRect(Vec2 p, in Building b) => FootNearest(b, p);
 
         // ----- the charge (the ox) -----
 
@@ -886,7 +886,7 @@ namespace Hollowtide.Core
         {
             foreach (var t in InFlameReach(f, Around.Walls | Around.Buildings | Around.Belts))
                 if (t.Kind == Around.Walls ? InFlame(f, (Walls.items[t.Slot].From + Walls.items[t.Slot].To) * 0.5f, 0.5f)
-                    : t.Kind == Around.Buildings ? InFlame(f, Buildings.items[t.Slot].Pos, Buildings.items[t.Slot].Half) : InFlame(f, BeltPieces.items[t.Slot].Pos, 0.5f)) return true;
+                    : t.Kind == Around.Buildings ? InFlame(f, Buildings.items[t.Slot].Pos, FootRadius(Buildings.items[t.Slot])) : InFlame(f, BeltPieces.items[t.Slot].Pos, 0.5f)) return true;
             // Units burn when the kind says so; the core never does (it is among the buildings above).
             for (int u = 0; u < Units.High; u++)
                 if (Units.IsAlive(u) && InFlame(f, new Vec2(Units.x[u], Units.y[u]), 0.5f) && FlameReaches(f, new Vec2(Units.x[u], Units.y[u]))) return true;
@@ -990,7 +990,7 @@ namespace Hollowtide.Core
             {
                 if (t.Slot == goalSlot) continue;
                 ref Building tb = ref Buildings.items[t.Slot];
-                if (!InFlame(f, tb.Pos, tb.Half)) continue;
+                if (!InFlame(f, tb.Pos, FootRadius(tb))) continue;
                 if (StoneHides(f, tb.Pos, 0)) continue;
                 if (tb.Material != 0) { HurtBuilding(ref tb, f.Stone); continue; }
                 LightBuilding(f.Id, ref tb, f.WoodBurnsDown ? f.WoodSecs : f.Secs, f.WoodBurnsDown ? Math.Max(f.Dps, tb.MaxHp / f.WoodSecs) : f.Dps, events);

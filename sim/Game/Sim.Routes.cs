@@ -248,6 +248,15 @@ namespace Hollowtide.Game
             return new Vec2(g.Origin.x + (float)Math.Round((p.x - g.Origin.x) / g.CellSize) * g.CellSize, g.Origin.y + (float)Math.Round((p.y - g.Origin.y) / g.CellSize) * g.CellSize);
         }
 
+        /// <summary>26 Nov (refiner-footprint-2x1): a kind turned so snapped on each axis by its own tile count there (a 2 by 1 sits on a tile centre one way, a grid line the other).</summary>
+        public Vec2 SnapBuilding(Vec2 p, int kind, int rotation)
+        {
+            var h = World.FootHalf(kind, rotation);
+            if (h.x == h.y) return SnapBuilding(p, h.x * 2f);
+            var x = SnapBuilding(p, h.x * 2f); var y = SnapBuilding(p, h.y * 2f);
+            return new Vec2(x.x, y.y);
+        }
+
         /// <summary>The belt as it will really be laid (points on the grid, ends on their socket or fork), for callers that remember it.</summary>
         internal PlaceBelt SnappedBelt(PlaceBelt c) => (PlaceBelt)Snap(c);
 
@@ -259,7 +268,7 @@ namespace Hollowtide.Game
                     {
                         int k = Content.Tables.FindBuilding(b.Kind);
                         if (k < 0) return c;
-                        var at = SnapBuilding(b.Pos, Content.Tables.Buildings[k].Size);
+                        var at = SnapBuilding(b.Pos, k, Rotation(b.Rotation));
                         return b with { Pos = at };
                     }
                 case PlaceBelt b:
@@ -294,7 +303,7 @@ namespace Hollowtide.Game
                 case MoveBuilding m:
                     {
                         if (!World.Buildings.TryResolve(m.Id, out int ms)) return c;
-                        return m with { Pos = SnapBuilding(m.Pos, Content.Tables.Buildings[World.Buildings.items[ms].Kind].Size) };
+                        return m with { Pos = SnapBuilding(m.Pos, World.Buildings.items[ms].Kind, Rotation(m.Rotation)) };
                     }
                 default: return c;
             }

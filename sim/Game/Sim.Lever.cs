@@ -52,8 +52,7 @@ namespace Hollowtide.Game
         bool Beside(int slot)
         {
             ref readonly Building b = ref World.Buildings.items[slot];
-            float half = Content.Tables.Buildings[b.Kind].Size * 0.5f + LeverReach;
-            return System.Math.Abs(heroPos.x - b.Pos.x) <= half && System.Math.Abs(heroPos.y - b.Pos.y) <= half;
+            return World.InFoot(b, heroPos, LeverReach);   // 26 Nov: its own two halves
         }
 
         void LeverStep()

@@ -19,8 +19,8 @@ namespace Hollowtide.Core
             if (k.Role == BuildingRole.Merge || !GivesOutput(kind)) return false;
             int outs = Sides.Rotate(OutSidesOf(kind), rotation);
             if (outs == 0) return false;
-            float half = k.Size * 0.5f;
-            int x0 = Grid.CellX(pos.x - half + 0.01f), x1 = Grid.CellX(pos.x + half - 0.01f), y0 = Grid.CellY(pos.y - half + 0.01f), y1 = Grid.CellY(pos.y + half - 0.01f);
+            // 26 Nov: the tiles it covers turned so (a 2 by 1 too, World.Footprint.cs).
+            FootTiles(kind, pos, rotation, out int x0, out int y0, out int x1, out int y1);
             bool any = false;
             for (int side = 0; side < 4; side++)
             {
@@ -72,7 +72,7 @@ namespace Hollowtide.Core
             return k.Role == BuildingRole.Refiner || k.Role == BuildingRole.Extractor || k.Role == BuildingRole.Unloader || (k.Role == BuildingRole.Storehouse && k.StoreMax > 0) ? Sides.All : 0;
         }
 
-        /// <summary>The middle of one side (0 north, 1 east, 2 south, 3 west) of a square of this half size.</summary>
+        /// <summary>The middle of one side (0 north, 1 east, 2 south, 3 west) lying half from the centre (World.FootHalfTo for a building).</summary>
         public static Vec2 SidePoint(Vec2 pos, float half, int side)
         {
             switch (side)
@@ -95,7 +95,7 @@ namespace Hollowtide.Core
                 {
                     bool input = pass == 0;
                     if (((input ? ins : outs) & (1 << side)) == 0) continue;
-                    var p = SidePoint(b.Pos, b.Half, side);
+                    var p = SidePoint(b.Pos, FootHalfTo(b.Kind, b.Rotation, side), side);
                     into.Add(new Socket { Pos = p, Side = side, In = input, Free = SideFree(slot, side) });
                 }
         }

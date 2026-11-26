@@ -162,15 +162,15 @@ namespace Hollowtide.Game
             if (merge) { var m = r.Copy(); m.Links = links; m.Rotation = onBeltRotation; m.Turned = onBeltRotation >= 0 && onBeltRotation != Rotation(c.Rotation); m.Spliced = onBeltRotation >= 0; return m; }
             if (pk < 0) return r;
             if (apply && r.Ok) TutorialHeardBuilt(r.Id);
-            int inReach = World.InReachAt(pk, c.Pos), needed = NodesNeeded(pk);   // counted whatever refused it (a blocked camp among trees still says its trees)
+            int inReach = World.InReachAt(pk, c.Pos, Rotation(c.Rotation)), needed = NodesNeeded(pk);   // counted whatever refused it (a blocked camp among trees still says its trees)
             Vec2 blockedBy = default;
-            string warning = r.Warning ?? (!r.Ok ? null : Content.Tables.Buildings[pk].WorkRadius > 0 && !World.HasWayOut(pk, c.Pos) ? Reasons.BoxedIn
+            string warning = r.Warning ?? (!r.Ok ? null : Content.Tables.Buildings[pk].WorkRadius > 0 && !World.HasWayOut(pk, c.Pos, Rotation(c.Rotation)) ? Reasons.BoxedIn
                 : World.OutputBlocked(pk, c.Pos, Rotation(c.Rotation), out blockedBy) ? Reasons.OutputBlocked   // 13 Nov: its front flush against a building
                 : needed > 0 && inReach < needed ? Reasons.FewTrees : null);
             var placed = r.Copy();                                                  // every field DoPlaceBuilding set (Missing, Pays, Replaced...) kept
             placed.Links = links; placed.Warning = warning; placed.InReach = inReach; placed.Needed = needed;   // the ghost's "7 trees in reach / 4 needed"
             if (!r.Ok && r.Reason == "blocked") placed.RefusedAt = World.BlockedAt;           // what stands in the way
-            if (!r.Ok) placed.Blockers = PlacementBlockers(pk, c.Pos);                         // 23 Nov: and everything else in its way
+            if (!r.Ok) placed.Blockers = PlacementBlockers(pk, c.Pos, Rotation(c.Rotation));                         // 23 Nov: and everything else in its way
             if (warning == Reasons.OutputBlocked) placed.RefusedAt = blockedBy;               // what its output faces
             if (!r.Ok && r.Reason.StartsWith("locked_")) placed.LockedItem = World.LockedItem;
             placed.Spliced = r.Replaced > 0;

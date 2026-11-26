@@ -14,9 +14,9 @@ namespace Hollowtide.Game
         /// the slope item (Tables.RampSurchargeItem, stone), refused until that item's level is reached: slope_needs_&lt;item&gt;_&lt;level&gt;
         /// (slope_needs_stone_2). Null on flat ground or once the level is reached.
         /// </summary>
-        public string? SlopeWhy(int kind, Vec2 pos)
+        public string? SlopeWhy(int kind, Vec2 pos, int rotation = 0)
         {
-            var extra = World.SlopeExtra(kind, pos);
+            var extra = World.SlopeExtra(kind, pos, rotation);
             if (extra.IsFree) return null;
             int item = extra.Items[0];
             var t = Content.Tables;
@@ -26,7 +26,8 @@ namespace Hollowtide.Game
 
         Result DoMoveBuilding(MoveBuilding c, bool apply)
         {
-            string why = World.CheckMove(c.Id, c.Pos, out int moveNode);
+            int rot = Rotation(c.Rotation);
+            string why = World.CheckMove(c.Id, c.Pos, out int moveNode, rot);
             if (why != null) return Result.Fail(why);
             if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
             if (!InBuildCircle(c.Pos)) return Result.Fail(FarWhy(c.Pos));
@@ -35,18 +36,17 @@ namespace Hollowtide.Game
             World.Buildings.TryResolve(c.Id, out int fromSlot);
             int moveKind = World.Buildings.items[fromSlot].Kind;
             var fromPos = World.Buildings.items[fromSlot].Pos;
-            var pay = World.SlopeExtra(moveKind, c.Pos);
-            var back = World.SlopeExtra(moveKind, fromPos);
+            var pay = World.SlopeExtra(moveKind, c.Pos, rot);
+            var back = World.SlopeExtra(moveKind, fromPos, World.Buildings.items[fromSlot].Rotation);
             bool onSlope = !pay.IsFree;
             if (onSlope && back.IsFree)
             {
-                if (SlopeWhy(moveKind, c.Pos) is string needs) return new Result(false, needs) { OnSlope = true };
+                if (SlopeWhy(moveKind, c.Pos, rot) is string needs) return new Result(false, needs) { OnSlope = true };
                 if (World.MissingReason(pay) is string lack) return new Result(false, lack) { Missing = World.MissingOf(pay), Pays = PaysFor(pay), OnSlope = true };
             }
             if (!apply) return new Result(true, null) { Pays = onSlope && back.IsFree ? PaysFor(pay) : null, OnSlope = onSlope };
             if (onSlope && back.IsFree) World.Pay(pay, 1f, c.Id, c.Pos);
             else if (!onSlope && !back.IsFree) World.Refund(back, 1f, c.Id, fromPos);
-            int rot = Rotation(c.Rotation);
             World.MoveBuilding(c.Id, c.Pos, rot, moveNode);
             World.Buildings.TryResolve(c.Id, out int mvs);
             events.Add((int)EventType.BuildingMoved, c.Id, World.Buildings.items[mvs].Kind, rot, 0, c.Pos);
@@ -74,11 +74,11 @@ namespace Hollowtide.Game
             for (int i = 0; i < groupBuildings.Count; i++)
             {
                 ref readonly var b = ref World.Buildings.items[groupBuildings[i].Slot];
-                pays[i] = World.SlopeExtra(b.Kind, groupBuildings[i].Pos);
-                backs[i] = World.SlopeExtra(b.Kind, b.Pos);
+                pays[i] = World.SlopeExtra(b.Kind, groupBuildings[i].Pos, groupBuildings[i].Rotation);
+                backs[i] = World.SlopeExtra(b.Kind, b.Pos, b.Rotation);
                 if (!pays[i].IsFree && !backs[i].IsFree) { pays[i] = backs[i] = Cost.Free; continue; }   // from one ramp to another: nothing changes hands
                 if (pays[i].IsFree) continue;
-                if (SlopeWhy(b.Kind, groupBuildings[i].Pos) is string needs) return Result.Fail(needs);
+                if (SlopeWhy(b.Kind, groupBuildings[i].Pos, groupBuildings[i].Rotation) is string needs) return Result.Fail(needs);
                 if (World.MissingReasonAfter(pays[i], 1f, owed) is string lack) return Result.Fail(lack);
             }
             if (!apply) return Result.Success;
@@ -109,11 +109,12 @@ namespace Hollowtide.Game
             // extra, and not before the slope item's level. Every answer from here carries the price, too_far included.
             int kind = World.Buildings.items[rs].Kind;
             var at = World.Buildings.items[rs].Pos;
-            var cost = World.PriceAt(kind, at);
-            bool slope = !World.SlopeExtra(kind, at).IsFree;
+            int turn = World.Buildings.items[rs].Rotation;
+            var cost = World.PriceAt(kind, at, turn);
+            bool slope = !World.SlopeExtra(kind, at, turn).IsFree;
             var price = PriceOf(cost, 0.5f);
             if (!InBuildCircle(at)) return new Result(false, FarWhy(at)) { Cost = price, Pays = PaysFor(cost, 0.5f), OnSlope = slope };
-            if (SlopeWhy(kind, at) is string needs) return new Result(false, needs) { Cost = price, OnSlope = true };
+            if (SlopeWhy(kind, at, turn) is string needs) return new Result(false, needs) { Cost = price, OnSlope = true };
             why = World.MissingReason(cost, 0.5f);
             if (why != null) return new Result(false, why) { Cost = price, Missing = World.MissingOf(cost, 0.5f), OnSlope = slope };
             if (!apply) return new Result(true, null) { Cost = price, Pays = PaysFor(cost, 0.5f), OnSlope = slope };

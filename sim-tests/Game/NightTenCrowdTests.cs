@@ -27,7 +27,8 @@ namespace Hollowtide.Sim.Tests.Game
         /// (21, -26) was shoved back by the night 10 stream for 19 s: rules 97's back line made every shooter give way fully even while it only
         /// walked. From rules 133 a shooter gives way so only while it stands shooting. Before 133 the same night trips the stuck watch.
         /// FTT-242 (pin-night10-test): that night is pinned, sim-tests/fixtures/night10-abbey-wave.json (abbey's night 10 as committed at
-        /// d61eb408, before map's FTT-213 rats), so a new live wave cannot move the case; the rest is the live content.
+        /// d61eb408, before map's FTT-213 rats), so a new live wave cannot move the case. FTT-285: the map too, sim-tests/fixtures/night10-abbey-map.json
+        /// (the abbey before the grey floor opened its thin rock rims); the rest is the live content.
         /// </summary>
         [Fact]
         public void Before_rules_133_a_walking_archer_was_shoved_back_until_the_watch_tripped()
@@ -42,7 +43,8 @@ namespace Hollowtide.Sim.Tests.Game
 
         void NightTen(int rules, JObject? night = null)
         {
-            var text = File.ReadAllText(Path.Combine(Fixtures.LiveContentDir, "maps", "abbey.json"));
+            // FTT-285: the pinned case also plays the abbey as it was then (night10-abbey-map.json); the live case the live abbey.
+            var text = File.ReadAllText(night != null ? Path.Combine(Fixtures.RepoRoot, "sim-tests", "fixtures", "night10-abbey-map.json") : Path.Combine(Fixtures.LiveContentDir, "maps", "abbey.json"));
             if (night != null)
             {
                 var m = JObject.Parse(text);

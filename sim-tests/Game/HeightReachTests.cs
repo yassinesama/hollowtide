@@ -82,7 +82,7 @@ namespace Hollowtide.Sim.Tests.Game
                 int towerTop = Tower(sim, new Vec2(15, 3)), towerLow = Tower(sim, new Vec2(15, -5));
                 int s = Enemy(sim, "test_crusher", Low);
                 var k = w.Tables.Enemies[w.Enemies.kind[s]];
-                Assert.True(k.SmashRadius >= World.RectGap(Low, w.Buildings.items[towerTop]) && k.SmashRadius >= World.RectGap(Low, w.Buildings.items[towerLow]), $"both towers in reach of {k.SmashRadius} m");
+                Assert.True(k.SmashRadius >= w.RectGap(Low, w.Buildings.items[towerTop]) && k.SmashRadius >= w.RectGap(Low, w.Buildings.items[towerLow]), $"both towers in reach of {k.SmashRadius} m");
                 Assert.True(w.Crush(s, k, Low, new EventBuffer(256)));
                 output.WriteLine($"rules {rules}: knight on top {w.Units.hp[top]}, on the floor {w.Units.hp[floor]}; tower on top {Hp(w, towerTop)}, below {Hp(w, towerLow)}");
                 Assert.True(w.Units.hp[floor] <= 0, "the knight on its floor dies");

@@ -29,9 +29,9 @@ namespace Hollowtide.Core
         /// rebuild pays half of both and taking down gives back what was paid (PriceAt, half for a ruin). Rules 127 to 129 free: no building
         /// stood on a sloped tile. From rules 130 the price is back (PaysSlope).
         /// </summary>
-        public Cost SlopeExtra(int kind, Vec2 pos)
+        public Cost SlopeExtra(int kind, Vec2 pos, int rotation = 0)
         {
-            if (Rules < RulesRampBuild || Tables.RampSurchargeItem < 0 || !PaysSlope(kind, pos)) return Cost.Free;
+            if (Rules < RulesRampBuild || Tables.RampSurchargeItem < 0 || !PaysSlope(kind, pos, rotation)) return Cost.Free;
             if (slopeExtra == null || slopeExtra.Length != Tables.Buildings.Count) slopeExtra = new Cost?[Tables.Buildings.Count];
             return slopeExtra[kind] ??= SlopeExtraOf(Tables.Buildings[kind]);
         }
@@ -47,21 +47,21 @@ namespace Hollowtide.Core
         }
 
         /// <summary>20 Nov, rules 92: a building's whole price at pos, its own price plus its slope extra over a ramp tile.</summary>
-        public Cost PriceAt(int kind, Vec2 pos)
+        public Cost PriceAt(int kind, Vec2 pos, int rotation = 0)
         {
-            var extra = SlopeExtra(kind, pos);
+            var extra = SlopeExtra(kind, pos, rotation);
             return extra.IsFree ? Tables.Buildings[kind].Cost : Cost.Sum(Tables.Buildings[kind].Cost, extra);
         }
 
         /// <summary>20 Nov, rules 92: a building of this kind at pos covers a ramp tile (its price takes the slope surcharge).</summary>
-        public bool FootprintOnRamp(int kind, Vec2 pos) => FootprintCovers(kind, pos, sloped: false);
+        public bool FootprintOnRamp(int kind, Vec2 pos, int rotation = 0) => FootprintCovers(kind, pos, rotation, sloped: false);
 
         /// <summary>26 Nov, rules 127: a building of this kind at pos covers a sloped ramp tile (Grid.Sloped), so it is refused with SlopeReason.</summary>
-        public bool FootprintOnSlope(int kind, Vec2 pos) => FootprintCovers(kind, pos, sloped: true);
+        public bool FootprintOnSlope(int kind, Vec2 pos, int rotation = 0) => FootprintCovers(kind, pos, rotation, sloped: true);
 
-        bool FootprintCovers(int kind, Vec2 pos, bool sloped)
+        bool FootprintCovers(int kind, Vec2 pos, int rotation, bool sloped)
         {
-            FootprintCells(kind, pos, out int x0, out int y0, out int x1, out int y1);
+            FootTiles(kind, pos, rotation, out int x0, out int y0, out int x1, out int y1);
             for (int y = Math.Max(0, y0); y <= Math.Min(Grid.Height - 1, y1); y++)
                 for (int x = Math.Max(0, x0); x <= Math.Min(Grid.Width - 1, x1); x++)
                 {
@@ -82,11 +82,11 @@ namespace Hollowtide.Core
         /// from rules 130 (FTT slope-price-back: his decision of 20 Nov, a building on a ramp stands on a stone plinth and pays for it, wrongly
         /// replaced by the refusal of 127) over a tile that leans, and never for a belt piece (it lies on the belt, as under 128).
         /// </summary>
-        bool PaysSlope(int kind, Vec2 pos)
+        bool PaysSlope(int kind, Vec2 pos, int rotation)
         {
-            if (Rules < RulesNoSlope) return FootprintOnRamp(kind, pos);
+            if (Rules < RulesNoSlope) return FootprintOnRamp(kind, pos, rotation);
             if (Rules < RulesSlopePrice || Tables.Buildings[kind].Role == BuildingRole.Merge) return false;
-            return FootprintOnSlope(kind, pos);
+            return FootprintOnSlope(kind, pos, rotation);
         }
 
         /// <summary>

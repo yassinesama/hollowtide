@@ -314,8 +314,8 @@ namespace Hollowtide.Game
         public Dictionary<string, float> Price = new Dictionary<string, float>();
         /// <summary>Its price for each tile of a line (a belt, a wall); null for a thing not sold by the tile.</summary>
         public Dictionary<string, float> PricePerTile;
-        /// <summary>The side of its footprint, in tiles.</summary>
-        public float Tiles = 1;
+        /// <summary>Its width in tiles, and (26 Nov, refiner-footprint-2x1) its depth front to back at rotation 0: Tiles for a square. R turns it.</summary>
+        public float Tiles = 1; public float DepthTiles = 1;
         /// <summary>A gate's length in tile edges; 0 for anything else.</summary>
         public int GateTiles;
         /// <summary>Every item that arrives joins the pile (a store row without storeMax, the fire).</summary>
@@ -373,7 +373,7 @@ namespace Hollowtide.Game
             var t = c.Tables;
             Kind = b;
             Ring = ((GameBuildingKind)b).Ring; ContentKind = ((GameBuildingKind)b).ContentKind; Vs = c.VsByClass(((GameBuildingKind)b).Vs);
-            Level = b.Level; Retired = b.Retired; Price = c.Price(b.Cost); Tiles = b.Size / GameContent.TileSize;
+            Level = b.Level; Retired = b.Retired; Price = c.Price(b.Cost); Tiles = b.Size / GameContent.TileSize; DepthTiles = (b.Depth > 0 ? b.Depth : b.Size) / GameContent.TileSize;
             // 26 Nov (FTT-080 review): a storehouse with its own stock takes one kind, the first that arrives, until it is empty; only a store row without storeMax takes anything.
             bool store = b.Role == BuildingRole.Storehouse && index != c.Rules.OutpostKind;
             HoldsOneKind = store && b.StoreMax > 0;

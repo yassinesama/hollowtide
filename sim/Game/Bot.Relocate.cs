@@ -74,7 +74,7 @@ namespace Hollowtide.Game
             {
                 if (!st.Belts.IsAlive(p)) continue;
                 var from = st.Belts.Items[p].From;
-                if (Math.Abs(from.x - drill.Pos.x) <= drill.Half + 0.35f && Math.Abs(from.y - drill.Pos.y) <= drill.Half + 0.35f) { oldBelt = p; break; }
+                if (sim.World.InFoot(drill, from, 0.35f)) { oldBelt = p; break; }
             }
             if (oldBelt < 0) return false;
             var joinAt = st.Belts.Items[oldBelt].Pos;
@@ -220,7 +220,7 @@ namespace Hollowtide.Game
                 var d = st.Buildings.Items[s];
                 if (d.Wrecked || d.NodeSlot < 0 || st.Nodes.Items[d.NodeSlot].Item != ammo) continue;
                 laneBeltTried = true;
-                var path = RouteBelt(d.Pos, d.Half, Vec2.Zero, new HashSet<int>(), laneTowerId);
+                var path = RouteBelt(d.Pos, sim.World.FootRadius(d), Vec2.Zero, new HashSet<int>(), laneTowerId);
                 if (path == null) { Log.Add($"t={st.Clock.Tick / 20,4}s no belt route for {laneAmmo} to the boss lane tower: the hero feeds it by hand"); return; }
                 var r = sim.Apply(new PlaceBelt(path));
                 if (!r.Ok) { laneBeltTried = !r.Reason.StartsWith("not_enough_"); return; }

@@ -9,6 +9,7 @@
 [0].Cost.Counts[0] = 40
 [0].Cost.Items.count = 1
 [0].Cost.Items[0] = 0
+[0].Depth = 0
 [0].DoorTiles = null
 [0].EmptySeconds = 0
 [0].Family = "arrows"
@@ -306,6 +307,7 @@
 [1].Cost.Items[1] = 8
 [1].Cost.Items[2] = 6
 [1].Cost.Items[3] = 4
+[1].Depth = 0
 [1].DoorTiles = null
 [1].EmptySeconds = 0
 [1].Family = "lightning"
@@ -505,6 +507,7 @@
 [2].Cost.Items.count = 2
 [2].Cost.Items[0] = 0
 [2].Cost.Items[1] = 8
+[2].Depth = 0
 [2].DoorTiles = null
 [2].EmptySeconds = 0
 [2].Family = "siege"
@@ -666,6 +669,7 @@
 [3].Cost.Items.count = 2
 [3].Cost.Items[0] = 0
 [3].Cost.Items[1] = 7
+[3].Depth = 0
 [3].DoorTiles = null
 [3].EmptySeconds = 0
 [3].Family = "siege"
@@ -941,6 +945,7 @@
 [4].Cost.Items.count = 2
 [4].Cost.Items[0] = 0
 [4].Cost.Items[1] = 7
+[4].Depth = 0
 [4].DoorTiles = null
 [4].EmptySeconds = 0
 [4].Family = "arrows"
@@ -1214,6 +1219,7 @@
 [5].Cost.Counts[0] = 45
 [5].Cost.Items.count = 1
 [5].Cost.Items[0] = 0
+[5].Depth = 0
 [5].DoorTiles = null
 [5].EmptySeconds = 0
 [5].Family = null
@@ -1310,6 +1316,7 @@
 [6].Cost.Items.count = 2
 [6].Cost.Items[0] = 0
 [6].Cost.Items[1] = 7
+[6].Depth = 0
 [6].DoorTiles = null
 [6].EmptySeconds = 0
 [6].Family = null
@@ -1408,6 +1415,7 @@
 [7].Cost.Counts[0] = 60
 [7].Cost.Items.count = 1
 [7].Cost.Items[0] = 0
+[7].Depth = 0
 [7].DoorTiles = null
 [7].EmptySeconds = 0
 [7].Family = null
@@ -1513,6 +1521,7 @@
 [8].Cost.Items.count = 2
 [8].Cost.Items[0] = 0
 [8].Cost.Items[1] = 7
+[8].Depth = 0
 [8].DoorTiles = null
 [8].EmptySeconds = 0
 [8].Family = null
@@ -1618,6 +1627,7 @@
 [9].Cost.Items.count = 2
 [9].Cost.Items[0] = 8
 [9].Cost.Items[1] = 0
+[9].Depth = 0
 [9].DoorTiles = null
 [9].EmptySeconds = 0
 [9].Family = null
@@ -1725,6 +1735,7 @@
 [10].Cost.Items.count = 2
 [10].Cost.Items[0] = 0
 [10].Cost.Items[1] = 8
+[10].Depth = 0
 [10].DoorTiles = null
 [10].EmptySeconds = 0
 [10].Family = null
@@ -1830,6 +1841,7 @@
 [11].Cost.Items.count = 2
 [11].Cost.Items[0] = 0
 [11].Cost.Items[1] = 8
+[11].Depth = 0
 [11].DoorTiles = null
 [11].EmptySeconds = 0
 [11].Family = null
@@ -1935,6 +1947,7 @@
 [12].Cost.Items.count = 2
 [12].Cost.Items[0] = 0
 [12].Cost.Items[1] = 8
+[12].Depth = 0
 [12].DoorTiles = null
 [12].EmptySeconds = 0
 [12].Family = null
@@ -2066,6 +2079,7 @@
 [13].Cost.Items.count = 2
 [13].Cost.Items[0] = 0
 [13].Cost.Items[1] = 7
+[13].Depth = 0
 [13].DoorTiles = null
 [13].EmptySeconds = 0
 [13].Family = null
@@ -2161,6 +2175,7 @@
 [14].Cost.Items.count = 2
 [14].Cost.Items[0] = 0
 [14].Cost.Items[1] = 7
+[14].Depth = 0
 [14].DoorTiles = null
 [14].EmptySeconds = 0
 [14].Family = null
@@ -2242,6 +2257,7 @@
 [15].Cost.Items[0] = 0
 [15].Cost.Items[1] = 8
 [15].Cost.Items[2] = 6
+[15].Depth = 0
 [15].DoorTiles = null
 [15].EmptySeconds = 0
 [15].Family = null
@@ -2377,6 +2393,7 @@
 [16].ContentKind = "hearthfire"
 [16].Cost.Counts.count = 0
 [16].Cost.Items.count = 0
+[16].Depth = 0
 [16].DoorTiles.count = 3
 [16].DoorTiles[0] = 0
 [16].DoorTiles[1] = 2
@@ -2461,6 +2478,7 @@
 [17].Cost.Items[0] = 0
 [17].Cost.Items[1] = 8
 [17].Cost.Items[2] = 6
+[17].Depth = 0
 [17].DoorTiles = null
 [17].EmptySeconds = 0
 [17].Family = null
@@ -2554,6 +2572,7 @@
 [18].Cost.Counts[0] = 2
 [18].Cost.Items.count = 1
 [18].Cost.Items[0] = 0
+[18].Depth = 0
 [18].DoorTiles = null
 [18].EmptySeconds = 0
 [18].Family = null
@@ -2633,6 +2652,7 @@
 [19].Cost.Items.count = 2
 [19].Cost.Items[0] = 0
 [19].Cost.Items[1] = 7
+[19].Depth = 0
 [19].DoorTiles = null
 [19].EmptySeconds = 0
 [19].Family = null
@@ -2712,6 +2732,7 @@
 [20].Cost.Items.count = 2
 [20].Cost.Items[0] = 0
 [20].Cost.Items[1] = 7
+[20].Depth = 0
 [20].DoorTiles = null
 [20].EmptySeconds = 0
 [20].Family = null
@@ -2791,6 +2812,7 @@
 [21].Cost.Items.count = 2
 [21].Cost.Items[0] = 0
 [21].Cost.Items[1] = 8
+[21].Depth = 0
 [21].DoorTiles = null
 [21].EmptySeconds = 0
 [21].Family = null
@@ -2870,6 +2892,7 @@
 [22].Cost.Items.count = 2
 [22].Cost.Items[0] = 0
 [22].Cost.Items[1] = 8
+[22].Depth = 0
 [22].DoorTiles = null
 [22].EmptySeconds = 3
 [22].Family = null

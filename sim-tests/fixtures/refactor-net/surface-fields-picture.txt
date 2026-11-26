@@ -87,6 +87,8 @@ Int32[] BuildingTarget
 Int32[] BuildingTier
 Int32[] BuildingTierMax
 String[] BuildingTierModel
+Int32[] BuildingTilesX
+Int32[] BuildingTilesY
 Int32[] BuildingUnloaderItem
 Int32 BuildingVersion
 Boolean[] BuildingWatchesBelt

@@ -429,7 +429,7 @@ namespace Hollowtide.Core
         public Vec2 Pos;
         public int Rotation;
         public float Hp, MaxHp;
-        public float Half;              // half the size, the footprint is Pos plus and minus Half
+        public float Half;              // half the kind's width; the footprint (a 2 by 1 too) is World.FootHalf, World.Footprint.cs
         /// <summary>Items waiting inside (a tower's hopper, a refiner's inputs, a fire's count), indexed by item.</summary>
         public int[] Stock;
         public int StockTotal;
@@ -539,8 +539,6 @@ namespace Hollowtide.Core
         internal float PendingDamage;
         internal int LastDamageEventTick;
 
-        public Vec2 Min => new Vec2(Pos.x - Half, Pos.y - Half);
-        public Vec2 Max => new Vec2(Pos.x + Half, Pos.y + Half);
         public int HopperItem => Ammo;
         /// <summary>For a tower: the item its last shot used (-1 before the first). The UI shows it on the tower's counter.</summary>
         public int LastShotItem;

@@ -640,7 +640,7 @@ namespace Hollowtide.View
                         : bk.WallRepairPerSecond > 0 ? bk.Range
                         : b.Kind == sim.Content.OutpostKind ? sim.Content.OutpostSeesRiftWithin : 0f;
                 }
-                s.BuildingX[bc] = b.Pos.x; s.BuildingY[bc] = b.Pos.y; s.BuildingHalf[bc] = b.Half; s.BuildingHp01[bc] = b.MaxHp > 0 ? b.Hp / b.MaxHp : 1;
+                s.BuildingX[bc] = b.Pos.x; s.BuildingY[bc] = b.Pos.y; s.BuildingHalf[bc] = b.Half; FillFootprint(s, bc, b); s.BuildingHp01[bc] = b.MaxHp > 0 ? b.Hp / b.MaxHp : 1;
                 // Hopper size for every building that takes items in (towers, refiners, barracks), not only towers.
                 s.BuildingHopper[bc] = tower ? b.StockTotal : 0; s.BuildingHopperMax[bc] = st.BuildingKindOf(b).HopperMax;
                 // 14 Nov evening (router review C6: his router's card said "0 of 10 inside", a hopper it does not have): a router's items crossing it, out of what it holds.

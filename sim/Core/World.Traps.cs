@@ -247,9 +247,8 @@ namespace Hollowtide.Core
             {
                 if (!Buildings.IsAlive(b) || Buildings.items[b].Wrecked) continue;
                 ref Building bd = ref Buildings.items[b];
-                float half = Tables.Buildings[bd.Kind].Size * 0.5f + Grid.CellSize * 0.5f;
                 var near = ClosestOnSegment(bd.Pos, t.From, t.To);
-                if (Math.Abs(near.x - bd.Pos.x) > half || Math.Abs(near.y - bd.Pos.y) > half) continue;
+                if (!InFoot(bd, near, Grid.CellSize * 0.5f)) continue;   // 26 Nov: its own two halves
                 HurtBuilding(ref bd, k.PushDamage);
                 events.Add(CoreEvents.Hit, bd.Id, (int)k.DamageKind, t.Id, k.PushDamage, bd.Pos);
                 events.Add(CoreEvents.TrapHit, t.Id, t.Kind, bd.Id, k.PushDamage, bd.Pos);

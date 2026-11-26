@@ -32,24 +32,25 @@ namespace Hollowtide.Core
         /// <summary>12 Nov: what the last CheckBuilding found "blocked" by (the building, node, wall or belt tile in the way), null otherwise or when it is the map's edge.</summary>
         public Vec2? BlockedAt { get; private set; }
 
-        public int InReachAt(int kind, Vec2 pos)
+        public int InReachAt(int kind, Vec2 pos, int rotation = 0)
         {
             var k = Tables.Buildings[kind];
             if (k.Role != BuildingRole.Extractor || k.WorkRadius <= 0) return 0;
-            CircleNode(pos, k.Size * 0.5f, k.WorkRadius, -1, out _, out int inReach, k);
+            CircleNode(pos, FootRadius(kind, rotation), k.WorkRadius, -1, out _, out int inReach, k);
             return inReach;
         }
 
-        public string CheckBuilding(int kind, Vec2 pos, out int nodeSlot)
+        public string CheckBuilding(int kind, Vec2 pos, out int nodeSlot, int rotation = 0)
         {
             nodeSlot = -1;
             lastInReach = 0;
             BlockedAt = null;
             LockedItem = null;
             var k = Tables.Buildings[kind];
-            float half = k.Size * 0.5f;
-            var min = new Vec2(pos.x - half, pos.y - half);
-            var max = new Vec2(pos.x + half, pos.y + half);
+            var foot = FootHalf(kind, rotation);
+            float half = FootRadius(kind, rotation);
+            var min = new Vec2(pos.x - foot.x, pos.y - foot.y);
+            var max = new Vec2(pos.x + foot.x, pos.y + foot.y);
             if (!Grid.InMap(min) || !Grid.InMap(max)) return "blocked";
             if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(pos)) return "out_of_fog";
             if (k.Role != BuildingRole.Merge && OnBeltOnly(min, max)) return BeltOnlyReason;
@@ -72,7 +73,7 @@ namespace Hollowtide.Core
                 if (!Buildings.IsAlive(s)) continue;
                 ref readonly Building b = ref Buildings.items[s];
                 if (Lifted(b.Id)) continue; // the building being moved (or a moved group) does not stand in its own way
-                if (RectsOverlap(min, max, b.Min, b.Max)) { BlockedAt = b.Pos; return true; }
+                if (RectsOverlap(min, max, FootMin(b), FootMax(b))) { BlockedAt = b.Pos; return true; }
             }
             return false;
         }
@@ -213,7 +214,7 @@ namespace Hollowtide.Core
                 // 13:27 game: two pyromancers he never saw). A rally set by the player or the map replaces it.
                 int front = Sides.FirstSide(Sides.Rotate(Sides.South, rotation));
                 var dir = front == 0 ? new Vec2(0, 1) : front == 1 ? new Vec2(1, 0) : front == 2 ? new Vec2(0, -1) : new Vec2(-1, 0);
-                var spot = pos + dir * (k.Size * 0.5f + Grid.CellSize * 1.5f);
+                var spot = pos + dir * (FootHalfTo(kind, rotation, front) + Grid.CellSize * 1.5f);
                 if (Grid.InMap(spot) && !Grid.Solid(Grid.CellOf(spot), lakesFrozen)) Buildings.items[slot].Rally = spot;
             }
             if (k.Role == BuildingRole.Merge) Buildings.items[slot].Crossing = NewCrossing();
@@ -222,10 +223,10 @@ namespace Hollowtide.Core
                 // A camp put down in a grove: the trees under it are cleared away; it works the others in its circle.
                 int nk = Nodes.items[nodeSlot].Kind;
                 Buildings.items[slot].NodeKind = nk;
-                float h = k.Size * 0.5f;
+                var h = FootHalf(kind, rotation);
                 if (Blocks(nk))
                     for (int s = 0; s < Nodes.High; s++)
-                        if (Nodes.IsAlive(s) && Nodes.items[s].Kind == nk && Math.Abs(Nodes.items[s].Pos.x - pos.x) <= h && Math.Abs(Nodes.items[s].Pos.y - pos.y) <= h)
+                        if (Nodes.IsAlive(s) && Nodes.items[s].Kind == nk && Math.Abs(Nodes.items[s].Pos.x - pos.x) <= h.x && Math.Abs(Nodes.items[s].Pos.y - pos.y) <= h.y)
                         {
                             clearedNodes.Add((Nodes.items[s].Id, Nodes.items[s].Item, Nodes.items[s].Pos));
                             Nodes.slots.Free(s);
@@ -371,7 +372,7 @@ namespace Hollowtide.Core
         /// Can this building stand at pos instead (turned to its new rotation)? The same checks as placing it, with its own old footprint
         /// counted free. not_movable for the base, wrecked for a ruin, no_target for an unknown id. Read only.
         /// </summary>
-        public string CheckMove(int id, Vec2 pos, out int nodeSlot)
+        public string CheckMove(int id, Vec2 pos, out int nodeSlot, int rotation = 0)
         {
             nodeSlot = -1;
             if (!Buildings.TryResolve(id, out int s)) return "no_target";
@@ -379,7 +380,7 @@ namespace Hollowtide.Core
             if (b.Protected) return "not_movable";
             if (b.Wrecked) return "wrecked";
             moveIgnore = id;
-            try { return CheckBuilding(b.Kind, pos, out nodeSlot); }
+            try { return CheckBuilding(b.Kind, pos, out nodeSlot, rotation); }
             finally { moveIgnore = 0; }
         }
 
@@ -651,7 +652,7 @@ namespace Hollowtide.Core
             if (!b.Wrecked) return "not_a_ruin";
             // Rubble can be walked on: nothing goes up on top of an enemy standing there.
             for (int e = 0; e < Enemies.High; e++)
-                if (Enemies.IsAlive(e) && Math.Abs(Enemies.x[e] - b.Pos.x) <= b.Half && Math.Abs(Enemies.y[e] - b.Pos.y) <= b.Half) return "under_attack";
+                if (Enemies.IsAlive(e) && InFoot(b, new Vec2(Enemies.x[e], Enemies.y[e]))) return "under_attack";
             return null;
         }
 
@@ -721,7 +722,7 @@ namespace Hollowtide.Core
                 if (!Working(s)) continue; // a ruin is rubble: walked over, not a blocker
                 ref readonly Building b = ref Buildings.items[s];
                 if (Tables.Buildings[b.Kind].Role == BuildingRole.Merge) continue; // like a belt or a fork: walked over
-                Grid.StampRect(b.Min, b.Max, b.Id, (int)(b.MaxHp * perHp));
+                Grid.StampRect(FootMin(b), FootMax(b), b.Id, (int)(b.MaxHp * perHp));
             }
             // Walls stand on the edges between tiles.
             for (int s = 0; s < Walls.High; s++)
@@ -1078,9 +1079,6 @@ namespace Hollowtide.Core
         }
 
         // ----- small geometry helpers -----
-
-        static bool InExpandedRect(Vec2 p, in Building b, float pad)
-            => p.x >= b.Pos.x - b.Half - pad && p.x <= b.Pos.x + b.Half + pad && p.y >= b.Pos.y - b.Half - pad && p.y <= b.Pos.y + b.Half + pad;
 
         static bool RectsOverlap(Vec2 aMin, Vec2 aMax, Vec2 bMin, Vec2 bMax)
             => aMin.x < bMax.x && aMax.x > bMin.x && aMin.y < bMax.y && aMax.y > bMin.y;

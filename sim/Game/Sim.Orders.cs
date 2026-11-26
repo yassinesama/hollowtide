@@ -189,7 +189,7 @@ namespace Hollowtide.Game
             taskTarget = b.Id;
             taskItem = item;
             taskTimer = 0;
-            taskPos = Approach(b.Pos, b.Half);
+            taskPos = Approach(b.Pos, World.FootRadius(b));
             Order(taskPos);
             return Result.Success;
         }
@@ -246,7 +246,7 @@ namespace Hollowtide.Game
             task = HeroTask.Unload;
             taskTarget = b.Id;
             taskTimer = 0;
-            taskPos = Approach(b.Pos, b.Half);
+            taskPos = Approach(b.Pos, World.FootRadius(b));
             Order(taskPos);
             return Result.Success;
         }

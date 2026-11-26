@@ -235,9 +235,9 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Distance from a point to the edge of a building's footprint (0 inside).</summary>
-        internal static float RectGap(Vec2 p, in Building b)
+        internal float RectGap(Vec2 p, in Building b)
         {
-            float dx = Math.Max(0f, Math.Abs(p.x - b.Pos.x) - b.Half), dy = Math.Max(0f, Math.Abs(p.y - b.Pos.y) - b.Half);
+            var g = FootGap(b, p); float dx = g.x, dy = g.y;   // 26 Nov: its two halves (World.Footprint.cs)
             return (float)Math.Sqrt(dx * dx + dy * dy);
         }
 

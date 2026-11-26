@@ -54,7 +54,8 @@ namespace Hollowtide.Game
             }
             // A building never sits on a belt (9 Nov, his 09:27 game: a sawmill dropped on the stone belt cut it): any belt tile under the
             // footprint refuses it, belt_in_the_way; the player takes the belt down first. Walls, trees and the rest keep their own reasons first.
-            string why = World.CheckBuildingOverBelts(kind, c.Pos, out int nodeSlot, out int replaced);
+            int turn = Rotation(c.Rotation);
+            string why = World.CheckBuildingOverBelts(kind, c.Pos, out int nodeSlot, out int replaced, turn);
             if (why != null) return Result.Fail(why);
             // On a belt line it splices in (Yassine, 9 Nov, overturning the morning's belt_in_the_way): only along its in and out sides; a belt
             // crossing it sideways refuses with belt_crosses_<kind>. An item on the line it does not take is a warning, not a refusal.
@@ -66,9 +67,9 @@ namespace Hollowtide.Game
             }
             string? warning = notTaken >= 0 ? "belt_item_not_taken_" + t.Items[notTaken] : null;
             // Rules 92 (his pick B): over a ramp it pays its price with the slope extra in stone, and not before stone's level.
-            var price = World.PriceAt(kind, c.Pos);
-            bool slope = !World.SlopeExtra(kind, c.Pos).IsFree;
-            if (SlopeWhy(kind, c.Pos) is string needs) return new Result(false, needs) { OnSlope = true };
+            var price = World.PriceAt(kind, c.Pos, turn);
+            bool slope = !World.SlopeExtra(kind, c.Pos, turn).IsFree;
+            if (SlopeWhy(kind, c.Pos, turn) is string needs) return new Result(false, needs) { OnSlope = true };
             // A drill on a node whose item belongs to a later ring is refused, naming the item (resource_locked_iron_ore): it is not open on this map yet.
             if (nodeSlot >= 0 && Content.ItemAllowed != null && !Content.ItemAllowed[World.Nodes.items[nodeSlot].Item]) return Result.Fail("resource_locked_" + Content.Tables.Items[World.Nodes.items[nodeSlot].Item]);
             if (NodeCapped(k) && nodeSlot >= 0 && CountsToCap(k, World.Nodes.items[nodeSlot].Kind) && CapOf(kind) is int nodeCap && nodeCap >= 0 && CountOf(kind) >= nodeCap) return Result.Fail(Reasons.AtLimit);   // rules 121
@@ -78,7 +79,7 @@ namespace Hollowtide.Game
             {
                 if (replaced == 0) return new Result(true, null) { Pays = PaysFor(price), OnSlope = slope };
                 var back = new int[Content.Tables.Items.Count]; // the ghost's "M wood back"
-                World.BeltsUnderRefund(kind, c.Pos, back);
+                World.BeltsUnderRefund(kind, c.Pos, back, turn);
                 var preview = new Dictionary<string, int>();
                 for (int i = 0; i < back.Length; i++) if (back[i] > 0) preview[Content.Tables.Items[i]] = back[i];
                 return new Result(true, null, preview) { Replaced = replaced, Pays = PaysFor(price), Warning = warning, OnSlope = slope };
@@ -87,10 +88,10 @@ namespace Hollowtide.Game
             if (replaced > 0)
             {
                 var before = World.Pile.ToArray();
-                World.ClearBeltsUnder(kind, c.Pos, events);
+                World.ClearBeltsUnder(kind, c.Pos, events, turn);
                 refund = PileChange(before);
             }
-            int id = World.AddBuilding(kind, c.Pos, Rotation(c.Rotation), nodeSlot);
+            int id = World.AddBuilding(kind, c.Pos, turn, nodeSlot);
             if (c.ByPlayer == true) World.MarkPlayerBuilt(id);                                        // 14 Nov: a hand drawn belt leaving it is fed
             if (c.ByPlayer == true && k.Role == BuildingRole.Merge) World.JoinLooseEndsAround(id);  // 13 Nov evening: the loose ends touching it join it
             World.Pay(price, 1f, id, c.Pos);

@@ -99,8 +99,8 @@ namespace Hollowtide.Core
 
         int DoorIndex(in Building b, int cell, int side)
         {
-            float e = 0.01f;
-            int x0 = Grid.CellX(b.Pos.x - b.Half + e), x1 = Grid.CellX(b.Pos.x + b.Half - e), y0 = Grid.CellY(b.Pos.y - b.Half + e), y1 = Grid.CellY(b.Pos.y + b.Half - e);
+            FootTiles(b, out int x0, out int y0, out int x1, out int y1);   // 26 Nov: a 2 by 1 too (World.Footprint.cs)
+            
             int x = cell % Grid.Width, y = cell / Grid.Width;
             switch (side)
             {
@@ -118,15 +118,15 @@ namespace Hollowtide.Core
             ref readonly Building b = ref Buildings.items[slot];
             var doors = Tables.Buildings[b.Kind].DoorTiles;
             if (doors == null) return;
-            float e = 0.01f, h = Grid.CellSize * 0.5f;
-            int x0 = Grid.CellX(b.Pos.x - b.Half + e), x1 = Grid.CellX(b.Pos.x + b.Half - e), y0 = Grid.CellY(b.Pos.y - b.Half + e), y1 = Grid.CellY(b.Pos.y + b.Half - e);
+            float h = Grid.CellSize * 0.5f;
+            FootTiles(b, out int x0, out int y0, out int x1, out int y1);
             foreach (int i in doors)
             {
-                if (i < 0 || i > x1 - x0) continue;
-                into.Add((Grid.CellCentre(y1 * Grid.Width + x0 + i) + new Vec2(0, h), 0));
-                into.Add((Grid.CellCentre((y1 - i) * Grid.Width + x1) + new Vec2(h, 0), 1));
-                into.Add((Grid.CellCentre(y0 * Grid.Width + x1 - i) + new Vec2(0, -h), 2));
-                into.Add((Grid.CellCentre((y0 + i) * Grid.Width + x0) + new Vec2(-h, 0), 3));
+                if (i < 0 || i > Math.Max(x1 - x0, y1 - y0)) continue; bool across = i <= x1 - x0, along = i <= y1 - y0;   // a 2 by 1: its long sides have more tiles
+                if (across) into.Add((Grid.CellCentre(y1 * Grid.Width + x0 + i) + new Vec2(0, h), 0));
+                if (along) into.Add((Grid.CellCentre((y1 - i) * Grid.Width + x1) + new Vec2(h, 0), 1));
+                if (across) into.Add((Grid.CellCentre(y0 * Grid.Width + x1 - i) + new Vec2(0, -h), 2));
+                if (along) into.Add((Grid.CellCentre((y0 + i) * Grid.Width + x0) + new Vec2(-h, 0), 3));
             }
         }
 
@@ -622,7 +622,7 @@ namespace Hollowtide.Core
         void TurnOpenEndsInto(int building)
         {
             ref readonly Building b = ref Buildings.items[building];
-            TurnOpenEndsInto(building, Grid.CellX(b.Pos.x - b.Half + 0.01f), Grid.CellX(b.Pos.x + b.Half - 0.01f), Grid.CellY(b.Pos.y - b.Half + 0.01f), Grid.CellY(b.Pos.y + b.Half - 0.01f));
+            FootTiles(b, out int x0, out int y0, out int x1, out int y1); TurnOpenEndsInto(building, x0, x1, y0, y1);
         }
 
         /// <summary>A belt laid along these points would end against the flank of a running belt: it stops there until a merge goes on that tile.</summary>
@@ -694,7 +694,7 @@ namespace Hollowtide.Core
             {
                 if (!Buildings.IsAlive(s)) continue;
                 ref readonly Building b = ref Buildings.items[s];
-                int x0 = Grid.CellX(b.Pos.x - b.Half + 0.01f), x1 = Grid.CellX(b.Pos.x + b.Half - 0.01f), y0 = Grid.CellY(b.Pos.y - b.Half + 0.01f), y1 = Grid.CellY(b.Pos.y + b.Half - 0.01f);
+                FootTiles(b, out int x0, out int y0, out int x1, out int y1);
                 for (int y = y0; y <= y1; y++)
                     for (int x = x0; x <= x1; x++) buildingAt[y * Grid.Width + x] = s + 1;
             }
@@ -704,7 +704,7 @@ namespace Hollowtide.Core
         bool SideFree(int slot, int side)
         {
             ref readonly Building b = ref Buildings.items[slot];
-            int x0 = Grid.CellX(b.Pos.x - b.Half + 0.01f), x1 = Grid.CellX(b.Pos.x + b.Half - 0.01f), y0 = Grid.CellY(b.Pos.y - b.Half + 0.01f), y1 = Grid.CellY(b.Pos.y + b.Half - 0.01f);
+            FootTiles(b, out int x0, out int y0, out int x1, out int y1);
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)
                 {

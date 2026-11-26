@@ -353,7 +353,7 @@ namespace Hollowtide.Game
         }
 
         bool InReach(in Building b)
-            => Math.Abs(heroPos.x - b.Pos.x) <= b.Half + ReachMargin && Math.Abs(heroPos.y - b.Pos.y) <= b.Half + ReachMargin;
+            => World.InFoot(b, heroPos, ReachMargin);   // 26 Nov: a 2 by 1 too
 
         void HeroAfterStep()
         {

@@ -85,14 +85,13 @@ namespace Hollowtide.Game
         {
             pieceLinks.Clear();
             var g = World.Grid;
-            float half = Content.Tables.Buildings[kind].Size * 0.5f;
             // 13 Nov evening (his crystal kiln at rotation 180: the belt drawn out of its south side was listed as its way out, the blue arrow,
             // while the kiln gives only north: "Idle: no way out"): a link is listed on a side only when the building takes or gives on that
             // side after its rotation, as the game moves items.
             int inBits = World.TakesInput(kind) ? Sides.Rotate(World.InSidesOf(kind), rotation) : 0;
             int outBits = World.GivesOutput(kind) ? Sides.Rotate(World.OutSidesOf(kind), rotation) : 0;
             bool junction = Content.Tables.Buildings[kind].Role == BuildingRole.Merge;
-            int x0 = g.CellX(at.x - half + 0.01f), x1 = g.CellX(at.x + half - 0.01f), y0 = g.CellY(at.y - half + 0.01f), y1 = g.CellY(at.y + half - 0.01f);
+            World.FootTiles(kind, at, rotation, out int x0, out int y0, out int x1, out int y1);   // 26 Nov: a 2 by 1 too
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)
                 {

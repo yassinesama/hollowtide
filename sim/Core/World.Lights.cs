@@ -75,7 +75,7 @@ namespace Hollowtide.Core
                     if (k.FewNodes > 0 && (Tick + slot) % SimTime.TicksPerSecond == 0)
                     {
                         int inReach = 0;
-                        if (b.NodeKind >= 0) CircleNode(b.Pos, b.Half, k.WorkRadius, b.NodeKind, out _, out inReach);
+                        if (b.NodeKind >= 0) CircleNode(b.Pos, FootRadius(b), k.WorkRadius, b.NodeKind, out _, out inReach);
                         b.NodesInReach = inReach;
                     }
                     break;

@@ -9,10 +9,10 @@ namespace Hollowtide.Game
     public sealed partial class Sim
     {
         /// <summary>Everything in the way of this building here: its footprint's tiles (World.FootprintBlockers), and "far" or "fog" for the spot itself.</summary>
-        public List<Blocker> PlacementBlockers(int kind, Vec2 pos)
+        public List<Blocker> PlacementBlockers(int kind, Vec2 pos, int rotation = 0)
         {
             var list = new List<Blocker>();
-            World.FootprintBlockers(kind, pos, list);
+            World.FootprintBlockers(kind, pos, list, rotation);
             if (!InBuildCircle(pos)) list.Add(new Blocker { Kind = "far", At = pos });
             if (World.Options.PlaceOnlyInRevealed && !World.Fog.IsRevealed(pos)) list.Add(new Blocker { Kind = "fog", At = pos });
             return list;

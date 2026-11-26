@@ -77,7 +77,7 @@ namespace Hollowtide.Core
                     Buildings.TryResolve(buildingIds[i], out int s);
                     ref readonly Building b = ref Buildings.items[s];
                     var to = GroupPoint(b.Pos, turns, dx, dy, boxX, boxY, boxW, boxH);
-                    string why = CheckBuilding(b.Kind, to, out int node);
+                    string why = CheckBuilding(b.Kind, to, out int node, (b.Rotation + 90 * turns) % 360);
                     if (why != null) return why;
                     buildings.Add(new GroupPlace { Slot = s, Pos = to, Rotation = (b.Rotation + 90 * turns) % 360, NodeSlot = node });
                 }
@@ -105,7 +105,7 @@ namespace Hollowtide.Core
                     foreach (var bp in buildings)
                     {
                         ref readonly Building b = ref Buildings.items[bp.Slot];
-                        if (Math.Abs(t.Pos.x - bp.Pos.x) < b.Half && Math.Abs(t.Pos.y - bp.Pos.y) < b.Half && Tables.Buildings[b.Kind].Role != BuildingRole.Merge) return "blocked";
+                        var h = FootHalf(b.Kind, bp.Rotation); if (Math.Abs(t.Pos.x - bp.Pos.x) < h.x && Math.Abs(t.Pos.y - bp.Pos.y) < h.y && Tables.Buildings[b.Kind].Role != BuildingRole.Merge) return "blocked";
                     }
                 return null;
             }

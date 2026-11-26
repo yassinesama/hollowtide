@@ -24,14 +24,14 @@ namespace Hollowtide.Core
         [NotSaved] readonly List<int> blockerCells = new List<int>();
 
         /// <summary>Everything in the way of a building of this kind here, over its whole footprint (not only the first): the tiles' ground, cliffs, trees and nodes, buildings, belts, forks and walls across it.</summary>
-        public void FootprintBlockers(int kind, Vec2 pos, List<Blocker> into)
+        public void FootprintBlockers(int kind, Vec2 pos, List<Blocker> into, int rotation = 0)
         {
             into.Clear();
             var k = Tables.Buildings[kind];
-            float half = k.Size * 0.5f;
+            var half = FootHalf(kind, rotation);   // 26 Nov: a 2 by 1 too
             int RawX(float x) => (int)Math.Floor((x - Grid.Origin.x) / Grid.CellSize);
             int RawY(float y) => (int)Math.Floor((y - Grid.Origin.y) / Grid.CellSize);
-            int x0 = RawX(pos.x - half + 0.01f), x1 = RawX(pos.x + half - 0.01f), y0 = RawY(pos.y - half + 0.01f), y1 = RawY(pos.y + half - 0.01f);
+            int x0 = RawX(pos.x - half.x + 0.01f), x1 = RawX(pos.x + half.x - 0.01f), y0 = RawY(pos.y - half.y + 0.01f), y1 = RawY(pos.y + half.y - 0.01f);
             blockerCells.Clear();
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)

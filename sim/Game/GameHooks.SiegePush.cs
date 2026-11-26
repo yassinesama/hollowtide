@@ -70,7 +70,7 @@ namespace Hollowtide.Game
                 // The fire within SiegeCloseShare of its reach: it stops and shoots it (the end of its road). Close, not at full reach, so the towers
                 // round the fire reach it there (a 22 m lob against an 18 m arrow tower).
                 int goal = w.GoalSlot;
-                if (goal >= 0 && w.Buildings.IsAlive(goal) && World.RectGap(pos, w.Buildings.items[goal]) <= reach * k.SiegeCloseShare)
+                if (goal >= 0 && w.Buildings.IsAlive(goal) && w.RectGap(pos, w.Buildings.items[goal]) <= reach * k.SiegeCloseShare)
                 {
                     siegeRoll.Remove(id);
                     w.AttackBuilding(s, k, ref w.Buildings.items[goal], events);

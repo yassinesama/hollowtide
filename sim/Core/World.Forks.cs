@@ -142,14 +142,14 @@ namespace Hollowtide.Core
         /// A building placed over belts (DESIGN.md, 8 Nov, "A building placed over belts takes their place"): CheckBuilding with the belt tiles
         /// under the footprint giving way (walls, buildings, trees, rocks, forks still block), and how many belt pieces it would replace.
         /// </summary>
-        public string CheckBuildingOverBelts(int kind, Vec2 pos, out int nodeSlot, out int replaced)
+        public string CheckBuildingOverBelts(int kind, Vec2 pos, out int nodeSlot, out int replaced, int rotation = 0)
         {
             beltsGiveWay = true;
             string why;
-            try { why = CheckBuilding(kind, pos, out nodeSlot); }
+            try { why = CheckBuilding(kind, pos, out nodeSlot, rotation); }
             finally { beltsGiveWay = false; }
             replaced = 0;
-            FootprintCells(kind, pos, out int x0, out int y0, out int x1, out int y1);
+            FootTiles(kind, pos, rotation, out int x0, out int y0, out int x1, out int y1);
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)
                 {
@@ -171,7 +171,7 @@ namespace Hollowtide.Core
             var k = Tables.Buildings[kind];
             string crosses = "belt_crosses_" + k.Name;
             int ins = Sides.Rotate(InSidesFor(k, Rules), rotation), outs = Sides.Rotate(OutSidesFor(k), rotation);
-            FootprintCells(kind, pos, out int x0, out int y0, out int x1, out int y1);
+            FootTiles(kind, pos, rotation, out int x0, out int y0, out int x1, out int y1);
             bool Inside(int cell) { int x = cell % Grid.Width, y = cell / Grid.Width; return x >= x0 && x <= x1 && y >= y0 && y <= y1; }
             bool entered = false;
             for (int y = y0; y <= y1; y++)
@@ -215,9 +215,9 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Takes up every belt piece under this footprint at once: full refund, the items on them to the pile, as Remove does. Returns how many.</summary>
-        public int ClearBeltsUnder(int kind, Vec2 pos, EventBuffer events)
+        public int ClearBeltsUnder(int kind, Vec2 pos, EventBuffer events, int rotation = 0)
         {
-            FootprintCells(kind, pos, out int x0, out int y0, out int x1, out int y1);
+            FootTiles(kind, pos, rotation, out int x0, out int y0, out int x1, out int y1);
             int n = 0;
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)
@@ -233,9 +233,9 @@ namespace Hollowtide.Core
         /// What ClearBeltsUnder would give back, without doing it: per item, added into the array (its length the item count). The same
         /// sums as Remove: a plain tile's share of the belt price (with the fraction carried), a bridge's price, the items riding on them.
         /// </summary>
-        public void BeltsUnderRefund(int kind, Vec2 pos, int[] into)
+        public void BeltsUnderRefund(int kind, Vec2 pos, int[] into, int rotation = 0)
         {
-            FootprintCells(kind, pos, out int x0, out int y0, out int x1, out int y1);
+            FootTiles(kind, pos, rotation, out int x0, out int y0, out int x1, out int y1);
             int plain = 0;
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)
@@ -257,20 +257,13 @@ namespace Hollowtide.Core
                 into[tc.Items[i]] += (int)Math.Floor(TilePaidAhead[tc.Items[i]] + tc.Counts[i] * plain + 1e-4f); // as RefundTiles, one tile at a time, sums to this
         }
 
-        void FootprintCells(int kind, Vec2 pos, out int x0, out int y0, out int x1, out int y1)
-        {
-            float half = Tables.Buildings[kind].Size * 0.5f;
-            x0 = Grid.CellX(pos.x - half + 0.01f); x1 = Grid.CellX(pos.x + half - 0.01f);
-            y0 = Grid.CellY(pos.y - half + 0.01f); y1 = Grid.CellY(pos.y + half - 0.01f);
-        }
-
         /// <summary>
         /// 12 Nov (a camp among trees whose belt could not leave it): true when a cell beside this footprint can take a belt now (a free tile, or a
         /// belt, fork or building already there to link to). False: placed here, nothing can carry its goods away until a tree beside it is cut.
         /// </summary>
-        public bool HasWayOut(int kind, Vec2 pos)
+        public bool HasWayOut(int kind, Vec2 pos, int rotation = 0)
         {
-            FootprintCells(kind, pos, out int x0, out int y0, out int x1, out int y1);
+            FootTiles(kind, pos, rotation, out int x0, out int y0, out int x1, out int y1);
             bool free(int x, int y)
             {
                 if (x < 0 || y < 0 || x >= Grid.Width || y >= Grid.Height) return false;

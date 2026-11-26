@@ -30,7 +30,7 @@ namespace Hollowtide.Core
             }
             if (!Buildings.TryResolve(id, out int s)) return false;
             ref readonly Building b = ref Buildings.items[s];
-            int x0 = Grid.CellX(b.Pos.x - b.Half + 0.01f), x1 = Grid.CellX(b.Pos.x + b.Half - 0.01f), y0 = Grid.CellY(b.Pos.y - b.Half + 0.01f), y1 = Grid.CellY(b.Pos.y + b.Half - 0.01f);
+            FootTiles(b, out int x0, out int y0, out int x1, out int y1);
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++) into.Add(y * Grid.Width + x);
             return true;

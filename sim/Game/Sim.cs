@@ -1225,7 +1225,7 @@ namespace Hollowtide.Game
             {
                 if (!World.Buildings.IsAlive(s)) continue;
                 ref readonly Building b = ref World.Buildings.items[s];
-                float dx = Math.Max(0, Math.Abs(p.x - b.Pos.x) - b.Half), dy = Math.Max(0, Math.Abs(p.y - b.Pos.y) - b.Half);
+                var gap = World.FootGap(b, p); float dx = gap.x, dy = gap.y;
                 float d = (float)Math.Sqrt(dx * dx + dy * dy);
                 if (d < bestD) { bestD = d; best = s; }
             }

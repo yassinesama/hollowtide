@@ -405,7 +405,7 @@ namespace Hollowtide.Core
         public string Name;
         public BuildingRole Role;
         public Cost Cost = Cost.Free;
-        public float Hp = 100, Size = 2;
+        public float Hp = 100, Size = 2; [SaveAdded(40)] public float Depth;   // 26 Nov: Size its width ("tiles"), Depth its length front to back ("depth", 0 for Size); World.Footprint.cs reads both
         /// <summary>Seconds a frame of it takes to rise (0: it stands at once). Taking it down takes half.</summary>
         public float BuildSeconds;
         /// <summary>The unlock level this kind needs (see World.UnlockLevel).</summary>

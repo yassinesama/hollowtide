@@ -48,6 +48,14 @@ namespace Hollowtide.UI
             return run ? "Whole run" + (name.Length > 0 ? " to " + name : "") : LadderPlan.Label(next);
         }
 
+        // The card's rows from the bottom (26 Nov, FTT-251, his shot: "Burns" printed over the title). Buttons at 10 (28 high), the step
+        // button row at 44 when there is a next step (34 more height), the burn line above them, the info and title at the top.
+        public const float StepRowH = 34f, HintH = 16f, InfoTopGap = 52f;
+        public static float Height(bool hasStep) => 120f + (hasStep ? StepRowH : 0f);
+        public static float HintY(bool hasStep) => 44f + (hasStep ? StepRowH : 0f);
+        // Where the info line's bottom edge is, from the card's bottom: the burn line must stay under it.
+        public static float InfoBottom(bool hasStep) => Height(hasStep) - InfoTopGap;
+
         static string Num(float v) => Math.Round(v, 1).ToString("0.#", CultureInfo.InvariantCulture);
     }
 }

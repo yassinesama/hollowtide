@@ -489,9 +489,13 @@ namespace Hollowtide.UI
                     rebuild.interactable = runBtn.can;
                     rebuild.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 10), new Vector2(190, 28));
                     rebuild.gameObject.SetActive(true);
-                    stepH = 34f;
+                    stepH = BeltCardPlan.StepRowH;
                 }
-                root.sizeDelta = new Vector2(330, 104 + stepH);
+                // FTT-251 (his shot): this branch returns before the end of Refresh, which is where the hint is placed, so "Burns" stayed
+                // wherever the last selection left it and printed over the title. It sits on its own row above the buttons, under the info.
+                hint.rectTransform.sizeDelta = new Vector2(-24, BeltCardPlan.HintH);
+                hint.rectTransform.anchoredPosition = new Vector2(12, BeltCardPlan.HintY(stepH > 0f));
+                root.sizeDelta = new Vector2(330, BeltCardPlan.Height(stepH > 0f));
                 root.gameObject.SetActive(true);
                 return;
             }

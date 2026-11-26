@@ -14,6 +14,19 @@ namespace Hollowtide.UI.Check
             new UiStep { name = "Iron", material = "iron", hp = 100f, burnScale = 0f, rateScale = 1.4f, unlockLevel = 3 },
         };
 
+        // FTT-251, his shot: the burn line printed over the title because the belt card never placed it.
+        [Fact]
+        public void The_burn_line_sits_above_the_buttons_and_under_the_info_with_or_without_a_step_row()
+        {
+            foreach (bool step in new[] { false, true })
+            {
+                float hintTop = BeltCardPlan.HintY(step) + BeltCardPlan.HintH;
+                Assert.True(BeltCardPlan.HintY(step) >= 44f, "above the buttons at 10 (28 high), and the step row's foot at 44");
+                Assert.True(hintTop <= BeltCardPlan.InfoBottom(step), $"under the info line (step row: {step})");
+                Assert.True(BeltCardPlan.InfoBottom(step) < BeltCardPlan.Height(step) - 22f, "the info is under the title");
+            }
+        }
+
         [Fact]
         public void The_belt_card_reads_the_ladder_through_the_one_ladder_plan()
         {

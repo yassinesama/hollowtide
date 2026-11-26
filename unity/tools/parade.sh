@@ -24,6 +24,7 @@ map_of() {
     beltlab|beltdrag|leaks) echo maps/test-belt-lab ;;
     edges) echo maps/valley ;;
     abbeyfirst) echo maps/abbey ;;
+    meteor) echo maps/abbey ;;   # 26 Nov (FTT-093): the test arena is 60 m wide, the empty grass the scene wants is 45 m or more from the fire
     cast) echo maps/test-flat-arena ;;
     replayloop) echo maps/abbey ;;
     baselooks) echo maps/test-flat-arena ;;

@@ -94,6 +94,12 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - The card's rated figure (State.Rated) now reads World.GiveRateScale, the one reader of a giving building's pace (step rateScale from rules 125, 1 before), the same as StepGiveOut. Test: UnloaderRateTests card test.
 - Two different rate scales, do not mix them: b.RateScale is the hero's aura boost (Sim.Hero sets it each tick); TowerRateScale(b) is the upgrade step. The tower line in State.Rated reads only b.RateScale, not the step, so a stepped tower's rated shots a minute may also be low on its card (not checked, not this card).
 
+## Landed 26 Nov: FTT-220 rules 131, belt tiers (d1ec5174, e4dcac8a; why note af777480)
+
+- The belt row's "tiers" go through ReadTiers; each belt tier must say "burnScale" (Need, B17 refuses a typed default). BeltPiece.Tier is the step; a struct in an array takes no SaveAdded (old saves refused). World.BeltTiers.cs holds the step rules, LightBelt and IgniteBelts; World.OneStep.cs holds the step verdict walls and belts share.
+- Commands: UpgradeBuilding(belt tile id) steps one tile; UpgradeBeltRun(id) steps the run to its lowest step plus one. Price per tile through PayTiles with the price passed in (fractions kept); every step refunded when a tile comes up. State.BeltTiles gives Tier.
+- Not done: the drag-over upgrade (as walls), and the content row: the thing check wants icons for the stone and iron steps (make icons is a Unity run), so the row (values on the card) waits for them.
+
 ## Landed 26 Nov: FTT-206 rules 130, buildings on ramps again for stone (4f7e9381)
 
 - His decision of 20 Nov is back: a building over a tile that leans is placed and pays the stone slope extra (slope_needs_stone_2 before stone). Rules 127 to 129 refused it (a misreading of his words on the cliff faces). World.PaysSlope says who pays (92 to 126 any ramp tile; 127 to 129 none; 130 a leaning tile, never a belt piece) and World.SlopeRefuses holds the old refusal, 127 to 129 only. A level ramp-top tile (rules 129) is plain ground, free. "cliff" (astride a cliff edge) is refused at every level.

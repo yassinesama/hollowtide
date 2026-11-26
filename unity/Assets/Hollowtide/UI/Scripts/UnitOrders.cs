@@ -401,11 +401,17 @@ namespace Hollowtide.UI
             arrowImage.rectTransform.SetAsLastSibling();
         }
 
+        // The blank point filtered square both cursor pictures are drawn into, and the dark one pixel edge they share.
+        static Texture2D NewTexture(out Color32[] px, out Color32 edge)
+        {
+            px = new Color32[Px * Px];
+            edge = new Color32(20, 16, 12, 255);
+            return new Texture2D(Px, Px, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+        }
+
         static Sprite MakeArrow()
         {
-            var tex = new Texture2D(Px, Px, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            var px = new Color32[Px * Px];
-            var edge = new Color32(20, 16, 12, 255);
+            var tex = NewTexture(out var px, out var edge);
             var white = new Color32(255, 255, 255, 255);
             // An up arrow: a triangle head over a bar, a dark edge one pixel wide round it.
             for (int y = 0; y < Px; y++)
@@ -426,9 +432,7 @@ namespace Hollowtide.UI
 
         static Sprite Make(bool twin)
         {
-            var tex = new Texture2D(Px, Px, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            var px = new Color32[Px * Px];
-            var edge = new Color32(20, 16, 12, 255);
+            var tex = NewTexture(out var px, out var edge);
             var steel = new Color32(222, 228, 236, 255);
             var guard = new Color32(255, 211, 77, 255);
             var grip = new Color32(120, 72, 40, 255);

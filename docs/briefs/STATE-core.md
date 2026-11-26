@@ -100,6 +100,11 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - Kept on purpose: the rules 92 price code and the limits.json rampSurcharge* reading, for records below 127. A junction dropped onto a belt (CheckMergeOnBelt) does not go through the ground check, so a junction on a sloped belt still goes in.
 - Screens: the reason word "slope" has no words yet, and "cliff" still says "or on a ramp" (ReasonWords.cs). Bot test "a-dear-spot-never-blocks-a-payable-one" counts spots that ask stone, none from 127: stale, fight's.
 
+## Landed 26 Nov: FTT-176 tower card shows its step (ee514ca4)
+
+- sim/Core/World.TowerPace.cs: TowerReloadSeconds, TowerShotsPerMinute, TowerShotDamage, read by the shot (StepTowers) and the three card readers (State.Rated, Rates, TowerStats). A new tower figure on a card goes through these, never the row's ShotsPerSecond or Damage.
+- Left: TrackFed (World.Towers.cs, the "fed %" figure) still counts the row pace times the aura, without the step or the techs. Changing it moves a number the rules may read, so it needs its own card and a rules level if it does.
+
 ## Open
 
 - Next jobs: FTT-102, FTT-122, FTT-123.

@@ -123,7 +123,7 @@ namespace Hollowtide.World
         // wall's own look: the oak palette at the stone colour the wall marked "plinth" in the look table is made of (StoneLook).
         public sealed class Plinth { public GameObject Body; public float Floor; public Vector2[] Corners; public readonly List<Vector3> Bottom = new List<Vector3>(); public int PerEdge; }
         public const float PlinthSink = 0.1f;
-        const float FootReach = 0.95f;   // how far out of its middle, as a share of the half width, the rules read the ground under a footprint (MapView.HighestUnder, core's number: keep the two equal)
+        // how far out of its middle the rules read the ground under a footprint: MapView.FootReach (core 0f220e99), the one number
         const float PlinthStep = 0.25f;   // metres between two points of the bottom edge: at 1 in 1 the ground can dip at most a quarter of it between them, under the sink
 
         /// <summary>The plinth under a building, or null when it stands on flat ground (the ramp check reads it).</summary>
@@ -144,7 +144,7 @@ namespace Hollowtide.World
                     // 26 Nov (his shot: towers at a cliff top on a wall pillar down the cliff): the ground is asked where the rules ask it
                     // (MapView.HighestUnder, 0.95 of the half width), not on the tile's very edge, which at a cliff reads the low ground
                     // across the border. The plinth then reaches only ground the footprint stands on, so a ramp, never a cliff face.
-                    float g = heightAt(x + Mathf.Clamp(at.x - x, -half * FootReach, half * FootReach), y + Mathf.Clamp(at.y - y, -half * FootReach, half * FootReach));
+                    float g = heightAt(x + Mathf.Clamp(at.x - x, -half * MapView.FootReach, half * MapView.FootReach), y + Mathf.Clamp(at.y - y, -half * MapView.FootReach, half * MapView.FootReach));
                     lowest = Mathf.Min(lowest, g);
                     p.Bottom.Add(new Vector3(at.x, g - PlinthSink, at.y));
                 }

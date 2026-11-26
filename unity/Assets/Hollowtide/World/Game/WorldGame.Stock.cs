@@ -47,12 +47,13 @@ namespace Hollowtide.World
         readonly Dictionary<int, StockView> stocks = new Dictionary<int, StockView>();
         readonly HashSet<int> stockSeen = new HashSet<int>();
         public int StockPiecesShown { get; private set; }   // pieces drawn this frame over every store (the storehouse look scene)
-        public int StockSignsShown { get; private set; }
+        public int StockSignsShown { get; private set; }   // signs showing a picture (a store holding something), not the empty ones
+        public int StockPlacesTotal { get; private set; }  // every place on every shelf of the drawn stores (a full store shows them all)
 
         void ShowStocks(RenderSnapshot cur)
         {
             if (cur == null) return;
-            stockSeen.Clear(); StockPiecesShown = 0; StockSignsShown = 0;
+            stockSeen.Clear(); StockPiecesShown = 0; StockSignsShown = 0; StockPlacesTotal = 0;
             for (int i = 0; i < cur.BuildingCount; i++)
             {
                 int k = cur.BuildingKind[i];
@@ -70,8 +71,9 @@ namespace Hollowtide.World
                 if (sv.Sign != null)
                 {
                     sv.Sign.Show(count > 0 ? item : -1, count > 0 && item >= 0 && item < belts.Looks.Count ? belts.Looks[item] : default);
-                    StockSignsShown++;
+                    if (count > 0 && item >= 0) StockSignsShown++;
                 }
+                StockPlacesTotal += sv.Shelves.Count * block.PerShelf;
                 StockPieces(sv, block, count > 0 ? item : -1, count, most);
             }
             DropGone(stocks, stockSeen);

@@ -2069,6 +2069,7 @@ namespace Hollowtide.World
             string dir = ShotDir("storehouselook");
             int MostOf(int id) { for (int i = 0; i < Cur.BuildingCount; i++) if (Cur.BuildingId[i] == id) return Cur.BuildingHopperMax[i]; return 0; }
             int Held(int id) { for (int i = 0; i < Cur.BuildingCount; i++) if (Cur.BuildingId[i] == id) return Cur.HopperN[i] > 0 ? Cur.HopperCount[i * RenderSnapshot.MaxHoppers] : 0; return 0; }
+            IEnumerator Frames(int n) { FrameCap.Stir(); int from = Time.renderedFrameCount; yield return WaitFor(() => { FrameCap.Stir(); return Time.renderedFrameCount >= from + n; }, 5f); }
             IEnumerator Fill(int id, string item, int toCount)
             {
                 int add = toCount - Held(id);
@@ -2077,14 +2078,16 @@ namespace Hollowtide.World
                 runner.Send(new Hollowtide.Game.DebugFillStore(id, item, add), (ok, reason) => verdict = ok ? "ok" : reason);
                 yield return WaitFor(() => verdict != null, 5f);
                 Check($"filled {item} to {toCount}", verdict == "ok", verdict ?? "no answer");
-                yield return new WaitForSeconds(0.6f);
+                // The snapshot holds it, then a frame is drawn after that (a paused, untouched game draws none: FrameCap.Stir wakes it).
+                yield return WaitFor(() => { FrameCap.Stir(); return Held(id) == toCount; }, 5f);
+                yield return Frames(2);
             }
             Vector3 At(int id) { foreach (var b in HudGame().State.buildings) if (b.id == id) return WorldKit.ToWorld(b.pos.x, b.pos.y) + Vector3.up * 1.2f; return Vector3.zero; }
             var wg = WorldGame.Current;
             int most = MostOf(ids[0]);
             Check("the snapshot gives the store's most", most > 0, $"BuildingHopperMax {most}");
             // wood: empty, half, full (the three sides' pictures each time)
-            yield return new WaitForSeconds(0.5f);
+            yield return Frames(3);
             int shownEmpty = wg.StockPiecesShown;
             yield return PhotoAround(dir, "1-wood-empty", At(ids[0]), 6f);
             yield return Fill(ids[0], "wood", most / 2);
@@ -2094,7 +2097,7 @@ namespace Hollowtide.World
             int shownFull = wg.StockPiecesShown;
             yield return PhotoAround(dir, "3-wood-full", At(ids[0]), 6f);
             Check("pieces grow with the stock", shownEmpty == 0 && shownHalf > shownEmpty && shownFull > shownHalf, $"empty {shownEmpty}, half {shownHalf}, full {shownFull}");
-            Check("a full store shows every place", wg.StockSignsShown >= 1 && shownFull > 0, $"full {shownFull} pieces, signs {wg.StockSignsShown}");
+            Check("a full store shows every place and its sign", wg.StockPlacesTotal > 0 && shownFull == wg.StockPlacesTotal && wg.StockSignsShown == 1, $"full {shownFull} pieces of {wg.StockPlacesTotal} places, signs with a picture {wg.StockSignsShown}");
             // stone and stone arrows, half full
             yield return Fill(ids[1], "stone", MostOf(ids[1]) / 2);
             yield return Fill(ids[2], "stone_arrow", MostOf(ids[2]) / 2);
@@ -2114,12 +2117,11 @@ namespace Hollowtide.World
                 bool moved = Tier() != tier0 || LevelNow() != level0;
                 Check("the storehouse goes up a step: " + name, moved, $"tier {tier0} to {Tier()}, level {level0} to {LevelNow()}");
                 if (!moved) yield break;
-                yield return new WaitForSeconds(0.5f);
+                yield return Frames(3);
                 int most2 = MostOf(ids[0]);
                 Check("a step holds more", most2 > most, $"{most} to {most2}");
                 most = most2;
                 yield return Fill(ids[0], "wood", most);
-                yield return new WaitForSeconds(0.5f);
                 yield return PhotoAround(dir, name, At(ids[0]), 6f);
                             }
         }

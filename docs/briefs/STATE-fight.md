@@ -1,3 +1,11 @@
+# feed-the-towers-fight: state, 26 Nov evening, three diagnoses from his abbey run 16:10 (FTT-261 necro-idle, FTT-265 monsters-mill, FTT-252 drummer-earlier)
+
+- Probe 141d45e8 (tools/headless/NecroTrace.cs, hooks in Replay.cs): REPLAY_NECRO=1 make replay traces each necromancer every second plus its wind ups, throws, summons, raises, and a census at dusk and dawn; REPLAY_MILL=1 prints every 5 s of night, by kind, the living count, metres gained toward the fire and who stands still; with REPLAY_UPTO it plays on past the log's last command.
+- Trap: the perf log's "enemies" is the snapshot's Enemies.High (how big the store grew), not living monsters. His run showed 2000; the replay counts 1 to 76 alive. A first diagnosis built on it (the cap starves summons) was wrong and withdrawn.
+- Replaying a run whose content was dirty: today's content refuses his saves (content shape). Pass the build commit's content: git archive <commit> content into the scratchpad, then make replay FILE="<log> --content <dir>/content", REPLAY_STATE=<a .state beside the log>. To test a dirty map he had, copy that map into the archived folder.
+- FTT-261: the necromancer works but is tuned short. Night 9 from tick 41504: 4200 life (hpScale 0.1), raises 173 dead at 41804, 4 meteors one every 18 s, 1 bone hound at 60 s, dead after about 82 s. The fix is content, his answer pending (hpScale, summonEverySeconds, attacksPerSecond).
+- FTT-265: nobody mills on clean content. With the drummers the pack walks backward at the east wall corner (40,-29), ticks 49300 to 49500. Cause FTT-252: the drum pack's front is the drummer's last heading, not its road (World.Drum.cs). Fix carded for core as drummer-front. Proof: NightTenCrowdTests on the live content, a heavy runner stuck at (26.5,-28.3) by tick 2405.
+
 # feed-the-towers-fight: state, 26 Nov, towers off the ramps at rules 130 (FTT-207, card bot-ramps-130)
 
 - Rules 130 (FTT-206) take a building on a leaning ramp tile again, for a stone extra (World.SlopeExtra). Guard (48 seeds to night 12, stage 4): abac7924 (rules 129) 209/219 of 576; 2ee8c170 (rules 130, bot unchanged) 208/219; with towers kept off ramps 209/219. The only seed that moved: 124 base alone, an arrow tower at (14,-18) on the abbey's east ramp on day 4 at 1110 s, then the fire fell on night 5, not 6.

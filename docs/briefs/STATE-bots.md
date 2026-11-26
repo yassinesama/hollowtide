@@ -1,4 +1,4 @@
-# feed-the-towers-bots: state, 24 Nov
+# feed-the-towers-bots: state, 26 Nov
 
 The session that writes the economy part of the bot's body for the concept learner: the economy needs' scripts and facts, their arithmetic, their fault tests. Design (shift-game-design) orders, the learner reads facts and needs. Method: docs/bot-method.md. Code: tools/headless.
 
@@ -11,6 +11,16 @@ The reference brain (Iterative 12, tools/concept-learner/guard/brain-night8-pass
 - Both settings: 331 nights held of 1152.
 - On 24 Nov (rules 115 and older) the same brain held nights 1 to 8 in 48 of 48 full games and 47 of 48 towers alone. Everything since (walls by day only, the wall target rule, scarce ammo, the plank, stone and iron ladder, the mine limit, the new waves) took it to night 5 or 6 and night 3. Old guard numbers in this file and in STATE-fight.md do not compare with this one.
 - Guard from now: the same command on the newest landed base, a change lands only if neither setting's nights held drops; numbers in the commit message.
+
+## 26 Nov: bot-storage (FTT-115), A1 landed, A2 and A3 handed to a new card
+
+- Landed: 57879c80 (the arrow workshop at a quarry: mine, combiner, its own storehouse, an unloader on the storehouse feeding the pile's wood back into the combiner, one belt out to a tower line; PlanBot.Arrows.cs rewritten; Lines.cs dead-belt cleanup asks World.GivesOutput; test economy arrows-through-the-storehouse; the three stone tests exclude the combiner; fight's stack-point test set aside for card bot-feed-before-tower), b35a17a4 (stage 6 in stages.json, base.json no longer excludes the storehouse), 9e7f99a4 (changelog, flow).
+- Guard on 98bbdc06, stage 4 against stage 6, reference brain baseline-ref, 48 seeds to night 12: towers alone 104 to 122 of 576, full game 180 to 180 (every full game the same: the workshop is planned but every plain belt route from the storehouse to a line is boxed in, even with a 70 tile cap).
+- Next for A1: a bridges fallback for the storehouse's belt out (like BridgedOutlet: the rules' RouteBeltPoints cut into legs, each checked with sim.Check), then guard the full game.
+- A2 done, not guarded: tmp/bot-storage/a2-outlet-into-a-storehouse.patch applies on 9e7f99a4 (StoreOutlet in PlanBot.Outlet.cs, test economy outlet-into-a-storehouse, outlet-rides-over-a-belt excludes the storehouse). All 176 bot tests passed with it. Guard it after fight's guard-rebuilds lands.
+- A3 not started: a storehouse at a line's end, filled before night 7, feeds the line back in winter, paused while its towers are full, its towers added to the unloader's served set. LineJoins and WayOutOf in PlanBot.Arrows.cs are the shared helpers.
+- Guard method now (replaces guard9.sh below): tmp/bot-storage/session-scripts/guard.sh <base> <tag> <stage before> <stage after> <files>; it pins the base, copies it, deletes bin and obj of tools/headless AND tools/concept-learner in the after copy (else the after copy measures stale code), copies the changed files from a side copy, runs seed-classes --seeds 1,3,4,8,9,14,15,17,101-140 --nights 12 --state baseline-ref --stage N --camp-cap 0 --hidden 12, then held.py prints nights held per setting. Edit its WT line to the side copy.
+- Gotchas: a guard with equal numbers may be a void guard (base.json barred the storehouse); prove the thing gets built with one Log line under a known tag such as [need:stone], the eval drops unknown tags. The commit hook refuses tools/headless and tools/concept-learner in one commit.
 
 ## How to work
 

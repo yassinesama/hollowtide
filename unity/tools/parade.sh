@@ -87,6 +87,7 @@ cast            maps/test-flat-arena   proof  front  1200
 replayloop      maps/abbey             proof  front  720
 baselooks       maps/test-flat-arena   proof  front  300
 abbeydecor      maps/abbey             proof  front  200
+rockslabs       maps/abbey             proof  front  120   # 26 Nov (FTT-291): low rocks on the rock cells no peak covers
 forms           maps/abbey             proof  front  200
 rampcheck       maps/abbey             proof  front  300
 rampall         maps/abbey             -      -      -

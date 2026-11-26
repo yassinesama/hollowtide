@@ -114,6 +114,9 @@ namespace Hollowtide.World
                     Lay(2, c, map.GridOriginX + (x + 0.5f) * c, map.GridOriginY + (y + 0.5f) * c, Quaternion.Euler(0, rng.Next(4) * 90f, 0));
                     edgeRocks++;
                 }
+            // 26 Nov (FTT-291, his "never use that grey tile, on any map"): a rock cell no peak covers was the bare top of the mass, a flat grey
+            // slab that looks like ground. Every such cell gets its own low rock, so it reads as mountain. The rules are untouched.
+            BareRockFilled = FillBareRock(map, IsRock, (px, py) => Lay(2, c, px, py, Quaternion.Euler(0, rng.Next(4) * 90f, 0)));
             Blocked = (cx, cy) => BlockRock(cx - cx % step, cy - cy % step);
             BuildRockMass(map, mat);
             SmallRocksDrawn = 0;
@@ -121,6 +124,30 @@ namespace Hollowtide.World
             foreach (var r in rocks) { var b = rockBatches[r.Look].Mesh != null ? rockBatches[r.Look].Mesh.bounds.size : Vector3.zero; var s = r.Place.lossyScale; if (Mathf.Max(Mathf.Abs(b.x * s.x), Mathf.Abs(b.z * s.z)) < 4f) SmallRocksDrawn++; }   // the small boulder model (19 Nov: the mountain's own 2 m blocks are its accepted body)
             Debug.Log($"rocks: {rocks.Count} laid, {edgeRocks} small edge rocks, {PartialRockCells} rock cells in partial blocks left undrawn (for content to open)");
             BuildRockTops(map);
+        }
+
+        public static readonly List<Vector2> BareRockAt = new List<Vector2>();   // checks: where each of them lies, in the map's own numbers
+        public static int BareRockFilled;   // checks: rock cells no peak covers that got a low rock of their own (FTT-291)
+
+        // A rock cell is covered when a peak's footprint (a square of its Wide around its centre) holds the cell's centre. Every rock cell
+        // that is not gets one low rock through lay(x, y), a point in the map's own numbers. Returns how many were filled.
+        static int FillBareRock(MapView map, System.Func<int, int, bool> isRock, System.Action<float, float> lay)
+        {
+            int w = map.GridWidth, h = map.GridHeight, filled = 0;
+            float c = map.GridCell;
+            BareRockAt.Clear();
+            var covered = new bool[w * h];
+            foreach (var pk in map.RockPeaks)
+            {
+                float half = pk.Wide * 0.5f;
+                int x0 = Mathf.Max(0, Mathf.FloorToInt((pk.X - half - map.GridOriginX) / c)), x1 = Mathf.Min(w - 1, Mathf.FloorToInt((pk.X + half - map.GridOriginX) / c));
+                int y0 = Mathf.Max(0, Mathf.FloorToInt((pk.Y - half - map.GridOriginY) / c)), y1 = Mathf.Min(h - 1, Mathf.FloorToInt((pk.Y + half - map.GridOriginY) / c));
+                for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) covered[y * w + x] = true;
+            }
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    if (isRock(x, y) && !covered[y * w + x]) { var pt = new Vector2(map.GridOriginX + (x + 0.5f) * c, map.GridOriginY + (y + 0.5f) * c); lay(pt.x, pt.y); BareRockAt.Add(pt); filled++; }
+            return filled;
         }
 
         // Every frame: the rocks near the screen, normal once seen, dimmed over the fog before that.

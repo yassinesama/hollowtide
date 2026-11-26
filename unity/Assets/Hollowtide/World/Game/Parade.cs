@@ -183,6 +183,7 @@ namespace Hollowtide.World
                 "enemyselect" => EnemySelectScene(),
                 "rockcells" => RockCellsScene(),
                 "rockheights" => RockHeightsScene(),
+                "rockslabs" => RockSlabsScene(),
                 "gap" => GapScene(),
                 "holeopen" => HoleOpenScene(),
                 "abbeyse" => AbbeySouthEastScene(),
@@ -10754,6 +10755,30 @@ namespace Hollowtide.World
             var top = WorldKit.ToWorld(peaks[ti].X, peaks[ti].Y);
             Debug.Log($"parade {scene}: rules say {tallest:0.00} m for the peak at ({peaks[ti].X:0}, {peaks[ti].Y:0}); drawn top at {Mathf.Max(0f, WorldGame.RockTopAt(top.x, top.z) - top.y):0.00} m over its ground");
             yield return PhotoAround(dir, "tallest-peak", top + Vector3.up * (tallest * 0.5f), tallest * 2.5f);
+        }
+
+        // FTT-291 (26 Nov, his "never use that grey tile"): every rock cell no peak covers is drawn as a low rock of its own. The abbey keeps
+        // 52 such cells (the strip beside the east ramp, two caps by the west walls). The scene says how many were filled, and shoots the
+        // first one and the one farthest from it from four sides, low and close, to see rocks and no flat grey slab.
+        IEnumerator RockSlabsScene()
+        {
+            string dir = ShotDir("rockslabs");
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            yield return new WaitForSeconds(1f);
+            var at = WorldGame.BareRockAt;
+            Check("every bare rock cell got a low rock", WorldGame.BareRockFilled > 0 && at.Count == WorldGame.BareRockFilled, $"{WorldGame.BareRockFilled} cells filled on this map");
+            if (at.Count == 0) yield break;
+            var far = at[0]; foreach (var q in at) if ((q - at[0]).sqrMagnitude > (far - at[0]).sqrMagnitude) far = q;
+            var spots = new[] { ("1-first", at[0]), ("2-farthest", far) };
+            foreach (var (name, pt) in spots)
+            {
+                var w = WorldKit.ToWorld(pt.x, pt.y, 0.4f);
+                Debug.Log($"parade {scene}: {name} bare rock cell at ({pt.x:0.0}, {pt.y:0.0}), rock top there {WorldGame.RockTopAt(w.x, w.z) - w.y:0.00} m over the ground");
+                yield return PhotoAround(dir, name, w, 9f);
+            }
         }
 
         IEnumerator RockCellsScene()

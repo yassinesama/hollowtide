@@ -601,9 +601,12 @@ bone_dragon.glb
 bone_drakeling.glb
 ember_drake.glb
 exploder_tnt.glb
+hoard_rat.glb
 ram_carrier.glb
 shield_husk.glb
 skeleton_catapult.glb
+war_drummer.glb
+wraith.glb
 
 ## Icons
 Buildings/arrow_tower.png

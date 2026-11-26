@@ -87,6 +87,43 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(tried > 0, "no sloped belt tile on the abbey start");
         }
 
+        /// <summary>
+        /// 26 Nov, FTT ramp-top-level, rules 129 (Codex, build 6 review): the row a ramp marks past its top line stands at the plateau's
+        /// height (rise 1) but keeps its uphill way, so rules 127 called it sloped. A building over such level tiles only goes in now;
+        /// over a leaning tile it is still refused.
+        /// </summary>
+        [Theory]
+        [InlineData("abbey.json")]
+        [InlineData("valley.json")]
+        public void A_level_tile_at_a_ramp_top_takes_a_building(string mapFile)
+        {
+            string file = Path.Combine(Fixtures.ContentDir, "maps", mapFile);
+            var now = Make(file, World.RulesNow);
+            var before = Make(file, World.RulesRampTopFlat - 1);
+            var w = now.World;
+            var g = w.Grid;
+            int tops = 0, level = 0, leaning = 0, goesIn = 0;
+            for (int c = 0; c < g.CellCount; c++)
+            {
+                if (!g.Sloped(c)) continue;
+                bool top = g.RampRise[c] >= 1f;
+                if (top) tops++;
+                for (int kind = 0; kind < w.Tables.Buildings.Count; kind++)
+                {
+                    var k = w.Tables.Buildings[kind];
+                    if (kind == now.Content.HearthfireKind || k.Size <= 0 || k.Role == BuildingRole.Merge) continue;
+                    var spot = now.SnapBuilding(g.CellCentre(c), (int)System.Math.Round(k.Size));
+                    if (before.World.CheckBuilding(kind, spot, out _) != World.SlopeReason) continue;   // the slope was its only refusal
+                    string? why = w.CheckBuilding(kind, spot, out _);
+                    // Over a leaning tile: still refused (a rock tile met first in the same footprint may give its own reason now).
+                    if (CoversSlope(w, kind, spot)) { leaning++; Assert.True(why != null, $"{mapFile}: {k.Name} over a leaning tile at ({spot.x}, {spot.y}) goes in"); }
+                    else { level++; Assert.True(why != World.SlopeReason, $"{mapFile}: {k.Name} over level ramp top tiles at ({spot.x}, {spot.y}) still refused as slope"); if (why == null) goesIn++; }
+                }
+            }
+            output.WriteLine($"{mapFile}: {tops} level ramp top tiles; {level} spots over them only, {goesIn} now take a building; {leaning} over a leaning tile stay refused");
+            Assert.True(tops > 0 && goesIn > 0, $"{mapFile}: tops {tops}, level spots {level}, going in {goesIn}");
+        }
+
         /// <summary>The player's orders say it too: placing on a slope and moving a finished building onto one are refused with "slope".</summary>
         [Fact]
         public void Placing_and_moving_onto_a_slope_are_refused_on_the_abbey()

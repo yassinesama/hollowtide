@@ -66,10 +66,16 @@ namespace Hollowtide.Core
                 for (int x = Math.Max(0, x0); x <= Math.Min(Grid.Width - 1, x1); x++)
                 {
                     int c = y * Grid.Width + x;
-                    if (sloped ? Grid.Sloped(c) : Grid.ramp[c]) return true;
+                    if (sloped ? SlopedTile(c) : Grid.ramp[c]) return true;
                 }
             return false;
         }
+
+        /// <summary>
+        /// The tile a building refuses (rules 127): a ramp tile with an uphill way. From rules 129 (Codex, build 6 review) only one that
+        /// leans (Grid.Leans): the row past a ramp's top line stands level at the plateau's height and takes a building.
+        /// </summary>
+        bool SlopedTile(int c) => Rules >= RulesRampTopFlat ? Grid.Leans(c) : Grid.Sloped(c);
 
         /// <summary>26 Nov, rules 127 (his words: "we should never be able to build on them"): why a building is refused over a sloped tile.</summary>
         public const string SlopeReason = "slope";

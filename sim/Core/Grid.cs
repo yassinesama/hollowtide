@@ -76,6 +76,9 @@ namespace Hollowtide.Core
         /// <summary>A ramp tile that leans (it has an uphill way): from rules 127 no building stands on one (World.SlopeReason).</summary>
         public bool Sloped(int c) => ramp[c] && (RampUpX[c] != 0 || RampUpY[c] != 0);
 
+        /// <summary>26 Nov, rules 129: a sloped tile whose centre is below the slope's top (rise under 1). A rise 1 tile lies past the top line, level with the plateau.</summary>
+        public bool Leans(int c) => Sloped(c) && RampRise[c] < 1f;
+
         /// <summary>
         /// 26 Nov: the steepest a slope may lean, metres up per metre along (2 up for 1 along). A map whose slope is steeper is refused at
         /// load (TooSteep), so the drawing may take anything steeper for a cliff face (MapView.SteepestGrade hands it on).

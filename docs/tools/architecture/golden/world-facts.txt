@@ -664,6 +664,8 @@ Buildings/tesla_tower.png
 Buildings/tesla_tower_iron.png
 Buildings/tesla_tower_stone.png
 Buildings/unloader.png
+Buildings/unloader_iron.png
+Buildings/unloader_stone.png
 Buildings/volley_tower.png
 Buildings/volley_tower_iron.png
 Buildings/volley_tower_plank.png

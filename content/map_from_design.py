@@ -112,6 +112,35 @@ def walk(m):
     return {r["id"]: dist.get(cell(r["pos"])) for r in m["rifts"]}
 
 
+def resource_nodes(rows, W, H):
+    """The trees, stone and ore a drawing makes, as map nodes. One home for the counting: build() uses it, and so does the map sheet
+    tool (content/map_sheet.py) when it measures a drawing the builder refuses for another reason (a plateau with a hole)."""
+    X = lambda c: -W / 2 + c
+    Y = lambda r: H / 2 - r
+    at = lambda c, r: rows[r][c] if 0 <= r < H and 0 <= c < W else "#"
+    tile = lambda p: (int(math.floor(p[0] + W / 2)), int(math.floor(H / 2 - p[1])))
+    cells = {ch: {(c, r) for r in range(H) for c in range(W) if rows[r][c] == ch} for ch in LETTERS}
+    # A tree is 2 by 2 m in the game, centred on a tile corner: each T tile snaps to the 2 m lattice, one tree per lattice
+    # point, and each patch of T is one grove (woods_<n>_<k>, as check.py names groves).
+    nodes = []
+    for k, group in enumerate(patches(cells["T"]), 1):
+        spots = sorted({(2 * round((X(c) + 0.5) / 2), 2 * round((Y(r) - 0.5) / 2)) for c, r in group})
+        # a tree covers the four tiles round its corner: none of them may be rock, plateau, stone or ore (18 Nov, shift-sound:
+        # the abbey turned into a design has trees on 1 m tiles beside rock, and the snap moved some onto it)
+        spots = [(x, y) for x, y in spots if all(at(*tile((x + dx, y + dy))) in (".", "T") for dx in (-0.5, 0.5) for dy in (-0.5, 0.5))]
+        nodes += [{"id": f"woods_{k}_{i + 1}", "kind": "woods", "pos": [x, y], "radius": 1.0, "amount": TREE_WOOD, "purity": 1.0}
+                  for i, (x, y) in enumerate(spots)]
+    for ch, kind in ORES.items():
+        for k, group in enumerate(patches(cells[ch]), 1):
+            cx = sum(X(c) + 0.5 for c, r in group) / len(group)
+            cy = sum(Y(r) - 0.5 for c, r in group) / len(group)
+            nodes.append({"id": f"{kind}_{k}", "kind": kind, "pos": [round(cx), round(cy)],
+                          "radius": round(max(1.0, math.sqrt(len(group) / math.pi)), 2), "amount": ORE_PER_TILE * len(group), "purity": 1.0})
+    rocks = [n for n in nodes if n["kind"] != "woods"]
+    nodes = [n for n in nodes if n["kind"] != "woods" or all(math.dist(n["pos"], o["pos"]) >= n["radius"] + o["radius"] for o in rocks)]
+    return nodes
+
+
 def build(design):
     why = []
     name = design.get("name", "")
@@ -174,25 +203,7 @@ def build(design):
     if len(plateaus) > 255:
         why.append("at most 255 plateaus on a map")
 
-    # Trees, stone and ore.
-    # A tree is 2 by 2 m in the game, centred on a tile corner: each T tile snaps to the 2 m lattice, one tree per lattice
-    # point, and each patch of T is one grove (woods_<n>_<k>, as check.py names groves).
-    nodes = []
-    for k, group in enumerate(patches(cells["T"]), 1):
-        spots = sorted({(2 * round((X(c) + 0.5) / 2), 2 * round((Y(r) - 0.5) / 2)) for c, r in group})
-        # a tree covers the four tiles round its corner: none of them may be rock, plateau, stone or ore (18 Nov, shift-sound:
-        # the abbey turned into a design has trees on 1 m tiles beside rock, and the snap moved some onto it)
-        spots = [(x, y) for x, y in spots if all(at(*tile((x + dx, y + dy))) in (".", "T") for dx in (-0.5, 0.5) for dy in (-0.5, 0.5))]
-        nodes += [{"id": f"woods_{k}_{i + 1}", "kind": "woods", "pos": [x, y], "radius": 1.0, "amount": TREE_WOOD, "purity": 1.0}
-                  for i, (x, y) in enumerate(spots)]
-    for ch, kind in ORES.items():
-        for k, group in enumerate(patches(cells[ch]), 1):
-            cx = sum(X(c) + 0.5 for c, r in group) / len(group)
-            cy = sum(Y(r) - 0.5 for c, r in group) / len(group)
-            nodes.append({"id": f"{kind}_{k}", "kind": kind, "pos": [round(cx), round(cy)],
-                          "radius": round(max(1.0, math.sqrt(len(group) / math.pi)), 2), "amount": ORE_PER_TILE * len(group), "purity": 1.0})
-    rocks = [n for n in nodes if n["kind"] != "woods"]
-    nodes = [n for n in nodes if n["kind"] != "woods" or all(math.dist(n["pos"], o["pos"]) >= n["radius"] + o["radius"] for o in rocks)]
+    nodes = resource_nodes(rows, W, H)
 
     # The base and the rifts.
     bx, by = design.get("base", [0, 0])

@@ -231,7 +231,9 @@ code_words = set()
 for path in glob.glob(os.path.join(HOLLOW, "**", "*.cs"), recursive=True) + glob.glob(os.path.join(REPO, "sim", "**", "*.cs"), recursive=True):
     code_words |= set(re.findall(r'"([A-Za-z_][A-Za-z0-9_]*)"', read(path)))
 
-DOC_KEYS = {"what", "displayName", "plural", "_comment"}   # words for the screen, checked by the names rule instead
+DOC_KEYS = {"what", "displayName", "plural", "_comment"}
+# Keys on a row that the content tools read and the game does not (the map sheet tool counts a lumber camp's trees): not a typo.
+TOOL_KEYS = {"treesPerCamp"}   # words for the screen, checked by the names rule instead
 
 
 def unread_keys(group, name, row):
@@ -239,7 +241,7 @@ def unread_keys(group, name, row):
         # A key starting with an underscore whose value is text is a note about the key beside it (hero.json), not a setting.
         if k.startswith("_") and isinstance(row[k], str):
             continue
-        if k not in code_words and k not in DOC_KEYS:
+        if k not in code_words and k not in DOC_KEYS and k not in TOOL_KEYS:
             fail("keys", f"{group} {name}: key {k} is never read by the game code (a typo, or the sim lacks it)")
 
 

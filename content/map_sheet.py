@@ -26,8 +26,6 @@ PICTURES = os.path.join(ROOT, "tmp", "map-sheet")   # throwaway output goes unde
 sys.path.insert(0, CONTENT)
 
 LOW = set(".Tsicu")
-WALL_LINE = (19, 40)     # walking tiles from the fire where a wall near the base stands (19: content/check.py check_breach)
-TREES_PER_CAMP = 8       # trees that keep one camp busy (his 4 Nov rule in docs/DESIGN.md)
 
 
 def rows_of(name):
@@ -237,16 +235,10 @@ def measure(design):
     try:
         _name, m, _len = MFD.build(design)        # the game's own builder: refuses a drawing the game could not load
     except SystemExit:
-        # an older drawing the builder refuses (the abbey copy: a plateau with a hole) is still measured, its trees and rocks
-        # counted the builder's way: one tree per even corner whose four tiles are grass or trees, one deposit per patch
+        # a drawing the builder refuses for another reason (the abbey copy: a plateau with a hole) is still measured; its trees and
+        # rocks are counted by the builder's own function, never a copy of it
         print(f"measure: the builder refuses {design['name']} (lines above); measured anyway", file=sys.stderr)
-        cells = {ch: {(c, r) for r in range(H) for c in range(W) if rows[r][c] == ch} for ch in "Tsicu"}
-        spots = {(2 * round((c - W / 2 + 0.5) / 2), 2 * round((H / 2 - r - 0.5) / 2)) for c, r in cells["T"]}
-        tile = lambda x, y: (int(math.floor(x + W / 2)), int(math.floor(H / 2 - y)))
-        m = {"nodes": [{"kind": "woods", "pos": [x, y]} for x, y in spots if all(at(*tile(x + dx, y + dy)) in ".T" for dx in (-0.5, 0.5) for dy in (-0.5, 0.5))]}
-        for ch, kind in MFD.ORES.items():
-            for group in MFD.patches(cells[ch]):
-                m["nodes"].append({"kind": kind, "pos": [sum(c - W / 2 + 0.5 for c, r in group) / len(group), sum(H / 2 - r - 0.5 for c, r in group) / len(group)]})
+        m = {"nodes": MFD.resource_nodes(rows, W, H)}
     cell = lambda p: (int(math.floor(p[0] + W / 2)), int(math.floor(H / 2 - p[1])))
     level = lambda ch: 0 if ch in LOW else (1 if ch == "/" else (2 if ch == "^" else -1))
 
@@ -303,6 +295,7 @@ def measure(design):
 
     enemies, buildings, limits = rows_of("enemies"), rows_of("buildings"), rows_of("limits")
     wall = buildings["walls"]
+    line = limits["wallLine"]
     per_rift, gates, paths = [], set(), []
     for rf in design["rifts"]:
         c = cell(rf["pos"])
@@ -314,8 +307,8 @@ def measure(design):
             path.append(prev[path[-1]])
         paths.append(path)
         low = [p for p in path if at(*p) in LOW and math.dist(p, c) > rf.get("deadRadius", 10) + 2]
-        near = [p for p in low if WALL_LINE[0] <= dist[p] <= WALL_LINE[1]] or low
-        far = [p for p in low if dist[p] > WALL_LINE[1] + 6]
+        near = [p for p in low if line["nearFrom"] <= dist[p] <= line["nearTo"]] or low
+        far = [p for p in low if dist[p] > line["farFrom"]]
         gate = min(near, key=lambda p: len(front(p)))
         neck = min(far, key=lambda p: len(front(p))) if far else None
         gates |= front(gate)
@@ -338,8 +331,9 @@ def measure(design):
     trees = [n for n in m["nodes"] if n["kind"] == "woods"]
     safe = [n for n in trees if is_in(n["pos"])]
     cap = buildings["lumber_camp"]["maxByLevel"]
+    per_camp = buildings["lumber_camp"]["treesPerCamp"]
     out["trees (all / inside the near walls)"] = f"{len(trees)} / {len(safe)}"
-    out[f"camps the inside trees keep busy ({TREES_PER_CAMP} trees a camp; the fire allows {cap[0]}, {cap[1]}, {cap[2]})"] = f"{len(safe) / TREES_PER_CAMP:.1f}"
+    out[f"camps the inside trees keep busy ({per_camp} trees a camp; the fire allows {cap[0]}, {cap[1]}, {cap[2]})"] = f"{len(safe) / per_camp:.1f}"
     for kind, label in (("quarry", "stone"), ("iron", "iron"), ("coal", "coal"), ("copper", "copper")):
         ns = sorted((dist.get(cell(n["pos"]), 1e9), is_in(n["pos"])) for n in m["nodes"] if n["kind"] == kind)
         out[f"{label} deposits: inside / outside the near walls (walk from the fire)"] = (

@@ -55,7 +55,7 @@
   },
   "lumber_camp": {"hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "fewNodes": 3, "group": "gather", "key": "L",
     "displayName": "Lumber camp", "what": "Put it among trees. It cuts the trees around it and puts the wood on a belt.",
-    "kind": "extractor", "nodeKinds": ["woods"], "maxByLevel": [4, 7, 10], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 45}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 400, "tiles": 2,
+    "kind": "extractor", "nodeKinds": ["woods"], "treesPerCamp": 8, "maxByLevel": [4, 7, 10], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 45}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 400, "tiles": 2,
     "secondsPerItem": 1.0, "workRadius": 8
   },
   "mine": {"hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "fewNodes": 0, "group": "gather", "key": "I",

@@ -1370,11 +1370,11 @@ BREAKERS = {"exploder", "ram_carrier", "skeleton_catapult"}
 BREACH_SECONDS = 8
 
 
-def check_breach(m, mname, enemies, errors):
+def check_breach(m, mname, enemies, errors, wall_from):
     """19 Nov (Yassine: "Last wave of night 3 is useless, they'll explode a wall and then do nothing. We should have some runners
     tanking first, explosion, runners + archers, explosion, runners etc."): every breaker group (an exploder, a ram, a catapult)
     reaches the wall with, or at most BREACH_SECONDS before, a group that uses the breach; a night's last arrival is never breakers
-    alone. Arrival at the wall = the group's start + the road to the base (to 19 m from the fire) / its speed; an escort ("follows")
+    alone. Arrival at the wall = the group's start + the road to the base (to limits wallLine nearFrom, 19, from the fire) / its speed; an escort ("follows")
     walks with its leader."""
     T = TERRAIN.Terrain(m)
     seen = T.flood(m["hearthfire"]["pos"], "summer")
@@ -1385,7 +1385,7 @@ def check_breach(m, mname, enemies, errors):
         cells = T.path(seen, r["pos"]) or []
         if cells and math.dist(cells[0], fire) < math.dist(cells[-1], fire):
             cells = cells[::-1]
-        road[r["id"]] = next((i for i, c in enumerate(cells) if math.dist(c, fire) <= 19), len(cells))
+        road[r["id"]] = next((i for i, c in enumerate(cells) if math.dist(c, fire) <= wall_from), len(cells))
     for n in m.get("waves", {}).get("nights", []):
         for rid, rows in n.get("byRift", {}).items():
             leader_at = {}
@@ -1427,7 +1427,7 @@ def check_view(folder, label, walk_maps):
     if os.path.exists(os.path.join(folder, "maps", "range.json")):
         check_range(load(folder, os.path.join("maps", "range.json")), buildings, enemies, errors)
     if os.path.exists(os.path.join(folder, "maps", "abbey.json")):
-        check_breach(load(folder, os.path.join("maps", "abbey.json")), "abbey.json", enemies, errors)
+        check_breach(load(folder, os.path.join("maps", "abbey.json")), "abbey.json", enemies, errors, load(folder, "limits.json")["wallLine"]["nearFrom"])
 
     def need_item(name, where):
         if name not in items:

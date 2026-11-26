@@ -58,6 +58,23 @@ class Measure(unittest.TestCase):
         self.assertEqual(map_sheet.measure(tiny())[TREES_KEY], "2 / 1")
 
 
+class Counting(unittest.TestCase):
+    def test_trees_are_counted_by_the_builders_own_function(self):
+        import map_from_design as MFD
+        design = tiny()
+        woods = [n for n in MFD.resource_nodes(design["rows"], W, H) if n["kind"] == "woods"]
+        self.assertEqual(len(woods), 2)
+        self.assertEqual(map_sheet.measure(design)[TREES_KEY].split(" / ")[0], str(len(woods)))
+
+    def test_the_wall_line_and_trees_per_camp_come_from_the_rows(self):
+        with open(os.path.join(CONTENT, "limits.json")) as f:
+            line = json.load(f)["wallLine"]
+        self.assertLess(line["nearFrom"], line["nearTo"])
+        self.assertLess(line["nearTo"], line["farFrom"])
+        with open(os.path.join(CONTENT, "buildings.json")) as f:
+            self.assertGreater(json.load(f)["lumber_camp"]["treesPerCamp"], 0)
+
+
 class TwoGates(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

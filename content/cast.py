@@ -7,10 +7,14 @@ death, the necromancer's summons): those carry the night the maker first comes, 
 Writes content/cast.json: {"runner": {"valley": 1, "abbey": 0}, "husk": {}, ...} and "_notes" per kind and map where it
 does not come straight out of a night. An empty {} means no playable map sends it.
 Run: python3 -I content/cast.py"""
+import importlib.util
 import json
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+_spec = importlib.util.spec_from_file_location("summons", os.path.join(HERE, "summons.py"))
+SUMMONS = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(SUMMONS)
 PLAYABLE = ["valley", "abbey"]   # the maps he plays (16 Nov); add one here when it becomes playable
 
 
@@ -37,7 +41,7 @@ def made_by(kind):
         kids.append((e["spawns"]["enemy"], f"spawned by the {e['displayName'].lower()}"))
     if e.get("onDeath"):
         kids.append((e["onDeath"]["enemy"], f"comes out when the {e['displayName'].lower()} dies"))
-    kids += [(k, f"summoned by the {e['displayName'].lower()}") for k in e.get("summons", [])]
+    kids += [(k, f"summoned by the {e['displayName'].lower()}") for k in SUMMONS.names(e)]
     return kids
 
 

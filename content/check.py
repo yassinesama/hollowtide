@@ -31,6 +31,9 @@ _spec.loader.exec_module(CLUSTERS)
 _spec = importlib.util.spec_from_file_location("ring_view", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ring_view.py"))
 RING_VIEW = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(RING_VIEW)
+_spec = importlib.util.spec_from_file_location("summons", os.path.join(os.path.dirname(os.path.abspath(__file__)), "summons.py"))
+SUMMONS = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(SUMMONS)
 
 DAMAGE_KINDS = {"physical", "pierce", "fire", "frost", "lightning", "holy", "rock"}
 
@@ -1820,11 +1823,7 @@ def check_view(folder, label, walk_maps):
                 errors.append(f"{ename}: {k} is gone since sim rules 60; a monster takes damage by its class from the attacker's vs")
         if "spawns" in e and e["spawns"]["enemy"] not in enemies:
             errors.append(f"{ename}: spawns unknown enemy")
-        for s in e.get("summons", []):
-            if s not in enemies:
-                errors.append(f"{ename}: summons unknown enemy {s}")
-        if "summons" in e and not e.get("summonEverySeconds", 0) > 0:
-            errors.append(f"{ename}: summons without summonEverySeconds")
+        errors.extend(SUMMONS.problems(ename, e, enemies))
 
     check_nights(waves["nights"], enemies, len(first["rifts"]), "", errors)
     # A map's own "waves" key replaces the ring's on that map (Mountain hold), so it answers to the same rules.

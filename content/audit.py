@@ -39,6 +39,9 @@ import sys
 # CONTENT_DIR lets a copy of this script run from elsewhere against the repo's content folder.
 HERE = os.environ.get("CONTENT_DIR") or os.path.dirname(os.path.abspath(__file__))
 REPO = os.environ.get("REPO_DIR") or os.path.dirname(HERE)
+_spec = importlib.util.spec_from_file_location("summons", os.path.join(HERE, "summons.py"))   # the one reader of a "summons" list
+SUMMONS = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(SUMMONS)
 HOLLOW = os.path.join(REPO, "unity", "Assets", "Hollowtide")
 ICONS = os.path.join(HOLLOW, "UI", "Resources", "Icons")
 MODELS = os.path.join(HOLLOW, "Art", "Models")
@@ -112,7 +115,7 @@ def night_enemies(waves):
         extra = set()
         for name in names:
             e = enemies.get(name, {})
-            extra |= set(e.get("summons", []))
+            extra |= set(SUMMONS.names(e))
             for key in ("spawns", "onDeath"):
                 if isinstance(e.get(key), dict) and e[key].get("enemy"):
                     extra.add(e[key]["enemy"])
@@ -284,11 +287,8 @@ for name, e in enemies.items():
     in_range("enemy", name, e, "range", 0.1, 30)   # a melee reach is about 0.25 m beyond the body (13 Nov)
     if e.get("attacksPerSecond") and e.get("windupSeconds", 0) > 1 / e["attacksPerSecond"]:
         fail("keys", f"enemy {name}: windupSeconds {e['windupSeconds']} is longer than one attack (1 / {e['attacksPerSecond']})")
-    if e.get("summons") and not e.get("summonEverySeconds"):
-        fail("keys", f"enemy {name}: summons with no summonEverySeconds")
-    for other in e.get("summons", []):
-        if other not in enemies:
-            fail("keys", f"enemy {name}: summons {other}, not an enemy")
+    for problem in SUMMONS.problems(name, e, enemies):
+        fail("keys", f"enemy {problem}")
 for name, u in units.items():
     unread_keys("unit", name, u)
     kinds_ok("unit", name, u)

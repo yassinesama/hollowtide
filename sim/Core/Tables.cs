@@ -398,7 +398,7 @@ namespace Hollowtide.Core
         public int UnlockLevel;
     }
 
-    public class BuildingKind
+    public partial class BuildingKind
     {
         /// <summary>The steps of this kind's upgrade ladder above the building as built, in order (null none); World.TierCount says how many a building has taken.</summary>
         [SaveAdded(26)] public TowerTier[] Tiers;

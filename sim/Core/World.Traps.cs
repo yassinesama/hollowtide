@@ -212,7 +212,7 @@ namespace Hollowtide.Core
                 hitSource = t.Id;
                 float dealt = DamageEnemy(e, k.Damage, k.Shot, events);
                 hitSource = 0;
-                if (k.StopSeconds > 0) Enemies.stunLeft[e] = Math.Max(Enemies.stunLeft[e], k.StopSeconds);
+                if (k.StopSeconds > 0) Stun(e, k.StopSeconds);   // rules 134: never a great enemy
                 bool big = ek.Great || ek.Radius >= k.BigRadius;
                 t.Charges -= big ? k.BigCharges : 1;
                 events.Add(CoreEvents.TrapSprung, t.Id, Math.Max(0, t.Charges), Enemies.IdOf(e), dealt, at);

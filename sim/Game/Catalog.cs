@@ -279,7 +279,7 @@ namespace Hollowtide.Game
     /// <summary>One building, several buttons ("barEntries"): each its own words and what it makes.</summary>
     public sealed class BarEntryRow { public string DisplayName, What; public List<string> Makes; }
 
-    public sealed class BuildingRow
+    public sealed partial class BuildingRow
     {
         public string Id;
         /// <summary>A wall kind (a row of the "walls" section).</summary>
@@ -354,6 +354,7 @@ namespace Hollowtide.Game
             else if (!wall && (k = t.FindBuilding(id)) >= 0) r.FromBuilding(c, t.Buildings[k], k, row);
             else if (!wall && (k = t.FindTrap(id)) >= 0) { r.Trap = t.Traps[k]; r.Vs = c.VsByClass(r.Trap.Shot?.Vs); r.Level = r.Trap.Level; r.Price = c.Price(r.Trap.Cost); r.RingAndKindAsWritten(row); }
             else r.AsWritten(row);
+            if (!wall && id == Catalog.BeltId) r.AddSteps(c, t.Belt.Tiers);   // FTT-251: the belt's ladder lives in the shared BeltSpec (Catalog.Steps.cs)
             r.BarEntries = EntriesOf(c, row);
             return r;
         }
@@ -377,8 +378,7 @@ namespace Hollowtide.Game
             HoldsOneKind = store && b.StoreMax > 0;
             StoreMax = HoldsOneKind ? b.StoreMax : 0;
             TakesAnything = store && !HoldsOneKind;
-            if (b.Tiers != null)
-                foreach (var tier in b.Tiers) Steps.Add(new StepRow { Tier = tier, Price = c.Price(tier.Cost) });
+            AddSteps(c, b.Tiers);
             foreach (var rec in b.Recipes)
             {
                 var rr = new RecipeRow { Unit = rec.UnitKind >= 0 ? t.Units[rec.UnitKind].Name : null };

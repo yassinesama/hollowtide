@@ -32,6 +32,20 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("planks", c.Item("plank").Plural);   // a plural that differs from the name
         }
 
+        // 26 Nov, FTT-251: his game showed a belt card with no Upgrade because the belt row came out of the catalog with no steps.
+        [Fact]
+        public void The_belt_row_carries_its_ladder_with_each_step_s_price()
+        {
+            var files = Files();
+            var b = JObject.Parse(files["buildings"]);
+            b["belt"]["tiers"] = JArray.Parse("[{\"name\": \"Plank\", \"price\": {\"plank\": 0.25}, \"hp\": 60, \"burnScale\": 0.5}]");
+            files["buildings"] = b.ToString();
+            var row = Catalog.From(files).Building("belt");
+            Assert.Single(row.Steps);
+            Assert.Equal("Plank", row.Steps[0].Name);
+            Assert.Equal(0.25f, row.Steps[0].Price["plank"]);
+        }
+
         [Fact]
         public void A_row_that_writes_no_name_gives_null()
         {

@@ -224,6 +224,8 @@
 [0].Hp = 200
 [0].InSides = -1
 [0].InputCap = 10
+[0].InterceptWaitSeconds = 0
+[0].InterceptsProjectiles = null
 [0].ItemCaps = null
 [0].Level = 1
 [0].Lever = False
@@ -403,6 +405,8 @@
 [1].Hp = 200
 [1].InSides = -1
 [1].InputCap = 10
+[1].InterceptWaitSeconds = 0
+[1].InterceptsProjectiles = null
 [1].ItemCaps = null
 [1].Level = 3
 [1].Lever = False
@@ -561,6 +565,8 @@
 [2].Hp = 250
 [2].InSides = -1
 [2].InputCap = 10
+[2].InterceptWaitSeconds = 0
+[2].InterceptsProjectiles = null
 [2].ItemCaps = null
 [2].Level = 2
 [2].Lever = False
@@ -830,6 +836,8 @@
 [3].Hp = 200
 [3].InSides = -1
 [3].InputCap = 10
+[3].InterceptWaitSeconds = 0
+[3].InterceptsProjectiles = null
 [3].ItemCaps = null
 [3].Level = 1
 [3].Lever = False
@@ -1099,6 +1107,8 @@
 [4].Hp = 200
 [4].InSides = -1
 [4].InputCap = 10
+[4].InterceptWaitSeconds = 0
+[4].InterceptsProjectiles = null
 [4].ItemCaps = null
 [4].Level = 1
 [4].Lever = False
@@ -1218,6 +1228,8 @@
 [5].Hp = 400
 [5].InSides = -1
 [5].InputCap = 10
+[5].InterceptWaitSeconds = 0
+[5].InterceptsProjectiles = null
 [5].ItemCaps = null
 [5].Level = 1
 [5].Lever = False
@@ -1312,6 +1324,8 @@
 [6].Hp = 400
 [6].InSides = -1
 [6].InputCap = 10
+[6].InterceptWaitSeconds = 0
+[6].InterceptsProjectiles = null
 [6].ItemCaps = null
 [6].Level = 2
 [6].Lever = False
@@ -1408,6 +1422,8 @@
 [7].Hp = 150
 [7].InSides = 11
 [7].InputCap = 10
+[7].InterceptWaitSeconds = 0
+[7].InterceptsProjectiles = null
 [7].ItemCaps = null
 [7].Level = 1
 [7].Lever = False
@@ -1511,6 +1527,8 @@
 [8].Hp = 150
 [8].InSides = 11
 [8].InputCap = 10
+[8].InterceptWaitSeconds = 0
+[8].InterceptsProjectiles = null
 [8].ItemCaps = null
 [8].Level = 2
 [8].Lever = False
@@ -1614,6 +1632,8 @@
 [9].Hp = 150
 [9].InSides = 11
 [9].InputCap = 10
+[9].InterceptWaitSeconds = 0
+[9].InterceptsProjectiles = null
 [9].ItemCaps = null
 [9].Level = 3
 [9].Lever = False
@@ -1719,6 +1739,8 @@
 [10].Hp = 150
 [10].InSides = 11
 [10].InputCap = 10
+[10].InterceptWaitSeconds = 0
+[10].InterceptsProjectiles = null
 [10].ItemCaps = null
 [10].Level = 2
 [10].Lever = False
@@ -1822,6 +1844,8 @@
 [11].Hp = 150
 [11].InSides = 11
 [11].InputCap = 10
+[11].InterceptWaitSeconds = 0
+[11].InterceptsProjectiles = null
 [11].ItemCaps = null
 [11].Level = 2
 [11].Lever = False
@@ -1925,6 +1949,8 @@
 [12].Hp = 150
 [12].InSides = 11
 [12].InputCap = 10
+[12].InterceptWaitSeconds = 0
+[12].InterceptsProjectiles = null
 [12].ItemCaps = null
 [12].Level = 2
 [12].Lever = False
@@ -2054,6 +2080,8 @@
 [13].Hp = 1200
 [13].InSides = -1
 [13].InputCap = 10
+[13].InterceptWaitSeconds = 0
+[13].InterceptsProjectiles = null
 [13].ItemCaps = null
 [13].Level = 1
 [13].Lever = False
@@ -2147,6 +2175,8 @@
 [14].Hp = 200
 [14].InSides = -1
 [14].InputCap = 10
+[14].InterceptWaitSeconds = 0
+[14].InterceptsProjectiles = null
 [14].ItemCaps = null
 [14].Level = 1
 [14].Lever = False
@@ -2226,6 +2256,8 @@
 [15].Hp = 300
 [15].InSides = -1
 [15].InputCap = 20
+[15].InterceptWaitSeconds = 0
+[15].InterceptsProjectiles = null
 [15].ItemCaps.count = 16
 [15].ItemCaps[0] = 25
 [15].ItemCaps[1] = 25
@@ -2362,6 +2394,8 @@
 [16].Hp = 500
 [16].InSides = -1
 [16].InputCap = 10
+[16].InterceptWaitSeconds = 0
+[16].InterceptsProjectiles = null
 [16].ItemCaps = null
 [16].Level = 1
 [16].Lever = False
@@ -2441,6 +2475,8 @@
 [17].Hp = 250
 [17].InSides = -1
 [17].InputCap = 10
+[17].InterceptWaitSeconds = 0
+[17].InterceptsProjectiles = null
 [17].ItemCaps = null
 [17].Level = 3
 [17].Lever = False
@@ -2532,6 +2568,8 @@
 [18].Hp = 60
 [18].InSides = -1
 [18].InputCap = 10
+[18].InterceptWaitSeconds = 0
+[18].InterceptsProjectiles = null
 [18].ItemCaps = null
 [18].Level = 1
 [18].Lever = False
@@ -2609,6 +2647,8 @@
 [19].Hp = 60
 [19].InSides = -1
 [19].InputCap = 10
+[19].InterceptWaitSeconds = 0
+[19].InterceptsProjectiles = null
 [19].ItemCaps = null
 [19].Level = 1
 [19].Lever = False
@@ -2686,6 +2726,8 @@
 [20].Hp = 60
 [20].InSides = -1
 [20].InputCap = 10
+[20].InterceptWaitSeconds = 0
+[20].InterceptsProjectiles = null
 [20].ItemCaps = null
 [20].Level = 1
 [20].Lever = False
@@ -2763,6 +2805,8 @@
 [21].Hp = 60
 [21].InSides = -1
 [21].InputCap = 10
+[21].InterceptWaitSeconds = 0
+[21].InterceptsProjectiles = null
 [21].ItemCaps = null
 [21].Level = 2
 [21].Lever = False
@@ -2840,6 +2884,8 @@
 [22].Hp = 60
 [22].InSides = -1
 [22].InputCap = 10
+[22].InterceptWaitSeconds = 0
+[22].InterceptsProjectiles = null
 [22].ItemCaps = null
 [22].Level = 2
 [22].Lever = False

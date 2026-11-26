@@ -33,7 +33,7 @@ namespace Hollowtide.Core
                 if (k.Role != BuildingRole.Tower) continue;
                 TrackFed(ref b, k);
                 if (b.FrozenLeft > 0) { b.FrozenLeft -= dt; b.Stall = StallReason.Frozen; b.HoldFire = HoldFire.None; continue; }
-                b.Stall = BestAmmo(b, k) < 0 ? StallReason.NoInput : StallReason.None;
+                b.Stall = BestAmmo(b, k) < 0 ? StallReason.NoInput : StallReason.None; Intercept(ref b, k, events);   // rules 134: a stone or meteor in the air, whatever its reload (World.Intercepts.cs)
                 if (b.Cooldown > 0) b.Cooldown -= dt * b.RateScale;
                 if (b.Cooldown > 0) continue;
                 b.Cooldown = 0;
@@ -73,12 +73,7 @@ namespace Hollowtide.Core
                 b.Ammo = ammo;
                 b.LastShotItem = ammo;
                 var shot = k.FeedByItem[ammo];
-                if (!InfiniteAmmo)
-                {
-                    // One item gives ShotsPerItem shots: open a new one only when the last one is spent.
-                    if (b.Shots[ammo] > 0) b.Shots[ammo]--;
-                    else { b.Stock[ammo]--; b.StockTotal--; b.Shots[ammo] = k.FeedByItem[ammo].ShotsPerItem - 1; CountRate(ref b, 1, ammo, 1); }
-                }
+                SpendCharge(ref b, k, ammo);
                 float damage = TowerShotDamage(b, shot);   // 17 Nov: its ladder step; 18 Nov: its family's boosts; 26 Nov: one reader with the card (World.TowerPace.cs)
                 Fire(shot, damage, b.Id, b.Pos, target, k.HitsAir, range, events);
                 CountRate(ref b, 2, -1, 1);
@@ -633,7 +628,7 @@ namespace Hollowtide.Core
                         break;
                     }
                 case OnHit.Freeze: Enemies.freezeLeft[s] = Math.Max(Enemies.freezeLeft[s], sec); break;
-                case OnHit.Stun: Enemies.stunLeft[s] = Math.Max(Enemies.stunLeft[s], sec); break;
+                case OnHit.Stun: Stun(s, sec); break;   // rules 134: never a great enemy
             }
             return amount;
         }

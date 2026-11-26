@@ -48,7 +48,9 @@ namespace Hollowtide.Core
             e.stuckFor[s] += SimTime.Dt;
             // 26 Nov (night10-stuck-runner: the abbey's wall at y -16 held a crowd of runners, the drakes broke it two seconds before the
             // count ran out, and one at the back that had not moved yet was reported): once a second the count asks whether its way is
-            // open and starts again when it is shut, so a report means StuckSeconds standing with the way open the whole time.
+            // open and starts again when it is shut, so a report means StuckSeconds standing with the way open at every check. A shut moment
+            // shorter than a second, between two checks that both find it open, is not seen (wallblow-edges, Codex build 7): on purpose, since
+            // WayOpen walks every wall, building and queue and a crowd of hundreds stands here; the way was open on both sides of it anyway.
             if ((Tick + s) % SimTime.TicksPerSecond == 0 && !WayOpen(s, k, pos)) { e.stuckFor[s] = 0; return; }
             if (e.stuckFor[s] < StuckSeconds) return;
             e.stuckFor[s] = 0;

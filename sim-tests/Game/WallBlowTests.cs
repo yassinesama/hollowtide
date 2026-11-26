@@ -94,6 +94,68 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(lost, byDay, 3);
         }
 
+        /// <summary>A treeless game whose nights grow 1.2 a night, moon forms on, a blood moon on bloodNight; walls none; enemies off.</summary>
+        static Hollowtide.Game.Sim GrowingNights(int bloodNight)
+        {
+            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5 };
+            var c = G.Content();
+            if (G.RealContent().Limits?["enemyForms"] is Newtonsoft.Json.Linq.JObject forms) c.Limits!["enemyForms"] = forms.DeepClone();
+            c.Waves!["nightlyStrength"] = 1.2f;
+            var map = G.Treeless();
+            map.FullMoons = new int[0]; map.BloodMoons = new[] { bloodNight };
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
+            Assert.True(sim.Apply(new DebugHeroGodMode(true)).Ok);
+            Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
+            return sim;
+        }
+
+        static float Blow(Hollowtide.Game.Sim sim, string enemy, string wall)
+        {
+            var t = sim.World.Tables;
+            int wallKind = -1;
+            for (int i = 0; i < t.Walls.Count; i++) if (t.Walls[i].Name == wall) wallKind = i;
+            return sim.World.WallBlow(t.Enemies[t.FindEnemy(enemy)], wallKind);
+        }
+
+        /// <summary>
+        /// FTT wallblow-edges point 1 (Codex, build 7 review): at dusk the day is over (Daylight false) but tonight's moon is only set when the
+        /// night starts, so WallBlow read the plain moon of the last dawn. Dusk before a blood moon reads the blood moon's blow, as the day did.
+        /// </summary>
+        [Fact]
+        public void At_dusk_WallBlow_reads_the_coming_blood_moon()
+        {
+            var sim = GrowingNights(3);
+            while (sim.State.Clock.Day < 3) Assert.True(sim.Apply(new DebugSkipNight()).Ok);
+            G.Run(sim, 2);
+            float byDay = Blow(sim, "runner", "palisade");
+            Assert.True(sim.Apply(new DebugSetPhase("dusk")).Ok);
+            G.Run(sim, 2);
+            Assert.Equal(Phase.Dusk, sim.State.Clock.Phase);
+            float atDusk = Blow(sim, "runner", "palisade");
+            output.WriteLine($"by day {byDay}, at dusk {atDusk}");
+            Assert.Equal(byDay, atDusk, 4);
+        }
+
+        /// <summary>
+        /// FTT wallblow-edges point 2: the tick hands SpawnStrength over before its calendar turns, so on the tick that brings dawn WallBlow
+        /// read the night just ended for one tick. Read right after that tick, it is already the new day's (the next night's) blow.
+        /// </summary>
+        [Fact]
+        public void On_the_dawn_tick_WallBlow_is_already_the_next_nights()
+        {
+            var sim = GrowingNights(99);
+            while (sim.State.Clock.Day < 2) Assert.True(sim.Apply(new DebugSkipNight()).Ok);
+            Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
+            int guard = 0;
+            while (sim.State.Clock.Day < 3) { sim.Tick(); Assert.True(++guard < SimTime.TicksPerSecond * 600, "the night never ended"); }
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            float onDawnTick = Blow(sim, "runner", "palisade");
+            G.Run(sim, 1);
+            float nextTick = Blow(sim, "runner", "palisade");
+            output.WriteLine($"on the dawn tick {onDawnTick}, one tick later {nextTick}");
+            Assert.Equal(nextTick, onDawnTick, 4);
+        }
+
         [Theory]
         [InlineData("runner", "palisade")]
         [InlineData("bone_archer", "plank")]

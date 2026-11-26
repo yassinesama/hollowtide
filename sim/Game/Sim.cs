@@ -297,7 +297,7 @@ namespace Hollowtide.Game
             if (outcome != Outcome.Running || waitingRetry) { returnedEvents = events.Count; return events.Span; }   // waitingRetry: a night lost in trials, time stands
 
             HeroBeforeStep();
-            World.SpawnStrength = NightStrength(day); World.WallsShut = WallsShutNow; World.MoonComing = ComingMoon();   // rules 116: no tower mends a wall at night
+            HandOverToWorld();
             int tallyFrom = events.Count;
             if (Map.EndlessAmmo) KeepTowersFull();   // the Range
             World.Step(events);
@@ -325,12 +325,25 @@ namespace Hollowtide.Game
             WatchBossArrivals(tallyFrom);   // rules 75
             CountTowers(tallyFrom);         // the Range's counters
             if (!Guided) AdviceStep();
+            HandOverToWorld();   // wallblow-edges: again after the calendar, so a tick that brought dawn or dusk is read with the new day's values
             State.Refresh();
             returnedEvents = events.Count;
             return events.Span;
         }
 
         int returnedEvents;
+
+        /// <summary>
+        /// What the world reads from the calendar: the strength of the night under way or coming (day n and night n share it), whether walls
+        /// are shut (rules 116: no tower mends a wall at night), and the moon WallBlow speaks of (tonight's while a night runs, else the coming
+        /// night's, dusk included). Before the step, which spawns and mends with them, and after the calendar, which may have just moved on.
+        /// </summary>
+        void HandOverToWorld()
+        {
+            World.SpawnStrength = NightStrength(day);
+            World.WallsShut = WallsShutNow;
+            World.MoonComing = phase == Phase.Night ? World.MoonTonight : ComingMoon();
+        }
 
         /// <summary>11 Nov: the hero and the units within HealRadius of the core heal a little every tick; Units.Healing says who was.</summary>
         void HealNearCore()

@@ -444,7 +444,7 @@ namespace Hollowtide.Core
                 return best;
             }
             if (t == EnemyTarget.LeastGuarded && Rules < RulesSaboteur) t = EnemyTarget.Extractors;   // before rules 53: the bat's old way
-            if (t == EnemyTarget.LeastGuarded) return LeastGuarded(pos, within);
+            if (t == EnemyTarget.LeastGuarded) return LeastGuarded(pos, within); if (t == EnemyTarget.Stocks) return Rules >= RulesNewMonsters ? StocksFirst(Score) : 0;   // rules 133, the hoard rat
             for (int s = 0; s < Buildings.High; s++)
             {
                 if (!Working(s)) continue;

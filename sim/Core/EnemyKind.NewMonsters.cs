@@ -15,5 +15,12 @@ namespace Hollowtide.Core
 
         /// <summary>A hit of this damage kind passes through it (HurtOnlyBy says it cannot hurt it).</summary>
         public bool PassesThrough(DamageKind kind) => HurtOnlyBy != 0 && (HurtOnlyBy & (1 << (int)kind)) == 0;
+
+        /// <summary>
+        /// The hoard rat: at a building holding items, each blow eats up to this many of them instead of hurting it (content "eats":
+        /// {"itemsPerBlow"}; a StockEaten event each). A storehouse's own stock goes from the pile with it. Nothing left there: an ordinary blow.
+        /// 0: it never eats. Its quarry is its "targets": "stocks" (EnemyTarget.Stocks).
+        /// </summary>
+        [SaveAdded(36)] public int EatsPerBlow;
     }
 }

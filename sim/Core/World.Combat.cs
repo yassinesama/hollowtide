@@ -172,7 +172,7 @@ namespace Hollowtide.Core
             }
 
             // 2. Where to? The goal, or the nearest thing of the kind it hunts (looked up again once a second).
-            PickDestination(s, k, pos, out Vec2 dest, out int destBuilding, out float destHalf, out bool chasing);
+            PickDestination(s, k, pos, out Vec2 dest, out int destBuilding, out float destHalf, out bool chasing, events);
 
             // 3. Close enough to the destination building: hit it.
             if (StrikesDestination(s, k, pos, reach, destBuilding, destHalf, rolling, onSoil, events)) return;
@@ -320,7 +320,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Part 2 of an enemy's turn: where to. The goal, or the nearest thing of the kind it hunts (looked up again once a second).</summary>
-        void PickDestination(int s, EnemyKind k, Vec2 pos, out Vec2 dest, out int destBuilding, out float destHalf, out bool chasing)
+        void PickDestination(int s, EnemyKind k, Vec2 pos, out Vec2 dest, out int destBuilding, out float destHalf, out bool chasing, EventBuffer events)
         {
             float dt = SimTime.Dt; var e = Enemies; float cell = Grid.CellSize;
             dest = GoalPos;
@@ -354,8 +354,8 @@ namespace Hollowtide.Core
                 if (e.retargetIn[s] <= 0 || !ChaseAlive(e.chaseId[s]))
                 {
                     // The archer (tower_or_refiner) only turns to one within its range; till then it walks the road to the core like a runner.
-                    e.chaseId[s] = FindChase(targets, pos, targets == EnemyTarget.TowerOrRefiner ? k.AttackRange + k.Radius : float.MaxValue, k);
-                    e.retargetIn[s] = 1f;
+                    int was = e.chaseId[s]; e.chaseId[s] = FindChase(targets, pos, targets == EnemyTarget.TowerOrRefiner ? k.AttackRange + k.Radius : float.MaxValue, k);
+                    e.retargetIn[s] = 1f; if (targets == EnemyTarget.Stocks) RaidHeading(s, was, events);   // rules 133: the hoard rat's "it comes" for each new quarry
                 }
                 int cid = e.chaseId[s];
                 if (cid != 0 && Buildings.TryResolve(cid, out int cb))

@@ -30,10 +30,29 @@ namespace Hollowtide.Sim.Tests.Game
             return c;
         }
 
-        static Hollowtide.Game.Sim Make(ContentSet c, int rules = World.RulesNow)
+        /// <summary>
+        /// The test content with a "test_rat": the runner's row going for stocks, eating two items a blow, running past towers, over every
+        /// wall and up cliffs; and the storehouse as it ships (one kind, its own stock), not the tests' endless sink.
+        /// </summary>
+        static ContentSet RatContent()
+        {
+            var c = G.Content();
+            var row = (JObject)c.Enemies["runner"]!.DeepClone();
+            row["targets"] = "stocks";
+            row["eats"] = new JObject { ["itemsPerBlow"] = 2 };
+            row["ignoresTowers"] = true;
+            row["climbs"] = true;
+            row["leapsWallLevel"] = 9;
+            row["leapSeconds"] = 1;
+            c.Enemies["test_rat"] = row;
+            var store = (JObject)c.Buildings["storehouse"]!; store["tiles"] = 2; store["storeMax"] = 60; store["itemsPerSecond"] = 1; store.Remove("tiers");
+            return c;
+        }
+
+        static Hollowtide.Game.Sim Make(ContentSet c, int rules = World.RulesNow, MapData? map = null)
         {
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
-            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
+            var sim = Hollowtide.Game.Sim.Create(map ?? G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block", "iron", "copper" }) sim.Apply(new DebugGive(item, 9000));
             return sim;
@@ -110,6 +129,79 @@ namespace Hollowtide.Sim.Tests.Game
             float wallHpAfter = 0; for (int s = 0; s < w.Walls.High; s++) if (w.Walls.IsAlive(s)) wallHpAfter += w.Walls.items[s].Hp;
             Assert.True(inside, "it came inside the ring");
             Assert.Equal(wallHp, wallHpAfter, 1);   // through, not by breaking a piece
+        }
+
+        sealed class Raid { public readonly System.Collections.Generic.List<int> headed = new(); public readonly System.Collections.Generic.Dictionary<int, int> eaten = new(); public int store, mill, camp, storeLeft, stoneLost; }
+
+        /// <summary>
+        /// A rat let loose at night 30 m north of the fire: a storehouse holding 6 stone inside a stone wall ring, a sawmill holding 4 wood, a
+        /// lumber camp by the trees, all too strong to break. Two minutes; where it ran (RaidHeading) and what it ate (StockEaten) where.
+        /// </summary>
+        Raid RatRaid(int rules = World.RulesNow)
+        {
+            var sim = Make(RatContent(), rules, G.Map());
+            var w = sim.World;
+            var h = sim.State.Hearthfire.Pos;
+            int stone = sim.State.ItemIndex("stone"), wood = sim.State.ItemIndex("wood");
+            var store = sim.Apply(new PlaceBuilding("storehouse", sim.SnapBuilding(h + new Vec2(-14, -6), 2), 0));
+            Assert.True(store.Ok, store.ToString());
+            var fill = sim.Apply(new DebugFillStore(store.Id, "stone", 6)); Assert.True(fill.Ok, fill.ToString());
+            float r = 3.5f; var sp = sim.State.Buildings.Items[Slot(w, store.Id)].Pos;
+            var ps = new[] { sp + new Vec2(-r, r), sp + new Vec2(r, r), sp + new Vec2(r, -r), sp + new Vec2(-r, -r), sp + new Vec2(-r, r) };
+            for (int i = 0; i + 1 < ps.Length; i++) sim.Apply(new PlaceWall(ps[i], ps[i + 1], "stone"));
+            Result mill = default!; foreach (var off in new[] { new Vec2(12, -8), new Vec2(12, 8), new Vec2(-12, 10), new Vec2(8, -14), new Vec2(16, 0), new Vec2(0, -16) }) { mill = sim.Apply(new PlaceBuilding("sawmill", sim.SnapBuilding(h + off, 3), 0)); if (mill.Ok) break; }
+            Assert.True(mill.Ok, mill.ToString());
+            int camp = 0;
+            var trees = sim.Map.Nodes.Where(n => n.Kind == "woods").OrderBy(n => Vec2.Dist(n.Pos, h)).ToList();
+            foreach (var t in trees) { foreach (var off in new[] { new Vec2(3, 0), new Vec2(-3, 0), new Vec2(0, 3), new Vec2(0, -3) }) { var c = sim.Apply(new PlaceBuilding("lumber_camp", sim.SnapBuilding(t.Pos + off, 2), 0)); if (c.Ok) { camp = c.Id; break; } } if (camp != 0) break; }
+            Assert.True(camp != 0, "a lumber camp stands by the trees");
+            G.Run(sim, Ticks * 2);
+            for (int b = 0; b < w.Buildings.High; b++) if (w.Buildings.IsAlive(b)) { w.Buildings.items[b].Hp = w.Buildings.items[b].MaxHp = 1e6f; }
+            ref Building m = ref w.Buildings.items[Slot(w, mill.Id)];
+            System.Array.Clear(m.Stock, 0, m.Stock.Length); System.Array.Clear(m.Out, 0, m.Out.Length); m.OutTotal = 0; m.Stock[wood] = 4; m.StockTotal = 4;
+            ref Building cb = ref w.Buildings.items[Slot(w, camp)]; System.Array.Clear(cb.Out, 0, cb.Out.Length); cb.Out[wood] = 3; cb.OutTotal = 3;   // the camp holds a little wood: the last meal
+            int stoneBefore = sim.World.PileOf(stone);
+            Assert.True(sim.Apply(new DebugHeroGodMode(true)).Ok);
+            Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
+            Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
+            int rat = w.SpawnEnemy(sim.Content.Tables.FindEnemy("test_rat"), h + new Vec2(0, 30), -1);
+            w.Enemies.TryResolve(rat, out int rs); w.Enemies.hp[rs] = w.Enemies.maxHp[rs] = 1e6f;
+            var run = new Raid { store = store.Id, mill = mill.Id, camp = camp };
+            for (int tick = 0; tick < Ticks * 120; tick++)
+            {
+                // the mill makes nothing meanwhile: its wood stays a meal, not a plank
+                foreach (var ev in sim.Tick().ToArray())
+                {
+                    if (ev.Id != rat) continue;
+                    if (ev.Type == CoreEvents.RaidHeading) run.headed.Add(ev.Other);
+                    if (ev.Type == CoreEvents.StockEaten) run.eaten[ev.Other] = (run.eaten.TryGetValue(ev.Other, out int n) ? n : 0) + (int)ev.Amount;
+                }
+                if (run.headed.Contains(camp)) break;
+            }
+            run.storeLeft = w.Buildings.items[Slot(w, store.Id)].StockTotal;
+            run.stoneLost = stoneBefore - sim.World.PileOf(stone);
+            output.WriteLine($"rules {rules}: ran for {string.Join(", ", run.headed.Select(id => id == store.Id ? "store" : id == mill.Id ? "mill" : id == camp ? "camp" : id.ToString()))}; ate {string.Join(", ", run.eaten.Select(kv => (kv.Key == store.Id ? "store" : kv.Key == mill.Id ? "mill" : kv.Key.ToString()) + " " + kv.Value))}; store left {run.storeLeft}, stone lost {run.stoneLost}");
+            return run;
+        }
+
+        static int Slot(World w, int id) { Assert.True(w.Buildings.TryResolve(id, out int s)); return s; }
+
+        [Fact]
+        public void The_rat_climbs_into_the_walled_store_eats_it_then_the_mill_then_goes_for_the_gatherer()
+        {
+            var run = RatRaid();
+            Assert.True(run.headed.Count >= 3, "it ran for three places");
+            Assert.Equal(run.store, run.headed[0]);
+            Assert.Equal(6, run.eaten.TryGetValue(run.store, out int s) ? s : 0);
+            Assert.Equal(0, run.storeLeft);
+            Assert.Equal(6, run.stoneLost);   // a storehouse's stock is part of the pile: eaten, it is gone from it
+            Assert.Equal(run.mill, run.headed[1]);
+            Assert.True(run.eaten.TryGetValue(run.mill, out int m) && m >= 2, "it eats at the mill");
+            Assert.Equal(run.camp, run.headed[2]);
+
+            var before = RatRaid(World.RulesNewMonsters - 1);
+            Assert.Empty(before.headed);
+            Assert.Empty(before.eaten);
         }
     }
 }

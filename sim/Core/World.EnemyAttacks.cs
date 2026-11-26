@@ -512,7 +512,7 @@ namespace Hollowtide.Core
                 return;
             }
             if (!loosing && !ReadyToStrike(s, k, b.Pos, events)) return;
-            if (TryThrow(s, k, b.Pos, events)) return;   // rules 68: a live one in the sling instead of its shot
+            if (TryThrow(s, k, b.Pos, events)) return; if (Rules >= RulesNewMonsters && Eats(s, k, ref b, events)) return;   // rules 68: a live one in the sling instead of its shot; rules 133: an eater eats instead of its blow while there is something to eat
             float dmg = k.FireArrowEverySeconds > 0 ? EnemyDamage(s, k.FireArrowDamage) : StructureHit(s, k);
             if (Rules >= RulesMaterials && k.VsMaterial != null) dmg *= k.VsMaterial[Math.Min(b.Material, (byte)2)];   // 19 Nov night: by what the building is made of
             if (k.FireArrowEverySeconds > 0)

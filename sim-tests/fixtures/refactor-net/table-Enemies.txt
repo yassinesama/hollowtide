@@ -51,6 +51,7 @@
 [0].DomeGather = 0
 [0].DomeKeepIn = 0
 [0].DomeRadius = 0
+[0].EatsPerBlow = 0
 [0].EscortWaitSeconds = 0
 [0].Ethereal = False
 [0].FinishesBlow = False
@@ -181,6 +182,7 @@
 [1].DomeGather = 0
 [1].DomeKeepIn = 0
 [1].DomeRadius = 0
+[1].EatsPerBlow = 0
 [1].EscortWaitSeconds = 0
 [1].Ethereal = False
 [1].FinishesBlow = False
@@ -311,6 +313,7 @@
 [2].DomeGather = 0
 [2].DomeKeepIn = 0
 [2].DomeRadius = 0
+[2].EatsPerBlow = 0
 [2].EscortWaitSeconds = 0
 [2].Ethereal = False
 [2].FinishesBlow = False
@@ -441,6 +444,7 @@
 [3].DomeGather = 0
 [3].DomeKeepIn = 0
 [3].DomeRadius = 0
+[3].EatsPerBlow = 0
 [3].EscortWaitSeconds = 0
 [3].Ethereal = False
 [3].FinishesBlow = False
@@ -571,6 +575,7 @@
 [4].DomeGather = 0
 [4].DomeKeepIn = 0
 [4].DomeRadius = 0
+[4].EatsPerBlow = 0
 [4].EscortWaitSeconds = 0
 [4].Ethereal = False
 [4].FinishesBlow = False
@@ -701,6 +706,7 @@
 [5].DomeGather = 0
 [5].DomeKeepIn = 0
 [5].DomeRadius = 0
+[5].EatsPerBlow = 0
 [5].EscortWaitSeconds = 0
 [5].Ethereal = False
 [5].FinishesBlow = False
@@ -831,6 +837,7 @@
 [6].DomeGather = 0
 [6].DomeKeepIn = 0
 [6].DomeRadius = 0
+[6].EatsPerBlow = 0
 [6].EscortWaitSeconds = 0
 [6].Ethereal = False
 [6].FinishesBlow = False
@@ -961,6 +968,7 @@
 [7].DomeGather = 0
 [7].DomeKeepIn = 0
 [7].DomeRadius = 0
+[7].EatsPerBlow = 0
 [7].EscortWaitSeconds = 0
 [7].Ethereal = False
 [7].FinishesBlow = False
@@ -1091,6 +1099,7 @@
 [8].DomeGather = 0
 [8].DomeKeepIn = 0
 [8].DomeRadius = 0
+[8].EatsPerBlow = 0
 [8].EscortWaitSeconds = 0
 [8].Ethereal = False
 [8].FinishesBlow = False
@@ -1221,6 +1230,7 @@
 [9].DomeGather = 0
 [9].DomeKeepIn = 0
 [9].DomeRadius = 0
+[9].EatsPerBlow = 0
 [9].EscortWaitSeconds = 0
 [9].Ethereal = False
 [9].FinishesBlow = False
@@ -1351,6 +1361,7 @@
 [10].DomeGather = 0
 [10].DomeKeepIn = 0
 [10].DomeRadius = 0
+[10].EatsPerBlow = 0
 [10].EscortWaitSeconds = 0
 [10].Ethereal = False
 [10].FinishesBlow = False
@@ -1501,6 +1512,7 @@
 [11].DomeGather = 0
 [11].DomeKeepIn = 0
 [11].DomeRadius = 0
+[11].EatsPerBlow = 0
 [11].EscortWaitSeconds = 0
 [11].Ethereal = False
 [11].FinishesBlow = False
@@ -1631,6 +1643,7 @@
 [12].DomeGather = 0
 [12].DomeKeepIn = 0
 [12].DomeRadius = 0
+[12].EatsPerBlow = 0
 [12].EscortWaitSeconds = 0
 [12].Ethereal = False
 [12].FinishesBlow = False
@@ -1761,6 +1774,7 @@
 [13].DomeGather = 0
 [13].DomeKeepIn = 0
 [13].DomeRadius = 0
+[13].EatsPerBlow = 0
 [13].EscortWaitSeconds = 0
 [13].Ethereal = False
 [13].FinishesBlow = False
@@ -1891,6 +1905,7 @@
 [14].DomeGather = 0
 [14].DomeKeepIn = 0
 [14].DomeRadius = 0
+[14].EatsPerBlow = 0
 [14].EscortWaitSeconds = 0
 [14].Ethereal = False
 [14].FinishesBlow = False
@@ -2021,6 +2036,7 @@
 [15].DomeGather = 0
 [15].DomeKeepIn = 0
 [15].DomeRadius = 0
+[15].EatsPerBlow = 0
 [15].EscortWaitSeconds = 0
 [15].Ethereal = False
 [15].FinishesBlow = False
@@ -2184,6 +2200,7 @@
 [16].DomeGather = 7
 [16].DomeKeepIn = 0.75
 [16].DomeRadius = 3.2
+[16].EatsPerBlow = 0
 [16].EscortWaitSeconds = 0
 [16].Ethereal = False
 [16].FinishesBlow = False
@@ -2317,6 +2334,7 @@
 [17].DomeGather = 0
 [17].DomeKeepIn = 0
 [17].DomeRadius = 0
+[17].EatsPerBlow = 0
 [17].EscortWaitSeconds = 0
 [17].Ethereal = False
 [17].FinishesBlow = False
@@ -2455,6 +2473,7 @@
 [18].DomeGather = 0
 [18].DomeKeepIn = 0
 [18].DomeRadius = 0
+[18].EatsPerBlow = 0
 [18].EscortWaitSeconds = 0
 [18].Ethereal = False
 [18].FinishesBlow = False
@@ -2585,6 +2604,7 @@
 [19].DomeGather = 0
 [19].DomeKeepIn = 0
 [19].DomeRadius = 0
+[19].EatsPerBlow = 0
 [19].EscortWaitSeconds = 0
 [19].Ethereal = False
 [19].FinishesBlow = False
@@ -2715,6 +2735,7 @@
 [20].DomeGather = 0
 [20].DomeKeepIn = 0
 [20].DomeRadius = 0
+[20].EatsPerBlow = 0
 [20].EscortWaitSeconds = 20
 [20].Ethereal = False
 [20].FinishesBlow = False

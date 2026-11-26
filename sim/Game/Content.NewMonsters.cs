@@ -15,6 +15,8 @@ namespace Hollowtide.Game
                 foreach (var name in only) k.HurtOnlyBy |= 1 << (int)Damage((string?)name ?? "", row);
                 if (k.HurtOnlyBy == 0) throw new ContentException($"{row}: \"hurtOnlyBy\" names no damage kind (leave it out for every kind)");
             }
+            // the hoard rat: "eats": {"itemsPerBlow": 2}
+            if (e["eats"] is JObject eats) k.EatsPerBlow = System.Math.Max(1, NeedInt(eats, "itemsPerBlow", row + " eats"));
         }
     }
 }

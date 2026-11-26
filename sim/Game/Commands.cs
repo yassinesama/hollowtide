@@ -204,6 +204,12 @@ namespace Hollowtide.Game
     public record DebugSpawnUnit(string Kind, Vec2 Pos, int Count) : Command;
     /// <summary>Into the pile.</summary>
     public record DebugGive(string Item, int Count) : Command;
+    /// <summary>
+    /// 26 Nov (FTT-156, for the storehouse look's proof scene): Count of Item into the storehouse Id's own stock, through the rules' one store door
+    /// (World.StoreMove, so the pile follows). Refused wrong_item when it holds another kind, target_full past its step's most, not_a_storehouse
+    /// for anything that keeps no stock of its own. All or nothing.
+    /// </summary>
+    public record DebugFillStore(int Id, string Item, int Count) : Command;
     /// <summary>Moves what every tower of a kind holds onto this ammo, up to its store (half of it with Mix). Result.Id: how many towers.</summary>
     public record DebugFeed(string Kind, string Item, bool Mix) : Command;
     /// <summary>Sets the core's level at once, its bill opened fresh.</summary>

@@ -65,7 +65,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>The one door of a store's stock: the stock and the pile move together, logged like any change of the pile.</summary>
-        void StoreMove(ref Building b, int item, int delta)
+        internal void StoreMove(ref Building b, int item, int delta)   // internal: the admin's DebugFillStore (FTT-156) goes through it too
         {
             if (delta == 0) return;
             b.Stock[item] += delta;

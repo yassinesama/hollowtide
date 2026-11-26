@@ -78,6 +78,7 @@ namespace Hollowtide.Game
                 case DebugSpawnUnit c: return DoSpawnUnit(c, apply);
                 case DebugSetCoreLevel c: return DoSetCoreLevel(c, apply);
                 case DebugGive c: return DoGive(c, apply);
+                case DebugFillStore c: return DoFillStore(c, apply);
                 case DebugSetPhase c: return DoSetPhase(c, apply);
                 case DebugSetSeason c: return DoSetSeason(c, apply);
                 case EndlessPile c: return DoEndlessPile(c, apply);
@@ -215,6 +216,21 @@ namespace Hollowtide.Game
             if (item < 0) return Result.Fail(Reasons.UnknownKind);
             if (apply) World.AddToPile(item, Math.Max(-World.PileOf(item), c.Count));
             return Result.Success;
+        }
+
+        /// <summary>The DebugFillStore order: checked when apply is false, done when it is true.</summary>
+        Result DoFillStore(DebugFillStore c, bool apply)
+        {
+            int item = Content.Tables.Items.Find(c.Item);
+            if (item < 0 || c.Count <= 0) return Result.Fail(Reasons.UnknownKind);
+            if (!World.Buildings.TryResolve(c.Id, out int s)) return Result.Fail(Reasons.NoTarget);
+            ref Building b = ref World.Buildings.items[s];
+            var k = Content.Tables.Buildings[b.Kind];
+            if (!World.OwnStore(k)) return Result.Fail(Reasons.NotAStorehouse);
+            if (!World.StoreTakesKind(b, item)) return Result.Fail(Reasons.WrongItem);
+            if (b.StockTotal + c.Count > World.StoreMaxOf(b, k)) return Result.Fail(Reasons.TargetFull);
+            if (apply) World.StoreMove(ref b, item, c.Count);
+            return Result.Made(c.Id);
         }
 
         /// <summary>The DebugSetPhase order: checked when apply is false, done when it is true.</summary>

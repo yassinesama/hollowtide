@@ -152,9 +152,11 @@ namespace Hollowtide.UI
             }
         }
 
-        // A round outline held level at one height (card cosmetic-world, 25 Nov: a tower's ring by a cliff edge fell away over the
-        // drop, because every piece of Ring lies on the ground under its own middle). Here every piece stands at the same height,
-        // the tower's foot (Foot), so the ring stays at the foot of the tower and hangs in the air past the edge.
+        // A round outline around a building: every piece lies on the ground under its own middle (Tile, so it follows a slope and
+        // is cut where a step spans it), and a piece whose ground is more than MaxFromFoot above or below the building's foot is left
+        // out, so a ring by a plateau edge or over a rock heap stops at the tower's level instead of floating or falling away
+        // (26 Nov, shot-night6: the flat ring held at the foot hung over the rocks; 25 Nov the plain Ring fell away over a drop).
+        public const float MaxFromFoot = 1.5f;
         public void RingLevel(Vector2 c, float r, float footHeight, Color color)
         {
             int n = Mathf.Clamp(Mathf.CeilToInt(r * 2.5f), 24, 120);
@@ -167,8 +169,9 @@ namespace Hollowtide.UI
                 var p1 = c + new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)) * r;
                 var d = p1 - p0;
                 var mid = (p0 + p1) / 2f;
+                if (HeightAt != null && Mathf.Abs(HeightAt(mid) - footHeight) > MaxFromFoot) continue;
                 float yaw = -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
-                building.Add(new Piece { m = Matrix4x4.TRS(new Vector3(mid.x, footHeight + height / 2f, mid.y), Quaternion.Euler(0, yaw, 0), new Vector3(d.magnitude, height, width)), c = color });
+                Tile(mid, yaw, new Vector3(d.magnitude, height, width), height / 2f, color);
             }
         }
 

@@ -19,6 +19,14 @@ The reference brain (Iterative 12, tools/concept-learner/guard/brain-night8-pass
 - Guard on fc06bc40, stage 6: A2 alone towers alone 207 to 206, full game 213 to 225; A2 plus A3 213 and 219. Only seed 109 reaches winter (falls on 8), so the winter feed itself has barely played: its real test comes once the bot lives to night 7.
 - A1's open point stays: the workshop's belt out of its storehouse is boxed in on every full game (a bridges fallback like BridgedOutlet).
 
+## 26 Nov: bot-iron-blast (FTT-116)
+
+- eaa444b7: the stone chain is a Chain object (no behaviour change, same 48 games by hash). d403d048 B5: the iron chain (PlanBot.Iron.cs), and for every chain: mines beside wide rocks on their own rock's side (MineHeads, NearestNode), a belt cap per chain, routes leave a leg straight on (BeltWay along) with LegsOn growing a leg into a one tile first stretch, other inputs planned into a free refiner side (FeedInto), each input tried first. Stage 7 = stage 6 plus forge and "reinforced" (the iron steps).
+- Guard eaa444b7, stage 6 against 7: towers alone 213 to 214, full game 219 to 228. Seed 4 lays the iron works on day 5 (fire level 3 on day 4).
+- B6 landed only as the standing test need:damage towers-out-of-one-blast: green on HEAD, no failing case on day 1 (lead's call, no probe of later days).
+- Open: iron arrows. The arrow workshop takes one input dug from the ground and one from the pile; iron arrows need wood and iron, both from the pile: a combiner fed by two unloaders, or the forge's iron belted straight into a combiner. Its own card.
+- A3's own "belt only start runs on" in PlanBot.Unloader.cs could now use LegsOn (same behaviour).
+
 ## How to guard now (FTT-198)
 
 make bots-guard BASE=<commit> AFTER=<commit or side folder> TAG=<name>, with FILES="<paths>" for a folder and STAGE=6 for the storehouse scripts. It pins both sides, rebuilds from clean, refuses when the sides played the same program, and prints nights held of 576 per setting. A before log for the same base and stage is reused. The old guard.sh and guard9.sh copies in tmp/ are retired. Side checkouts: git worktree add --detach in the session scratchpad.

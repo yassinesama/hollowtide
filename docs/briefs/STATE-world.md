@@ -48,3 +48,12 @@ Gotchas learned tonight (all cost time):
 - Commit messages start with the card key (board hollowtide cards). The compile gate (make compile-check) waits while another test or build runs ("not quiet"): retry.
 - sim/ changes (FadeOutSeconds, ShockItem) come from core through a sync; never edit sim/ yourself.
 - Proof scene spawn spots must be inside the map: 24 m north of the hearth works on the default map; the round map's rifts sit on its edge.
+
+## 26 Nov late: the four red scenes from build 61efc70c (all compile, nothing run in Unity by me)
+- FTT-245 coil (1d4b596f): round white-blue Zap mark for the glow and the arcs (GroundMarks.Kind.Zap); the star-shaped Spark read as petals. FTT-238 drummer shot from 16 m (3f5cd2a9). Both wait for a side build to be seen.
+- FTT-246 icons (f88efb71, 9a2b3716): four icons committed after a look. heavy_runner.png is still blank on a build made AFTER the clip fix; IconRender now logs "icons: BLANK <file>: bounds, renderers, camera" so the next ICONS=1 run names the cause. tesla_tower_plank not looked at.
+- arrowfire and arrowstun (d8e538fd): the shot wait is 90 s and a target walks in again whenever the last is dead.
+- attackedloop (d8e538fd): checks fight.pulse is audible (waits up to 6 s, it fades in over 1 s) and gone 3.5 s after the kill.
+- looks trap check (df41986e): reads the row the drag laid (gy + 4) and adds up rows the sim split in two. FTT-256 cause confirmed only by the next run.
+- shock zap pictures (89cb7f81): aimed at WorldGame.LastZapAt, where the burst was. The flash lasts well under a second, so the picture may still catch only the falling pieces; if so, the fix is to photograph on the frame ShotZapped arrives.
+Gotcha: .git/index.lock from other sessions cost many retries; commit in a loop that retries, never delete the lock.

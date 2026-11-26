@@ -40,3 +40,9 @@ Drop the cloth and keep only the lantern on a short pole, the colour on the glas
 
 ## tileplan-test-grade FTT-192 (26 Nov, commit c8e9ac85)
 - TilePlanTests reads Hollowtide.Core.Grid.SteepestGrade (the rules constant) for the cliff test, no typed 2f. ui-check green (712).
+
+## sawmill-card-flicker FTT-217 (26 Nov, commit 5b21e0f3)
+- Cause 1: the rules clear the job (Building.Recipe -1) for the one tick between a cycle end and the next start; the card (read once a second) hit that tick and showed Idle: waiting. MakerCardPlan.Working: cooking, or inputs held with no idle reason and no endBeside, is working. Rules state is right, nothing for core.
+- Cause 2: the cycle end read 2 s then 2.5 s because TotalSeconds was worked out from the already stepped bar and the stale seconds left; now worked out once from the game numbers before the step.
+- Not fixed, for core to judge: State.Cards SecondsLeft = rec.Seconds * (1 - progress) ignores RefinerSpeedScale, so with a refiner speed tech the end reads too long.
+- Take down overlap: card buttons now shrink and wrap their words inside (best fit). The shot shows an extra fifth button frame whose long text "Take down: too far: walk closer" spilled; I could not tell which action it is without playing, needs his eyes.

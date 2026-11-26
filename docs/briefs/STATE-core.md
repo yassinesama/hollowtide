@@ -64,6 +64,11 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - docs/why/Depot.md (the depot: the retired sawmill's pass through made a row word "passesThrough", one kind until empty, a tier's absolute "hopperMax" 60, 100, 150, 250) and docs/why/BeltTiers.md (the belt row takes the tiers ladder, BeltPiece a step byte, the walls' drag upgrade extended; per piece speed already exists). Both wait for shift-audit's yes, after the playable build. No code.
 - A1 answers (mine speed by node kind exists, what a tier scales, quarter prices per tile work) at the end of docs/briefs/BRIEF-next-build.md.
 
+## Landed 26 Nov: FTT-234 belt step in the snapshot (d8715948, synced)
+
+- RenderSnapshot.BeltTier (byte per tile, same index as BeltId), filled in SnapshotFiller's every-tick belt loop beside BeltGrey, not in the shape-version block (a step changes no shape). BeltTierTests.The_snapshot_carries_each_tiles_step_every_fill. Goldens: only the new field.
+- Sim-synced to d8715948 (the Bridge/Sim copy is not tracked by git); compile-check green. World (FTT-222) and screens (FTT-221) can read it.
+
 ## Landed 26 Nov: FTT-231 rules 132, summons coefficients (ea7febcd, ef36fb85, 9b9a6b68, ad5be932)
 
 - A summons entry is a plain name or {"enemy", "life", "damage", "speed"}, all three written (Need; B17 refused J.F(row, "life", 1f), so "missing means 1" from the packet became "write 1"). EnemyKind.SummonLife, SummonDamage, SummonSpeed beside Summons; EnemyKind.SummonScale reads them (null or short: 1).

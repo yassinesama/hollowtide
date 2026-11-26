@@ -15,7 +15,7 @@ namespace Hollowtide.Headless
     {
         /// <summary>The heal need can act: life is missing and the fire heals.</summary>
         bool CanHeal() => St.Hero.Hp > 0 && St.Hero.MaxHp - St.Hero.Hp > 0.5f && sim.Content.HeroHealPerSecond > 0 && (Warm(St.Hero.Pos) || HealSpot() != null);
-        bool Warm(Vec2 p) => Vec2.Dist(p, St.Hearthfire.Pos) <= sim.Content.HealRadius && sim.World.Joined(St.Hearthfire.Pos, p);
+        bool Warm(Vec2 p) => Vec2.Dist(p, St.Hearthfire.Pos) <= sim.Content.HealRadius && sim.World.Reaches(St.Hearthfire.Pos, p, ReachWay.Floor);   // the rules' own heal test (Sim.HealNearCore): the warmth stays on the fire's floor
 
         /// <summary>He can walk there now: the rules' own answer to a walk order (round walls, water and cliffs, gates open), to a metre and a half, on the same side of every wall.</summary>
         bool CanWalkTo(Vec2? place)

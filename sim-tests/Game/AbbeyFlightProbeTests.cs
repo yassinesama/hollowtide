@@ -77,7 +77,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void His_abbey_arrow_spots_reach_the_road_they_reached_before_rock_had_heights()
         {
-            string dir = Path.Combine(Fixtures.RepoRoot, "content");
+            string dir = Fixtures.LiveContentDir;
             var spots = new SortedSet<(float x, float y)>();
             foreach (var f in Directory.GetFiles(Path.Combine(dir, "his-bases"), "n*.json"))
                 foreach (var tw in (JArray)JObject.Parse(File.ReadAllText(f))["towers"]!)

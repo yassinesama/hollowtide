@@ -40,6 +40,12 @@ namespace Hollowtide.Sim.Tests
         public static string FrozenContentDir => Path.Combine(RepoRoot, "sim-tests", "fixtures", "content-freeze");
 
         /// <summary>
+        /// 26 Nov (FTT-130): the shipped content folder, for the few tests that ask about the shipped numbers themselves. make sim-on-live-content
+        /// runs the tests from a copy holding only sim and sim-tests and names the tree's content in HOLLOWTIDE_CONTENT; otherwise the repo's content/.
+        /// </summary>
+        public static string LiveContentDir => System.Environment.GetEnvironmentVariable("HOLLOWTIDE_CONTENT") is string c && c.Length > 0 ? c : Path.Combine(RepoRoot, "content");
+
+        /// <summary>
         /// 15 Nov, wood and plank one item (content 7ad756c): the content as it was just before (7ad756c^), frozen. His games recorded before then
         /// replay on it as he played them, and the belt and maker tests written on the sawmill keep their two wood in, one plank out maker.
         /// </summary>

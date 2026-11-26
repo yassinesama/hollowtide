@@ -246,6 +246,7 @@ namespace Hollowtide.World
                 return WorldKit.PickGround(cam.ScreenPointToRay(mouse));   // plateaus included (11 Nov)
             };
             hud.PickGround = WorldKit.PickGround;   // clicks, ghosts and placements on the plateaus land where pointed (11 Nov)
+            Ghost.SteepestGrade = Hollowtide.Bridge.MapView.SteepestGrade;   // one number, the rules' (FTT-178)
             Ghost.HeightAt = p => Ground.At(p.x, p.y);   // what ui draws on the ground stands on the plateaus too (a grid read)
             Ghost.FootAt = (p, half) => Ground.Footprint(p.x, p.y, half);
             SoundPlayer.JunkKind = k => (runner?.Sim as RealSim)?.ThrowsJunk(k) ?? false;

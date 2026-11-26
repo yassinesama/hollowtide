@@ -293,7 +293,7 @@ namespace Hollowtide.World
         // be proved outside Unity), asked with the rules' ground.
         public static Vector2? PickGround(Ray ray)
         {
-            var hit = PickOver(Ground.At, Ground.PlateauHeight + 0.5f, ray.origin.x, ray.origin.y, ray.origin.z, ray.direction.x, ray.direction.y, ray.direction.z);
+            var hit = PickOver(Ground.At, Ground.PlateauHeight + 0.5f, Hollowtide.Bridge.MapView.SteepestGrade, ray.origin.x, ray.origin.y, ray.origin.z, ray.direction.x, ray.direction.y, ray.direction.z);
             return hit.HasValue ? new Vector2(hit.Value.x, hit.Value.z) : (Vector2?)null;
         }
 

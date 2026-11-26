@@ -64,8 +64,10 @@ game: "THE GAME on his Mac (the app he plays)" {
     picture: "5. The picture\nAfter each step: where everything is, plus the events\n(hit, died, landed). Ground height comes from here too" {class: rules_fn}
     slope: "Slopes\nA building may stand on a ramp: its floor flat at its\nhighest corner, its price 20 percent more (one value in content)" {class: rules_fn}
     stock: "Stock (World.StoreStock.cs)\nThe pile is the total: the fire's share plus every storehouse.\nA storehouse holds one thing up to its step's number and\nsends it down any belt drawn out of it; paying takes\nfrom the fire first, then the storehouses" {class: rules_fn}
+    reach: "Height reach (World.Reaches.cs)\nOne question for every hit: can it get from here to there?\nA blow, a crush, a blast or a flame stays on its floor;\na meteor reaches its own ground and lower; a shot flies its arc\nover rock. One search finds what a round hit touches,\nalready sorted by that answer (a tile lookup, no rays)" {class: rules_fn}
     load -> core -> hooks -> picture
     core -> stock
+    core -> reach: "every hit asks"
     orders -> stock: "pay"
     orders -> slope
     orders -> core

@@ -1,3 +1,12 @@
+# feed-the-towers-fight: state, 26 Nov, why seeds 109, 128 and 135 lost a night (FTT-200, card bot-three-seeds)
+
+- 109 and 128 (together, dusk 3, on both sides of FTT-197): the camp at (-17,-13) is belted to the junction (-4.5,-2.5) along x -16.5, across the open end of a stone chain's belt at (-16.5,-6.5). Stone reaches the arrow branch; GoodsWatch takes the seven arrow towers on it down (the wrong cell is a junction, so it removes towers, not the belt). LeadsWrong only asked about the camp's own goods.
+- Fix 191ae069: LayBelt(pts, from) in PlanBot.Goods.cs; every join, cure, relink and lengthen lays through it. It refuses a belt when the goods of a maker beside it (not from) or of a belt running into or lying on it (GoodsUpstream, followed back to its makers) cannot be taken by a tower it delivers to (after the junction or at the tower it ends on). Test lines no-belt-past-a-mine-onto-a-tower-line (BotTests.Fight.cs).
+- Do not count towers standing beside the belt: that version refused belts to the fire and cost 10 nights together (217 to 207). Taking a belt back after laying is no cure either: a built belt takes time to come down and the route stays open.
+- 135: no bot fault. Night 5 is a near loss on both sides (81 and 51 buildings lost, 26 and 20 towers to archers); FTT-197 joins one more camp at (-15,-27) on day 5, the towers stand a little differently and the fire falls.
+- Guard b99b64f6 (make bots-guard), stage 4: towers alone 206 to 209, together 217 to 219 of 576. Logs: tools/concept-learner/out/guard-belt-ends-feed-on-b99b64f6-s4.log. HEAD had already moved 212 to 217 with the iron and storehouse cards.
+- Tools I used (scratchpad, not tracked): a trace of one seed and day on two pins (pinned.sh <pin> trace --seed S --day D --nights N --kind together --state baseline-ref --stage 4 --camp-cap 0 --hidden 12, writes out/trace.txt), a per seed diff of two guard logs.
+
 # feed-the-towers-fight: state, 26 Nov, camps for a line are joined (FTT-197, card bot-feed-before-tower)
 
 - Cause of the red stack-point test (since rules 129): JoinMakers (Lines.cs) ran only inside LineMaker, that is when need:supply acts, and need:supply has no spot while a camp waits (SpotsLeft). A waiting camp was only ever joined by luck through JoinNearest; the ramp-top tower at (-3,-15) closed the junction side it used, the camp was taken down at 120 s and the bot stopped at 3 towers.

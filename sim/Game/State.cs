@@ -554,7 +554,7 @@ namespace Hollowtide.Game
                     }
                     break;
                 case BuildingRole.Unloader:
-                    if (b.UnloaderItem >= 0) Add(b.UnloaderItem, 60f / Math.Max(0.01f, k.SecondsPerItem), 0);
+                    if (b.UnloaderItem >= 0) Add(b.UnloaderItem, 60f * w.GiveRateScale(b) / Math.Max(0.01f, k.SecondsPerItem), 0);   // FTT-172: the step's pace, as StepGiveOut
                     break;
             }
         }

@@ -99,6 +99,28 @@ namespace Hollowtide.Sim.Tests.Game
             }
         }
 
+        /// <summary>The card's rated figure for the unloaded item (made a minute at full speed) with this many steps.</summary>
+        static float CardRate(int steps, int rules = World.RulesNow)
+        {
+            var sim = New("unloader", rules);
+            int u = UnloaderLine(sim), stone = sim.State.ItemIndex("stone");
+            Upgrade(sim, u, steps);
+            Assert.True(sim.Apply(new SetUnloaderItem(u, stone)).Ok);
+            var card = new BuildingCard();
+            Assert.True(sim.State.FillBuildingCard(u, card));
+            return card.Rates.Single(r => r.Item == stone).RatedMadePerMinute;
+        }
+
+        /// <summary>26 Nov, FTT-172 (Codex in the build review): the card said 60 a minute at every step while a stone step really unloads 120.</summary>
+        [Fact]
+        public void The_card_of_a_stepped_unloader_says_the_speed_it_really_unloads()
+        {
+            float plain = CardRate(0), stone = CardRate(2);
+            Assert.Equal(60f, plain, 2);
+            Assert.Equal(plain * Ladder[1], stone, 2);
+            Assert.Equal(plain, CardRate(2, World.RulesGiveRate - 1), 2);   // before rules 125 a step changed nothing, on the card too
+        }
+
         [Fact]
         public void Before_rules_125_a_step_changed_nothing()
         {

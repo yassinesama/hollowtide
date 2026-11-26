@@ -12,6 +12,8 @@ namespace Hollowtide.Core
         public float TowerDamageScale(in Building b) => TierOf(b, Tables.Buildings[b.Kind])?.DamageScale ?? 1f;
         /// <summary>What a building's pace is multiplied by where it stands on its upgrade ladder (1 as built): a tower's rate of fire, and from rules 125 how fast a giving building gives out (World.StepGiveOut).</summary>
         public float TowerRateScale(in Building b) => TierOf(b, Tables.Buildings[b.Kind])?.RateScale ?? 1f;
+        /// <summary>What a giving building's pace (the unloader, a storehouse with a belt out) is multiplied by: its step's rateScale from rules 125, 1 before. Read by StepGiveOut and by the card's rated figure (State.Rated), so the card says what really moves.</summary>
+        public float GiveRateScale(in Building b) => Rules >= RulesGiveRate ? TowerRateScale(b) : 1f;
 
         /// <summary>A tower's reach where it stands on its ladder (its step's rangeScale times the row's range), plus the reach every tower gets.</summary>
         public float TowerReach(in Building b)

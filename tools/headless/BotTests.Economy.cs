@@ -806,7 +806,7 @@ namespace Hollowtide.Headless
                 // the near quarries to the east are taken away, so the chain goes to one among trees
                 var nodes = (JArray)mj["nodes"]!; foreach (var n in nodes.Where(n => (string)n["kind"]! == "quarry" && (float)n["pos"]![0]! > 15 && (float)n["pos"]![1]! < 20 && (float)n["pos"]![1]! != 9f).ToList()) n.Remove();
                 var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true }); var w = sim.World;
-                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 }); bot.Live = SenseRules.LiveRifts(sim, dir);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Exclude = new HashSet<string> { "combiner" }, Scorer = (_, _) => 0 });   // no arrow workshop: it starts once the chain stands (FTT-116) bot.Live = SenseRules.LiveRifts(sim, dir);
                 for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
                 sim.Apply(new DebugSetCoreLevel(2)); for (int t = 0; t < 3 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
                 var root = PlanBot.PlanChain(sim, sim.Content.Tables.Items.Find("block"), 1);
@@ -815,8 +815,9 @@ namespace Hollowtide.Headless
                 int inWay = at is Vec2 m ? sim.PlacementBlockers(sim.Content.Tables.FindBuilding("mason"), m).Count(b => b.Kind == "tree") : 0;
                 if (inWay == 0) return $"the scene is wrong: no tree on the mason's ground {at}";
                 string why = ""; var last = PlanBot.LayoutStep.Waiting;
-                for (int t = 0; t < 150 * SimTime.TicksPerSecond && last != PlanBot.LayoutStep.Done; t++) { bot.Step(); if (t % 20 == 0) last = bot.LayChain("need:stone", root, PlanBot.ChainEnd.Pile, out why); sim.Tick(); }
-                if (Standing(sim, "mine").Count() != 1) return $"{Standing(sim, "mine").Count()} mines at {At(Standing(sim, "mine"))}, one wanted; {why}";
+                bool Stands() => bot.Facts().Any(f => f.Name == "need:stone" && f.Value == 1);   // the bot's own goods watch may lay its last piece (FTT-116)
+                for (int t = 0; t < 150 * SimTime.TicksPerSecond && last != PlanBot.LayoutStep.Done; t++) { bot.Step(); if (t % 20 == 0) { if (Stands()) last = PlanBot.LayoutStep.Done; else last = bot.LayChain("need:stone", root, PlanBot.ChainEnd.Pile, out why); } sim.Tick(); }
+                if (Standing(sim, "mine").Count() != 1) return $"{Standing(sim, "mine").Count()} mines at {At(Standing(sim, "mine"))}, one wanted; {why}; " + string.Join("; ", bot.Log.Where(l => l.Contains("mine")).Select(l => l.Substring(0, Math.Min(90, l.Length))));
                 return last == PlanBot.LayoutStep.Done ? null : $"{last}: {why}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:stone]")).Select(l => l.Substring(0, Math.Min(80, l.Length))));
             }),
             // Round 90, seed 3, day 6 with the stone chain: need:damage ordered 46 volleys in turn on the mine's belt ("the line gives 300") and the goods watch
@@ -1070,6 +1071,23 @@ namespace Hollowtide.Headless
             }),
             // need:stone: at fire level 1 no; at level 2 with the price it is offered and the chain is laid to its end though the score falls after its first
             // piece; short of planks it says so and waits; barred kinds, no.
+            // Card bot-iron-blast B5 (his "set things properly to have arrows coming"): on the abbey, once the fire's level opens the forge, the bot lays
+            // the iron chain the rows ask (a mine on iron ore, a mine on coal, the forge) and iron reaches the pile. Read from the recipes: nothing typed.
+            ("economy iron-chain-to-the-pile", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 3000, ["plank"] = 400, ["block"] = 300 };
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "mine", "forge" }, Scorer = (_, _) => 0 });
+                bot.Live = SenseRules.LiveRifts(sim, dir);
+                int iron = sim.State.ItemIndex("iron");
+                for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                sim.Apply(new DebugSetCoreLevel(3));
+                for (int t = 0; t < 600 * SimTime.TicksPerSecond && sim.State.PileByItem[iron] < 3; t++) { bot.Step(); sim.Tick(); }   // its first day, its night, the next morning
+                string got = $"forges {Standing(sim, "forge").Count()} ({string.Join(" ", Standing(sim, "forge").Select(f => $"{f.at.x},{f.at.y} {Stall(sim, "forge")}"))}), mines {At(Standing(sim, "mine"))}, iron in the pile {sim.State.PileByItem[iron]:0}, phase {sim.State.Clock.Phase}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[iron]")).TakeLast(8).Select(l => l.Substring(0, Math.Min(120, l.Length)))) + " | " + string.Join("; ", bot.Skipped.Where(l => l.Contains("iron")).TakeLast(2));
+                Console.WriteLine("     " + got);
+                return Standing(sim, "forge").Any() && sim.State.PileByItem[iron] >= 3 ? null : got;
+            }),
             ("need:stone offered-when-it-can-and-laid-to-its-end", set =>
             {
                 string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");

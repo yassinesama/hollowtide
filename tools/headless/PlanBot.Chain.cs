@@ -65,13 +65,13 @@ namespace Hollowtide.Headless
         public enum ChainEnd { Pile, Street }
         /// <summary>A chain as it lies on the ground: the try, and the owner its ground is reserved under.</summary>
         /// <summary>
-        /// One chain of makers to the pile as it is planned and laid (FTT-200: the stone chain and the iron chain are two of these): its try, the junction
+        /// One chain of makers to the pile as it is planned and laid (FTT-116: the stone chain and the iron chain are two of these): its try, the junction
         /// on the base belt it ends on, why it waits, its clocks, whether its first chain stands, what it ordered and has not paid for. Owner: the name its
         /// ground is kept under and its acts are logged under.
         /// </summary>
         sealed class Chain
         {
-            public readonly string Owner; public Chain(string owner) { Owner = owner; }
+            public readonly string Owner; public readonly int MaxBelt; public Chain(string owner, int maxBelt = 45) { Owner = owner; MaxBelt = maxBelt; }   // MaxBelt: the most belt tiles a leg's way may take
             public LayoutTry? Try; public Vec2? Join; public string Why = ""; public int TriedAt = -1, LateAt = -1, RefusedAt = -1; public bool Done, First;
             public readonly List<int> Ordered = new List<int>();
         }
@@ -89,10 +89,16 @@ namespace Hollowtide.Headless
         /// </summary>
         LayoutTry? PlanFirstChain(Chain chain, ChainNode root, string owner)
         {
-            if (root.Recipe < 0 || root.Inputs.Count != 1 || root.Inputs[0].Recipe >= 0) { chain.Why = "only one extractor and one refiner so far"; return null; }
-            var leaf = root.Inputs[0]; var mk = T.Buildings[leaf.Kind]; var rk = T.Buildings[root.Kind]; var w = sim.World; var grid = w.Grid;
-            if (Barred(mk.Name) || Barred(rk.Name)) { chain.Why = "barred"; return null; }
-            float mh = mk.Size / 2, rh = rk.Size / 2; var fire = St.Hearthfire.Pos; var safe = SafeGrid();
+            if (root.Recipe < 0 || root.Inputs.Count == 0 || root.Inputs.Any(i => i.Recipe >= 0)) { chain.Why = "only extractors into one refiner so far"; return null; }
+            var rk = T.Buildings[root.Kind]; var w = sim.World; var grid = w.Grid; var fire = St.Hearthfire.Pos; var safe = SafeGrid();
+            var ends = FireEdge().Concat(BaseJoins()).ToList();
+            chain.Join = null; LayoutTry? best = null; float bestLen = float.MaxValue; string refusal = "";
+            // FTT-116: a refiner of two inputs (the forge's ore and coal) is drawn from each input's extractor in turn, the others fed into its free sides
+            foreach (var leaf in root.Inputs)
+            {
+            var mk = T.Buildings[leaf.Kind];
+            if (Barred(mk.Name) || Barred(rk.Name)) { refusal = "barred"; continue; }
+            float mh = mk.Size / 2, rh = rk.Size / 2;
             // drawn running east: the extractor's centre at the origin, the belt on the half tile row just above its middle, the refiner behind two tiles
             float row = (mk.Size % 2 < 0.5f) ? 0.5f : 0f;
             var lane = new List<LayoutPiece>
@@ -104,37 +110,97 @@ namespace Hollowtide.Headless
             };
             var heads = new List<Vec2>();
             for (int i = 0; i < St.Nodes.High; i++)
-                if (St.Nodes.IsAlive(i) && St.Nodes.Items[i].Item == leaf.Item && mk.Works(St.Nodes.Items[i].Kind) && safe.Contains(((int)Math.Round(St.Nodes.Items[i].Pos.x), (int)Math.Round(St.Nodes.Items[i].Pos.y)))) heads.Add(St.Nodes.Items[i].Pos);
-            if (heads.Count == 0) { chain.Why = $"no safe ground with {T.Items[leaf.Item]}"; return null; }
-            var ends = FireEdge().Concat(BaseJoins()).ToList();
-            chain.Join = null; LayoutTry? best = null; float bestLen = float.MaxValue; string refusal = "";
+                if (St.Nodes.IsAlive(i) && St.Nodes.Items[i].Item == leaf.Item && mk.Works(St.Nodes.Items[i].Kind)) heads.AddRange(MineHeads(i, mk).Where(q => safe.Contains(((int)Math.Round(q.x), (int)Math.Round(q.y)))));
+            if (heads.Count == 0) { refusal = $"no safe ground with {T.Items[leaf.Item]}"; continue; }
             foreach (var head in heads.OrderBy(h => Vec2.Dist(h, fire)).Take(8))
                 for (int turn = 0; turn < 8; turn++)
                 {
                     var first = TryLayout(lane, head, turn & 3, turn >= 4, owner);
                     if (!first.Ok) { refusal = $"{first.Refused[0].piece}: {first.Refused[0].why}"; continue; }
                     var outLeg = first.Pieces[3];
+                    // FTT-116: each other input's extractor and its belt into a free side of the refiner, planned before the way to the fire takes the ground
+                    var placed = first.Pieces.ToList();
+                    foreach (var other in root.Inputs.Where(i => i != leaf))
+                    {
+                        var feed = FeedInto(chain, placed, other, first.Pieces[1], outLeg, owner, ref refusal);
+                        if (feed == null) { placed = null; break; }
+                        placed.AddRange(feed);
+                    }
+                    if (placed == null) { continue; }
+                   
+                    var taken = new HashSet<int>(placed.SelectMany(CellsOf));
                     foreach (var (beside, away, junction) in ends.OrderBy(e => Vec2.Dist(e.beside, outLeg.To)).Take(6))
                     {
                         float straight = Math.Abs(beside.x - outLeg.To.x) + Math.Abs(beside.y - outLeg.To.y);
                         if (straight >= bestLen) continue;
                         // the last tile before the fire's edge runs into it, so the way ends one tile out and goes on straight
-                        var corners = BeltWay(outLeg.To, beside + away, new HashSet<int>(first.Cells), 45, owner);
+                        var corners = BeltWay(outLeg.To, beside + away, taken, chain.MaxBelt, owner, LegWay(outLeg));   // on straight from the out leg: a turn on its first tile is not fed
                         if (corners == null) { refusal = "no way for the belt to the fire"; continue; }
                         corners.Add(beside);
-                        var legs = LegsOf(corners);
+                        var legs = LegsOn(outLeg, corners, out bool grown);
                         if (legs == null) { refusal = "a leg shorter than two tiles"; continue; }
                         float len = 0; foreach (var l in legs) len += Vec2.Dist(l.At, l.To) + 1;
                         if (len >= bestLen) continue;
-                        var all = first.Pieces.Concat(legs).ToList();
+                        var all = (grown ? placed.Where((p, k) => k != 3) : placed).Concat(legs).ToList();   // grown: the out leg (piece 3) runs on in the first of them
                         var t = TryLayout(all, new Vec2(0, 0), 0, false, owner);
                         if (!t.Ok) { refusal = $"{t.Refused[0].piece}: {t.Refused[0].why}"; continue; }
                         best = t; bestLen = len; chain.Join = junction;
                     }
                 }
+            }
             chain.Why = best == null ? (refusal == "" ? "no place" : refusal) : "";
             return best;
         }
+        /// <summary>
+        /// One more input of a refiner planned with it (the forge's coal beside its ore): the input's extractor on its ground, two tiles of belt, then the
+        /// shortest way into one of the refiner's two sides across its out way (its back is the first input's), over none of the tiles already planned.
+        /// Null when none goes (refusal says why).
+        /// </summary>
+        List<LayoutPiece>? FeedInto(Chain chain, List<LayoutPiece> placed, ChainNode leaf, LayoutPiece refiner, LayoutPiece outLeg, string owner, ref string refusal)
+        {
+            var grid = sim.World.Grid; var mk = T.Buildings[leaf.Kind]; float mh = mk.Size / 2, row = (mk.Size % 2 < 0.5f) ? 0.5f : 0f;
+            float rh = T.Buildings[T.FindBuilding(refiner.Kind)].Size / 2; var o = LegWay(outLeg);
+            // the out leg's way on stays free: its first run goes straight (BeltWay's along)
+            var taken = new HashSet<int>(placed.SelectMany(CellsOf).Concat(new[] { 1f, 2f, 3f }.Where(k => grid.InMap(outLeg.To + o * k)).Select(k => grid.CellOf(outLeg.To + o * k)))); var safe = SafeGrid();
+            var heads = Enumerable.Range(0, St.Nodes.High).Where(i => St.Nodes.IsAlive(i) && St.Nodes.Items[i].Item == leaf.Item && mk.Works(St.Nodes.Items[i].Kind)).SelectMany(i => MineHeads(i, mk))
+                .Where(q => safe.Contains(((int)Math.Round(q.x), (int)Math.Round(q.y)))).OrderBy(q => Vec2.Dist(q, refiner.At)).Take(6).ToList();
+            if (heads.Count == 0) { refusal = $"no safe ground with {T.Items[leaf.Item]}"; return null; }
+            List<LayoutPiece>? best = null; float bestLen = float.MaxValue;
+            foreach (var head in heads)
+                for (int turn = 0; turn < 8; turn++)
+                {
+                    var m = TryLayout(new List<LayoutPiece> { LayoutPiece.Building(mk.Name, new Vec2(0, 0)), LayoutPiece.Belt(new Vec2(mh + 0.5f, row), new Vec2(mh + 1.5f, row)) }, head, turn & 3, turn >= 4, owner);
+                    if (!m.Ok) { refusal = $"{m.Refused[0].piece}: {m.Refused[0].why}"; continue; }
+                    if (m.Cells.Any(taken.Contains)) continue;
+                    var leg = m.Pieces[1];
+                    foreach (var side in new[] { new Vec2(-o.y, o.x), new Vec2(o.y, -o.x) })
+                    {
+                        var beside = refiner.At + side * (rh + 0.5f); if (!grid.InMap(beside + side)) continue;
+                        if (Math.Abs(beside.x - leg.To.x) + Math.Abs(beside.y - leg.To.y) >= bestLen) continue;
+                        var corners = BeltWay(leg.To, beside + side, new HashSet<int>(taken.Concat(m.Cells).Concat(Beside(leg)).Append(grid.CellOf(beside))), chain.MaxBelt, owner, LegWay(leg));
+                        if (corners == null) { refusal = $"no way for the {T.Items[leaf.Item]} belt to the {Words(refiner.Kind)}"; continue; }
+                        corners.Add(beside); var legs = LegsOn(leg, corners, out bool grown); if (legs == null) { refusal = "a leg shorter than two tiles"; continue; }
+                        float len = legs.Sum(l => Vec2.Dist(l.At, l.To) + 1); if (len >= bestLen) continue;
+                        var mine = m.Pieces.Take(grown ? 1 : 2).Concat(legs).ToList();
+                        var t = TryLayout(placed.Concat(mine).ToList(), new Vec2(0, 0), 0, false, owner);
+                        if (!t.Ok) { refusal = $"{t.Refused[0].piece}: {t.Refused[0].why}"; continue; }
+                        best = mine; bestLen = len;
+                    }
+                }
+            return best;
+        }
+        /// <summary>
+        /// Legs for a way that goes on from this leg (BeltWay with along): LegsOf, or, when the way's first straight stretch is a tile short, the leg run on
+        /// into it (grown: the first leg returned takes the leg's place). Null when neither goes.
+        /// </summary>
+        static List<LayoutPiece>? LegsOn(LayoutPiece leg, List<Vec2> corners, out bool grown)
+        {
+            grown = false; var legs = LegsOf(corners); if (legs != null) return legs;
+            if (corners.Count < 2 || !Straight(leg.At, corners[0], corners[1])) return null;
+            legs = LegsOf(corners.Skip(1).Prepend(leg.At).ToList()); grown = legs != null; return legs;
+        }
+        /// <summary>The way a leg runs, one tile long.</summary>
+        static Vec2 LegWay(LayoutPiece leg) { var d = leg.To - leg.At; float l = Vec2.Dist(leg.At, leg.To); return l < 0.01f ? d : new Vec2(d.x / l, d.y / l); }
         bool StandsAt(LayoutPiece p)
         {
             int k = T.FindBuilding(p.Kind);
@@ -149,12 +215,24 @@ namespace Hollowtide.Headless
         LayoutTry? PlanNextMine(Chain chain, ChainNode root, string owner)
         {
             var w = sim.World; var grid = w.Grid; chain.Join = null;
-            if (root.Recipe < 0 || root.Inputs.Count != 1 || root.Inputs[0].Recipe >= 0) { chain.Why = "only one extractor and one refiner so far"; return null; }
-            var leaf = root.Inputs[0]; var mk = T.Buildings[leaf.Kind]; var rk = T.Buildings[root.Kind]; float mh = mk.Size / 2, rh = rk.Size / 2, row = (mk.Size % 2 < 0.5f) ? 0.5f : 0f;
-            int refiner = -1; var fed = new List<int>(); float given = 0; var js = new List<int>(); var cells = new List<int>();
+            if (root.Recipe < 0 || root.Inputs.Count == 0 || root.Inputs.Any(i => i.Recipe >= 0)) { chain.Why = "only extractors into one refiner so far"; return null; }
+            var rk = T.Buildings[root.Kind];
+            int refiner = -1; var js = new List<int>(); var cells = new List<int>();
             for (int s = 0; s < St.Buildings.High; s++) if (St.Buildings.IsAlive(s) && !St.Buildings.Items[s].Wrecked && St.Buildings.Items[s].Kind == root.Kind && refiner < 0) refiner = s;
             if (refiner < 0) { chain.Why = $"no {Words(rk.Name)} stands"; return null; }
-            var rb = St.Buildings.Items[refiner]; var rec = rk.Recipes[root.Recipe]; float takes = 60f * w.RefinerSpeedScale / Math.Max(0.1f, rec.Seconds) * rec.InCount[0];
+            var rb = St.Buildings.Items[refiner]; var rec = rk.Recipes[root.Recipe];
+            // FTT-116: of the refiner's inputs, the one its extractors give the smallest share of what the recipe takes (one input: as before)
+            var leaf = root.Inputs.OrderBy(i => Given(i) / Takes(i)).First();
+            float Takes(ChainNode i) => 60f * w.RefinerSpeedScale / Math.Max(0.1f, rec.Seconds) * rec.InCount[Math.Max(0, Array.IndexOf(rec.In, i.Item))];
+            float Given(ChainNode i)
+            {
+                float g = 0; var mi = T.Buildings[i.Kind];
+                for (int s = 0; s < St.Buildings.High; s++)
+                    if (St.Buildings.IsAlive(s) && !St.Buildings.Items[s].Wrecked && St.Buildings.Items[s].Kind == i.Kind && St.Buildings.Items[s].NodeSlot is int ns && ns >= 0 && St.Nodes.IsAlive(ns) && St.Nodes.Items[ns].Item == i.Item) g += MineGives(mi, St.Nodes.Items[ns]);
+                return g;
+            }
+            var mk = T.Buildings[leaf.Kind]; float mh = mk.Size / 2, rh = rk.Size / 2, row = (mk.Size % 2 < 0.5f) ? 0.5f : 0f;
+            float given = 0, takes = Takes(leaf);
             var ends = new List<(Vec2 beside, Vec2 away, Vec2? junction)>();
             for (int s = 0; s < St.Buildings.High; s++)
             {
@@ -184,7 +262,7 @@ namespace Hollowtide.Headless
             }
             if (ends.Count == 0) { chain.Why = "no free side of the refiner and no straight belt to join"; return null; }
             var safe = SafeGrid(); LayoutTry? best = null; float bestLen = float.MaxValue; string refusal = "no free ground"; Vec2? bestJoin = null;
-            var heads = Enumerable.Range(0, St.Nodes.High).Where(i => St.Nodes.IsAlive(i) && St.Nodes.Items[i].Item == leaf.Item && mk.Works(St.Nodes.Items[i].Kind)).Select(i => St.Nodes.Items[i].Pos).Where(q => safe.Contains(((int)Math.Round(q.x), (int)Math.Round(q.y)))).OrderBy(q => Vec2.Dist(q, rb.Pos)).Take(6).ToList();
+            var heads = Enumerable.Range(0, St.Nodes.High).Where(i => St.Nodes.IsAlive(i) && St.Nodes.Items[i].Item == leaf.Item && mk.Works(St.Nodes.Items[i].Kind)).SelectMany(i => MineHeads(i, mk)).Where(q => safe.Contains(((int)Math.Round(q.x), (int)Math.Round(q.y)))).OrderBy(q => Vec2.Dist(q, rb.Pos)).Take(6).ToList();
             foreach (var head in heads)
                 for (int turn = 0; turn < 8; turn++)
                 {
@@ -194,11 +272,11 @@ namespace Hollowtide.Headless
                     foreach (var (beside, away, junction) in ends.OrderBy(e => e.junction == null ? 0 : 1).ThenBy(e => Vec2.Dist(e.beside, leg.To)).Take(12))
                     {
                         if (Math.Abs(beside.x - leg.To.x) + Math.Abs(beside.y - leg.To.y) >= bestLen) continue;
-                        var corners = BeltWay(leg.To, beside + away, new HashSet<int>(first.Cells.Concat(Beside(leg)).Append(grid.CellOf(beside))), 45, owner);
+                        var corners = BeltWay(leg.To, beside + away, new HashSet<int>(first.Cells.Concat(Beside(leg)).Append(grid.CellOf(beside))), chain.MaxBelt, owner, LegWay(leg));
                         if (corners == null) { refusal = "no way for the belt to the refiner"; continue; }
-                        corners.Add(beside); var legs = LegsOf(corners); if (legs == null) { refusal = "a leg shorter than two tiles"; continue; }
+                        corners.Add(beside); var legs = LegsOn(leg, corners, out bool grown); if (legs == null) { refusal = "a leg shorter than two tiles"; continue; }
                         float len = legs.Sum(l => Vec2.Dist(l.At, l.To) + 1); if (len >= bestLen) continue;
-                        var t = TryLayout(first.Pieces.Concat(legs).ToList(), new Vec2(0, 0), 0, false, owner);
+                        var t = TryLayout(first.Pieces.Take(grown ? 1 : 2).Concat(legs).ToList(), new Vec2(0, 0), 0, false, owner);
                         if (!t.Ok) { refusal = $"{t.Refused[0].piece}: {t.Refused[0].why}"; continue; }
                         if (TurnedRound(t) is LayoutPiece round) { refusal = $"{round}: the rules would lay it the other way, a maker stands beside its end"; continue; }
                         best = t; bestLen = len; bestJoin = junction;
@@ -357,6 +435,28 @@ namespace Hollowtide.Headless
         }
 
         /// <summary>How many of the root's makers a plan finds ground for now (0 none, why in LastChainWhy; 1 the first chain). Lays nothing. Kept 10 s.</summary>
+        /// <summary>
+        /// Where an extractor may stand to work this ground: on it when the rules take it there (a quarry), else on a ring just off its rock, as near as
+        /// its size allows and one tile further, eight ways, each within its work radius and taken by the rules (FTT-116: the abbey's ore is 2.5 m wide).
+        /// </summary>
+        IEnumerable<Vec2> MineHeads(int node, BuildingKind mk)
+        {
+            var n = St.Nodes.Items[node];
+            bool Goes(Vec2 at) { var r = sim.Check(new PlaceBuilding(mk.Name, at, 0)); return r.Ok || r.Reason == Reasons.WalkToBuild || (r.Reason ?? "").StartsWith("not_enough"); }
+            // a rock no wider than the extractor and a tile: on it (its belt starts off the rock); a wider one: beside it
+            if (n.Radius <= mk.Size / 2 + 1) { if (Goes(n.Pos)) yield return n.Pos; yield break; }
+            float near = (float)Math.Ceiling(n.Radius + mk.Size / 2 + 0.5f);
+            for (float d = near; d <= near + 1 && d <= mk.WorkRadius; d++)
+                foreach (var u in new[] { new Vec2(1, 0), new Vec2(-1, 0), new Vec2(0, 1), new Vec2(0, -1), new Vec2(1, 1), new Vec2(1, -1), new Vec2(-1, 1), new Vec2(-1, -1) })
+                    if (sim.World.Grid.InMap(n.Pos + u * d) && NearestNode(n.Pos + u * d, mk) == node && Goes(n.Pos + u * d)) yield return n.Pos + u * d;
+        }
+        /// <summary>The ground this extractor works that is nearest this point: the rules give an extractor the nearest ground to its middle, so a spot beside one rock may work another.</summary>
+        int NearestNode(Vec2 at, BuildingKind mk)
+        {
+            int best = -1; float d = float.MaxValue;
+            for (int i = 0; i < St.Nodes.High; i++) if (St.Nodes.IsAlive(i) && mk.Works(St.Nodes.Items[i].Kind) && Vec2.Dist(St.Nodes.Items[i].Pos, at) < d) { d = Vec2.Dist(St.Nodes.Items[i].Pos, at); best = i; }
+            return best;
+        }
         int ChainRoom(Chain chain, ChainNode? root, ChainEnd to)
         {
             if (root == null) { chain.Why = "no row makes it or no ground of this map holds it"; return 0; }

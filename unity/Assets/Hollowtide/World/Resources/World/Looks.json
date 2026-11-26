@@ -148,7 +148,9 @@
     "arrow":        {"arrow": true, "tub": {}, "model": "Props/arrow_bundle", "size": 0.62, "shape": "cube", "scale": [0.28, 0.16, 0.62], "lift": 0.08},
     "stone_arrow":  {"arrow": true, "tub": {"tub": [0.55, 0.56, 0.6], "shaft": [0.48, 0.48, 0.52], "tip": [0.72, 0.73, 0.76]}, "model": "Props/arrow_bundle", "size": 0.62, "shape": "cube", "scale": [0.28, 0.16, 0.62], "lift": 0.08},
     "iron_arrow":   {"arrow": true, "tub": {"shaft": [0.4, 0.42, 0.5], "tip": [0.6, 0.72, 0.9]}, "model": "Props/arrow_bundle", "size": 0.62, "shape": "cube", "scale": [0.28, 0.16, 0.62], "lift": 0.08},
-    "arrow_bundle": {"arrow": true, "model": "Props/arrow_bundle", "size": 0.62, "shape": "cube", "scale": [0.28, 0.16, 0.62], "lift": 0.08}
+    "arrow_bundle": {"arrow": true, "model": "Props/arrow_bundle", "size": 0.62, "shape": "cube", "scale": [0.28, 0.16, 0.62], "lift": 0.08},
+    "fire_arrow": {"arrow": true, "tub": {"shaft": [0.32, 0.24, 0.18], "tip": [0.98, 0.45, 0.1]}, "model": "Props/arrow_bundle", "size": 0.62, "shape": "cube", "scale": [0.28, 0.16, 0.62], "lift": 0.08},
+    "stun_arrow": {"arrow": true, "tub": {"shaft": [0.55, 0.62, 0.75], "tip": [0.78, 0.88, 1.0]}, "model": "Props/arrow_bundle", "size": 0.62, "shape": "cube", "scale": [0.28, 0.16, 0.62], "lift": 0.08}
   },
 
   "_projectileMaterials": "The material words a projectile's name may start with (stoneArrow, ironBolt, fireVolley): a shot sound with no row of its own plays the row of the name without it (stoneArrow plays the arrow's). Since 21 Nov this replaces the list typed in SoundPlayer.cs.",

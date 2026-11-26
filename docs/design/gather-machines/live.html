@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sawmill and fletcher, working</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #12161c; color: #e8e4d8; font: 15px/1.4 -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  #view { position: fixed; inset: 0; }
+  .panel { position: fixed; left: 12px; top: 12px; max-width: 360px; background: rgba(18, 22, 28, 0.88); border: 1px solid #3a4250; border-radius: 10px; padding: 12px 14px; }
+  h1 { margin: 0 0 6px; font-size: 18px; color: #f2c14e; }
+  p { margin: 4px 0 8px; color: #c9c4b6; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; align-items: center; }
+  .row b { width: 100%; font-size: 13px; color: #9aa3b2; font-weight: 600; }
+  button { background: #262d38; color: #e8e4d8; border: 1px solid #47505e; border-radius: 6px; padding: 5px 10px; font: inherit; cursor: pointer; }
+  button.on { background: #f2c14e; color: #1a1a1a; border-color: #f2c14e; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+  .names { position: fixed; bottom: 12px; left: 0; right: 0; text-align: center; color: #9aa3b2; font-size: 13px; pointer-events: none; }
+  #wait { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #9aa3b2; }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="wait">Loading the two machines...</div>
+<div class="panel">
+  <h1>Sawmill and fletcher, working</h1>
+  <p><b>Left, the sawmill:</b> logs ride up into the machine, the round saw comes down once for each log and a plank comes out. The brass wheels in the holes and the little wheel on the roof turn like a watch.</p>
+  <p><b>Right, the fletcher:</b> two belts. Below, a small saw turns wood into sticks. Above, a hammer beats stone into arrow heads that slide down to the press. The press puts a head on each stick, the white feather wheel adds the feathers, and an arrow rides out. The sign on top shows which arrow it makes.</p>
+  <div class="row"><b>Upgrade step (how it looks after each upgrade)</b>
+    <button data-step="">wood</button><button data-step="_plank">plank</button><button data-step="_stone">stone</button><button data-step="_iron">iron</button></div>
+  <div class="row"><b>Fletcher's sign: which arrow it makes</b>
+    <button data-tip="stone"><span class="dot" style="background:#9c9ea3"></span>stone</button>
+    <button data-tip="iron"><span class="dot" style="background:#4a5463"></span>iron</button>
+    <button data-tip="fire"><span class="dot" style="background:#eb5a0d"></span>fire</button>
+    <button data-tip="stun"><span class="dot" style="background:#4fb8e8"></span>stun</button></div>
+  <div class="row"><b>Camera (drag to turn, scroll to zoom)</b>
+    <button id="game">game camera angle</button><button id="close">close up</button><button id="pause">pause</button><button id="slow">slow motion</button><button id="fold">hide this text</button></div>
+</div>
+<div class="names">These are the real game files, moved here the way the game will move them. Nothing on this page changes the game.</div>
+<script src="live-models.js"></script>
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+// The machines' numbers, the same as docs/art/wood-set/build_gather_machines.py (metres; the file's z is the way pieces ride).
+const BELT = 0.24, BED = 0.5, UPPER = 1.2;
+const SAW_TRAVEL = 0.33;                      // the saw's arm slides down this far for a cut
+const PRESS_TRAVEL = 0.3, HAMMER_DOWN = -35 * Math.PI / 180;
+const STICK_Z = -0.5, HAMMER_Z = -0.52, PRESS_Z = 0.38, FEATHER_Z = 0.74, CHUTE = [0.12, 0.3];
+const SPEED = 0.45, GAP = 1.5, RUN = 6;       // pieces ride 0.45 m a second, 1.5 m apart, from z -3 to +3
+// Each machine with its belts and pieces is one group, turned so the way pieces ride runs left to right on screen.
+const groups = { saw_table: new THREE.Group(), combiner: new THREE.Group() };
+groups.saw_table.position.x = -3.4;
+groups.combiner.position.x = 3.4;
+
+const view = document.getElementById("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.shadowMap.enabled = true;
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x12161c);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 200);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.8, 0);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x2a3020, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(-4, 9, -5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
+scene.add(sun);
+for (const k in groups) { groups[k].rotation.y = Math.PI / 2; scene.add(groups[k]); }
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x2f4a2a }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const loader = new GLTFLoader();
+const bytes = name => Uint8Array.from(atob(window.GLB[name]), c => c.charCodeAt(0)).buffer;
+const load = name => new Promise((ok, bad) => loader.parse(bytes(name), "", g => ok(g.scene), bad));
+const shadows = o => o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+
+const steps = ["", "_plank", "_stone", "_iron"];
+const machines = { saw_table: {}, combiner: {} };
+const pieces = {};
+let step = "", tip = "stone", paused = false, slow = false;
+
+function belts(kind) {
+  // two belt tiles each side; the one next to the machine tilts up to the raised bed (0.24 m to 0.5 m over its 1 m)
+  const tilt = Math.atan2(BED - BELT, 1);
+  for (const z of [-2.5, -1.5, 1.5, 2.5]) {
+    const b = pieces.belt_straight.clone();
+    b.position.set(0, 0, z);
+    if (Math.abs(z) === 1.5) { b.position.y = (BED - BELT) / 2; b.rotation.x = z < 0 ? -tilt : tilt; }
+    shadows(b);
+    groups[kind].add(b);
+  }
+}
+
+function ridingY(z) {
+  if (z < -2) return BELT;
+  if (z < -1) return BELT + (BED - BELT) * (z + 2);
+  if (z <= 1) return BED;
+  if (z < 2) return BED - (BED - BELT) * (z - 1);
+  return BELT;
+}
+
+function piece(name, kind) {
+  const p = pieces[name].clone();
+  shadows(p);
+  p.visible = false;
+  groups[kind].add(p);
+  return p;
+}
+
+// One rider per slot: each shows the model of what it is at that spot on the line.
+const riders = [];
+function addRiders() {
+  for (let i = 0; i < RUN / GAP; i++) {
+    riders.push({ i, kind: "saw", log: piece("item_wood", "saw_table"), plank: piece("item_plank", "saw_table") });
+    riders.push({ i, kind: "fletch", log: piece("item_wood", "combiner"), stick: piece("combiner_stick", "combiner"),
+                  both: piece("combiner_stick_head", "combiner"), arrow: piece("item_stone_arrow", "combiner"),
+                  stone: piece("item_stone", "combiner"), head: piece("combiner_head", "combiner") });
+  }
+}
+
+const near = (z, at, reach = 0.28) => { const d = Math.abs(z - at) / reach; return d >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * d); };
+const show = (r, which) => { for (const k of ["log", "plank", "stick", "both", "arrow"]) if (r[k]) r[k].visible = k === which; };
+const put = (o, z, y) => { o.position.z = z; o.position.y = y; };
+
+let clock = 0;
+function update(dt) {
+  if (!paused) clock += dt * (slow ? 0.3 : 1);
+  const t = clock;
+  let sawDown = 0, hammer = 0, press = 0;
+  for (const r of riders) {
+    const z = -3 + ((t * SPEED + r.i * GAP) % RUN);
+    const y = ridingY(z);
+    if (r.kind === "saw") {
+      sawDown = Math.max(sawDown, near(z, 0.0));
+      const o = z < 0.05 ? r.log : r.plank;
+      show(r, z < 0.05 ? "log" : "plank");
+      put(o, z, y);
+      continue;
+    }
+    press = Math.max(press, near(z, PRESS_Z, 0.22));
+    const which = z < STICK_Z ? "log" : z < PRESS_Z ? "stick" : z < FEATHER_Z ? "both" : "arrow";
+    show(r, which);
+    put(r[which], z, y);
+    // its head, made on the upper line at the same moment: stone until the hammer, a head after, down the chute onto the stick
+    hammer = Math.max(hammer, near(z, HAMMER_Z, 0.22));
+    r.stone.visible = z > -0.97 && z < HAMMER_Z;
+    put(r.stone, z, UPPER);
+    r.head.visible = z >= HAMMER_Z && z < PRESS_Z;
+    if (z < CHUTE[0]) put(r.head, z, UPPER);
+    else if (z < CHUTE[1]) put(r.head, z, UPPER - (UPPER - 0.92) * (z - CHUTE[0]) / (CHUTE[1] - CHUTE[0]));
+    else put(r.head, Math.min(z, PRESS_Z), 0.92 - (0.92 - BED - 0.03) * Math.min(1, (z - CHUTE[1]) / (PRESS_Z - CHUTE[1])));
+  }
+  const spin = t * 9;
+  for (const kind in machines) {
+    const m = machines[kind][step];
+    if (!m) continue;
+    for (const k in machines[kind]) machines[kind][k].root.visible = k === step;
+    const p = m.parts;
+    for (const n of [1, 2, 3]) if (p["wheel_" + n]) p["wheel_" + n].rotation.x = (n === 2 ? -1 : 1) * t * 1.6;
+    if (p.balance) p.balance.rotation.y = 1.1 * Math.sin(t * 2 * Math.PI * 1.2);
+    if (kind === "saw_table") {
+      p.arm.position.y = m.rest.arm - SAW_TRAVEL * sawDown;
+      p.blade.rotation.x = spin;
+    } else {
+      p.stick_blade.rotation.x = spin;
+      p.feather_wheel.rotation.x = t * 3;
+      p.hammer.rotation.x = HAMMER_DOWN * hammer;
+      p.press.position.y = m.rest.press - PRESS_TRAVEL * press;
+      for (const k of ["stone", "iron", "fire", "stun"]) p["tip_" + k].visible = k === tip;
+    }
+  }
+}
+
+function frame(ms) {
+  const dt = Math.min(0.05, (ms - (frame.last || ms)) / 1000);
+  frame.last = ms;
+  update(dt);
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+
+function gameCamera() {
+  // the game's camera looks down at this slant when about 40 m away (44.7 degrees), here brought close enough to see
+  const pitch = (68 - 34 * (110 - 40) / 102) * Math.PI / 180, dist = 13, aside = innerWidth > 900 ? -2.2 : 0;   // clear of the text
+  controls.target.set(aside, 0.6, 0);
+  camera.position.set(aside, 0.6 + dist * Math.sin(pitch), dist * Math.cos(pitch));
+}
+function closeUp() {
+  controls.target.set(3.4, 0.9, 0);      // the fletcher, from its long side and a little above
+  camera.position.set(1.2, 2.6, 4.2);
+}
+
+function mark(attr, value) {
+  document.querySelectorAll(`[${attr}]`).forEach(b => b.classList.toggle("on", b.getAttribute(attr) === value));
+}
+document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => { step = b.dataset.step; mark("data-step", step); });
+document.querySelectorAll("[data-tip]").forEach(b => b.onclick = () => { tip = b.dataset.tip; mark("data-tip", tip); });
+document.getElementById("game").onclick = gameCamera;
+document.getElementById("close").onclick = closeUp;
+document.getElementById("pause").onclick = e => { paused = !paused; e.target.classList.toggle("on", paused); };
+document.getElementById("fold").onclick = e => {
+  const hide = e.target.textContent.startsWith("hide");
+  document.querySelectorAll(".panel p").forEach(p => p.style.display = hide ? "none" : "");
+  e.target.textContent = hide ? "show the text" : "hide this text";
+};
+document.getElementById("slow").onclick = e => { slow = !slow; e.target.classList.toggle("on", slow); };
+
+async function start() {
+  for (const n of ["item_wood", "item_plank", "item_stone", "item_stone_arrow", "combiner_stick", "combiner_head", "combiner_stick_head", "belt_straight"])
+    pieces[n] = await load(n);
+  for (const kind in machines) {
+    for (const s of steps) {
+      const root = await load(kind + s);
+      shadows(root);
+      const parts = {};
+      root.traverse(o => { if (o.name.startsWith(kind + "_")) parts[o.name.slice(kind.length + 1)] = o; });
+      machines[kind][s] = { root, parts, rest: { arm: parts.arm?.position.y, press: parts.press?.position.y } };
+      groups[kind].add(root);
+    }
+  }
+  belts("saw_table");
+  belts("combiner");
+  addRiders();
+  mark("data-step", step);
+  mark("data-tip", tip);
+  document.getElementById("wait").remove();
+  gameCamera();
+  requestAnimationFrame(frame);
+}
+resize();
+start().catch(e => { document.getElementById("wait").textContent = "Could not load the models: " + e; });
+</script>
+</body>
+</html>

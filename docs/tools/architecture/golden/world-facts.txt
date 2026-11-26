@@ -121,6 +121,8 @@ ballista_shot_1.ogg
 ballista_shot_2.ogg
 banner_flap_1.ogg
 banner_flap_2.ogg
+barracks
+barracks_stone
 barrel
 barrel_burst_1.ogg
 barrel_burst_2.ogg
@@ -506,6 +508,7 @@ storehouse_rack_stone
 tent
 tesla_crackle_loop.wav
 tesla_tower
+tesla_tower_iron
 tesla_tower_plank
 tesla_tower_stone
 tnt_boom_1.ogg

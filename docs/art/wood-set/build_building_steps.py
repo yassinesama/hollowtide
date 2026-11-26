@@ -9,6 +9,8 @@ Boards are thinner than 4 cm on purpose: soft_glow.py bevels thicker boxes.
 """
 import random
 
+exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/wood-set/build_gather_machines.py").read(), globals())
+
 STEPS = ("wood", "plank", "stone", "iron")
 SAWN_PARTS = {"frame": "table", "table": "slat"}         # the working parts of the plank step
 METAL = {"frame": "iron_dark", "table": "iron_dark", "peg": "iron", "slat": "iron", "seam": "iron_dark"}
@@ -250,15 +252,15 @@ def catapult_plank(name, step):
     return shapes
 
 
-STEP_BUILDS = {"lumber_camp": lumber_camp_step, "saw_table": maker(oak.build_saw_table), "mine": mine_step, "mason": maker(oak.build_mason),
+STEP_BUILDS = {"lumber_camp": lumber_camp_step, "saw_table": build_sawmill, "mine": mine_step, "mason": maker(oak.build_mason),
                "forge": maker(oak.build_forge), "combiner": maker(oak.build_combiner), "storehouse_rack": storehouse_step,
                "outpost": outpost_step, "tesla_tower": tesla_step, "catapult": catapult_plank}
-DECKED = ("saw_table", "mason", "forge", "combiner")
-WIDE = {"storehouse_rack": 4.0, "catapult": 3.0, **{k: 3.0 for k in DECKED}}      # metres; the rest are 2
-PLAIN = {"lumber_camp": oak.build_lumber_camp, "saw_table": oak.build_saw_table, "mine": oak.build_mine, "mason": oak.build_mason,
+DECKED = ("mason", "forge", "combiner")
+WIDE = {"storehouse_rack": 4.0, "saw_table": 2.0, "catapult": 3.0, **{k: 3.0 for k in DECKED}}      # metres; the rest are 2
+PLAIN = {"lumber_camp": oak.build_lumber_camp, "mine": oak.build_mine, "mason": oak.build_mason,
          "forge": oak.build_forge, "combiner": oak.build_combiner, "storehouse_rack": oak.build_rack, "outpost": oak.build_outpost,
          "tesla_tower": oak.build_tesla_tower}
-DRAWN = {"catapult": ("plank",)}          # the steps drawn here; every other kind: plank, stone and iron
+DRAWN = {"catapult": ("plank",), "saw_table": STEPS}   # the sawmill: every step from build_gather_machines.build_sawmill (26 Nov)          # the steps drawn here; every other kind: plank, stone and iron
 COLUMNS = {}                                                       # a kind drawn with fewer steps than STEPS
 
 
@@ -273,13 +275,12 @@ def building_step(kind, step):
         shapes = PLAIN[kind](kind, step != "wood")
     if kind == "lumber_camp":
         lantern(shapes[0], (-0.78, 0.8, -0.72), size=1.4)
-    elif kind == "saw_table":
-        c, y = (1.35, 0.66) if ours else (1.4, 0.62)
-        lantern(shapes[0], (c, y, -c), size=1.4, post=False)
     elif kind == "catapult":
         low = [p for p in shapes[0].v if p[1] < 0.35]
         lantern(shapes[0], (min(p[0] for p in low) + 0.02, 0.78, min(p[2] for p in low) + 0.02), size=1.4)
     if kind == "catapult":
         return shapes, C_PIVOTS, C_CHILDREN
+    if kind == "saw_table":
+        return (shapes,) + sawmill_joints(kind)
     return (shapes, {k: v for k, v in oak.PIVOTS.items() if k.startswith(kind + "_")},
             {k: v for k, v in oak.CHILDREN.items() if k.startswith(kind + "_")})

@@ -19,7 +19,7 @@ map_of() {
     hero|dusk) echo maps/valley ;;
     legs|bodies|feel|picks|idle|units|guided|gatestep|towerstep|menuquiet|pausequiet|play|replay|nightframe|film|filmclick|filmshape|filmvideo|record|screen|music|hitsound|snow|restart|perf) echo maps/test-flat-arena ;;
     shots|cliffmelee|arrowcliff|hallcorners) echo maps/test-cliff-ramp ;;
-    cliffwall|watchbuilds|perfreplay|perfresume|closeshots|perfswitches|perfquick|lookshots|saveplay|savenight6|groupshake|duskglow) echo maps/valley ;;
+    cliffwall|cliffpick|watchbuilds|perfreplay|perfresume|closeshots|perfswitches|perfquick|lookshots|saveplay|savenight6|groupshake|duskglow) echo maps/valley ;;
     fire) echo maps/test-walled-ring ;;
     beltlab|beltdrag|leaks) echo maps/test-belt-lab ;;
     edges) echo maps/valley ;;
@@ -128,7 +128,7 @@ for scene in $scenes; do
   t0=$SECONDS
   # Through open: the game sits in its own process group, never the terminal's (the panic of 2026-11-06).
   # The screen and edges scenes need a real window (edges draws pictures) (the guard reads macOS's sizes): 960 x 540, behind the others, never fullscreen.
-  look=(-batchmode -nographics); case "$scene" in screen|edges*|snow|cliffwall|dusk|beltlab|beltdrag|watchbuilds|perfreplay|leaks) look=(-screen-width 960 -screen-height 540 -screen-fullscreen 0) ;; esac
+  look=(-batchmode -nographics); case "$scene" in screen|edges*|snow|cliffwall|cliffpick|dusk|beltlab|beltdrag|watchbuilds|perfreplay|leaks) look=(-screen-width 960 -screen-height 540 -screen-fullscreen 0) ;; esac
   # 20 Nov: a scene whose function in Parade.cs takes pictures (Photo, PhotoAround, CaptureScreenshot) gets the standard proof window
   # whatever the lists above say; with no graphics every picture fails (wallheights and rampall did).
   fn=$(grep -o "\"$scene\" => [A-Za-z0-9_]*" "$ROOT/unity/Assets/Hollowtide/World/Game/Parade.cs" | head -1 | sed 's/.*=> //')
@@ -209,7 +209,7 @@ for scene in $scenes; do
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$SECONDS" -ge "$ends" ]; then kill "$pid"; echo "parade $scene: stopped after ${limit}s"; bad=1; break; fi
     # The screen scene has a real window: if Unity brings itself to the front, the app that was in front gets it straight back.
-    if { [ "$scene" = screen ] || [ "$scene" = snow ] || [ "$scene" = cliffwall ] || [ "$scene" = dusk ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ] || [ "$scene" = closeshots ] || [ "$scene" = holeopen ] || [ "$scene" = perfswitches ] || [ "$scene" = perfquick ] || [ "$scene" = lookshots ] || [ "$scene" = saveplay ] || [ "$scene" = savenight6 ] || [ "$scene" = groupshake ] || [ "$scene" = duskglow ] || [ "$scene" = abbeyfirst ] || [ "$scene" = cast ] || [ "$scene" = replayloop ] || [ "$scene" = baselooks ] || [ "$scene" = abbeydecor ] || [ "$scene" = forms ] || [ "$scene" = rampcheck ] || [ "$scene" = daywave ] || [ "$scene" = magestep ] || [ "$scene" = selectmarks ] || [ "$scene" = barshots ] || [ "$scene" = firewall ] || [ "$scene" = gates ] || [ "$scene" = towerlevels ] || [ "$scene" = uiscreens ] || [ "$scene" = walkbuild ] || [ "${scene#edges}" != "$scene" ]; } && [ -n "$front" ]; then
+    if { [ "$scene" = screen ] || [ "$scene" = snow ] || [ "$scene" = cliffwall ] || [ "$scene" = cliffpick ] || [ "$scene" = dusk ] || [ "$scene" = beltlab ] || [ "$scene" = beltdrag ] || [ "$scene" = closeshots ] || [ "$scene" = holeopen ] || [ "$scene" = perfswitches ] || [ "$scene" = perfquick ] || [ "$scene" = lookshots ] || [ "$scene" = saveplay ] || [ "$scene" = savenight6 ] || [ "$scene" = groupshake ] || [ "$scene" = duskglow ] || [ "$scene" = abbeyfirst ] || [ "$scene" = cast ] || [ "$scene" = replayloop ] || [ "$scene" = baselooks ] || [ "$scene" = abbeydecor ] || [ "$scene" = forms ] || [ "$scene" = rampcheck ] || [ "$scene" = daywave ] || [ "$scene" = magestep ] || [ "$scene" = selectmarks ] || [ "$scene" = barshots ] || [ "$scene" = firewall ] || [ "$scene" = gates ] || [ "$scene" = towerlevels ] || [ "$scene" = uiscreens ] || [ "$scene" = walkbuild ] || [ "${scene#edges}" != "$scene" ]; } && [ -n "$front" ]; then
       now="$(osascript -e 'tell application "System Events" to get the unix id of first process whose frontmost is true' 2>/dev/null)"
       [ "$now" = "$pid" ] && osascript -e "tell application id \"$front\" to activate" >/dev/null 2>&1
     fi

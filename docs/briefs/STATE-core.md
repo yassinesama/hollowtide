@@ -81,9 +81,17 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - Unity: a store with storeMax now gives out (GivesOutput, OutSidesFor), so the ghost arrows and the belt drawing from a storehouse follow at the next sim sync. Nothing to repoint.
 - Content row landed (7d71829e): 60, plank 100 (model storehouse_open_plank), stone 150, iron 250, 2 by 2, 30 wood and 8 planks. Icons by shift-audit (af96ddcd); map dropped check.py's FOOTPRINTS table (edfc6479), the tiles side lives only in the row. Live content run green (1322).
 
+## Landed 26 Nov: FTT-106 blast-height, one height reach for every hit (rules 124)
+
+- sim/Core/World.Reaches.cs is the one door (why note docs/why/Reaches.md, approved). Reaches(from, to, way): Floor (Joined, or up to a row's reach up), Fall (own ground or lower: meteor splash, thrown landing), Flight (arc over ground and rock), Sight (the tower's look), Free. Overloads: Reaches(EnemyKind, from, to, way) for an enemy's blow or arrow, Reaches(from, enemySlot, way, fromMetres, projectile) for ours, Reaches(building, slot) the look, Reaches(building, slot, reach) the full tower pick. Joined, MeleeReaches, OurBlowReaches, ShotClear, FlightClear, OurFlightClear, InSight live only there (33d25ea4); calling them from another file will be a goal 0 count (Grid.Joined, the tile rule, is not one of them).
+- ThingsAround(at, radius, way, what) gives a kept list in one fixed order: walls, buildings, belts, forks, traps, units, each in slot order. Its measures are lenient (a belt by its line OR its middle) so every old caller finds its exact old set; callers keep their own measure (blast and crush: belt line; meteor fire and flame: belt middle). The height filter applies from rules 124 only.
+- Fixed from 124 (de1fe222): crush, exploder blast, meteor splash and fire, thrown landing, dragon flame (FlameFindsSomething too), pyromancer cone, ox unit throw, ox charge on a building (checked by the building's centre, also at the hit), lightning tower's dome-holder pick (and its high ground reach), fire arrow at a trap. A shelled wall's splash lands on the shooter's face (WallFace). Row field breathReachUpMetres (bone_dragon 6 in live content, map 9aa98da9). Live content: shotFlights arc 0/0, rock 0.5/10; test Every_tower_shot_of_the_content_has_its_flight_row (a test, not a load error: old record contents must load).
+- Proof an old level is unchanged: replay the night 8 record on its own content: git archive 71c5b356 content into a scratch folder, run content/fill_moved_fields.py on it, add the live "rocks" block, then REPLAY_PROFILE=1 with-lock dotnet run tools/headless -- replay <record>/log.txt --content <copy>. End hash 8d4ff2c882a8acc8 before and after; 0.136 vs 0.139 ms a tick. Night bench at 124: avg 0.598 vs 0.589 ms.
+- Left: lightning chain jumping floors, dome cover, hero aura, hero chop and loot, junk throw, repair tower, LeastGuarded (the review's harmless ones). Bots: PlanBot.HeroFight.cs:18 still calls World.Joined (lead told). Unity needs a sim sync at 33d25ea4; nothing to repoint.
+
 ## Open
 
-- Next job (the lead briefs it fresh): FTT-106, one shared height aware Reaches and ThingsAround for every area hit and charge.
+- Next jobs: FTT-102, FTT-122, FTT-123.
 - Tier fields for extractors and refiners: speed, hopperMax, outputCap.
 - Belt tiers: code after shift-audit's yes (docs/why/BeltTiers.md).
 - Bots and the calculator still think of the pile as one place; they still work (the total pays), but a bot never builds storehouses for stock. The lead tells their owners.

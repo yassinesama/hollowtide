@@ -866,7 +866,7 @@ buildings stake_trap: {"oak": "stake_trap", "trap": true}
 buildings stick_maker: {"iconBadge": "item_stick"}
 buildings storehouse: {"hex": "building_market_blue", "oak": "storehouse_open", "store": "crates", "wooden": true}
 buildings tesla_tower: {"flash": "spark", "hex": "building_tower_A_yellow", "oak": "tesla_tower", "still": true, "tower": "coil", "wooden": true}
-buildings unloader: {"made": "unload_bench", "oak": "unloader", "oakMade": "oak_unloader", "plain": true, "unloads": true}
+buildings unloader: {"made": "unload_bench", "oak": "unloader_hall", "oakMade": "oak_unloader", "unloads": true}
 buildings volley_tower: {"ammoPart": "volley", "crew": "volley"}
 buildings watcher: {"block": "lamp", "iconTight": 0.72}
 walls gate: {"gate": true, "hex": "fence_wood_straight_gate", "length": 3.0, "oak": "gate", "unnamed": true, "wood": true}

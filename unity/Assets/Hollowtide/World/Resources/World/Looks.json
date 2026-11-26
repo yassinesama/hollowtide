@@ -103,7 +103,7 @@
     "mine":          {"hex": "building_mine_blue", "oak": "mine", "gather": "ore"},
     "sawmill":       {"made": "saw_bench", "oak": "saw_table", "maker": "saw"},
     "mason":         {"made": "wheel_bench", "oak": "mason", "maker": "wheel"},
-    "unloader":      {"made": "unload_bench", "oak": "unloader", "oakMade": "oak_unloader", "plain": true, "unloads": true},
+    "unloader":      {"made": "unload_bench", "oak": "unloader_hall", "oakMade": "oak_unloader", "unloads": true},
     "hearthfire":    {"made": "fire", "plain": true, "fire": true, "tiles": 2, "model": "hearthfire"},
     "belt_merge":    {"made": "hub", "oak": "belt_merge", "oakMade": "oak_hub", "hub": "merge"},
     "belt_junction": {"made": "hub", "oak": "belt_junction", "oakMade": "side_arrows", "hub": "junction"},

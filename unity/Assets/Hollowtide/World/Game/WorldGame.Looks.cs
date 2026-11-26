@@ -46,13 +46,14 @@ namespace Hollowtide.World
                 ["fire"] = k => root => { hearth = new HearthLook(root, hexTex); return root.gameObject; },
                 ["hub"] = k => root => MergeLook(root, hexTex, 1f, false),   // its arrows: ShowSplitters
             };
-            var oakMade = new Dictionary<string, System.Func<string, System.Func<Transform, GameObject>>>
+            // How an oak model is fitted, by the row's "oakMade": given the kind and the model file (its oak file, or a step's own file).
+            var oakMade = new Dictionary<string, System.Func<string, string, System.Func<Transform, GameObject>>>
             {
-                ["oak_unloader"] = k => root => OakUnloader(root, LookTable.BuildingWord(k, "oak")),
-                ["oak_hub"] = k => root => FitAcross(OakHub(root, LookTable.BuildingWord(k, "oak")), RenderSnapshot.TileSize),   // its arms: ShowSplitters
+                ["oak_unloader"] = (k, file) => root => OakUnloader(root, file),
+                ["oak_hub"] = (k, file) => root => FitAcross(OakHub(root, file), RenderSnapshot.TileSize),   // its arms: ShowSplitters
                 // The junction and the overflow junction: content's oak model, its arms shown side by side by ShowJunctions. A row's
                 // "arrow" names the part that stays as made (the overflow's gold plate: its front is served first).
-                ["side_arrows"] = k => root => SideArrows(FitAcross(Oak.Make(root, LookTable.BuildingWord(k, "oak"), belts.TreadMaterial), RenderSnapshot.TileSize), LookTable.BuildingWord(k, "arrow")),
+                ["side_arrows"] = (k, file) => root => SideArrows(FitAcross(Oak.Make(root, file, belts.TreadMaterial), RenderSnapshot.TileSize), LookTable.BuildingWord(k, "arrow")),
             };
             foreach (var kind in LookTable.KindsOf("buildings"))
             {
@@ -67,7 +68,7 @@ namespace Hollowtide.World
                 // The golden oak models win where content has made one (Art/Models/oak). The stone look is picked below, over every maker.
                 if (oak != null && Oak.Has(oak))
                 {
-                    if (fit != null && oakMade.TryGetValue(fit, out var fitted)) buildings.Makers[k] = fitted(k);
+                    if (fit != null && oakMade.TryGetValue(fit, out var fitted)) buildings.Makers[k] = fitted(k, oak);
                     else buildings.Makers[k] = root => Oak.Make(root, oak);
                 }
             }
@@ -91,20 +92,30 @@ namespace Hollowtide.World
             // and its file need no line here.
             foreach (var k in sim.BuildingNames)
                 if (!string.IsNullOrEmpty(k) && !buildings.HasModel(k) && Oak.Has(k)) { string f = k; bool belt = k.StartsWith("belt_"); buildings.Makers[k] = root => belt ? Oak.Make(root, f, Oak.Tread()) : Oak.Make(root, f); }   // a belt block's _tread takes the belts' tread (feel, 18 Nov: with none it drew the palette)
-            foreach (var kind in new List<string>(buildings.Makers.Keys))
-            {
-                if (LookTable.Is(LookTable.Building(kind), "plain") || kind.StartsWith("belt_")) continue;
-                string k = kind; var wood = buildings.Makers[kind];
-                // 18 Nov: level 3 draws <kind>_iron (feel cf2dc17c), falling back to the stone look, then wood.
-                // 19 Nov (sim 0996268c): a tier's own model key from content's tiers list comes first, else the levels' files, else wood.
-                buildings.Makers[kind] = root => !string.IsNullOrEmpty(buildings.MakingTierModel) && Oak.Has(buildings.MakingTierModel) ? Oak.Make(root, buildings.MakingTierModel)
-                    : buildings.MakingLevel >= 3 && LevelFile(k, "_iron") is string iron ? Oak.Make(root, iron)
-                    : (buildings.MakingStone || buildings.MakingLevel >= 2) && StoneFile(k) is string sf ? Oak.Make(root, sf) : wood(root);
-            }
+            LevelMakers(oakMade);
             // A destroyed building becomes the destroyed model (F14), rubble that stays where it fell.
             // Rubble a little wider than the footprint (2.4 m on the old 2 m tile), the plain block the footprint.
             buildings.Wreck = root => WorldKit.Model(root, "World/Hex/building_destroyed", hexTex, Color.white, buildings.MakingWidth * 1.2f, shared: true);
             buildings.Fallback = root => WorldKit.Box(root, root.position + Vector3.up * 0.75f, Quaternion.identity, new Vector3(buildings.MakingWidth, 1.5f, buildings.MakingWidth), WorldKit.Toon(new Color(0.6f, 0.55f, 0.5f)));
+        }
+
+        // Every building's stone and iron steps (and a tier's own model) over its wood look; a step is fitted like the oak model.
+        void LevelMakers(Dictionary<string, System.Func<string, string, System.Func<Transform, GameObject>>> oakMade)
+        {
+            foreach (var kind in new List<string>(buildings.Makers.Keys))
+            {
+                if (LookTable.Is(LookTable.Building(kind), "plain") || kind.StartsWith("belt_")) continue;
+                string k = kind; var wood = buildings.Makers[kind];
+                // 26 Nov (FTT-119, the unloader's steps): a step's model is fitted the same way as its oak one ("oakMade"), so its parts
+                // (the unloader's sign) stay; else it is the plain model.
+                var fit = LookTable.BuildingWord(k, "oakMade");
+                System.Func<Transform, string, GameObject> make = fit != null && oakMade.TryGetValue(fit, out var fitStep) ? (root, f) => fitStep(k, f)(root) : (root, f) => Oak.Make(root, f);
+                // 18 Nov: level 3 draws <kind>_iron (feel cf2dc17c), falling back to the stone look, then wood.
+                // 19 Nov (sim 0996268c): a tier's own model key from content's tiers list comes first, else the levels' files, else wood.
+                buildings.Makers[kind] = root => !string.IsNullOrEmpty(buildings.MakingTierModel) && Oak.Has(buildings.MakingTierModel) ? make(root, buildings.MakingTierModel)
+                    : buildings.MakingLevel >= 3 && LevelFile(k, "_iron") is string iron ? make(root, iron)
+                    : (buildings.MakingStone || buildings.MakingLevel >= 2) && StoneFile(k) is string sf ? make(root, sf) : wood(root);
+            }
         }
 
         // Every wall kind's piece (called once by BuildSlices), and a warning for any building or wall kind left with no model.
@@ -194,19 +205,19 @@ namespace Hollowtide.World
             return go;
         }
 
-        // The oak unloader, and a small board on a post behind its crate for UnloaderSign to show the
-        // picked item on. The board keeps facing the camera however the building is turned.
+        // The oak unloader (26 Nov, FTT-119: art's unloader_hall models): its board is part of the model, and UnloaderSign shows the
+        // picked item on it from the model's own "<...>_sign" empty (the middle of the board's face), turned -35 degrees as before.
+        // The board keeps facing the camera however the building is turned. A model with no sign empty shows no item.
         static GameObject OakUnloader(Transform root, string file)
         {
             var go = Oak.Make(root, file);
             if (go == null) return null;
-            var wood = WorldKit.Toon(WorkBenches.Planed, null, 2f);
-            var post = WorldKit.Box(go.transform, Vector3.zero, Quaternion.identity, Vector3.one, wood).transform;
-            post.localPosition = new Vector3(0f, 1.0f, 0.72f); post.localScale = new Vector3(0.08f, 0.7f, 0.08f);
+            Transform at = null;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t != go.transform && t.name.EndsWith("_sign")) { at = t; break; }
+            if (at == null) return go;
             var sign = new GameObject("sign").transform;
             sign.SetParent(go.transform, false);
-            sign.SetPositionAndRotation(go.transform.TransformPoint(new Vector3(0f, 1.42f, 0.72f)), Quaternion.Euler(-35f, 0f, 0f));
-            WorldKit.Box(sign, sign.position, sign.rotation, new Vector3(0.9f, 0.06f, 0.76f), wood);
+            sign.SetPositionAndRotation(at.position, Quaternion.Euler(-35f, 0f, 0f));
             var board = sign.gameObject.AddComponent<UnloaderSign>();
             board.Reach = 0.66f;
             board.Top = 0.03f;

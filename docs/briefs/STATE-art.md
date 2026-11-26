@@ -115,3 +115,9 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 - The world facts golden is computed from the working tree: another session's uncommitted ArtTable.asset adds 8 drum and rat lines. After --write, take lines that are not yours back out before committing, or the gate refuses ("8 lines gone").
 - Write clips under unity/ inside the lock: bash unity/tools/with-lock.sh --no-grant python3 docs/sound/<builder>.py <oga> write.
 - The shared checkout's git lock is often held by another session's commit gate; wait for .git/index.lock to go, do not remove it.
+
+## Card FTT-275 drop-old-step-models (26 Nov evening): landed, in review (look)
+- Barracks: no upgrade step. Stone tier gone from its content row (c477c0e4); barracks_stone.glb in retired/barracks-stone-step (bf623385); build_barracks.py and barracks_headless.py build the one barracks only (4b0b75cc).
+- Tesla: tesla_tower_iron.glb has been the coil's iron step since b60c4811, its icon since 99c5d803. Not retired. Proof picture docs/playtest/2026-11-26-tesla-sounds/tesla-steps-game-files.png, drawn by the new docs/art/wood-set/show_game_files.py (draws model files exactly as the game has them, with their names).
+- Left for others: Icons/Buildings/barracks_stone.png (screens or an ICONS=1 side build) and the barracks_stone lines in ArtTable.asset (side build).
+- Fight pulse row after his pick (lead): "fight.pulse", "near": "attacked", fadeSeconds about 1, fadeOutSeconds about 3.

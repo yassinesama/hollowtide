@@ -14,6 +14,28 @@ namespace Hollowtide.Headless
     /// </summary>
     static class HisNights
     {
+        /// <summary>
+        /// 26 Nov (FTT-103): the content folder as it was at a commit (git archive into the temp folder, once per commit), so a log or a save is played
+        /// on the content it was written with; null when git cannot give it. start-set walks back through these; the replay asks for its log's own.
+        /// </summary>
+        internal static string ContentAt(string content, string hash)
+        {
+            string repo = Path.GetFullPath(Path.Combine(content, ".."));
+            string dir = Path.Combine(Path.GetTempPath(), "content-at-" + hash.Substring(0, Math.Min(8, hash.Length)));
+            if (Directory.Exists(Path.Combine(dir, "content"))) return Path.Combine(dir, "content");
+            Directory.CreateDirectory(dir);
+            string tar = Path.Combine(dir, "c.tar");
+            Git("git", $"-C \"{repo}\" archive -o \"{tar}\" {hash} content");
+            if (!File.Exists(tar)) return null;
+            Git("tar", $"-xf \"{tar}\" -C \"{dir}\"");
+            return Directory.Exists(Path.Combine(dir, "content")) ? Path.Combine(dir, "content") : null;
+        }
+        static void Git(string file, string arguments)
+        {
+            var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file, arguments) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false })!;
+            p.StandardOutput.ReadToEnd(); p.StandardError.ReadToEnd(); p.WaitForExit();
+        }
+
         internal static Hollowtide.Game.Sim Load(string content, string state)
         {
             var bytes = File.ReadAllBytes(state);

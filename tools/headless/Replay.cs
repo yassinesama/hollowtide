@@ -16,6 +16,14 @@ namespace Hollowtide.Headless
         {
             var log = CommandLog.Read(File.ReadAllLines(file));
             foreach (var p in log.Problems) Console.WriteLine("UNREAD " + p);
+            // 26 Nov (FTT-103): his game is played on the content it was written with (the log's content commit), so a replay after a content change
+            // is still his game and his saved states load for the resync. REPLAY_CONTENT=live: today's content instead.
+            if (log.ContentCommit != null && log.ContentCommit != "dev" && Environment.GetEnvironmentVariable("REPLAY_CONTENT") != "live")
+            {
+                var hisContent = HisNights.ContentAt(content, log.ContentCommit);
+                if (hisContent != null) { content = hisContent; Console.WriteLine($"content of his game: {log.ContentCommit} ({hisContent})"); }
+                else Console.WriteLine($"WARNING: content {log.ContentCommit} is not in git here, today's content plays");
+            }
             string mapPath = Path.IsPathRooted(log.Map) || File.Exists(log.Map) ? log.Map : Path.Combine(content, "maps", Path.GetFileName(log.Map));
             var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(mapPath), ContentSet.FromDirectory(content), log.Seed, new SimOptions { MaxRing = log.Ring, Tutorial = log.Tutorial, GuidedGame = log.GuidedGame, GuidedId = log.GuidedId, CrowdSpacingScale = 1f, FireCannotGoOut = Environment.GetEnvironmentVariable("REPLAY_FIREON") == "1" } /* REPLAY_FIREON=1: the run never ends, for layouts past where a replay drifts; the game's crowd spacing, as the bridge plays it */);
             log.RulesOn(sim);                                               // 14 Nov: the rules the log was begun under (World.Rules)

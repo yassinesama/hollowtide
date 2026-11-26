@@ -23,17 +23,11 @@ namespace Hollowtide.Headless
             string log = Run("git", $"-C \"{repo}\" log --format=%H -n 60 -- content");
             foreach (var hash in log.Split('\n', StringSplitOptions.RemoveEmptyEntries))
             {
-                string dir = Path.Combine(Path.GetTempPath(), "startset-content-" + hash.Substring(0, 8));
-                if (!Directory.Exists(Path.Combine(dir, "content")))
-                {
-                    Directory.CreateDirectory(dir);
-                    string tar = Path.Combine(dir, "c.tar");
-                    Run("git", $"-C \"{repo}\" archive -o \"{tar}\" {hash} content");
-                    Run("tar", $"-xf \"{tar}\" -C \"{dir}\"");
-                }
+                string at = HisNights.ContentAt(content, hash);   // 26 Nov: one home for content at a commit (the replay uses it too)
+                if (at == null) continue;
                 try
                 {
-                    var sim = HisNights.Load(Path.Combine(dir, "content"), state);
+                    var sim = HisNights.Load(at, state);
                     Console.Error.WriteLine($"his save loads on content {hash.Substring(0, 8)}");
                     return sim;
                 }

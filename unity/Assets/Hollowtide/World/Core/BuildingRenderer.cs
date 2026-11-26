@@ -201,66 +201,39 @@ namespace Hollowtide.World
             return true;
         }
 
-        // 20 Nov (his words: "copy the stone wall texture ... at the bottom", then "When I said texture, I meant painting"): each side of
-        // the plinth is painted with the stone wall's own painting. The wall is a model whose colours come from the oak palette, so its
-        // painting is which palette cell shows at each point of its front: PaintOfWall reads that once, as a grid of 5 cm squares seen
-        // from the front (the frontmost face over each square). A plinth side is then laid as 5 cm squares, row by row down from the
-        // floor to the ground, each square wearing the cell at the same place of the wall, the pattern repeating along the side; the
-        // stones keep their size and the slope cuts them. Same material object as the wall (Oak.Palette).
-        public const float PaintCell = 0.05f;
-        static Vector2[,] paint;   // [column, row from the top] palette cells of the wall's front
-        static Vector2[,] PaintOfWall()
+        // 26 Nov (his words: "the wall texture on the base is not done well", "small stone bricks with relief or clear mortar lines"): the
+        // colour grid laid over a flat face read as blotches. Each side of the plinth is now made of the stone wall's own model: its lower
+        // part (BrickTop: under the battlements' gaps, where the wall is a full course of bricks) copied along the side and stacked down
+        // from the floor to the ground, outer face just proud of the footprint's edge, so the bricks and their mortar joints show in relief
+        // exactly as on the wall. Same material object as the wall (Oak.Palette), no new texture.
+        static float brickTop;   // the height in the wall's own frame above which its courses are broken by battlements
+        static void FindBrickTop()
         {
-            if (paint != null || wallPoints == null) return paint;
+            if (brickTop > 0f || wallPoints == null) return;
             var box = wallBox;
             bool alongX = box.size.x >= box.size.z;
-            float len = alongX ? box.size.x : box.size.z, high = box.size.y;
-            int cols = Mathf.Max(1, Mathf.RoundToInt(len / PaintCell)), rows = Mathf.Max(1, Mathf.RoundToInt(high / PaintCell));
-            var grid = new Vector2[cols, rows]; var depthAt = new float[cols, rows];
-            for (int c = 0; c < cols; c++) for (int r = 0; r < rows; r++) { grid[c, r] = stoneUv; depthAt[c, r] = float.NegativeInfinity; }
-            float A(Vector3 q) => alongX ? q.x : q.z; float D(Vector3 q) => alongX ? q.z : q.x;
+            int rows = Mathf.Max(1, Mathf.RoundToInt(box.size.y / PaintRow));
+            float len = alongX ? box.size.x : box.size.z;
+            // How much of the wall's length each 5 cm row has geometry facing out of its front or back across: a full course is covered all along.
+            var seen = new bool[rows, Mathf.Max(1, Mathf.RoundToInt(len / PaintRow))];
+            int cols = seen.GetLength(1);
             for (int t = 0; t + 2 < wallTris.Length; t += 3)
             {
                 Vector3 p0 = wallPoints[wallTris[t]], p1 = wallPoints[wallTris[t + 1]], p2 = wallPoints[wallTris[t + 2]];
                 var n = Vector3.Cross(p1 - p0, p2 - p0);
-                if (n.sqrMagnitude < 1e-10f || Mathf.Abs(D(n.normalized)) < 0.5f) continue;   // only faces looking out of the wall's front or back
-                float ax = A(p0), ay = p0.y, bx = A(p1), by = p1.y, cx = A(p2), cy = p2.y;
-                float den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
-                if (Mathf.Abs(den) < 1e-9f) continue;
-                int c0 = Mathf.Max(0, (int)((Mathf.Min(ax, Mathf.Min(bx, cx)) - A(box.min)) / PaintCell)), c1 = Mathf.Min(cols - 1, (int)((Mathf.Max(ax, Mathf.Max(bx, cx)) - A(box.min)) / PaintCell));
-                int r0 = Mathf.Max(0, (int)((box.max.y - Mathf.Max(ay, Mathf.Max(by, cy))) / PaintCell)), r1 = Mathf.Min(rows - 1, (int)((box.max.y - Mathf.Min(ay, Mathf.Min(by, cy))) / PaintCell));
-                for (int c = c0; c <= c1; c++)
-                    for (int r = r0; r <= r1; r++)
-                    {
-                        float px = A(box.min) + (c + 0.5f) * PaintCell, py = box.max.y - (r + 0.5f) * PaintCell;
-                        float w0 = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / den, w1 = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / den, w2 = 1f - w0 - w1;
-                        if (w0 < 0f || w1 < 0f || w2 < 0f) continue;
-                        float d = Mathf.Abs(w0 * D(p0) + w1 * D(p1) + w2 * D(p2) - D(box.center));   // furthest out of the wall's middle: the face seen
-                        if (d > depthAt[c, r]) { depthAt[c, r] = d; grid[c, r] = wallUv[wallTris[t]]; }
-                    }
+                if (n.sqrMagnitude < 1e-10f || Mathf.Abs((alongX ? n.normalized.z : n.normalized.x)) < 0.5f) continue;
+                float a0 = alongX ? p0.x : p0.z, a1 = alongX ? p1.x : p1.z, a2 = alongX ? p2.x : p2.z;
+                int c0 = Mathf.Clamp((int)((Mathf.Min(a0, Mathf.Min(a1, a2)) - (alongX ? box.min.x : box.min.z)) / PaintRow), 0, cols - 1), c1 = Mathf.Clamp((int)((Mathf.Max(a0, Mathf.Max(a1, a2)) - (alongX ? box.min.x : box.min.z)) / PaintRow), 0, cols - 1);
+                int r0 = Mathf.Clamp((int)((box.max.y - Mathf.Max(p0.y, Mathf.Max(p1.y, p2.y))) / PaintRow), 0, rows - 1), r1 = Mathf.Clamp((int)((box.max.y - Mathf.Min(p0.y, Mathf.Min(p1.y, p2.y))) / PaintRow), 0, rows - 1);
+                for (int r = r0; r <= r1; r++) for (int c = c0; c <= c1; c++) seen[r, c] = true;
             }
-            // 20 Nov (side build of 7e93cfbe: 349 of 667 squares found, the rest the grey fallback, so the base read paler than the wall):
-            // the pattern starts under the battlements' gaps, at the first row of the wall at least 30 percent found (80 matched only its foot), and every square still empty takes
-            // the nearest found one, so the base wears only the wall's own stones.
-            int filled = 0, start = 0;
-            for (int r = 0; r < rows; r++) { int n = 0; for (int c = 0; c < cols; c++) if (depthAt[c, r] > float.NegativeInfinity) n++; if (n >= cols * 0.3f) { start = r; break; } }
-            int used = rows - start;
-            var body = new Vector2[cols, used]; var have = new bool[cols, used];
-            for (int c = 0; c < cols; c++) for (int r = 0; r < used; r++) { have[c, r] = depthAt[c, r + start] > float.NegativeInfinity; body[c, r] = grid[c, r + start]; if (have[c, r]) filled++; }
-            if (filled > 0)
-                for (int c = 0; c < cols; c++)
-                    for (int r = 0; r < used; r++)
-                    {
-                        if (have[c, r]) continue;
-                        float best = float.MaxValue;
-                        for (int c2 = 0; c2 < cols; c2++) for (int r2 = 0; r2 < used; r2++)
-                            if (have[c2, r2]) { float d = (c2 - c) * (c2 - c) + (r2 - r) * (r2 - r); if (d < best) { best = d; body[c, r] = grid[c2, r2 + start]; } }
-                    }
-            var cells = new HashSet<Vector2>(); foreach (var v in body) cells.Add(v);
-            Debug.Log($"plinth: the stone wall's painting, {cols} by {rows} squares of {PaintCell * 100f:0} cm, pattern from row {start} ({used} rows), {filled} of {cols * used} found on its front, the rest from the nearest, {cells.Count} palette cells (wall long along {(alongX ? "x" : "z")})");
-            paint = body;
-            return paint;
+            int start = 0;
+            for (int r = 0; r < rows; r++) { int n = 0; for (int c = 0; c < cols; c++) if (seen[r, c]) n++; if (n >= cols * 0.9f) { start = r; break; } }
+            brickTop = box.max.y - start * PaintRow;
+            Debug.Log($"plinth: the stone wall's bricks, full courses from {brickTop:0.00} m of its {box.size.y:0.00} down (row {start} of {rows}), {wallTris.Length / 3} triangles, long along {(alongX ? "x" : "z")}");
         }
+        const float PaintRow = 0.05f;
+
 
         // A quad's two triangles wound to face along n only. 20 Nov (rampcheck: a base face read 12 10 16, nearly black): both windings
         // were laid so the shader's back face culling could not hide a face, but the outline pass draws back faces pushed outward, so
@@ -271,32 +244,55 @@ namespace Hollowtide.World
             foreach (int t in along ? new[] { 0, 1, 2, 0, 2, 3 } : new[] { 0, 2, 1, 0, 3, 2 }) tris.Add(i0 + t);
         }
 
-        // One painted side of a plinth: 5 cm squares from the floor down to the ground (sunk) along a to b, outward of the footprint.
-        static void PaintSide(Vector2 a, Vector2 b, Vector3 outward, float floor, Transform root, List<Vector3> points, List<Vector3> normals, List<Vector2> uvs, List<int> tris)
+        // One side of a plinth: the wall's lower part, copied along a to b (stretched a little so a whole number of copies fits) and
+        // stacked down from the floor to the ground (sunk), its outer face 1 cm proud of the footprint's edge, facing outward.
+        static void BrickSide(Vector2 a, Vector2 b, Vector3 outward, float floor, Transform root, List<Vector3> points, List<Vector3> normals, List<Vector2> uvs, List<int> tris)
         {
-            var grid = PaintOfWall();
-            if (grid == null) return;
-            int cols = grid.GetLength(0), rows = grid.GetLength(1);
+            FindBrickTop();
+            if (wallPoints == null || brickTop <= 0f) return;
+            var box = wallBox;
+            bool alongX = box.size.x >= box.size.z;
+            float len = alongX ? box.size.x : box.size.z, deep = alongX ? box.size.z : box.size.x, course = brickTop - box.min.y;
             float side = Vector2.Distance(a, b);
-            int n = Mathf.Max(1, Mathf.CeilToInt(side / PaintCell));
-            const float Out = 0.005f;   // just outside the plain backing, so the painting is what is seen
-            for (int k = 0; k < n; k++)
+            int copies = Mathf.Max(1, Mathf.RoundToInt(side / len));
+            var dir = new Vector3(b.x - a.x, 0f, b.y - a.y) / side;
+            float lowest = float.MaxValue;
+            for (int k = 0; k <= 8; k++) { var q = Vector2.Lerp(a, b, k / 8f); lowest = Mathf.Min(lowest, Ground.At(q.x, q.y) - PlinthSink); }
+            // The wall's own handedness against the one its copy has here: a mirrored copy flips its triangles.
+            Vector3 wl = alongX ? Vector3.right : Vector3.forward, wd = alongX ? Vector3.forward : Vector3.right;
+            bool flip = Mathf.Sign(Vector3.Dot(Vector3.Cross(wl, Vector3.up), wd)) != Mathf.Sign(Vector3.Dot(Vector3.Cross(dir, Vector3.up), outward));
+            var keep = new List<int>();
+            var map = new int[wallPoints.Length];
+            for (int t = 0; t + 2 < wallTris.Length; t += 3)
+                if (wallPoints[wallTris[t]].y <= brickTop + 1e-4f && wallPoints[wallTris[t + 1]].y <= brickTop + 1e-4f && wallPoints[wallTris[t + 2]].y <= brickTop + 1e-4f)
+                { keep.Add(wallTris[t]); keep.Add(wallTris[t + 1]); keep.Add(wallTris[t + 2]); }
+            if (keep.Count == 0) return;
+            float stretch = side / (copies * len);
+            for (int row = 0; ; row++)
             {
-                var fa = Vector2.Lerp(a, b, k / (float)n); var fb = Vector2.Lerp(a, b, (k + 1) / (float)n);
-                float ga = Ground.At(fa.x, fa.y) - PlinthSink, gb = Ground.At(fb.x, fb.y) - PlinthSink;
-                for (int r = 0; ; r++)
+                float rowBottom = floor - (row + 1) * course;
+                if (floor - row * course <= lowest) break;
+                for (int k = 0; k < copies; k++)
                 {
-                    float top = floor - r * PaintCell, low = top - PaintCell;
-                    if (top <= Mathf.Min(ga, gb)) break;
-                    float la = Mathf.Max(low, ga), lb = Mathf.Max(low, gb);
-                    if (la >= top && lb >= top) continue;
-                    la = Mathf.Min(la, top); lb = Mathf.Min(lb, top);
-                    var uv = grid[k % cols, r % rows];
+                    for (int i = 0; i < map.Length; i++) map[i] = -1;
                     int i0 = points.Count;
-                    Vector3 q0 = new Vector3(fa.x, la, fa.y), q1 = new Vector3(fb.x, lb, fb.y), q2 = new Vector3(fb.x, top, fb.y), q3 = new Vector3(fa.x, top, fa.y);
-                    foreach (var v in new[] { q0, q1, q2, q3 })
-                    { points.Add(root.InverseTransformPoint(v + outward * Out)); normals.Add(root.InverseTransformDirection(outward)); uvs.Add(uv); }
-                    OneFace(tris, i0, q0, q1, q2, outward);
+                    foreach (int vi in keep)
+                    {
+                        if (map[vi] >= 0) continue;
+                        map[vi] = points.Count - i0;
+                        var p = wallPoints[vi]; var n = wallNormals[vi];
+                        float along = ((alongX ? p.x : p.z) - (alongX ? box.min.x : box.min.z)) * stretch + k * len * stretch;
+                        float across = (alongX ? p.z : p.x) - (alongX ? box.center.z : box.center.x) - deep * 0.5f;   // 0 at the outer face, minus inward
+                        var w = new Vector3(a.x, rowBottom + (p.y - box.min.y), a.y) + dir * along + outward * (across + 0.01f);
+                        float nl = alongX ? n.x : n.z, nd = alongX ? n.z : n.x;
+                        var wn = (dir * nl + Vector3.up * n.y + outward * nd).normalized;
+                        points.Add(root.InverseTransformPoint(w)); normals.Add(root.InverseTransformDirection(wn)); uvs.Add(wallUv[vi]);
+                    }
+                    for (int t = 0; t + 2 < keep.Count; t += 3)
+                    {
+                        int ia = i0 + map[keep[t]], ib = i0 + map[keep[t + 1]], ic = i0 + map[keep[t + 2]];
+                        if (flip) { tris.Add(ia); tris.Add(ic); tris.Add(ib); } else { tris.Add(ia); tris.Add(ib); tris.Add(ic); }
+                    }
                 }
             }
         }
@@ -324,7 +320,7 @@ namespace Hollowtide.World
                     var b0 = p.Bottom[c * p.PerEdge + k] - outward * Backing; var b1 = p.Bottom[c * p.PerEdge + k + 1] - outward * Backing;
                     Quad(b0, b1, new Vector3(b1.x, floor, b1.z), new Vector3(b0.x, floor, b0.z), outward);
                 }
-                PaintSide(corners[c], corners[(c + 1) % 4], outward, floor, root, points, normals, uvs, tris);
+                BrickSide(corners[c], corners[(c + 1) % 4], outward, floor, root, points, normals, uvs, tris);
             }
             Quad(new Vector3(corners[0].x, floor, corners[0].y), new Vector3(corners[1].x, floor, corners[1].y), new Vector3(corners[2].x, floor, corners[2].y), new Vector3(corners[3].x, floor, corners[3].y), Vector3.up);
             var mesh = new Mesh { name = "plinth", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };

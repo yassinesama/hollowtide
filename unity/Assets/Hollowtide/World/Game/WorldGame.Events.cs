@@ -281,6 +281,7 @@ namespace Hollowtide.World
                 else if (landing == "crater")
                 {
                     Landing.Rock(marks, ground, this, radius);
+                    if (LookTable.Block(row, "blast") != null) Landing.Blast(marks, ground, this, radius, (key, or) => LookTable.F(LookTable.Block(row, "blast"), key, or));   // 26 Nov: a real explosion, values on the row
                     if (LookTable.Is(row, "debris")) ThrowDebris(shot, ground, radius);   // its own parts thrown out burning (WorldGame.Windup)
                     if (LookTable.F(row, "shake", 0f) is float sh && sh > 0f) rig.Shake(sh);
                     if (LookTable.F(row, "shakeNear", 0f) is float near && near > 0f) ShakeAt(ground, near, near);

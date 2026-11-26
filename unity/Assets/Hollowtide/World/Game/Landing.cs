@@ -44,6 +44,30 @@ namespace Hollowtide.World
             world.Flash(at, new Color(1f, 0.85f, 0.6f), 0.1f);
         }
 
+        // Blast (26 Nov, card meteor-look): the big explosion a shot's "blast" block asks for, sized by its splash radius. Every number is
+        // the row's (a share of the blast's width unless said): "flash" the white-hot flash and its light, "ball" the fireball that swells
+        // and fades, "scorch" the burnt ground and how many seconds it lasts, "smoke" how many puffs rise, "flames" how many tongues fly out.
+        public static void Blast(GroundMarks m, Vector3 at, WorldGame world, float radius, System.Func<string, float, float> value)
+        {
+            float width = Mathf.Max(2f, radius * 2f);
+            float flash = value("flash", 1f), ball = value("ball", 1f), scorch = value("scorch", 1f), seconds = value("scorchSeconds", 8f);
+            int smoke = Mathf.RoundToInt(value("smoke", 6f)), flames = Mathf.RoundToInt(value("flames", 10f));
+            m.Spawn(GroundMarks.Kind.Fireball, at + Vector3.up * width * 0.15f, width * 0.3f * flash, width * 0.9f * flash, 0.18f, 0.18f, 0.12f);
+            m.Spawn(GroundMarks.Kind.FireBurst, at, width * 0.3f, width * ball, 0.7f, 0.35f, 0.35f);
+            m.Spawn(GroundMarks.Kind.Scorch, at, width * 0.6f * scorch, width * scorch, seconds, 0.1f, seconds * 0.6f);
+            for (int i = 0; i < flames; i++)
+            {
+                float a = i * Mathf.PI * 2f / Mathf.Max(1, flames) + Random.Range(-0.3f, 0.3f);
+                m.Spawn(GroundMarks.Kind.Flame, at + Vector3.up * 0.3f, width * 0.12f, width * 0.2f, 0.7f, 0.5f, 0.4f, new Vector3(Mathf.Cos(a), 0.25f, Mathf.Sin(a)) * width * 0.6f, 0.4f);
+            }
+            for (int i = 0; i < smoke; i++)
+            {
+                float a = Random.Range(0f, Mathf.PI * 2f), r = Random.Range(0f, radius * 0.7f);
+                m.Spawn(GroundMarks.Kind.Smoke, at + new Vector3(Mathf.Cos(a) * r, 0.5f, Mathf.Sin(a) * r), width * 0.2f, width * 0.55f, Random.Range(1.6f, 2.6f), 1.2f, 1.0f, Vector3.up * 0.8f, 1.5f);
+            }
+            world.Flash(at + Vector3.up * 1.5f, new Color(1f, 0.6f, 0.25f), 0.35f);
+        }
+
         // A runner climbing out of the rift mother: a purple ring and a burst.
         public static void Spawn(GroundMarks m, Vector3 at, WorldGame world)
         {

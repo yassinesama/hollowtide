@@ -531,6 +531,7 @@ namespace Hollowtide.World
             // of its row's "models" that exists, else a file of its own name (unless noModel). 17 Nov: the ballista's bolt is its own
             // wooden model; feel 2beeebdc: the catapult's rock tumbling, keeping its high throw and its dust trail; 19 Nov night: the
             // skull rock, the runner's own head, the same flight as our rock.
+            float fireball = LookTable.ShotF(name, "fireball", 0f);
             if (!LookTable.ShotIs(name, "noModel"))
             {
                 foreach (var file in LookTable.ShotModels(name))
@@ -538,10 +539,13 @@ namespace Hollowtide.World
                     {
                         own.ArcOfThrow = throwShare; own.Spin = LookTable.ShotF(name, "spin", 0f);
                         if (LookTable.ShotIs(name, "trail")) own.Trail = trail;
+                        // 26 Nov (card meteor-look): a model shot can also be bigger ("modelScale"), carry the fire picture and its tail
+                        // ("fireball", metres wide) and light the ground it flies over; all values on its row, none for a kind.
+                        own.Scale *= LookTable.ShotF(name, "modelScale", 1f);
+                        own.Fireball = fireball; own.Light = light;
                         return own;
                     }
             }
-            float fireball = LookTable.ShotF(name, "fireball", 0f);
             if (LookTable.ShotIs(name, "arrowMesh") && arrow != null)
                 return new ProjectileRenderer.Look { Mesh = arrow, Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * 1.4f, Turn = Quaternion.Euler(90, 0, 0), Speed = 18f, Arc = arc, Trail = trail, Light = light, Fireball = fireball };
             // A hidden ball: drawn another way (the flame's cone, the volley's twelve arrows, the arc's bolt on landing, the fire pot's

@@ -2038,29 +2038,36 @@ namespace Hollowtide.World
             bool Flying() { for (int i = 0; i < Cur.ProjectileCount; i++) if (Cur.ProjKind[i] == shotKind) return true; return false; }
             yield return WaitFor(Flying, 5f);
             bool flew = Flying();
-            if (flew)
+            // 26 Nov (card meteor-look): four pictures of the one throw from the playing camera's height (16 m): leaving the hands, mid
+            // flight, the moment of impact, just after. The game is paused for each picture (a flight is about a second) and goes on after.
+            const float PlayHeight = 16f;
+            Vector2 last = default; bool seen = false;
+            bool Track() { for (int i = 0; i < Cur.ProjectileCount; i++) if (Cur.ProjKind[i] == shotKind) { last = new Vector2(Cur.ProjX[i], Cur.ProjY[i]); seen = true; return true; } return false; }
+            float Share() { for (int i = 0; i < Cur.ProjectileCount; i++) if (Cur.ProjKind[i] == shotKind) { float d = Vector2.Distance(new Vector2(Cur.ProjStartX[i], Cur.ProjStartY[i]), last); float all = d + Vector2.Distance(last, new Vector2(Cur.ProjTargetX[i], Cur.ProjTargetY[i])); return all > 0.01f ? d / all : 1f; } return 1f; }
+            IEnumerator Snap(string name)
             {
-                // aab36132 and 23 Nov runs: the flight lasts about a quarter second, so a camera that follows it arrives after it landed.
-                // The game is paused the frame it is seen in the air, the camera put over it, and the game goes on after the picture.
                 Pause();
-                for (int i = 0; i < Cur.ProjectileCount; i++) if (Cur.ProjKind[i] == shotKind) rig.Jump(WorldKit.ToWorld(Cur.ProjX[i], Cur.ProjY[i]), 20f);
+                rig.Jump(WorldKit.ToWorld(last.x, last.y), PlayHeight);
                 for (int f = 0; f < 4; f++) { FrameCap.Stir(); yield return null; }
-                Photo(System.IO.Path.Combine(dir, "flight.png"));
+                Photo(System.IO.Path.Combine(dir, name + ".png"));
                 yield return new WaitForEndOfFrame();
                 ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
             }
+            if (flew) { Track(); yield return Snap("1-hands"); }
             Check("thrown from the ball", flew, flew ? "in the air" : "no meteor shot seen in 5 s after the wind-up");
-            int debrisBefore = WorldGame.DebrisThrown;
-            // aab36132 run: impact.png showed the necromancer, not the landing (the meteor lands near the fire, off the picture). The
-            // camera follows the meteor down and stays where it was last seen.
-            Vector2 last = default; bool seen = false;
-            yield return WaitFor(() =>
+            if (flew)
             {
-                for (int i = 0; i < Cur.ProjectileCount; i++) if (Cur.ProjKind[i] == shotKind) { last = new Vector2(Cur.ProjX[i], Cur.ProjY[i]); seen = true; }
-                if (seen) rig.Jump(WorldKit.ToWorld(last.x, last.y), 16f);
-                return WorldGame.DebrisThrown > debrisBefore;
-            }, 8f);
-            if (WorldGame.DebrisThrown > debrisBefore) { yield return new WaitForSeconds(0.2f); Photo(System.IO.Path.Combine(dir, "impact.png")); }
+                yield return WaitFor(() => { Track(); return !Flying() || Share() >= 0.5f; }, 8f);
+                if (Flying()) yield return Snap("2-mid-flight");
+            }
+            int debrisBefore = WorldGame.DebrisThrown;
+            yield return WaitFor(() => { Track(); if (seen) rig.Jump(WorldKit.ToWorld(last.x, last.y), PlayHeight); return WorldGame.DebrisThrown > debrisBefore; }, 8f);
+            if (WorldGame.DebrisThrown > debrisBefore)
+            {
+                yield return Snap("3-impact");
+                yield return new WaitForSeconds(0.7f);
+                yield return Snap("4-after");
+            }
             Check("lands with its stones thrown out", WorldGame.DebrisThrown > debrisBefore, $"{WorldGame.DebrisThrown - debrisBefore} pieces thrown");
         }
 

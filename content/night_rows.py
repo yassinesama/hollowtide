@@ -39,7 +39,7 @@ NIGHTS = {
     6: ([row("runner", 32, 0), dict(row("runner", 40, 30), leaves="with", follows="rift_ox"),
          dict(row("runner", 46, 60), leaves="after", follows="rift_ox"),
          row("bone_archer", 8, 40), row("exploder", 8, 45), row("bone_drakeling", 4, 50), row("husk", 4, 5),
-         {"enemy": "rift_ox", "count": 1, "hpScale": 0.5}], {}, None),
+         {"enemy": "rift_ox", "count": 1, "hpScale": 1.0}], {}, None),
     # 24 Nov, his "the loop goes to night 8", the waves design's (docs/DESIGN.md), provisional: the domes' night. Runners go with and
     # after the shield husks, the red archers keep under the dome (a bare "follows"), the ember drake the boss. No dragon, clogger, bats
     7: ([row("runner", 34, 0), dict(row("runner", 42, 30), follows="shield_husk", leaves="with"),

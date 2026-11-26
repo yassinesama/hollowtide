@@ -86,11 +86,11 @@
     ]
   },
   "combiner": {"repairShare": 0.5, "group": "refine", "key": "O",
-    "displayName": "Combiner", "what": "Wood and a mineral in on any side, arrows out at the blue arrow. 3 wood and a stone make 3 stone arrows, 2 wood and an iron 3 iron arrows.", 
+    "displayName": "Combiner", "what": "Wood and a mineral in on any side, arrows out at the blue arrow. 3 wood and a stone make 3 stone arrows, 3 wood and an iron 3 iron arrows.", 
     "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 60, "plank": 10}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 3, "hopperMax": 10, "outputCap": 20,
     "recipes": [
       {"in": {"wood": 3, "stone": 1}, "out": {"stone_arrow": 3},  "seconds": 2.0},
-      {"in": {"wood": 2, "iron": 1},  "out": {"iron_arrow": 3},    "seconds": 2.0}
+      {"in": {"wood": 3, "iron": 1},  "out": {"iron_arrow": 3},    "seconds": 2.0}
     ]
   },
 

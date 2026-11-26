@@ -60,7 +60,7 @@ def content_numbers():
         "mineSeconds": nodes["quarry"]["secondsPerItem"], "rocks": ROCKS_IN_REACH, "stoneRegrow": nodes["quarry"]["regrowPerSecond"],
         "oreSeconds": nodes["iron"]["secondsPerItem"], "coalSeconds": nodes["coal"]["secondsPerItem"],
         "combinerSeconds": stone["seconds"], "recipeWood": stone["in"]["wood"], "recipeStone": stone["in"]["stone"],
-        "forgeSeconds": forge["seconds"], "ironSeconds": iron["seconds"], "ironOut": iron["out"]["iron_arrow"], "fireSeconds": fire["seconds"],
+        "forgeSeconds": forge["seconds"], "ironSeconds": iron["seconds"], "ironOut": iron["out"]["iron_arrow"], "ironWood": iron["in"]["wood"], "fireSeconds": fire["seconds"],
         "sawSeconds": plank["seconds"], "recipePlank": plank["in"]["wood"],
         "shotsWood": feeds["wood"]["shotsPerItem"], "shotsPlank": feeds["plank"]["shotsPerItem"], "shotsStone": feeds["stone_arrow"]["shotsPerItem"],
         "shotsIron": feeds["iron_arrow"].get("shotsPerItem", 1), "shotsFire": feeds["fire_arrow"].get("shotsPerItem", 1),
@@ -314,7 +314,7 @@ var LABELS = [
   ["combinerSeconds","Combiner, seconds a stone arrow","One stone arrow item every this many seconds."],
   ["recipeWood","Wood in one stone arrow item","Wood is the shafts."],["recipeStone","Stone in one stone arrow item","Stone is the tips."],
   ["forgeSeconds","Forge, seconds an iron","One iron ore and one coal in, one iron out."],
-  ["ironSeconds","Combiner, seconds an iron arrow batch","1 wood and 1 iron go in."],["ironOut","Iron arrows a batch","How many arrows that batch makes."],
+  ["ironSeconds","Combiner, seconds an iron arrow batch","Example: 3 means every batch eats 3 wood and 1 iron (the wood in the combiner recipe)."],["ironWood","Wood in one iron arrow batch","Wood that goes in with 1 iron."],["ironOut","Iron arrows a batch","How many arrows that batch makes."],
   ["fireSeconds","Combiner, seconds a fire arrow","1 wood and 1 coal go in, 1 fire arrow out."]]],
  ["Ammo", [["shotsWood","Shots from 1 wood","Example: 10 means 1 wood is 10 arrows."],["shotsPlank","Shots from 1 plank","Example: 30 from a plank that costs 2 wood is 15 shots a wood, against 10 from raw wood."],["shotsStone","Shots from 1 stone arrow item",""],
   ["shotsIron","Shots from 1 iron arrow",""],["shotsFire","Shots from 1 fire arrow",""],
@@ -361,7 +361,7 @@ function model() {
   {stack:[{k:"ore", name:"Mines on ore", icon:"Buildings/mine", count:"ironOreMines", rate:ore, unit:"ore a minute", cap:ore*I.ironOut, sum:"Mines times 60 divided by seconds an ore. Ore runs out. Times arrows a batch, that is how many arrows this ore can pay for."},
           {k:"ironcoal", name:"Mines on coal", icon:"Buildings/mine", count:"ironCoalMines", rate:ironCoal, unit:"coal a minute", cap:ironCoal*I.ironOut, sum:"Mines times 60 divided by seconds a coal. The forge eats one coal for each iron. Coal runs out."},
           {k:"forge", name:"Forges", icon:"Buildings/forge", count:"ironForges", rate:forge, unit:"iron a minute at most", cap:forge*I.ironOut, sum:"Forges times 60 divided by seconds an iron."}]},
-  {k:"camp", name:"Lumber camps", icon:"Buildings/lumber_camp", count:"ironCamps", rate:wi, unit:"wood a minute", cap:wi*I.ironOut, sum:CAMP_SUM},
+  {k:"camp", name:"Lumber camps", icon:"Buildings/lumber_camp", count:"ironCamps", rate:wi, unit:"wood a minute", cap:wi/I.ironWood*I.ironOut, sum:CAMP_SUM},
   {k:"make", name:"Combiners", icon:"Buildings/combiner", count:"ironMakers", rate:make*I.ironOut, unit:"arrows a minute at most", cap:make*I.ironOut, sum:"Combiners times 60 divided by seconds a batch, times arrows a batch."},
   {k:"belt", name:"Belt", icon:"Buildings/belt", rate:B, unit:"arrows a minute at most", cap:B, sum:BELT_SUM}]};
  var coal = I.fireCoalMines*60/I.coalSeconds, wf = I.fireCamps*camp(), cf = I.fireCombiners*60/I.fireSeconds;
@@ -432,7 +432,7 @@ function cost(a, hits) {
  if (a === "wood") return fmt(hits / I.shotsWood) + " wood";
  if (a === "plank") return fmt(hits / I.shotsPlank) + " planks, " + fmt(hits / I.shotsPlank * I.recipePlank) + " wood";
  if (a === "stone") return fmt(hits / I.shotsStone * I.recipeWood) + " wood, " + fmt(hits / I.shotsStone * I.recipeStone) + " stone";
- if (a === "iron") return fmt(hits / I.shotsIron / I.ironOut) + " wood, " + fmt(hits / I.shotsIron / I.ironOut) + " iron";
+ if (a === "iron") return fmt(hits / I.shotsIron / I.ironOut * I.ironWood) + " wood, " + fmt(hits / I.shotsIron / I.ironOut) + " iron";
  return fmt(hits / I.shotsFire) + " wood, " + fmt(hits / I.shotsFire) + " coal";
 }
 var DAMAGE = {wood:"damageWood", plank:"damagePlank", stone:"damageStone", iron:"damageIron", fire:"damageFire"};

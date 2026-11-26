@@ -1818,7 +1818,7 @@ def check_view(folder, label, walk_maps):
     # for, and the belt (120 a minute) is the limit per tower (Yassine: "1 wood = 10 arrows and the tower fires faster").
     # Every combiner recipe took one plank (8 Nov); since plank merged into wood (15 Nov) it takes 2 wood, the same wood as before.
     for r in buildings["combiner"]["recipes"]:
-        want = 3 if "stone_arrow" in r["out"] else 2   # 25 Nov: stone arrows take 3 wood and a stone, iron arrows 2 wood and an iron
+        want = 3   # 25 Nov: stone arrows take 3 wood and a stone; 26 Nov (FTT-099): iron arrows take 3 wood and an iron too
         if r["in"].get("wood") != want or "plank" in r["in"]:
             errors.append(f"combiner recipe {r['in']} must take exactly {want} wood and no plank")
 

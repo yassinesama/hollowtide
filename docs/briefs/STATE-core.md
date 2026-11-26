@@ -64,6 +64,15 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - docs/why/Depot.md (the depot: the retired sawmill's pass through made a row word "passesThrough", one kind until empty, a tier's absolute "hopperMax" 60, 100, 150, 250) and docs/why/BeltTiers.md (the belt row takes the tiers ladder, BeltPiece a step byte, the walls' drag upgrade extended; per piece speed already exists). Both wait for shift-audit's yes, after the playable build. No code.
 - A1 answers (mine speed by node kind exists, what a tier scales, quarter prices per tile work) at the end of docs/briefs/BRIEF-next-build.md.
 
+## Landed 26 Nov: FTT-231 rules 132, summons coefficients (ea7febcd, ef36fb85, 9b9a6b68, ad5be932)
+
+- A summons entry is a plain name or {"enemy", "life", "damage", "speed"}, all three written (Need; B17 refused J.F(row, "life", 1f), so "missing means 1" from the packet became "write 1"). EnemyKind.SummonLife, SummonDamage, SummonSpeed beside Summons; EnemyKind.SummonScale reads them (null or short: 1).
+- World.ScaleSummons (World.Dead.cs, from 132): life times hp and maxHp, damage times strength (every enemy hit goes through EnemyDamage or WallHit, both read strength), speed into the new EnemyStore.pace (save generation 35; 0 from an old save reads as 1).
+- World.WalkSpeed(s) (World.Roamers.cs) is the one walking pace: row speed times FormMul(s, 0) times slow times pace. It replaced six copies (Combat x2, Pace, EnemyAttacks, Pile, Towers). Charge runs, the unstick walk, Throw and Lanes still read k.Speed (not walking pace): a speed coefficient does not change an ox charge.
+- Python: content/summons.py is the one reader (names, entries, problems); check.py, audit.py, cast.py, tools/concept-learner/reward_draft.py use it. Why note docs/why/summons.md waits for shift-audit's yes.
+- Unity: the content's object entries crash an older synced rules copy at load: sim-sync to ea7febcd or later before the content reaches the game. Nothing to repoint.
+- content/cast.json was stale against today's waves; regenerating it changes 10 lines (not committed, map's file).
+
 ## Landed 26 Nov: FTT-092 meteor-nerf (586761d8, d3c96b8c)
 
 - Cause of the one shot in his night 9 (abbey): night 9 is the blood moon there ("moons": blood [9]); limits.json bloodMoon damage 1.5 multiplies every enemy hit (World.EnemyDamage, FormMul), so 300 landed as 450 on a stone tower of 400 (200 x 1.25 plank x 1.6 stone). Not a double hit: the projectile path hurts the struck building once and EnemySplash leaves it out; WideHit is only on the no projectile path.

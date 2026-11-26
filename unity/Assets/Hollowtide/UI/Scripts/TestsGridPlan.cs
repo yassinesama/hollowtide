@@ -27,5 +27,14 @@ namespace Hollowtide.UI
         }
 
         public static float Height(int count) => count == 0 ? 0f : ((count - 1) / Columns + 1) * RowH - RowGap;
+
+        // The ids of drawn buttons (x from the row's centre, y up the screen) in reading order: top row first, each row left to right.
+        // What a proof scene uses to compare the drawing with the order the cells were given (sorting by x alone reads columns).
+        public static List<string> ReadingOrder(IEnumerable<(float x, float y, string id)> drawn)
+        {
+            var list = new List<(float x, float y, string id)>(drawn);
+            list.Sort((a, b) => System.Math.Abs(a.y - b.y) > RowH / 2f ? b.y.CompareTo(a.y) : a.x.CompareTo(b.x));
+            return list.ConvertAll(d => d.id);
+        }
     }
 }

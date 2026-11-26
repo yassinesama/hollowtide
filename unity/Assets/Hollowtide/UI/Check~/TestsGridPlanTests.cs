@@ -17,6 +17,18 @@ namespace Hollowtide.UI.Check
             Assert.True(TestsGridPlan.ButtonH + TestsGridPlan.LineH <= TestsGridPlan.RowH, "a button and its line fit in a row");
         }
 
+        // FTT-266, build 61efc70c: the proof scene sorted the drawn buttons by x alone, which reads a grid column by column. A grid is
+        // read row by row (top to bottom), each row left to right, which is the order the cells were given.
+        [Fact]
+        public void The_cells_read_back_in_the_order_they_were_given()
+        {
+            var cells = TestsGridPlan.Cells(8);
+            var drawn = new System.Collections.Generic.List<(float x, float y, string id)>();
+            for (int i = cells.Count - 1; i >= 0; i--) drawn.Add((cells[i].x, -cells[i].y, "m" + i));   // drawn y runs down: minus
+            var order = TestsGridPlan.ReadingOrder(drawn);
+            Assert.Equal(new[] { "m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7" }, order);
+        }
+
         [Fact]
         public void No_two_cells_overlap_and_the_widest_row_fits_the_menu()
         {

@@ -2,6 +2,16 @@
 
 The session that writes the economy part of the bot's body for the concept learner: the economy needs' scripts and facts, their arithmetic, their fault tests. Design (shift-game-design) orders, the learner reads facts and needs. Method: docs/bot-method.md. Code: tools/headless.
 
+## Baseline, 26 Nov (FTT-113): the number every script change is guarded against
+
+The reference brain (Iterative 12, tools/concept-learner/guard/brain-night8-passed.json, stage 4, --camp-cap 0 --hidden 12) on commit 3aa2a41c (content b11f0262), seeds 1,3,4,8,9,14,15,17 and 101 to 140, to night 12, `seed-classes` through tools/concept-learner/pinned.sh (pin baseline-3aa2a41c, log out/baseline-3aa2a41c.log):
+
+- Full game: falls on night 6 in 39 seeds, on night 5 in 9 (seeds 102,103,104,107,112,126,132,133,136). Nights held 231 of 576; 9 different games.
+- Towers alone: falls on night 3 in 44 seeds, on night 4 in 4 (seeds 8,105,110,134). Nights held 100 of 576; 16 different games.
+- Both settings: 331 nights held of 1152.
+- On 24 Nov (rules 115 and older) the same brain held nights 1 to 8 in 48 of 48 full games and 47 of 48 towers alone. Everything since (walls by day only, the wall target rule, scarce ammo, the plank, stone and iron ladder, the mine limit, the new waves) took it to night 5 or 6 and night 3. Old guard numbers in this file and in STATE-fight.md do not compare with this one.
+- Guard from now: the same command on the newest landed base, a change lands only if neither setting's nights held drops; numbers in the commit message.
+
 ## How to work
 
 - Every fault: a small scene in BotTests.Economy.cs first, seen red, then the fix, then all tests. Work in a side checkout of HEAD, never in the shared folder: other sessions have open edits there (Tournament.cs, the Codex files).

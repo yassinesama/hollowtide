@@ -31,7 +31,7 @@ namespace Hollowtide.Core
                             if (b.Stall == StallReason.OutputFull) { b.ExtractCarry = 0; b.Progress = 0; }
                             if (b.Stall == StallReason.None && b.Paused && b.ExtractCarry <= 0f) { b.Stall = StallReason.Paused; b.Progress = 0; } // paused: no new item; one under way finishes
                             if (b.Stall != StallReason.None) break;
-                            b.ExtractCarry += dt * (k.FewNodes > 0 ? 1f : ExtractSpeedScale) * n.Purity / Math.Max(0.01f, n.SecondsPerItem > 0 ? n.SecondsPerItem : k.SecondsPerItem);
+                            b.ExtractCarry += dt * GatherSpeed(b, k) * n.Purity / Math.Max(0.01f, n.SecondsPerItem > 0 ? n.SecondsPerItem : k.SecondsPerItem);
                             b.Progress = b.ExtractCarry;
                             while (b.ExtractCarry >= 1f && n.Remaining >= 1f && b.OutTotal < k.OutputCap)
                             {
@@ -123,7 +123,7 @@ namespace Hollowtide.Core
             }
             b.Stall = StallReason.None;
             var cur = k.Recipes[b.Recipe];
-            b.Progress += SimTime.Dt * RecipeSpeed(k) /Math.Max(0.01f, cur.Seconds);
+            b.Progress += SimTime.Dt * MakerSpeed(b, k) /Math.Max(0.01f, cur.Seconds);
             if (b.Progress < 1f) return;
             b.Progress = 1f;
             if (cur.UnitKind >= 0)

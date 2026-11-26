@@ -532,14 +532,14 @@ namespace Hollowtide.Game
                     {
                         ref readonly Node n = ref w.Nodes.Items[b.NodeSlot];
                         float sec = n.SecondsPerItem > 0 ? n.SecondsPerItem : k.SecondsPerItem;
-                        Add(n.Item, 60f * (k.FewNodes > 0 ? 1f : w.ExtractSpeedScale) * n.Purity / Math.Max(0.01f, sec), 0);
+                        Add(n.Item, 60f * w.GatherSpeed(b, k) * n.Purity / Math.Max(0.01f, sec), 0);
                     }
                     break;
                 case BuildingRole.Refiner:
                 case BuildingRole.Barracks:
                     foreach (var rec in k.Recipes)
                     {
-                        float cycles = 60f * w.RecipeSpeed(k) /Math.Max(0.01f, rec.Seconds);
+                        float cycles = 60f * w.MakerSpeed(b, k) /Math.Max(0.01f, rec.Seconds);
                         for (int i = 0; i < rec.Out.Length; i++) Add(rec.Out[i], rec.OutCount[i] * cycles, 0);
                         for (int i = 0; i < rec.In.Length; i++) Add(rec.In[i], 0, rec.InCount[i] * cycles);
                     }
@@ -656,7 +656,7 @@ namespace Hollowtide.Game
                     {
                         var rec = k.Recipes[b.Recipe >= 0 ? b.Recipe : 0];
                         r.PlainPerMinute = RecipePerMinute(rec, 1f);
-                        r.PerMinute = RecipePerMinute(rec, w.RecipeSpeed(k));
+                        r.PerMinute = RecipePerMinute(rec, w.MakerSpeed(b, k));
                     }
                     break;
                 case BuildingRole.Extractor:
@@ -665,7 +665,7 @@ namespace Hollowtide.Game
                         var n = w.Nodes.Items[b.NodeSlot];
                         float sec = Math.Max(0.01f, n.SecondsPerItem > 0 ? n.SecondsPerItem : k.SecondsPerItem);
                         r.PlainPerMinute = 60f * n.Purity / sec;
-                        r.PerMinute = r.PlainPerMinute * (k.FewNodes > 0 ? 1f : w.ExtractSpeedScale);
+                        r.PerMinute = r.PlainPerMinute * w.GatherSpeed(b, k);
                     }
                     break;
                 case BuildingRole.Tower:

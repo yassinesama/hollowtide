@@ -1379,16 +1379,87 @@ def scale_runners(m):
 KEEP_FROM_GAME = {"valley": ("nodes", "props"), "first": ("nodes", "props")}
 
 
+DESIGNS = os.path.join(HERE, "maps", "designs")
+
+
+def designed(stem):
+    """A map drawn in a design file (content/maps/designs/<stem>.map.json, the map sheet tool's or the map designer's) and not made by
+    one of the makers below: built by map_from_design.build, its waves written final like the abbey's."""
+    return stem not in MAKERS and os.path.exists(os.path.join(DESIGNS, stem + ".map.json"))
+
+
+def design_map(stem):
+    """(stem, map, say) for a designed map: the game's own builder turns the drawing into a map."""
+    with open(os.path.join(DESIGNS, stem + ".map.json")) as f:
+        design = json.load(f)
+    _name, m, lengths = load_module("map_from_design").build(design)
+    walk = ", ".join(f"{rid} {d:.0f} tiles" for rid, d in lengths.items())
+    return stem, m, f"drawn in maps/designs/{stem}.map.json, rift roads: {walk}"
+
+
+def fill_shut_pockets(m):
+    """check.py wants a tree in sight from every open tile, shut-in pockets of ground too (opening bare rock can leave one). The map
+    sheet tool fills the ground that can be walked to with groves of its own; what is left is a pocket no road reaches, and one tree of
+    the filler kind (woods_wood_<n>_1, a grove of its own: the check lets filler trees stand where no foot reaches) goes in it, on the
+    two metre lattice, until clusters.far_from_trees names no tile. Returns how many trees went in."""
+    t = terrain.Terrain(m)
+    placed, taken = 0, [n["pos"] for n in m["nodes"]]
+    while placed < 400:
+        far = clusters.far_from_trees(m, t)
+        if not far:
+            break
+        x, y = far[0]
+        options = [(2 * round(x / 2) + 2 * i, 2 * round(y / 2) + 2 * j) for i in range(-4, 5) for j in range(-4, 5)]
+        options.sort(key=lambda q: math.dist(q, (x, y)))
+        for q in options:
+            tiles = [(q[0] + a, q[1] + b) for a in (-0.5, 0.5) for b in (-0.5, 0.5)]
+            if all(c in t.open_tiles() if hasattr(t, "open_tiles") else (c not in t.rock and c not in t.water) for c in tiles) \
+                    and not any(math.dist(q, p) < 3 for p in taken) and all(math.dist(q, r["pos"]) > 7.5 for r in m["rifts"]):
+                placed += 1
+                m["nodes"].append({"id": f"woods_wood_{placed}_1", "kind": "woods", "pos": [q[0], q[1]], "radius": 1.0, "amount": 40, "purity": 1.0})
+                taken.append(q)
+                t = terrain.Terrain(m)
+                break
+        else:
+            raise SystemExit(f"{m.get('name')}: no room for a filler tree near ({x}, {y})")
+    return placed
+
+
+def trim_thin_raised(m):
+    """Opening or filling bare rock (bare_rock.open_map) can leave a sliver of raised ground, rock laid over the edge of a ledge, that is
+    under terrain.USABLE_WIDTH wide and still holds a tower. Such a sliver goes back to rock, the rule's own functions finding it, until
+    none is left (check.py and write() refuse a map that keeps one). Returns how many tiles went."""
+    bare_rock = load_module("bare_rock")
+    gone = 0
+    for _ in range(20):
+        thin = terrain.thin_strips(m)
+        if not thin:
+            break
+        rock, w, h = bare_rock.map_rock(m)
+        for _pid, group in thin:
+            for x, y in group:
+                rock.add((int(x + w / 2 - 0.5), int(y + h / 2 - 0.5)))
+                gone += 1
+        m["mountains"] = bare_rock.rectangles(rock, w, h)
+    return gone
+
+
 def write(stem, m, say):
     """Grows the map to one metre tiles (halve_grid.py, 8 Nov), then writes it and its picture."""
-    if stem != "abbey":   # the jam map's counts are written final
+    final = stem == "abbey" or designed(stem)
+    if not final:   # the jam map's and a drawn map's counts are written final
         scale_runners(m)
     m = halve_grid.grow(m)
     if stem != "abbey" and m.get("mountains"):   # the abbey opens its own on its rows (abbey_open_bare)
         built = os.path.join(HERE, "maps", f"{stem}.json")
         tracks = json.load(open(built)).get("tracks", []) if os.path.exists(built) else []
+        if designed(stem):
+            tracks = load_module("bare_rock").road_tracks(m)   # a drawn map has no game file yet: its roads are walked from the map
         opened, filled, necks = load_module("bare_rock").open_map(m, tracks)
         say += f"; {opened} cells of bare grey rock floor opened as field, {filled} filled so a peak keeps a ridge whole, {necks} kept as a ridge's neck by a road"
+    if designed(stem):
+        say += f"; {trim_thin_raised(m)} tiles of thin raised ground given back to rock"
+        say += f"; {fill_shut_pockets(m)} trees in ground nobody can walk to"
     if stem in KEEP_FROM_GAME:
         with open(os.path.join(HERE, "maps", f"{stem}.json")) as f:
             game = json.load(f)
@@ -1464,10 +1535,12 @@ def dump_prebuilt(m):
     return body[:-1].rstrip() + ",\n" + block.rstrip().rstrip(",") + "\n}\n"
 
 
+MAKERS = {"first": first, "mountain-hold": mountain_hold, "valley": valley, "abbey": abbey}   # 19 Nov: barracks, testbed and equilibrium set aside (retired/maps), no longer written
+
+
 def main():
-    makers = {"first": first, "mountain-hold": mountain_hold, "valley": valley, "abbey": abbey}   # 19 Nov: barracks, testbed and equilibrium set aside (retired/maps), no longer written
-    for name in sys.argv[1:] or sorted(makers):
-        write(*makers[name]())
+    for name in sys.argv[1:] or sorted(MAKERS):
+        write(*(MAKERS[name]() if name in MAKERS else design_map(name) if designed(name) else sys.exit(f"hand_maps: no maker and no drawing called {name}")))
 
 
 if __name__ == "__main__":

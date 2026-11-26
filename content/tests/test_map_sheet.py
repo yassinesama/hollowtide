@@ -156,7 +156,7 @@ class Calc(unittest.TestCase):
         with redirect_stdout(out):
             map_sheet.print_calc(results, [])
         self.assertIn("OVER", out.getvalue())
-        self.assertIn("night 5 east", out.getvalue().splitlines()[-1])
+        self.assertIn("night 5 east", next(l for l in out.getvalue().splitlines() if l.startswith("nights over 1.0")))
 
 
 if __name__ == "__main__":

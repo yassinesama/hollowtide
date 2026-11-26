@@ -170,6 +170,23 @@ def peak_footprint(c):
     return set()
 
 
+def road_tracks(m):
+    """The monster roads a built map will be given (detail.add lays each one down the middle of its corridor), for open_map's tracks. A
+    map with no game file of its own yet (a drawn map) cannot read them from one, so they are laid here on a copy: the same detail.add,
+    the same seeded result, so the roads the opening was measured against are the roads the map check measures."""
+    import copy
+    import importlib.util
+
+    def load(name):
+        spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, name + ".py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    scratch = copy.deepcopy(m)
+    load("detail").add(scratch)
+    return scratch["tracks"]
+
+
 def open_map(m, tracks):
     """His "yes all" (22 Nov): open the leftover bare floor of a built map (one metre tiles) as field, again until none is left, and
     write its rock back as rectangles of cells, the way the designer's builder does (the world and the sim read rock cell by cell).

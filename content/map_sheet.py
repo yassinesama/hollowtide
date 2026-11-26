@@ -105,12 +105,170 @@ def draw(sheet):
 
 
 def keepout_tiles(cv):
-    """The tiles of every road and doorway with a one tile margin: nothing is placed on them."""
+    """The tiles of every road, doorway and rift clearing with a one tile margin: nothing is placed on them."""
     out = set()
     for (c, r), name in cv.region.items():
-        if name.endswith(" road") or name.endswith(" door"):
+        if name.endswith(" road") or name.endswith(" door") or name.endswith(" rift"):   # a rift's clearing is bare earth (check.py)
             out |= {(c + i, r + j) for i in (-1, 0, 1) for j in (-1, 0, 1)}
     return out
+
+
+def settle_rock(cv, sheet, rifts):
+    """Every map opens its bare rock floor as field (check.py check_bare_rock, bare_rock.open_map: his "yes all" of 22 Nov), and that
+    moves the rock's edge, in places by a peak's footprint. Done here, on the carved ground and before anything is placed, so the trees,
+    the rocks and the ground he builds on are laid on the edge the game will keep, not cut by it afterwards. The game's own
+    function does it; the rock it leaves is written back into the rows (a peak footprint may add rock on flat ground, never on high)."""
+    import bare_rock
+    import map_from_design as MFD
+    design = {"version": 1, "name": sheet["name"], "width": cv.W, "height": cv.H, "base": [0, 0], "rifts": rifts,
+              "rows": ["".join(r) for r in cv.g]}
+    try:
+        _name, m, _len = MFD.build(design)
+    except SystemExit:
+        print("draw: the carved ground is refused by the builder (lines above); the rock edge is left as drawn", file=sys.stderr)
+        return
+    bare_rock.open_map(m, bare_rock.road_tracks(m))
+    rock, _w, _h = bare_rock.map_rock(m)
+    for r in range(cv.H):
+        for c in range(cv.W):
+            now = (c, cv.H - 1 - r) in rock
+            if cv.g[r][c] == "#" and not now:
+                cv.g[r][c] = "."
+            elif cv.g[r][c] == "." and now:
+                cv.g[r][c] = "#"
+
+
+def things_touching(cv, tiles):
+    """The groves and ore patches (8 way connected tiles of one letter) that have a tile in `tiles`, as lists of (column, row)."""
+    seen, out = set(), []
+    for c0, r0 in sorted(tiles):
+        if (c0, r0) in seen:
+            continue
+        ch, patch, todo = cv.g[r0][c0], [], [(c0, r0)]
+        seen.add((c0, r0))
+        while todo:
+            c, r = todo.pop()
+            patch.append((c, r))
+            for i in (-1, 0, 1):
+                for j in (-1, 0, 1):
+                    n = (c + i, r + j)
+                    if n not in seen and 0 <= n[1] < cv.H and 0 <= n[0] < cv.W and cv.g[n[1]][n[0]] == ch:
+                        seen.add(n)
+                        todo.append(n)
+        out.append(patch)
+    return out
+
+
+def settle_with_things(cv, design, rounds=6):
+    """The same opening of bare rock, now with the trees and rocks on the map: the game's build (hand_maps.write) will run open_map on
+    exactly this map with its roads walked round the trees, so it is run here on the same until it changes nothing. Rock it adds over a
+    tree or a patch of stone or ore takes that thing away; the wood in sight is filled again after."""
+    import bare_rock
+    import map_from_design as MFD
+    for _ in range(rounds):
+        design["rows"] = ["".join(r) for r in cv.g]
+        try:
+            _name, m, _len = MFD.build(design)
+        except SystemExit:
+            print("draw: the drawing is refused by the builder (lines above)", file=sys.stderr)
+            return
+        # trees and ore in ground nobody can walk to (opening bare rock can leave a flat pocket shut in by rock) go whole
+        import terrain
+        t = terrain.Terrain(m)
+        seen = t.flood(m["hearthfire"]["pos"], "summer")
+        lost = {(c, r) for r in range(cv.H) for c in range(cv.W) if cv.g[r][c] in "Tsicu" and not t.reaches(seen, (c - cv.W / 2 + 0.5, cv.H / 2 - r - 0.5))}
+        # a grove must be one piece, tree to tree in steps of two tiles (check.py check_groves): the builder drops a tree whose four
+        # tiles are not all open, which can cut a grove; such a grove goes whole
+        groves, at = {}, {}
+        for n in m["nodes"]:
+            if n["kind"] == "woods":
+                gid = n["id"].rsplit("_", 1)[0]
+                groves.setdefault(gid, set()).add(tuple(n["pos"]))
+                at[tuple(n["pos"])] = (int(math.floor(n["pos"][0] + cv.W / 2)), int(math.floor(cv.H / 2 - n["pos"][1])))
+        for gid, pos in groves.items():
+            start = next(iter(pos))
+            seen_g, todo = {start}, [start]
+            while todo:
+                x, y = todo.pop()
+                for dx in (-2, 0, 2):
+                    for dy in (-2, 0, 2):
+                        q = (x + dx, y + dy)
+                        if q in pos and q not in seen_g:
+                            seen_g.add(q)
+                            todo.append(q)
+            if len(seen_g) != len(pos):
+                lost |= {at[q] for q in pos if cv.g[at[q][1]][at[q][0]] == "T"}
+        if lost:
+            for patch in things_touching(cv, lost):
+                for c, r in patch:
+                    cv.g[r][c] = "."
+            fill_wood_in_sight(cv, design)
+            continue
+        opened, filled, _necks = bare_rock.open_map(m, bare_rock.road_tracks(m))
+        if not opened and not filled:
+            return
+        rock, _w, _h = bare_rock.map_rock(m)
+        hit = {(c, r) for r in range(cv.H) for c in range(cv.W) if cv.g[r][c] in "Tsicu" and (c, cv.H - 1 - r) in rock}
+        for patch in things_touching(cv, hit):   # a grove or a patch of ore the new rock cuts is taken away whole, never left in pieces
+            for c, r in patch:
+                cv.g[r][c] = "."
+        for r in range(cv.H):
+            for c in range(cv.W):
+                now = (c, cv.H - 1 - r) in rock
+                if cv.g[r][c] == "#" and not now:
+                    cv.g[r][c] = "."
+                elif cv.g[r][c] == "." and now:
+                    cv.g[r][c] = "#"
+        fill_wood_in_sight(cv, design)
+    print("draw: the rock edge did not settle in the rounds given", file=sys.stderr)
+
+
+def trim_thin_ground(cv):
+    """Raised ground he can build on is 3 tiles wide or it is not there (terrain.USABLE_WIDTH, the game's rule; check.py refuses a map
+    with a strip that holds a tower and is narrower). A sliver of high ground left where a ledge meets a road's pinch or a rift's clearing
+    goes back to rock. The rule's own functions (terrain.too_thin, pieces, holds_tower) find the slivers; repeated until none is left."""
+    import terrain
+    while True:
+        top = {(c, r) for r in range(cv.H) for c in range(cv.W) if cv.g[r][c] == "^"}
+        thin = [g for g in terrain.pieces(terrain.too_thin(top)) if terrain.holds_tower(g)]
+        if not thin:
+            return
+        for group in thin:
+            for c, r in group:
+                cv.g[r][c] = "#"
+
+
+def fill_wood_in_sight(cv, design, trees=8, rounds=80):
+    """check.py wants a tree in sight (clusters.NEAR tiles) from every open tile outside the clearings and the roads. The game's own
+    function (clusters.far_from_trees) names the open tiles that have none; a grove goes on the nearest free ground to the first of them,
+    again until none is left. The drawing and the canvas are changed."""
+    import clusters
+    import map_from_design as MFD
+    import terrain
+    keep = keepout_tiles(cv)
+    for _ in range(rounds):
+        design["rows"] = ["".join(r) for r in cv.g]
+        _name, m, _len = MFD.build(design)
+        t = terrain.Terrain(m)
+        seen = t.flood(m["hearthfire"]["pos"], "summer")
+        far = [p for p in clusters.far_from_trees(m, t) if t.reaches(seen, p)]   # a pocket nobody can walk to is filled by the build (hand_maps)
+        if not far:
+            return
+        x, y = far[0]
+        c0, r0 = cv.col(x), cv.row(y)
+        # A grove goes beside the road, never on it. A road wider than the filler rule's lane leaves open tiles with no tree in sight
+        # that only its outer edge can serve: the three outermost tiles against a cliff or rock wall may hold trees then (the middle never).
+        wall = lambda c, r: any(cv.g[r + j][c + i] in "#^" for i in range(-3, 4) for j in range(-3, 4) if 0 < r + j < cv.H and 0 < c + i < cv.W)
+        edge = {(c, r) for c, r in keep if cv.g[r][c] == "." and wall(c, r)}
+        spots = sorted(((c, r) for r in range(max(1, r0 - 11), min(cv.H - 1, r0 + 12)) for c in range(max(1, c0 - 11), min(cv.W - 1, c0 + 12))
+                        if cv.g[r][c] == "." and ((c, r) not in keep or (c, r) in edge)), key=lambda p: (p in edge, math.hypot(p[0] - c0, p[1] - r0)))
+        for c, r in spots:
+            if grove(cv, c, r, trees, keep - edge) >= 3:
+                break
+        else:
+            print(f"draw: no room for a grove near ({x}, {y})", file=sys.stderr)
+            return
+    print("draw: still open tiles with no tree in sight after the groves", file=sys.stderr)
 
 
 def draw_canvas(sheet):
@@ -132,7 +290,7 @@ def draw_canvas(sheet):
             ax += 0.5
         rx, ry = sign * (x1 + 2), centre(x1)
         cv.blob(rx, ry, 11, 11, side + " rift")
-        rifts.append({"id": "rift_" + side, "pos": [round(rx), round(ry)], "deadRadius": 10, "widthTiles": 12, "opensNight": 0})
+        rifts.append({"id": "rift_" + side, "side": side, "pos": [round(rx), round(ry)], "deadRadius": 10, "widthTiles": 12, "opensNight": 0})
         f = sheet["fronts"][side]
         # high ground along one side of the road (north unless it says south), a ramp at its base end
         for lg in f.get("ledges", [f["ledge"]] if f.get("ledge") else []):
@@ -154,11 +312,17 @@ def draw_canvas(sheet):
     for p in sheet.get("pockets", []):
         cv.blob(p["at"][0], p["at"][1], p["half"][0], p["half"][1], p["name"])
         cv.corridor(p["at"][0], p["at"][1], p["door"][0], p["door"][1], p.get("doorWidth", 8), p["name"] + " door")
+    settle_rock(cv, sheet, rifts)
+    trim_thin_ground(cv)
     place_things(cv, sheet)
     design = {"version": 1, "name": sheet["name"], "title": sheet.get("title", sheet["name"]), "from": "map-sheet", "width": W, "height": H,
             "base": [0, 0], "rifts": rifts, "startPile": sheet.get("startPile", {"wood": 80}),
             "legend": {"#": "rock", ".": "flat", "^": "high", "/": "ramp", "T": "forest", "s": "stone", "i": "iron", "c": "coal", "u": "copper"},
             "rows": ["".join(r) for r in cv.g]}
+    fill_wood_in_sight(cv, design)
+    settle_with_things(cv, design)
+    if "calc" in sheet:   # the waves of the map follow the sheet's schedule
+        design["waves"], design["moons"] = waves_from_sheet(sheet)
     return design, cv
 
 
@@ -369,24 +533,86 @@ def measure(design):
 
 # ----- calc: the calculator, per night and per side -----
 
+def split_night(src, shares, boss_side):
+    """One night of a wave file shared out between the sides: every row of the night, its count times the side's share (rounded), the
+    day rows the same way. A row some other row follows keeps at least one monster on each side that has a share (or the follower would
+    wait for nobody). The boss rows go whole to boss_side; a row that follows a boss kind keeps following it on boss_side and loses its
+    follows words on the other side (nothing there to keep pace with).
+    Returns {"night", "byRift": {rift_<side>: rows}, "bosses": [...], "day": {"byRift": {...}}}."""
+    bosses = [b["enemy"] for b in src.get("bosses", [])]
+    rows_of = lambda block: [r for rs in block.get("byRift", {}).values() for r in rs]
+    out = {"night": src["night"], "byRift": {}, "bosses": [dict(b, rift="rift_" + boss_side) for b in src.get("bosses", [])]}
+    for key, block in (("byRift", src), ("day", src.get("day") or {})):
+        rows = rows_of(block)
+        led = {r["follows"] for r in rows if r.get("follows")}
+        per_side = {side: [] for side in shares}
+        for r in rows:
+            for side, share in shares.items():
+                count = round(r.get("count", 0) * share)
+                if r["enemy"] in led and r.get("count", 0) > 0:
+                    count = max(1, count)
+                if count <= 0:
+                    continue
+                row = dict(r, count=count, groups=max(1, min(int(r.get("groups", 1)), count)))   # never more groups than monsters
+                if row["groups"] == 1 and "secondsApart" in row:
+                    row["secondsApart"] = 0   # the check: secondsApart means nothing with one group
+                if r.get("follows") in bosses and side != boss_side:
+                    for word in ("follows", "leaves", "breakOffTiles"):   # no boss on this side to keep pace with: it goes at its own pace
+                        row.pop(word, None)
+                per_side[side].append(row)
+        by = {"rift_" + side: rs for side, rs in per_side.items()}
+        if key == "byRift":
+            out["byRift"] = by
+        elif rows:
+            out["day"] = {"byRift": by}
+    return out
+
+
+def boss_side_of(sides):
+    """The side that carries a night's boss: the sheet's bossSide, else the larger share (east on a tie)."""
+    return sides.get("bossSide") or max((k for k in sides if k != "bossSide"), key=lambda k: (sides[k], k == "east"))
+
+
+def schedule_of(spec):
+    """{night: {side: share}} and {night: boss side} from the sheet's calc block."""
+    schedule = {int(n): sides for n, sides in spec["schedule"].items()}
+    boss_side = {n: boss_side_of(sides) for n, sides in schedule.items()}
+    return {n: {k: v for k, v in sides.items() if k != "bossSide"} for n, sides in schedule.items()}, boss_side
+
+
 def side_nights(wave_nights, schedule, side, boss_side):
-    """The night rows one side of the map gets: every row of the night, its count times the side's share (rounded, a row that rounds to
-    nothing is dropped), the boss rows to the side that carries the boss. Sides not in the schedule for a night get no row."""
+    """The night rows one side of the map gets (what the calculator reads for that side): split_night's rows of that side only, the
+    boss rows only when the boss is that side's. A side not in the schedule for a night gets no row."""
     out = []
     for n in sorted(schedule):
-        share = schedule[n].get(side, 0)
-        if not share:
+        if not schedule[n].get(side):
             continue
-        src = wave_nights[n]
-        rows = []
-        for rs in src.get("byRift", {}).values():
-            for r in rs:
-                count = round(r.get("count", 0) * share)
-                if count > 0:
-                    rows.append(dict(r, count=count))
-        bosses = [dict(b, rift="rift_" + side) for b in src.get("bosses", [])] if boss_side[n] == side else []
-        out.append({"night": n, "byRift": {"rift_" + side: rows}, "bosses": bosses})
+        night = split_night(wave_nights[n], schedule[n], boss_side[n])
+        out.append({"night": n, "byRift": {"rift_" + side: night["byRift"].get("rift_" + side, [])},
+                    "bosses": night["bosses"] if boss_side[n] == side else []})
     return out
+
+
+def waves_from_sheet(sheet):
+    """(waves, moons) for the map the sheet makes: the wave file's nights shared out between the two sides by the sheet's schedule, its
+    strength, moons and growth after the last night kept (the growth's boss pool alternates east and west)."""
+    spec = sheet["calc"]
+    with open(os.path.join(CONTENT, "maps", spec["waves"] + ".json")) as f:
+        wave_map = json.load(f)
+    wv = wave_map["waves"]
+    schedule, boss_side = schedule_of(spec)
+    sides = [s for s in ("east", "west") if any(s in v for v in schedule.values())]
+    nights = []
+    for src in sorted(wv["nights"], key=lambda n: n["night"]):
+        if src["night"] not in schedule:
+            raise SystemExit(f"map sheet: night {src['night']} of {spec['waves']} is not in the sheet's schedule")
+        nights.append(split_night(src, schedule[src["night"]], boss_side[src["night"]]))
+    waves = dict(wv, nights=nights)
+    if "afterLastNight" in wv:
+        after = dict(wv["afterLastNight"])
+        after["bossPool"] = [dict(b, rift="rift_" + sides[k % len(sides)]) for k, b in enumerate(after.get("bossPool", []))]
+        waves["afterLastNight"] = after
+    return waves, wave_map.get("moons", {})
 
 
 def calc(sheet):
@@ -399,14 +625,12 @@ def calc(sheet):
     import economy_time as ET
     import map_from_design as MFD
     spec = sheet["calc"]
-    schedule = {int(n): sides for n, sides in spec["schedule"].items()}
+    schedule, boss_side = schedule_of(spec)
     wave_file = os.path.join("maps", spec["waves"] + ".json")
     with open(os.path.join(CONTENT, wave_file)) as f:
         wave_map = json.load(f)
     wv = wave_map["waves"]
     wave_nights = {n["night"]: n for n in wv["nights"]}
-    boss_side = {n: sides.get("bossSide") or max((k for k in sides if k != "bossSide"), key=lambda k: (sides[k], k == "east")) for n, sides in schedule.items()}
-    schedule = {n: {k: v for k, v in sides.items() if k != "bossSide"} for n, sides in schedule.items()}
     _name, built, _len = MFD.build(draw(sheet))
     rows = E.load_rows(CONTENT, spec["waves"])
     last = max(schedule)
@@ -414,6 +638,7 @@ def calc(sheet):
     rows["map"] = dict(built, waves=dict(wv, nights=[wave_nights[n] for n in sorted(wave_nights)]), moons=wave_map.get("moons", {}))
     _folder, rows, ctx, _nights, items, _run = ET.prepare(a, rows)
     results = {}
+    results_abbey = abbey_numbers(spec, sorted(schedule))
     for side, base_text in spec["base"].items():
         side_rows = dict(rows, map=dict(rows["map"], waves=dict(wv, nights=side_nights(wave_nights, schedule, side, boss_side))))
         side_ctx = dict(ctx, rows=side_rows)
@@ -422,20 +647,51 @@ def calc(sheet):
             if not schedule[n].get(side):
                 continue
             nt = ET.Night(side_ctx, n, base, items)
-            results[(n, side)] = {"pay": nt.pay, "kill": nt.kill[0], "deliver": nt.deliver_share()}
+            results[(n, side)] = {"pay": nt.pay, "kill": nt.kill[0], "deliver": nt.deliver_share(), "abbey": results_abbey[n]}
     seen = set(schedule)
     bosses = [line for line, (n, *_rest) in zip(boss_life.report(CONTENT, wave_file), boss_life.nights(CONTENT, wave_file)) if n in seen]
     return results, bosses
 
 
-def print_calc(results, bosses):
-    print("| night | side | pay | kill | deliver |")
-    print("|---|---|---|---|---|")
+def abbey_numbers(spec, nights):
+    """{night: {"kill", "deliver"}} of the abbey itself on its own waves and its own full base (spec compare.base, default the
+    calculator's), the yardstick the two gates map is held against (design call on FTT-147: each side, each night, 0.8 to 1.2 times
+    the abbey's number for that night)."""
+    import economy_time as ET
+    a = ET.parser().parse_args(["--nights", f"1-{max(nights)}"])
+    base_text = (spec.get("compare") or {}).get("base") or a.base
+    _folder, _rows, ctx, _nights, items, _run = ET.prepare(a)
+    base = ET.parse_base(base_text)
+    out = {}
+    for n in nights:
+        nt = ET.Night(ctx, n, base, items)
+        out[n] = {"kill": nt.kill[0], "deliver": nt.deliver_share()}
+    return out
+
+
+def print_calc(results, bosses, band=(0.8, 1.2)):
+    """One row per night and side: the three answers (OVER at 1.0 or more), and kill and deliver as a multiple of the abbey's own number
+    that night (flagged OUT when outside the band)."""
+    print("| night | side | pay | kill | deliver | kill / abbey | deliver / abbey |")
+    print("|---|---|---|---|---|---|---|")
+    out_of_band = []
     for (n, side), r in sorted(results.items()):
         cells = " | ".join(f"{r[k]:.2f}" + (" OVER" if r[k] >= 1 else "") for k in ("pay", "kill", "deliver"))
-        print(f"| {n} | {side} | {cells} |")
-    over = [(n, side) for (n, side), r in sorted(results.items()) if max(r.values()) >= 1]
+        ratios = []
+        for k in ("kill", "deliver"):
+            ab = r.get("abbey", {}).get(k)
+            if not ab:
+                ratios.append("-")
+                continue
+            x = r[k] / ab
+            bad = not band[0] <= x <= band[1]
+            if bad:
+                out_of_band.append((n, side, k))
+            ratios.append(f"{x:.2f}" + (" OUT" if bad else ""))
+        print(f"| {n} | {side} | {cells} | {ratios[0]} | {ratios[1]} |")
+    over = [(n, side) for (n, side), r in sorted(results.items()) if max(r[k] for k in ("pay", "kill", "deliver")) >= 1]
     print("nights over 1.0: " + (", ".join(f"night {n} {side}" for n, side in over) if over else "none"))
+    print(f"outside {band[0]} to {band[1]} times the abbey: " + (", ".join(f"night {n} {side} {k}" for n, side, k in out_of_band) if out_of_band else "none"))
     for line in bosses:
         print(line)
 

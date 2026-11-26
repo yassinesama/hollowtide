@@ -2,7 +2,7 @@
 content/maps/designs/<name>.map.json:
   {"version": 1, "name": "my-map", "width": W, "height": H, "rows": [H strings of W letters, row 0 is the north edge],
    "base": [x, y], "rifts": [{"id", "pos": [x, y], "deadRadius", "widthTiles"?, "opensNight"?}],
-   "keep": {"waves": "<map>"}?, "startPile"?, "startLevel"?}
+   "keep": {"waves": "<map>"}?, "waves"?, "moons"?, "startPile"?, "startLevel"?}
 Tiles are 1 m, origin at the centre, y north: the tile in column c of row r has its centre at x = -W/2 + c + 0.5,
 y = H/2 - r - 0.5. Letters: "#" rock, "." flat, "^" plateau top, "/" ramp (a plateau tile you can walk on and off by),
 "T" a tree, "s" stone (one quarry per patch), "i" iron, "c" coal, "u" copper (one node per patch).
@@ -223,6 +223,8 @@ def build(design):
         rad = rf.get("deadRadius", 10)
         zones.append({"zone": "rift", "polygon": [[round(rf["pos"][0] + rad * math.cos(a * math.pi / 8), 2), round(rf["pos"][1] + rad * math.sin(a * math.pi / 8), 2)] for a in range(16)]})
         rifts.append({"id": rf["id"], "pos": list(rf["pos"]), "widthTiles": rf.get("widthTiles", 12), "opensNight": rf.get("opensNight", 0)})
+        if rf.get("side"):
+            rifts[-1]["side"] = rf["side"]   # the side the advice lines name ("an attack from the west")
     if not rifts:
         why.append("a map needs at least one rift")
 
@@ -240,6 +242,12 @@ def build(design):
             missing = sorted(used - {r["id"] for r in rifts})
             if missing:
                 why.append(f"the {kname} waves come from {', '.join(sorted(used))}: name your rifts the same (missing {', '.join(missing)})")
+    if design.get("waves"):
+        own = design["waves"].get("nights", [])
+        used = {rid for n in own for rid in n.get("byRift", {})} | {b["rift"] for n in own for b in n.get("bosses", [])}
+        missing = sorted(used - {r["id"] for r in rifts})
+        if missing:
+            why.append(f"the drawing's own waves use rifts {', '.join(missing)} that it does not have")
     if why:
         refuse(why)
 
@@ -253,6 +261,8 @@ def build(design):
     for k in ("moons", "waves"):
         if k in keep:
             m[k] = keep[k]
+        if k in design:
+            m[k] = design[k]   # a drawing that carries its own waves (the map sheet tool writes them from its schedule) wins over a kept map's
     lengths = walk(m)
     far = [f"rift {rid} has no walking road to the base" for rid, d in lengths.items() if d is None]
     if far:

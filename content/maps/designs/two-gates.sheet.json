@@ -18,7 +18,7 @@
       "road": 17,
       "neck": 12,
       "neckAt": 68,
-      "bend": 12,
+      "bend": 8,
       "ledges": [
         {
           "side": "north",
@@ -42,14 +42,14 @@
       "road": 21,
       "neck": 15,
       "neckAt": 70,
-      "bend": -12,
+      "bend": -8,
       "ledges": [
         {
           "side": "north",
-          "from": 58,
+          "from": 60,
           "to": 78,
           "deep": 7,
-          "ramp": 4
+          "ramp": 5
         },
         {
           "side": "south",
@@ -245,52 +245,55 @@
   "calc": {
     "waves": "abbey",
     "base": {
-      "east": "arrow_tower=10,volley_tower=6,ballista_mast=4,camps=3,belt_camps=2,unloaders=1",
-      "west": "arrow_tower=10,volley_tower=6,ballista_mast=4,camps=3,belt_camps=2,unloaders=1"
+      "east": "arrow_tower=12,volley_tower=8,ballista_mast=5,camps=4,belt_camps=3,unloaders=1",
+      "west": "arrow_tower=12,volley_tower=8,ballista_mast=5,camps=4,belt_camps=3,unloaders=1"
     },
     "schedule": {
       "1": {
-        "east": 1.0
+        "east": 0.74
       },
       "2": {
-        "west": 1.0
+        "west": 0.74
       },
       "3": {
-        "east": 1.0
+        "east": 0.74
       },
       "4": {
-        "west": 1.0
+        "west": 0.74
       },
       "5": {
-        "east": 1.0
+        "east": 0.72
       },
       "6": {
-        "east": 0.5,
-        "west": 0.5
+        "east": 0.55,
+        "west": 1.0,
+        "bossSide": "east"
       },
       "7": {
-        "east": 0.5,
-        "west": 0.5
+        "west": 0.72
       },
       "8": {
-        "east": 0.5,
-        "west": 0.5
+        "west": 0.4,
+        "east": 0.83,
+        "bossSide": "west"
       },
       "9": {
-        "east": 0.5,
-        "west": 0.5
+        "east": 0.5
       },
       "10": {
-        "east": 0.5,
-        "west": 0.5
+        "east": 0.46,
+        "west": 0.56,
+        "bossSide": "east"
       },
       "11": {
-        "east": 0.5,
-        "west": 0.5
+        "west": 0.4,
+        "east": 1.0,
+        "bossSide": "west"
       },
       "12": {
-        "east": 0.5,
-        "west": 0.5
+        "east": 0.1,
+        "west": 0.59,
+        "bossSide": "east"
       }
     }
   }

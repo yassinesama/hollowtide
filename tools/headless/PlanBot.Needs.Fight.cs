@@ -48,6 +48,8 @@ namespace Hollowtide.Headless
             }
             // a lane begun goes on, whatever tonight's gap picks now
             if (laneTry != null && LaneNeed(need, T.FindBuilding(laneKind), 1)) return;
+            // a step of a standing tower that closes the gap cheaper than a new one goes first (FTT-114, PlanBot.Upgrade.cs)
+            if (forGap.StartsWith("best") && StepBeforeTower(need, kinds[0])) return;
             int acted = Log.Count; refusedForPlace = true;
             // the best cannot go up now (its price, its line): the next best rather than nothing, and it says so (test need:damage fallback-says-what-it-lacks)
             foreach (int k in kinds)

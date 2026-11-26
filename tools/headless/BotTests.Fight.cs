@@ -910,6 +910,33 @@ namespace Hollowtide.Headless
                 string got = $"24 planks: spots {few.spots} adds {few.adds:0.0} steps {few.steps} ({few.log}); 400 planks: spots {many.spots} adds {many.adds:0.0} steps {many.steps} ({many.log})"; Console.WriteLine("     " + got);
                 return few.spots == 0 && few.steps == 0 && few.adds == 0 && many.spots > 0 && many.adds > 0 && many.steps == 1 ? null : got;
             }),
+            // FTT-114 (his plan, 26 Nov: upgrade a tower before building a new one): the damage need, the start tower fed, a crowd tonight, planks for a
+            // step. The step is taken instead of a new tower only when it gives at least the tower's damage a second an item (the price plus the ammo
+            // its store eats). On today's rows the arrow tower's plank step gives about a third of a new tower's, so the tower is built; with the
+            // step's damage made five times (a row a test may change: restored after), the step is taken and no tower is built.
+            ("need:damage a-step-before-a-new-tower", set =>
+            {
+                var tier = (JObject)((JArray)set.Buildings["arrow_tower"]!["tiers"]!)[0]!; var was = tier["damageScale"]!.DeepClone();
+                (int steps, int towers, string log) Of(float? damageScale)
+                {
+                    if (damageScale is float d) tier["damageScale"] = d;
+                    try
+                    {
+                        var scene = Scene.Start(2000); scene.Pile["plank"] = 400; scene.Night1.Add(("runner", 60));
+                        var sim = scene.Make(set); PlanBot? bot = null;
+                        int Towers() => Enumerable.Range(0, sim.State.Buildings.High).Count(s => sim.State.Buildings.IsAlive(s) && sim.State.IsTower(sim.State.Buildings.Items[s]));
+                        int before = Towers();
+                        bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "arrow_tower" }, Scorer = (b, c) => c == "need:damage" && Acts(bot!, "need:damage") < 1 ? 1 : 0 });
+                        for (int t = 0; t < 20 * 20; t++) sim.Tick();   // the start tower fed: a tower that has not shot yet is not weighed for a step
+                        for (int t = 0; t < 30 * 20; t++) { bot.Step(); sim.Tick(); }
+                        return (bot.Log.Count(l => l.Contains("up a step rather than")), Towers() - before, string.Join(" | ", bot.Log.Where(l => l.StartsWith("[need:damage]") || l.StartsWith("no step for need:damage")).Take(2)));
+                    }
+                    finally { tier["damageScale"] = was.DeepClone(); }
+                }
+                var today = Of(null); var strong = Of(5f);
+                string got = $"today's step: steps {today.steps}, new towers {today.towers} ({today.log}); a step five times: steps {strong.steps}, new towers {strong.towers} ({strong.log})"; Console.WriteLine("     " + got);
+                return today.steps == 0 && today.towers == 1 && today.log.Contains("no step for need:damage") && strong.steps == 1 && strong.towers == 0 ? null : got;
+            }),
             // Design, 24 Nov (stone must appear against fire): the road's walls and a ballista in wood, drakelings tomorrow, blocks in the pile. The piece
             // they come to first goes up a step, then on to stone, then the tower; spots read 0 with a reason when nothing left can pay.
             ("need:reinforce the-road-to-stone", set =>

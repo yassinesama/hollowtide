@@ -89,6 +89,11 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - Proof an old level is unchanged: replay the night 8 record on its own content: git archive 71c5b356 content into a scratch folder, run content/fill_moved_fields.py on it, add the live "rocks" block, then REPLAY_PROFILE=1 with-lock dotnet run tools/headless -- replay <record>/log.txt --content <copy>. End hash 8d4ff2c882a8acc8 before and after; 0.136 vs 0.139 ms a tick. Night bench at 124: avg 0.598 vs 0.589 ms.
 - Left: lightning chain jumping floors, dome cover, hero aura, hero chop and loot, junk throw, repair tower, LeastGuarded (the review's harmless ones). Bots: PlanBot.HeroFight.cs:18 still calls World.Joined (lead told). Unity needs a sim sync at 33d25ea4; nothing to repoint.
 
+## Landed 26 Nov: FTT-172 unloader card rate (fe8b3379)
+
+- The card's rated figure (State.Rated) now reads World.GiveRateScale, the one reader of a giving building's pace (step rateScale from rules 125, 1 before), the same as StepGiveOut. Test: UnloaderRateTests card test.
+- Two different rate scales, do not mix them: b.RateScale is the hero's aura boost (Sim.Hero sets it each tick); TowerRateScale(b) is the upgrade step. The tower line in State.Rated reads only b.RateScale, not the step, so a stepped tower's rated shots a minute may also be low on its card (not checked, not this card).
+
 ## Open
 
 - Next jobs: FTT-102, FTT-122, FTT-123.

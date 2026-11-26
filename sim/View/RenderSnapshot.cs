@@ -14,7 +14,7 @@ namespace Hollowtide.Bridge
     //
     // Positions are sim metres: x east, y north. The World maps x to Unity X and y to Unity Z.
     // Moving things (enemies, units) are stored by sim slot, so slot 17 is always pooled model 17.
-    public sealed class RenderSnapshot
+    public sealed partial class RenderSnapshot
     {
         // Clock
         public int Tick;

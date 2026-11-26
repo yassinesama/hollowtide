@@ -559,7 +559,7 @@ namespace Hollowtide.View
             }
             s.RuinCount = rc;
             if (wsig != wallSig) { wallSig = wsig; wallVersion++; }
-            s.WallCount = wc; s.WallVersion = wallVersion;
+            s.WallCount = wc; s.WallVersion = wallVersion; FillWallGaps(s);   // 26 Nov, FTT-293
         }
 
         System.Collections.Generic.HashSet<int> endsBeside;

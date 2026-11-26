@@ -95,6 +95,7 @@ Hollowtide.Bridge.RenderSnapshot.MaxHoppers = 4
 Hollowtide.Bridge.RenderSnapshot.MaxNightGroups = 8
 Hollowtide.Bridge.RenderSnapshot.MaxRuins = 1024
 Hollowtide.Bridge.RenderSnapshot.MaxTraps = 1024
+Hollowtide.Bridge.RenderSnapshot.MaxWallGaps = 256
 Hollowtide.Bridge.RenderSnapshot.TickSeconds = 0.05
 Hollowtide.Bridge.RenderSnapshot.TileSize = 1
 Hollowtide.Bridge.RenderSnapshot.UnitAttacking = 2

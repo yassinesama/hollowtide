@@ -342,6 +342,9 @@ Movers Units
 Int32 WallCount
 Single[] WallFromX
 Single[] WallFromY
+Int32 WallGapCount
+Single[] WallGapX
+Single[] WallGapY
 Single[] WallHp01
 Int32[] WallId
 Int32[] WallKind

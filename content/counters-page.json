@@ -71,7 +71,7 @@
   "worst": [],
   "measured": false,
   "computed": true,
-  "how": "Ballista mast with iron arrow: 570 a hit against 900 hp, 2 hits, 4.7 s each, 2 ammo a kill | Knight: 15 a hit against 900 hp, 60 hits, 75 s each | Hero's sword: 38 a hit against 900 hp, 24 hits, 19.7 s each",
+  "how": "Ballista mast with iron arrow: 570 a hit against 10500 hp, 19 hits, 55.3 s each, 19 ammo a kill | Knight: 15 a hit against 10500 hp, 700 hits, 875 s each | Hero's sword: 38 a hit against 10500 hp, 277 hits, 230.3 s each",
   "needsSim": [],
   "measuredFights": {}
  },
@@ -121,7 +121,7 @@
   ],
   "measured": true,
   "computed": true,
-  "how": "Ballista mast with iron arrow: 570 a hit against 2000 hp, 4 hits, 10.5 s each, 4 ammo a kill | Pyromancer: 6 a hit against 2000 hp, 334 hits, 222.2 s each | Hero's bow: 20 a hit against 2000 hp, 100 hits, 62.5 s each",
+  "how": "Ballista mast with iron arrow: 570 a hit against 10500 hp, 19 hits, 55.3 s each, 19 ammo a kill | Pyromancer: 6 a hit against 10500 hp, 1750 hits, 1166.7 s each | Hero's bow: 20 a hit against 10500 hp, 525 hits, 328.1 s each",
   "needsSim": [],
   "measuredFights": {
    "hero:sword": "measured: did not kill it in 120 s, the defender fell",
@@ -142,7 +142,7 @@
   ],
   "measured": true,
   "computed": true,
-  "how": "Ballista mast with iron arrow: 570 a hit against 4800 hp, 9 hits, 25.3 s each, 9 ammo a kill | Archer: 8 a hit against 4800 hp, 600 hits, 600 s each | Hero's bow: 20 a hit against 4800 hp, 240 hits, 150 s each",
+  "how": "Ballista mast with iron arrow: 570 a hit against 10500 hp, 19 hits, 55.3 s each, 19 ammo a kill | Archer: 8 a hit against 10500 hp, 1313 hits, 1312.5 s each | Hero's bow: 20 a hit against 10500 hp, 525 hits, 328.1 s each",
   "needsSim": [],
   "measuredFights": {
    "hero:sword": "measured: did not kill it in 120 s, the defender fell",
@@ -185,7 +185,7 @@
   ],
   "measured": false,
   "computed": true,
-  "how": "Ballista mast with iron arrow: 570 a hit against 7200 hp, 13 hits, 37.9 s each, 13 ammo a kill",
+  "how": "Ballista mast with iron arrow: 570 a hit against 10500 hp, 19 hits, 55.3 s each, 19 ammo a kill",
   "needsSim": [],
   "measuredFights": {}
  },

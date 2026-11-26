@@ -21,7 +21,7 @@
   },
   "rift_mother": {"portrait": "face", 
     "displayName": "Rift mother", "what": "A slow boss that walks to your fire and breaks what stands in her way.", "special": "She gives birth to runners as she walks; catapult rocks hurt her most, arrows barely do.", "plural": "the rift mother",
-    "behaviour": "breaker", "class": "giant", "colour": "#7a2f6a", "specialName": "Spawns young", "counter": "Catapult rocks", "beats": "Long nights: it keeps the rift busy", "ring": 1, "boss": true, "hp": 900, "speed": 0.8, "size": 3, "range": 0.6, "noStagger": true, "damage": 50, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "behaviour": "breaker", "class": "giant", "colour": "#7a2f6a", "specialName": "Spawns young", "counter": "Catapult rocks", "beats": "Long nights: it keeps the rift busy", "ring": 1, "boss": true, "hp": 10500, "speed": 0.8, "size": 3, "range": 0.6, "noStagger": true, "damage": 50, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
     "spawns": {"enemy": "runner", "everySeconds": 8.0, "count": 1}
   },
@@ -32,12 +32,12 @@
   },
   "rift_ox": {
     "displayName": "Rift ox", "what": "A huge boss that walks to your fire.", "special": "Close to a wall it charges and breaks it in one blow, and runners spill out when it dies; put several walls in its way and send your hero.", "plural": "rift oxen",
-    "behaviour": "walker", "class": "giant", "colour": "#9a3b2e", "specialName": "Charge", "counter": "Several wall lines and the hero", "beats": "A single straight wall line", "ring": 0, "boss": true, "hp": 2000, "speed": 2.5, "size": 3.6, "range": 0.7, "noStagger": true, "damage": 30, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "behaviour": "walker", "class": "giant", "colour": "#9a3b2e", "specialName": "Charge", "counter": "Several wall lines and the hero", "beats": "A single straight wall line", "ring": 0, "boss": true, "hp": 10500, "speed": 2.5, "size": 3.6, "range": 0.7, "noStagger": true, "damage": 30, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "chargeWithinTiles": 8, "chargeBackOffTiles": 4, "chargeSpeedScale": 2, "chargeDamage": 960, "chargeRecoverySeconds": 3, "chargeThrowTiles": 2, "chargeTrampleDamage": 36, "onDeath": {"enemy": "runner", "count": 5}
   },
   "bone_dragon": {
     "displayName": "Bone dragon", "what": "The only dragon: a huge skeleton that walks to your fire, breathing fire as it comes. It first comes weaker, then stronger each time.", "special": "It burns everything of wood in seconds: its flame sweeps a whole wall. Build in stone before it comes.", "plural": "bone dragons",
-    "behaviour": "walker", "class": "giant", "colour": "#cfc6b0", "specialName": "Fire breath", "counter": "Stone walls and ballistas", "beats": "Everything made of wood", "ring": 0, "boss": true, "hp": 4800, "speed": 3, "size": 1.5, "range": 0.75, "breathSweepDegrees": 90, "noStagger": true, "damage": 25, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "behaviour": "walker", "class": "giant", "colour": "#cfc6b0", "specialName": "Fire breath", "counter": "Stone walls and ballistas", "beats": "Everything made of wood", "ring": 0, "boss": true, "hp": 10500, "speed": 3, "size": 1.5, "range": 0.75, "breathSweepDegrees": 90, "noStagger": true, "damage": 25, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "breathEverySeconds": 6,
     "breathTiles": 8, "breathDegrees": 60, "breathBurnSeconds": 6, "breathBurnPerSecond": 60, "breathUnitBurnPerSecond": 10, "breathUnitBurnSeconds": 3, "breathStoneScale": 0.1, "breathReachUpMetres": 6
   },
@@ -49,7 +49,7 @@
   },
   "skull_colossus": {"tramples": true, 
     "displayName": "Skull colossus", "what": "A giant boss that smashes the nearest building.", "special": "Its smash flattens everything around it and kills your soldiers at once; only towers can hurt it, so keep your people away.", "plural": "skull colossi",
-    "behaviour": "walker", "class": "giant", "colour": "#efe7d2", "specialName": "Smash", "counter": "Towers only; keep your people away", "beats": "Buildings and soldiers around it", "ring": 0, "boss": true, "hp": 7200, "speed": 1.2, "size": 6, "range": 1, "noStagger": true, "damage": 0, "attacksPerSecond": 0.25,
+    "behaviour": "walker", "class": "giant", "colour": "#efe7d2", "specialName": "Smash", "counter": "Towers only; keep your people away", "beats": "Buildings and soldiers around it", "ring": 0, "boss": true, "hp": 10500, "speed": 1.2, "size": 6, "range": 1, "noStagger": true, "damage": 0, "attacksPerSecond": 0.25,
     "flies": false, "ethereal": false, "armor": 0, "targets": "nearest_building", "smashEverySeconds": 8, "smashTiles": 5, "smashDamage": 600, "smashKillsUnits": true, "onlyTowersHurt": true
   },
   "necromancer": {"projectileSpeed": 18, "siegeStepTiles": 6, "siegeCloseShare": 0.5, "portrait": "face", 

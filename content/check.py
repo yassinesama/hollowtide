@@ -289,6 +289,12 @@ def main():
     stale = subprocess.run([sys.executable, "-I", os.path.join(folder, "counters.py"), "--check"], capture_output=True, text=True)
     if stale.returncode:
         errors.append("counters: " + (stale.stdout.strip().splitlines() or ["counters.py --check failed"])[-1])
+    # 26 Nov (FTT-139, his "they should last even longer than 8 s, like 20"): every boss and the shield giant lives about 20 s under the
+    # reference stone base and the hound has no more life than the ox, worked out from the rows (boss_life.py).
+    spec = importlib.util.spec_from_file_location("boss_life", os.path.join(os.path.dirname(os.path.abspath(__file__)), "boss_life.py"))
+    bl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bl)
+    errors += bl.problems(folder)
     # 19 Nov (a map the sim refused sat in his folder): every map must load in the sim, with tools/headless built from the sim as it
     # is now (headless_tool.py); if it cannot be built the check fails (CHECK_NO_SIM=1 skips it, for a machine with no dotnet)
     if os.environ.get("CHECK_NO_SIM") != "1":

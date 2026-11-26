@@ -21,12 +21,12 @@
       "silver": {"projectileSpeed": 0, "chainRangeTiles": 3, "projectile": "arc", "damageKind": "lightning", "damage": 40, "shotsPerItem": 2, "shotsPerSecond": 0.5, "effect": "stun", "effectSeconds": 1.0, "stunSeconds": 1.0, "chain": 6}
     }
   },
-  "catapult": {"repairShare": 0.5,  "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}, {"icon": "Enemies/shield_husk", "line": "Its rock cracks a dome for 3 s"}],"group": "towers",
+  "catapult": {"repairShare": 0.5,  "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}],"group": "towers",
     "displayName": "Catapult", "what": "Throws big rocks far. Feed it stone, 1 = 2 rocks.", 
     "kind": "tower", "vs": {"siege": 2, "archer": 2, "armoured": 2, "swarm": 1, "sapper": 1}, "counter": "Rocks that outrange everything: skeleton catapults, rams, piles. Cannot hit flyers.", "family": "siege", "revealRadius": 48, "level": 2, "ring": 2, "buildSeconds": 4, "cost": {"wood": 120, "block": 12}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 130, "plank": 60}, "damageScale": 1.25, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 60, "block": 60}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 250, "tiles": 3,
     "hopperMax": 10, "range": 32, "minRange": 5, "hitsAir": false,
     "feeds": {
-      "stone":    {"fullUpToFloor": 4, "projectile": "rock", "projectileSpeed": 7,    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.2, "cracksDome": true, "effect": null,     "splashRadius": 1.8, "fullUpToHp": 60, "shotsPerItem": 2, "storeMax": 4}
+      "stone":    {"fullUpToFloor": 4, "projectile": "rock", "projectileSpeed": 7,    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.2, "effect": null,     "splashRadius": 1.8, "fullUpToHp": 60, "shotsPerItem": 2, "storeMax": 4}
     }
   },
 

@@ -1,5 +1,6 @@
 #nullable enable
 using System.Collections.Generic;
+using System.Linq;
 using Hollowtide.Core;
 using Hollowtide.Game;
 using Newtonsoft.Json.Linq;
@@ -252,6 +253,66 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(back.World.Buildings.items[s].StockTotal > 0, "the stock came back");
             G.Run(never, 20 * 10); G.Run(back, 20 * 10);
             Assert.Equal(never.Hash(), back.Hash());
+        }
+
+        [Fact]
+        public void A_camp_fills_the_storehouse_by_belt_and_a_belt_out_of_it_feeds_a_tower_that_shoots()
+        {
+            // FTT-125: the chain the storehouse is for. Camp, belt, storehouse, belt, arrow tower; four trees north of the camp, nothing else.
+            var map = G.Treeless();
+            float radius = G.Map().Nodes.First(n => n.Kind == "woods").Radius;
+            var at = G.T(6, 6);
+            for (int i = 0; i < 4; i++) map.Nodes.Add(new MapNode { Name = "tree" + i, Kind = "woods", Pos = at + new Vec2(-3 + 2 * i, 4), Amount = 2000, Radius = radius });
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(Content(), Keep.MaxRing, Keep.Profile), 1, Keep);
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            int wood = Item(sim, "wood");
+            var camp = sim.Apply(new PlaceBuilding("lumber_camp", at, 0));
+            Assert.True(camp.Ok, camp.ToString());
+            int store = Store(sim, 10, 6);
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(15, 6, 2), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { G.T(7, 6), G.T(9, 6) })).Ok);     // camp into the storehouse
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { G.T(12, 6), G.T(14, 6) })).Ok);   // out of the storehouse into the tower
+            int fire = sim.World.FireShare(wood);
+
+            // What the pile says at every tick: the fire's share never moves (no wood goes there, none is spent), and the pile is that plus the storehouse.
+            void Tick(int ticks)
+            {
+                for (int t = 0; t < ticks; t++)
+                {
+                    sim.Tick();
+                    Assert.Equal(fire, sim.World.FireShare(wood));
+                    Assert.Equal(fire + B(sim, store).Stock[wood], sim.World.PileOf(wood));
+                }
+            }
+
+            ref Building T() => ref B(sim, tower.Id);
+            int full = 0, seconds = 0;
+            for (; seconds < 400 && B(sim, store).Stock[wood] < 10; seconds++) Tick(20);
+            output.WriteLine($"after {seconds} s: tower {T().Shots[wood]} shots, storehouse {B(sim, store).Stock[wood]} wood");
+            Assert.True(B(sim, store).Stock[wood] >= 10, "the camp's wood never piled up in the storehouse");
+            full = T().Shots[wood];
+            var feed = sim.Content.Tables.Buildings[T().Kind].FeedByItem[wood];
+            Assert.True(full + feed.ShotsPerItem > feed.StoreMax, $"the storehouse filled while the tower still had room ({full} shots of {feed.StoreMax})");
+            int before = B(sim, store).Stock[wood];
+            Tick(20 * 10);
+            Assert.True(B(sim, store).Stock[wood] > before, "with the tower full, the storehouse keeps filling");
+
+            // The tower shoots what came through the storehouse.
+            Assert.True(sim.Apply(new DebugSpawnEnemyAt("runner", T().Pos + new Vec2(0, 7), 3, 1f)).Ok);
+            int shots = 0;
+            for (int t = 0; t < 20 * 6; t++) foreach (var ev in sim.Tick().ToArray()) if (ev.Type == CoreEvents.ShotFired && ev.Id == tower.Id) shots++;
+            output.WriteLine($"{shots} shots at the runners");
+            Assert.True(shots > 0, "the tower did not shoot");
+
+            // The maker stops: the storehouse empties into the tower as the tower spends (here by hand: its shots taken away each second).
+            Assert.True(sim.Apply(new SetPaused(camp.Id, true)).Ok);
+            fire = sim.World.FireShare(wood);
+            for (int s = 0; s < 300 && B(sim, store).Stock[wood] > 0; s++) { T().Shots[wood] = 0; Tick(20); }
+            output.WriteLine($"storehouse after the camp stopped: {B(sim, store).Stock[wood]}");
+            Assert.Equal(0, B(sim, store).StockTotal);
+            Tick(20 * 5);
+            Assert.True(T().Shots[wood] > 0, "the last of the storehouse reached the tower");
         }
 
         /// <summary>Walks the hero to the storehouse and lets him work there for this many seconds.</summary>

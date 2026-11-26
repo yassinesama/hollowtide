@@ -82,6 +82,7 @@ namespace Hollowtide.Headless
             MeasureHeroLife(facts);
             MeasureCover(facts);
             MeasureWallsAndSteps(facts);
+            MeasureWallFacts(facts);
             int ours = 0, whole = 0, standing = 0;
             for (int s = 0; s < w.Buildings.High; s++)
             {

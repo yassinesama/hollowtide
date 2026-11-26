@@ -35,10 +35,19 @@ namespace Hollowtide.Headless
             /// </summary>
             public int RoadOpen, RoadClear, LetIn, PutBack;
             public float LostWood;
+            /// <summary>
+            /// 26 Nov (card wall-facts, the reward draft's wall terms). Open: seconds of the night in which any live rift has a way on foot to the fire
+            /// that breaks nothing, walled or never walled. LetInDamage: over the monsters on foot let in (over a fallen piece, or striking the fire),
+            /// each once, what each can do in a second once inside (InsideDamageASecond). TowersLost: what the towers the monsters wrecked cost with
+            /// their steps (World.Worth), item by item, counted as each falls; TowersLostPrice: the same as one number (WoodWorth).
+            /// </summary>
+            public int Open;
+            public float LetInDamage, TowersLostPrice;
+            public readonly Dictionary<string, int> TowersLost = new Dictionary<string, int>();
             public readonly Dictionary<string, int> LostPrice = new Dictionary<string, int>();
             internal readonly List<(Vec2 mid, bool back)> Lost = new List<(Vec2, bool)>();
             internal readonly HashSet<int> Inside = new HashSet<int>();
-            public string Line() => $"night {Night}: {Towers.Count} towers, empty seconds {(Towers.Count == 0 ? 0 : Towers.Values.Max(t => t.EmptySeconds))} worst {(Towers.Count == 0 ? 0 : Towers.Values.Average(t => t.EmptySeconds)):0} mean, ammo {Towers.Values.Sum(t => t.Ammo):0}, dealt {Towers.Values.Sum(t => t.Dealt):0}; walls took {WallsTaken:0}, lost {WallsLost}; repairs cost {RepairCost:0}"
+            public string Line() => $"night {Night}: {Towers.Count} towers, empty seconds {(Towers.Count == 0 ? 0 : Towers.Values.Max(t => t.EmptySeconds))} worst {(Towers.Count == 0 ? 0 : Towers.Values.Average(t => t.EmptySeconds)):0} mean, ammo {Towers.Values.Sum(t => t.Ammo):0}, dealt {Towers.Values.Sum(t => t.Dealt):0}; walls took {WallsTaken:0}, lost {WallsLost}; repairs cost {RepairCost:0}; open {Open} s, let in {LetIn} ({LetInDamage:0} a second), towers lost worth {TowersLostPrice:0}"
                 + "; " + string.Join(", ", Towers.Values.Select(t => $"{t.Kind.Replace('_', ' ')} ({t.At.x:0},{t.At.y:0}) stood day {t.StoodDay} t={t.StoodSecond}s, empty {t.EmptySeconds} s, {t.Shots} shots, dealt {t.Dealt:0}"));
         }
         public readonly List<NightLine> Nights = new List<NightLine>();
@@ -101,7 +110,9 @@ namespace Hollowtide.Headless
                     else if (Ids.Kind(e.Id) == Ids.KindWall) tonight.WallsTaken += e.Amount;
                     if (Ids.Kind(e.Id) == Ids.KindEnemy && Ids.Kind(e.Other) == Ids.KindUnit && e.Other == St.Hero.Id) tonight.HeroDealt += e.Amount;
                     break;
+                case CoreEvents.EnemyStruck: if (e.Other == St.Hearthfire.Id) LetInAtFire(tonight, e.Id); break;   // a blow on the fire; an arrow from outside lets nobody in
                 case CoreEvents.WallDestroyed: tonight.WallsLost++; WallLost(tonight, e); break;
+                case CoreEvents.BuildingDestroyed: TowerLost(tonight, e); break;
             }
         }
     }

@@ -98,6 +98,7 @@ namespace Hollowtide.Headless
             names.Add(("walls:gate-missing", "wall lines across the monsters' road with no gate (the hero cannot cross them)"));
             names.Add(("upgrade:adds", "the damage a second the next step of a standing tower adds tonight, paid from what tonight's towers and the fire's next level leave (0: none)"));
             AimNames(T, names);
+            WallFactNames(names);
         }
 
         void MeasureTowers(List<(string, string, float)> facts)

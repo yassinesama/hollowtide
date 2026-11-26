@@ -33,50 +33,67 @@ namespace Hollowtide.Headless
                 if (!last.Lost[i].back && mids.Any(m => Vec2.DistSq(m, last.Lost[i].mid) < 0.04f)) { last.Lost[i] = (last.Lost[i].mid, true); last.PutBack++; }
         }
 
-        readonly Dictionary<int, (int layout, long at, bool open)> wayIn = new Dictionary<int, (int, long, bool)>();
-        /// <summary>Is there a way on foot from this rift to the fire that breaks nothing: no wall, gate, building, rock, tree or cliff in it? Looked at again when the layout changes, and every 10 s.</summary>
-        bool WayIn(EnemyRoadView road)
+        readonly Dictionary<int, (int layout, long at, bool open, HashSet<int> walls)> wayIn = new Dictionary<int, (int, long, bool, HashSet<int>)>();
+        /// <summary>The roads of the live rifts that are awake (two points or more).</summary>
+        IEnumerable<EnemyRoadView> LiveRoads()
+        {
+            for (int ri = 0; ri < St.EnemyRoad.Count; ri++)
+            {
+                var r = St.EnemyRoad[ri];
+                if (r.Points.Count < 2 || Live != null && !Live.Contains(r.RiftId) || sim.Dormant(ri)) continue;
+                yield return r;
+            }
+        }
+
+        /// <summary>
+        /// Is there a way on foot from this rift to the fire that breaks nothing: no wall, gate, building, rock, tree or cliff in it? And the wall
+        /// pieces (gates too) a monster from this rift can walk up to without breaking anything. Looked at again when the layout changes, and every 10 s.
+        /// </summary>
+        (bool open, HashSet<int> walls) WayInAndWalls(EnemyRoadView road)
         {
             var w = sim.World; var g = w.Grid;
-            if (wayIn.TryGetValue(road.RiftId, out var had) && had.layout == w.LayoutVersion && sim.TickCount - had.at < 10 * SimTime.TicksPerSecond) return had.open;
+            if (wayIn.TryGetValue(road.RiftId, out var had) && had.layout == w.LayoutVersion && sim.TickCount - had.at < 10 * SimTime.TicksPerSecond) return (had.open, had.walls);
             int wide = g.Width, start = g.CellOf(road.Points[0]), fire = St.Hearthfire.Id; var seen = new bool[g.CellCount]; var queue = new Queue<int>();
-            seen[start] = true; queue.Enqueue(start); bool open = false;
-            while (queue.Count > 0 && !open)
+            seen[start] = true; queue.Enqueue(start); bool open = false; var walls = new HashSet<int>();
+            while (queue.Count > 0)
             {
                 int c = queue.Dequeue(), cx = c % wide, cy = c / wide;
                 for (int d = 0; d < 4; d++)
                 {
                     int x = cx + (d == 0 ? 1 : d == 1 ? -1 : 0), y = cy + (d == 2 ? 1 : d == 3 ? -1 : 0);
                     if (x < 0 || y < 0 || x >= wide || y >= g.Height) continue;
-                    int nc = y * wide + x;
-                    if (seen[nc] || g.EdgeWall(c, nc) != 0 || g.CliffBetween(c, nc)) continue;
-                    if (g.BlockerAt(nc) == fire) { open = true; break; }
+                    int nc = y * wide + x, wall = g.EdgeWall(c, nc);
+                    if (wall != 0) { walls.Add(wall); continue; }
+                    if (seen[nc] || g.CliffBetween(c, nc)) continue;
+                    if (g.BlockerAt(nc) == fire) { open = true; continue; }
                     if (g.Solid(nc, w.LakesFrozen) || g.BlockerAt(nc) != 0) continue;
                     seen[nc] = true; queue.Enqueue(nc);
                 }
             }
-            wayIn[road.RiftId] = (w.LayoutVersion, sim.TickCount, open);
-            return open;
+            wayIn[road.RiftId] = (w.LayoutVersion, sim.TickCount, open, walls);
+            return (open, walls);
         }
+        bool WayIn(EnemyRoadView road) => WayInAndWalls(road).open;
 
         void NightWalls(NightLine n)
         {
-            bool open = false, clear = false;
-            for (int ri = 0; ri < St.EnemyRoad.Count; ri++)
+            bool open = false, clear = false, any = false;
+            foreach (var r in LiveRoads())
             {
-                var r = St.EnemyRoad[ri];
-                if (r.Points.Count < 2 || Live != null && !Live.Contains(r.RiftId) || sim.Dormant(ri) || !walledRifts.Contains(r.RiftId)) continue;
-                open |= WayIn(r); clear |= !RoadMeetsWall(r);
+                bool way = WayIn(r); any |= way;
+                if (!walledRifts.Contains(r.RiftId)) continue;
+                open |= way; clear |= !RoadMeetsWall(r);
             }
             if (open) n.RoadOpen++;
             if (clear) n.RoadClear++;
+            if (any) n.Open++;
             var ruins = sim.World.Ruins; var en = sim.World.Enemies; var fire = St.Hearthfire.Pos;
             for (int i = 0; i < en.High; i++)
             {
                 if (!en.IsAlive(i) || T.Enemies[en.Kind[i]].Flies) continue;
                 int id = en.IdOf(i); var at = new Vec2(en.x[i], en.y[i]); bool had = wereAt.TryGetValue(id, out var from); wereAt[id] = at;
                 if (!had || n.Inside.Contains(id) || Vec2.DistSq(at, fire) >= Vec2.DistSq(from, fire)) continue;
-                foreach (var ru in ruins) if (WalkedOver(from, at, ru.From, ru.To)) { n.Inside.Add(id); n.LetIn++; break; }
+                foreach (var ru in ruins) if (WalkedOver(from, at, ru.From, ru.To)) { n.Inside.Add(id); n.LetIn++; n.LetInDamage += InsideDamageASecond(T.Enemies[en.Kind[i]]); break; }
             }
         }
 

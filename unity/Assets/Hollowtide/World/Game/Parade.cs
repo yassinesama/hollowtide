@@ -2439,7 +2439,7 @@ namespace Hollowtide.World
             Spawn("skeleton_catapult", hx + 6f, hy + 24f, 1, 1f);
             yield return WaitFor(() => wg.ZapsDrawn > 0, 90f);
             Check("a thrown stone or meteor is zapped in the air and bursts", wg.ZapsDrawn > 0, "nothing zapped in 90 s");
-            if (wg.ZapsDrawn > 0) yield return PhotoAround(ShotDir("shock"), "2-zapped-in-the-air", WorldKit.ToWorld(hx, hy + 20f, 3f), 14f);
+            if (wg.ZapsDrawn > 0) yield return PhotoAround(ShotDir("shock"), "2-zapped-in-the-air", wg.LastZapAt, 8f);   // 26 Nov (FTT-250: the pictures caught no zap): aimed at where the burst was, not at a fixed spot
             int zapRows = 0; foreach (var kv in SoundPlayer.RowsAsked) if (kv.Key.StartsWith("ShotZapped")) zapRows += kv.Value;
             Check("the zap asked for its ShotZapped sound row", zapRows > 0 || wg.ZapsDrawn == 0, $"rows asked: {string.Join(", ", SoundPlayer.RowsAsked.Keys)}");
         }

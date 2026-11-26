@@ -13,6 +13,7 @@ namespace Hollowtide.World
     {
         public int ShockedDrawn { get; private set; }     // checks: monsters drawn shocked this frame
         public int ZapsDrawn { get; private set; }        // checks: zapped shots burst so far
+        public Vector3 LastZapAt { get; private set; }    // checks: where in the air the last zapped shot burst (the pictures aim here)
         public int JoltsDrawn { get; private set; }       // checks: of the shocked ones, the short jolt (copper)
         readonly Dictionary<int, float> shockFlipAt = new Dictionary<int, float>();
         readonly Dictionary<int, bool> shockBright = new Dictionary<int, bool>();
@@ -97,6 +98,7 @@ namespace Hollowtide.World
             float height = LookTable.F(z, "height", 4f);
             var air = WorldKit.ToWorld(e.X, e.Y, height);
             var ground = WorldKit.ToWorld(e.X, e.Y, 0f);
+            LastZapAt = air;
             shockChain.Clear();
             var from = TowerTop(s, e.Id, e.X, e.Y); var to = air;
             shockChain.Add(from);

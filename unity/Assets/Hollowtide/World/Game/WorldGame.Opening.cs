@@ -19,7 +19,8 @@ namespace Hollowtide.World
             var (_, rx, ry) = map.Rifts[0];
             float seconds = LookTable.Opening("seconds", 10f);
             if (seconds <= 0f) return;
-            var from = ToGround(rx, ry);
+            var rift = ToGround(rx, ry); var fire = ToGround(runner.Cur.HearthX, runner.Cur.HearthY);
+            var from = Vector3.MoveTowards(rift, fire, LookTable.Opening("insetMetres", 24f));   // a rift sits on the map's edge: rest a little inside it, never over the black beyond
             float home = rig.Distance;
             rig.Glide(from, () => rig.HeroFocus != null ? rig.HeroFocus() : ToGround(runner.Cur.HearthX, runner.Cur.HearthY),
                 seconds, LookTable.Opening("holdSeconds", 1.5f), LookTable.Opening("distance", 70f), home);

@@ -64,7 +64,10 @@ if [ "$rules_needed" = 1 ] && [ -f "$root/tools/concept-learner/chunk.sh" ]; the
       exit 1
     fi
     # A step that could not run says so in its own line, loudly, on both outputs; the push goes on (no settled rule could be checked).
-    why=$(echo "$r" | grep -iE 'error|failed|could not' | tail -2 | tr '\n' ' ')
+    # 26 Nov (FTT-089): an unhandled exception is named first. On 69e5640b the program died on 'limits.json: "rockTopMetres" is
+    # missing' (rules 122 landed before its content row) and only "Abort trap: 6" was shown, which says nothing.
+    why=$(echo "$r" | grep -E 'Unhandled exception' | head -1)
+    [ -z "$why" ] && why=$(echo "$r" | grep -iE 'error|failed|could not' | tail -2 | tr '\n' ' ')
     echo "BALANCE RULES DID NOT RUN on ${sha:0:8}: ${why:-$(echo "$r" | tail -1)}"
     echo "BALANCE RULES DID NOT RUN on ${sha:0:8}: ${why:-$(echo "$r" | tail -1)}" >&2
   fi

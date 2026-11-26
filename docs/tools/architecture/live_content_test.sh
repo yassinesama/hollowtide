@@ -16,7 +16,9 @@ until bash "$root/tools/quiet.sh" > /dev/null 2>&1; do
 done
 src="$(mktemp -d "${TMPDIR:-/tmp}/ht-live-content-XXXXXX")"
 trap 'find "$src" -delete 2>/dev/null' EXIT
-git -C "$root" archive "$commit" sim sim-tests | tar -x -C "$src" || { echo "live content: could not take $commit's rules code"; exit 1; }
+# 26 Nov (FTT-089): content/economy.py comes from the same commit. EconomyDriftTests runs it from the copy's root (RepoRoot/content), and
+# with only sim and sim-tests copied all five of them failed on "file not found", which says nothing about the content.
+git -C "$root" archive "$commit" sim sim-tests content/economy.py | tar -x -C "$src" || { echo "live content: could not take $commit's rules code"; exit 1; }
 echo "live content: the rules and tests of $(git -C "$root" rev-parse --short "$commit"), the content of the working tree"
 HOLLOWTIDE_CONTENT="$root/content" caffeinate -i "$HOME/.dotnet/dotnet" test "$src/sim-tests" -c Release --nologo -v q \
   -p:NuGetAudit=false -p:RestoreIgnoreFailedSources=true "$@"

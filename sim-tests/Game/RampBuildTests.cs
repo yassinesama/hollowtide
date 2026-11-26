@@ -14,8 +14,9 @@ namespace Hollowtide.Sim.Tests.Game
     /// <summary>
     /// 20 Nov, rules 92 (Yassine: a building may stand on ramp tiles, like a villa on a slope; his pick B: the slope is paid in stone only).
     /// Over a ramp a building pays its own price plus a slope extra in stone (a fifth of its whole price's count, rounded up, at least 2),
-    /// and it is refused before stone's level (slope_needs_stone_2). Belts on ramps stay allowed at every level. From rules 127 (FTT-097) no
-    /// building stands on a sloped tile and the price is gone (SlopeRefuseTests): these tests play rules 126, the last level with the price.
+    /// and it is refused before stone's level (slope_needs_stone_2). Belts on ramps stay allowed at every level. Rules 127 to 129 refused
+    /// a building on a sloped tile (SlopeRefuseTests); from rules 130 (FTT slope-price-back, his decision of 20 Nov restored) the price is
+    /// back, over a tile that leans only: a level ramp tile is plain ground and a belt piece pays nothing. These tests play the rules now.
     /// </summary>
     public class RampBuildTests
     {
@@ -32,7 +33,7 @@ namespace Hollowtide.Sim.Tests.Game
             }
         }
 
-        static Hollowtide.Game.Sim Make(string file, int startLevel, int rules = World.RulesNoSlope - 1)
+        static Hollowtide.Game.Sim Make(string file, int startLevel, int rules = World.RulesNow)
         {
             var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(file), GameContent.Build(G.RealContent()), 1, new SimOptions { IgnoreFog = true, StartLevel = startLevel, Rules = rules });
             foreach (var item in sim.World.Tables.Items.Names) sim.Apply(new DebugGive(item, 5000));
@@ -77,7 +78,7 @@ namespace Hollowtide.Sim.Tests.Game
             var w = late.World;
             var g = w.Grid;
             var t = w.Tables;
-            Assert.Equal(World.RulesNoSlope - 1, w.Rules);
+            Assert.Equal(World.RulesNow, w.Rules);
             Assert.Equal(World.RulesRampBuild - 1, before.World.Rules);
             int stone = t.Items.Find("stone");
             Assert.True(stone >= 0 && t.RampSurchargeItem == stone, "the slope item is stone");
@@ -88,7 +89,7 @@ namespace Hollowtide.Sim.Tests.Game
             var view = new MapView();
             MapFill.Fill(view, late, MapData.FromFile(file), File.ReadAllText(file));
 
-            int ramps = 0, open = 0, placed = 0, beltOnly = 0, groundRefuses = 0;
+            int ramps = 0, open = 0, placed = 0, beltOnly = 0, groundRefuses = 0, level = 0;
             for (int c = 0; c < g.CellCount; c++)
             {
                 if (!g.ramp[c]) continue;
@@ -102,7 +103,7 @@ namespace Hollowtide.Sim.Tests.Game
                 open++;
                 // The building snapped as the game snaps it, its footprint over this ramp tile; judged where the ground takes it.
                 var spot = late.SnapBuilding(at, (int)Math.Round(kk.Size));
-                if (!w.FootprintOnRamp(kind, spot)) continue;
+                if (!w.FootprintOnSlope(kind, spot)) { level++; Assert.True(w.SlopeExtra(kind, spot).IsFree, $"{mapFile}: a level ramp tile priced"); continue; }   // from rules 130 only a tile that leans takes the price
                 string ground = w.CheckBuilding(kind, spot, out _);
                 if (ground == World.BeltOnlyReason) { beltOnly++; continue; }   // a map's belt only zone keeps its own rule
                 if (ground != null) { groundRefuses++; continue; }               // rock, a tree, the map's edge beside the ramp: not the slope's doing
@@ -126,8 +127,8 @@ namespace Hollowtide.Sim.Tests.Game
                         highest = Math.Max(highest, view.HeightAt(at.x + i * r, at.y + j * r));
                 Assert.Equal(highest, floor, 4);
             }
-            output.WriteLine($"{mapFile}: {ramps} ramp tiles, {open} take a belt, {placed} checked for a {kk.Name} (stone extra {StoneExtra(kk)}), {beltOnly} in a belt only zone, {groundRefuses} where the ground beside refuses it");
-            if (ramps == 0 || beltOnly == open) return;
+            output.WriteLine($"{mapFile}: {ramps} ramp tiles, {open} take a belt, {placed} checked for a {kk.Name} (stone extra {StoneExtra(kk)}), {beltOnly} in a belt only zone, {groundRefuses} where the ground beside refuses it, {level} level (free)");
+            if (ramps == 0 || beltOnly + level == open) return;
             Assert.True(placed > 0, $"{mapFile}: no ramp tile checked");
         }
 
@@ -153,7 +154,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 var at = g.CellCentre(c);
                 if (!sim.State.InBuildCircle(at) || !sim.Check(new PlaceBuilding(kk.Name, at, 0) { ByPlayer = true }).Ok) continue;
-                if (g.ramp[c]) ramp ??= at;
+                if (w.FootprintOnSlope(kind, at)) ramp ??= at;
                 else if (w.SlopeExtra(kind, at).IsFree) flat ??= at;
             }
             Assert.True(ramp.HasValue && flat.HasValue, "no open ramp tile or flat tile in the build circle");

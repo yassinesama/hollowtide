@@ -12,7 +12,9 @@ namespace Hollowtide.Sim.Tests.Game
     /// <summary>
     /// 26 Nov, FTT-097, rules 127 (his words: "I dont like the mesh that are kind of oblique, because we should never be able to build on
     /// them"): a building whose footprint covers a sloped ramp tile is refused, reason "slope", placed or moved, on every map and for every
-    /// kind; the stone slope extra of rules 92 is gone. Before rules 127 the same spot took the building at a price.
+    /// kind; the stone slope extra of rules 92 is gone. Before rules 127 the same spot took the building at a price. That was a misreading of
+    /// his words (they were about the steep cliff faces): rules 130 brings the price back (RampBuildTests), so the refusal tests here play
+    /// the last level that refused (Refusing). A footprint astride a cliff edge is refused at every level.
     /// </summary>
     public class SlopeRefuseTests
     {
@@ -26,17 +28,19 @@ namespace Hollowtide.Sim.Tests.Game
 
         static bool CoversSlope(World w, int kind, Vec2 pos) => w.FootprintOnSlope(kind, pos);
 
+        /// <summary>The last rules level that refused a building on a sloped tile.</summary>
+        const int Refusing = World.RulesSlopePrice - 1;
+
         [Theory]
         [MemberData(nameof(Maps))]
         public void No_building_of_any_kind_stands_on_a_sloped_tile(string mapFile)
         {
             string file = Path.Combine(Fixtures.ContentDir, "maps", mapFile);
-            var now = Make(file, World.RulesNow);
+            var now = Make(file, Refusing);
             var before = Make(file, World.RulesNoSlope - 1);
             var w = now.World;
             var g = w.Grid;
             var t = w.Tables;
-            Assert.True(World.RulesNow >= World.RulesNoSlope);
             int sloped = 0, checkedSpots = 0;
             for (int c = 0; c < g.CellCount; c++)
             {
@@ -82,6 +86,7 @@ namespace Hollowtide.Sim.Tests.Game
                 tried++;
                 var p = now.Check(new PlaceBuilding("belt_junction", at, 0) { ByPlayer = true });
                 Assert.True(p.Ok, $"junction on the sloped belt at ({at.x}, {at.y}): '{p.Reason}'");
+                Assert.True(now.World.SlopeExtra(now.World.Tables.FindBuilding("belt_junction"), at).IsFree, "a belt piece pays no slope price (rules 130)");
             }
             output.WriteLine($"abbey: {tried} sloped belt tiles refused a junction under rules {World.RulesRampPieces - 1}, all take one now");
             Assert.True(tried > 0, "no sloped belt tile on the abbey start");
@@ -98,7 +103,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_level_tile_at_a_ramp_top_takes_a_building(string mapFile)
         {
             string file = Path.Combine(Fixtures.ContentDir, "maps", mapFile);
-            var now = Make(file, World.RulesNow);
+            var now = Make(file, Refusing);
             var before = Make(file, World.RulesRampTopFlat - 1);
             var w = now.World;
             var g = w.Grid;
@@ -129,7 +134,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Placing_and_moving_onto_a_slope_are_refused_on_the_abbey()
         {
             string file = Path.Combine(Fixtures.ContentDir, "maps", "abbey.json");
-            var sim = Make(file, World.RulesNow);
+            var sim = Make(file, Refusing);
             foreach (var item in sim.World.Tables.Items.Names) sim.Apply(new DebugGive(item, 5000));
             var w = sim.World;
             var g = w.Grid;
@@ -153,6 +158,36 @@ namespace Hollowtide.Sim.Tests.Game
             for (int s = 0; s < 20 * 120 && w.OnSite(f.Id); s++) sim.Tick();
             var m = sim.Check(new MoveBuilding(f.Id, slope.Value, 0));
             Assert.True(!m.Ok && m.Reason == World.SlopeReason, $"moving onto a slope: '{m.Reason}'");
+        }
+
+        /// <summary>
+        /// FTT slope-price-back, rules 130: the cliff faces stay refused. On every map, a footprint over two floors with no ramp tile under
+        /// its lower part says "cliff" now as it did under rules 129, for every kind; the slope price changes nothing there.
+        /// </summary>
+        [Theory]
+        [MemberData(nameof(Maps))]
+        public void A_footprint_astride_a_cliff_is_still_refused(string mapFile)
+        {
+            string file = Path.Combine(Fixtures.ContentDir, "maps", mapFile);
+            var now = Make(file, World.RulesNow);
+            var before = Make(file, Refusing);
+            var g = now.World.Grid;
+            int cliffs = 0;
+            for (int c = 0; c < g.CellCount; c++)
+            {
+                if (g.ramp[c]) continue;
+                for (int kind = 0; kind < now.World.Tables.Buildings.Count; kind++)
+                {
+                    var k = now.World.Tables.Buildings[kind];
+                    if (kind == now.Content.HearthfireKind || k.Size <= 1) continue;
+                    var spot = now.SnapBuilding(g.CellCentre(c), (int)System.Math.Round(k.Size));
+                    if (before.World.CheckBuilding(kind, spot, out _) != "cliff") continue;
+                    cliffs++;
+                    Assert.Equal("cliff", now.World.CheckBuilding(kind, spot, out _));
+                }
+            }
+            output.WriteLine($"{mapFile}: {cliffs} spots astride a cliff, all still refused");
+            if (mapFile == "abbey.json") Assert.True(cliffs > 0, "the abbey has plateaus: some spot must be astride a cliff");
         }
     }
 }

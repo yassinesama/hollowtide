@@ -26,12 +26,12 @@ namespace Hollowtide.Core
         /// 20 Nov, rules 92 (his pick B, stone only): the slope extra of a building of this kind at pos: Cost.Free on flat ground, below rules
         /// 92 or with no slope item; over a ramp tile, Tables.RampSurchargeItem only, RampSurchargePct percent of the count of its whole price,
         /// rounded up, at least RampSurchargeMin. Placing pays its price with it, a move onto a ramp pays it and off one gets it back, a ruin's
-        /// rebuild pays half of both and taking down gives back what was paid (PriceAt, half for a ruin). From rules 127 always free: no building
-        /// stands on a sloped tile, and a flat ramp tile is plain ground.
+        /// rebuild pays half of both and taking down gives back what was paid (PriceAt, half for a ruin). Rules 127 to 129 free: no building
+        /// stood on a sloped tile. From rules 130 the price is back (PaysSlope).
         /// </summary>
         public Cost SlopeExtra(int kind, Vec2 pos)
         {
-            if (Rules < RulesRampBuild || Rules >= RulesNoSlope || Tables.RampSurchargeItem < 0 || !FootprintOnRamp(kind, pos)) return Cost.Free;
+            if (Rules < RulesRampBuild || Tables.RampSurchargeItem < 0 || !PaysSlope(kind, pos)) return Cost.Free;
             if (slopeExtra == null || slopeExtra.Length != Tables.Buildings.Count) slopeExtra = new Cost?[Tables.Buildings.Count];
             return slopeExtra[kind] ??= SlopeExtraOf(Tables.Buildings[kind]);
         }
@@ -77,7 +77,25 @@ namespace Hollowtide.Core
         /// </summary>
         bool SlopedTile(int c) => Rules >= RulesRampTopFlat ? Grid.Leans(c) : Grid.Sloped(c);
 
-        /// <summary>26 Nov, rules 127 (his words: "we should never be able to build on them"): why a building is refused over a sloped tile.</summary>
+        /// <summary>
+        /// Whether a building of this kind at pos takes the slope price: rules 92 to 126 over any ramp tile; 127 to 129 never (refused instead);
+        /// from rules 130 (FTT slope-price-back: his decision of 20 Nov, a building on a ramp stands on a stone plinth and pays for it, wrongly
+        /// replaced by the refusal of 127) over a tile that leans, and never for a belt piece (it lies on the belt, as under 128).
+        /// </summary>
+        bool PaysSlope(int kind, Vec2 pos)
+        {
+            if (Rules < RulesNoSlope) return FootprintOnRamp(kind, pos);
+            if (Rules < RulesSlopePrice || Tables.Buildings[kind].Role == BuildingRole.Merge) return false;
+            return FootprintOnSlope(kind, pos);
+        }
+
+        /// <summary>
+        /// Rules 127 to 129 only: this building is refused on this tile, a sloped one (a belt piece may sit there from 128). From rules 130 a
+        /// slope is paid for instead (PaysSlope); a footprint astride a cliff edge is refused at every level ("cliff", FootprintGroundWhy).
+        /// </summary>
+        bool SlopeRefuses(BuildingKind k, int c) => Rules >= RulesNoSlope && Rules < RulesSlopePrice && SlopedTile(c) && (k.Role != BuildingRole.Merge || Rules < RulesRampPieces);
+
+        /// <summary>26 Nov, rules 127 to 129 (a misreading of his words on the cliff faces): why a building was refused over a sloped tile.</summary>
         public const string SlopeReason = "slope";
     }
 }

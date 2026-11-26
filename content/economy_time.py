@@ -523,7 +523,7 @@ def base_from_run(path, rows, perf=None, states=None):
             r = json.loads(x)
             if r.get("from") == "sim" and r.get("tried") == "PlaceBuilding":
                 refused.add((r["tick"], r.get("kind")))
-            elif r.get("from") == "sim" and r.get("tried") == "UpgradeBuilding":
+            elif r.get("from") == "sim" and r.get("tried") in ("UpgradeBuilding", "SetUnloaderItem"):
                 refused.add((r["tick"], r["args"]["Id"]))
     kept = []
     for i, c in enumerate(cmds):
@@ -603,7 +603,7 @@ def base_from_run(path, rows, perf=None, states=None):
         return any(any(abs(c[0] - p[0]) <= 2.1 and abs(c[1] - p[1]) <= 2.1 for c in seen) for p in towers_)
 
     ups = [(c["tick"], c["args"]["Id"]) for c in kept if c["cmd"] == "UpgradeBuilding" and (c["tick"], c["args"]["Id"]) not in refused]
-    picks = sorted((c["tick"], c["args"]["Id"], c["args"]["Item"]) for c in kept if c["cmd"] == "SetUnloaderItem")
+    picks = sorted((c["tick"], c["args"]["Id"], c["args"]["Item"]) for c in kept if c["cmd"] == "SetUnloaderItem" and (c["tick"], c["args"]["Id"]) not in refused)
     item_names = list(rows["items"])
     camp_name = E.camp_row(rows)[0]
     mines = E.mine_rows(rows)

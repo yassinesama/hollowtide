@@ -784,11 +784,12 @@ def step_lives(row, limits):
 
 def check_step_lives(buildings, limits, errors):
     """FTT-101 (his "do we have proper test for it?"): on every tower each step's life is more than the step before it, so iron is
-    more than stone. No life number is typed here: it is read from the rows the way the sim reads them."""
+    more than stone. No life number is typed here: it is read from the rows the way the sim reads them. The plain tower counts as the
+    step before the first (FTT-137, Codex): a one-step tower whose step halves its life is caught too."""
     for name, row in buildings.items():
         if not isinstance(row, dict) or row.get("kind") != "tower":
             continue
-        lives = step_lives(row, limits)
+        lives = [("plain", float(row.get("hp", 0)))] + step_lives(row, limits)
         for (prev, a), (cur, b) in zip(lives, lives[1:]):
             if not b > a:
                 errors.append(f"{name}: the {cur} step has {b:g} life, not more than the {prev} step's {a:g}: each step must be sturdier")

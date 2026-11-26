@@ -314,7 +314,7 @@ var LABELS = [
   ["combinerSeconds","Combiner, seconds a stone arrow","One stone arrow item every this many seconds."],
   ["recipeWood","Wood in one stone arrow item","Wood is the shafts."],["recipeStone","Stone in one stone arrow item","Stone is the tips."],
   ["forgeSeconds","Forge, seconds an iron","One iron ore and one coal in, one iron out."],
-  ["ironSeconds","Combiner, seconds an iron arrow batch","Example: 3 means every batch eats 3 wood and 1 iron (the wood in the combiner recipe)."],["ironWood","Wood in one iron arrow batch","Wood that goes in with 1 iron."],["ironOut","Iron arrows a batch","How many arrows that batch makes."],
+  ["ironSeconds","Combiner, seconds an iron arrow batch","Seconds for one batch. In the game a batch eats {ironWood} wood and 1 iron (the combiner recipe)."],["ironWood","Wood in one iron arrow batch","Wood that goes in with 1 iron."],["ironOut","Iron arrows a batch","How many arrows that batch makes."],
   ["fireSeconds","Combiner, seconds a fire arrow","1 wood and 1 coal go in, 1 fire arrow out."]]],
  ["Ammo", [["shotsWood","Shots from 1 wood","Example: 10 means 1 wood is 10 arrows."],["shotsPlank","Shots from 1 plank","Example: 30 from a plank that costs 2 wood is 15 shots a wood, against 10 from raw wood."],["shotsStone","Shots from 1 stone arrow item",""],
   ["shotsIron","Shots from 1 iron arrow",""],["shotsFire","Shots from 1 fire arrow",""],
@@ -464,7 +464,9 @@ function buildInputs() {
   var grp = e("div", "grp", "<h4>" + g[0] + "</h4>");
   g[1].forEach(function (f) {
    var row = e("div", "field");
-   var label = f[2] ? '<span class="tip' + (gi % 3 === 2 ? " right" : "") + '" tabindex="0">' + f[1] + '<span class="pop">' + f[2] + '</span></span>' : "<span>" + f[1] + "</span>";
+   // A help text names a game number as {key}: it is read from the game's rows, never typed (FTT-137).
+   var words = f[2].replace(/\{(\w+)\}/g, function (_m, k) { return fmt(DATA.inputs[k]); });
+   var label = words ? '<span class="tip' + (gi % 3 === 2 ? " right" : "") + '" tabindex="0">' + f[1] + '<span class="pop">' + words + '</span></span>' : "<span>" + f[1] + "</span>";
    row.innerHTML = label + '<input type="number" min="0" step="any" data-key="' + f[0] + '" value="' + I[f[0]] + '">';
    grp.appendChild(row);
   });

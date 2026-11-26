@@ -33,6 +33,12 @@ Files: sim/ (the rules: sim/Core has no game words, sim/Game is this game, sim/V
 - B9 counts game words in trailing comments of sim/Core ("boss" in a // comment tripped it); /// lines are fine.
 - Left: abbey night 9 necromancer hpScale 0.1 to 0.5 is in content/maps/abbey-waves-design.json (map's, through the maker). counters.json and counters-page.json were already stale from the lightning work (content/check.py says so; map runs content/counters.py). Unity needs a sim sync at 30244b00 or later; an older synced copy ignores the new words (no summons) without crashing.
 
+## 26 Nov late: necro-live-tests, 22 live content reds after rules 139 (tests only)
+
+- Cause: the tests wrote the old clock words ("summons", "summonEverySeconds") onto the live necromancer row, which since e3dc30dd calls by life ("summonsAtLife", "summonsWhenIdle"); a row with both is a load error. The raise tests also counted the idle runners, and AdminTests' necromancer at a tenth of its life called its three life steps at once.
+- One helper pair in G (GameTests.cs): G.NoSummons(row) takes every call word off, G.ClockSummons(row, list, every) writes a clock list of the test's own. EnemySkillTests.ClockCalls is the frozen content's list. A test of a summoner that is not about summoning calls G.NoSummons.
+- SummonAtLifeTests write their own rows (ember_drake at half): the lead's 60c2a78b (bone_dragon at half, his words) does not touch them.
+
 ## Same play everywhere (records and the web)
 
 A record (the learner's, in unity/build/web/records) is commands plus a header with its rules level; it must replay to the same hash on .NET, Mac IL2CPP and the browser.

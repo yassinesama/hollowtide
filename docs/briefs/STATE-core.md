@@ -64,6 +64,10 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - docs/why/Depot.md (the depot: the retired sawmill's pass through made a row word "passesThrough", one kind until empty, a tier's absolute "hopperMax" 60, 100, 150, 250) and docs/why/BeltTiers.md (the belt row takes the tiers ladder, BeltPiece a step byte, the walls' drag upgrade extended; per piece speed already exists). Both wait for shift-audit's yes, after the playable build. No code.
 - A1 answers (mine speed by node kind exists, what a tier scales, quarter prices per tile work) at the end of docs/briefs/BRIEF-next-build.md.
 
+## Landed 26 Nov: FTT-244 a tower loaded with a chosen arrow (e59761ca, message says FTT-243 by mistake)
+
+- No new command: DebugKeepHoppers(item) already does it. ArrowLoadTests (live content) proves fire and stun arrows from the arrow tower, ballista mast and volley tower; the last two fly one model for every arrow, so check the ammo.
+
 ## Landed 26 Nov: FTT-242 night 10 before-133 case pinned (11a8f62f)
 
 - NightTenCrowdTests' old-rules case plays sim-tests/fixtures/night10-abbey-wave.json (abbey night 10 as of d61eb408) over the live content and checks the throw says "stuck watch:". The rules-133 case still reads the live night.

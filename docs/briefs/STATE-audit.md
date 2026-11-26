@@ -5,7 +5,17 @@ shift-audit owns the engine's shape and its checks (docs/tools/architecture), CL
 ## What is live
 
 - The web game: https://hollowtide-4n8.pages.dev (Cloudflare Pages project "hollowtide", deploy 24 Nov 20:35, https://3d83b509.hollowtide-4n8.pages.dev). Web build on rules f1291b89 (fingerprint rules_tree b8dd4d3d8149, content_tree 366268a3bbde), content 71c5b356, with screens' upright fix (a6d92043), clean touch replay view (65e9fe4d), Replays list at phone size (3947be24) and world's replay speeds (b9afdc50). Records only, no films. Five records: iterative-12-91-rounds-full-game-abbey-1 (77588 / 39e43b843649b564), blank-none-10-rounds-try-1-full-game-abbey-1 (46892 / 99010d7eb02cf0d3), blank-12-10-rounds-try-1-full-game-abbey-1 (59470 / a21deb2d1ebeae1b), blank-24-12-10-rounds-try-1-full-game-abbey-1 (50579 / 99877b2de3b39f8a), blank-12-fewer-inputs-10-rounds-try-1-full-game-abbey-1 (52286 / f1dc48b0a594f7b8). Each is proven the same game as headless .NET in Chrome and, played at 10x, in WebKit with an iPhone agent.
-- His Mac game (unity/build/mac-mono): build 24 Nov 11:24, rules 3e5765fb, content 87db48be (the dome sound fix). Newer side builds went to the web, not to his Mac game.
+- His Mac game (unity/build/mac-mono): build 25 Nov 21:17 (FTT-089, the playable build: armour, tower steps, waves, mine limit, rock rule), rules 2fa19541, content b9fac8e2. Smoke and seven scenes green (arrowcliff bluearrow twoarchers meteor sinking buildcap rockheights). The one before it (24 Nov, rules 2f0b6dc5, content 1ac41246) is in unity/build/last-good.
+
+## FTT-089 notes (25 Nov evening)
+
+- make icons (unity/tools/icons.sh) refreshes Unity's copy of content and the model list (ArtTable) before drawing; without it a batch run drew from old content and missed new models. Each run also redraws a few unrelated icons by a few pixels: commit only the ones the job is about, put the rest back.
+- ArtTable.asset in the tree lists 18 new art models (catapult_plank, combiner_*, forge_*, lumber_camp_*, mason_*, mine_*, outpost_*, saw_table_*, storehouse_rack_*, tesla_tower_plank) whose .glb.meta files are not committed. Not committed: it waits for art to commit those .meta files, or the IDs in it point at nothing in git.
+- rockheights runs on maps/abbey (parade.sh); on the flat arena it found 0 peaks.
+- make sim-test waits while his game is open (tools/wait_game_closed.sh).
+- Live content tests take content/economy.py from the same commit (EconomyDriftTests 5/5).
+- The push's balance rules now print the unhandled exception. The 25 Nov push crash: 69e5640b had rules 122 needing limits.json rockTopMetres, which landed later (b9fac8e2). HEAD runs clean: 2 rules out (both "stone by day 2"), no gate rule out.
+- The commit-msg hook refuses a message without "FTT-nnn " at the start ("no-card:" and git merges pass).
 - The exact Mac app (IL2CPP): unity/build/mac-exact, rules 4549d2a3, content 87db48be; it replayed the night 8 record to the same tick and hash as headless. make play-exact opens it; make exact RECORD=<id> [SIM=<commit>] rebuilds and proves it.
 - His phone video of the night 8 brain: /Users/yassineboujida/.claude/jobs/e441c46c/tmp/night8-brain.mp4 (711 s, 126.9 MB).
 

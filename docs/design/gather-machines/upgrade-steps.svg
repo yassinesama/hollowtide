@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="1000" height="600" font-family="Helvetica, Arial, sans-serif">
+<rect width="1000" height="600" fill="#14181b"/>
+<text x="24" y="40" font-size="28" fill="#f2c14e" text-anchor="start" font-weight="bold">Upgrade steps: what you see, what you get, what you pay</text>
+<rect x="190" y="62" width="190" height="46" rx="8" fill="#74492a"/>
+<text x="204" y="93" font-size="24" fill="#f4efe6" text-anchor="start" font-weight="bold">Plain</text><text x="366" y="93" font-size="22" fill="#f4efe6" text-anchor="end" font-weight="bold">x1</text>
+<rect x="390" y="62" width="190" height="46" rx="8" fill="#b07a45"/>
+<text x="404" y="93" font-size="24" fill="#f4efe6" text-anchor="start" font-weight="bold">Plank</text><text x="566" y="93" font-size="22" fill="#f4efe6" text-anchor="end" font-weight="bold">x1.25</text>
+<rect x="590" y="62" width="190" height="46" rx="8" fill="#6c6e69"/>
+<text x="604" y="93" font-size="24" fill="#f4efe6" text-anchor="start" font-weight="bold">Stone</text><text x="766" y="93" font-size="22" fill="#f4efe6" text-anchor="end" font-weight="bold">x1.5</text>
+<rect x="790" y="62" width="190" height="46" rx="8" fill="#66727e"/>
+<text x="804" y="93" font-size="24" fill="#f4efe6" text-anchor="start" font-weight="bold">Iron</text><text x="966" y="93" font-size="22" fill="#f4efe6" text-anchor="end" font-weight="bold">x2</text>
+<text x="24" y="206" font-size="28" fill="#f4efe6" text-anchor="start" font-weight="bold">Lumber</text><text x="24" y="236" font-size="22" fill="#f4efe6" text-anchor="start">machine</text>
+<rect x="190" y="120" width="190" height="198" rx="8" fill="#232a30"/>
+<text x="285" y="154" font-size="15" fill="#f4efe6" text-anchor="middle">one axe</text>
+<text x="285" y="228" font-size="58" fill="#f2c14e" text-anchor="middle" font-weight="bold">60</text>
+<text x="285" y="256" font-size="16" fill="#f4efe6" text-anchor="middle">wood a minute</text>
+<text x="285" y="296" font-size="15" fill="#e0c890" text-anchor="middle">45 wood</text>
+<rect x="390" y="120" width="190" height="198" rx="8" fill="#232a30"/>
+<text x="485" y="154" font-size="15" fill="#f4efe6" text-anchor="middle">a second axe</text>
+<text x="485" y="228" font-size="58" fill="#f2c14e" text-anchor="middle" font-weight="bold">75</text>
+<text x="485" y="256" font-size="16" fill="#f4efe6" text-anchor="middle">wood a minute</text>
+<text x="485" y="296" font-size="15" fill="#e0c890" text-anchor="middle">+ 20 wood, 15 planks</text>
+<rect x="590" y="120" width="190" height="198" rx="8" fill="#232a30"/>
+<text x="685" y="154" font-size="15" fill="#f4efe6" text-anchor="middle">stone base, cannot burn</text>
+<text x="685" y="228" font-size="58" fill="#f2c14e" text-anchor="middle" font-weight="bold">90</text>
+<text x="685" y="256" font-size="16" fill="#f4efe6" text-anchor="middle">wood a minute</text>
+<text x="685" y="296" font-size="15" fill="#e0c890" text-anchor="middle">+ 12 stone blocks</text>
+<rect x="790" y="120" width="190" height="198" rx="8" fill="#232a30"/>
+<text x="885" y="154" font-size="15" fill="#f4efe6" text-anchor="middle">iron blades, big flywheel</text>
+<text x="885" y="228" font-size="58" fill="#f2c14e" text-anchor="middle" font-weight="bold">120</text>
+<text x="885" y="256" font-size="16" fill="#f4efe6" text-anchor="middle">wood a minute</text>
+<text x="885" y="296" font-size="15" fill="#e0c890" text-anchor="middle">+ 20 iron</text>
+<text x="24" y="416" font-size="28" fill="#f4efe6" text-anchor="start" font-weight="bold">Mine</text><text x="24" y="446" font-size="22" fill="#f4efe6" text-anchor="start">machine</text>
+<rect x="190" y="330" width="190" height="198" rx="8" fill="#232a30"/>
+<text x="285" y="364" font-size="15" fill="#f4efe6" text-anchor="middle">one wooden weight</text>
+<text x="285" y="438" font-size="58" fill="#f2c14e" text-anchor="middle" font-weight="bold">10</text>
+<text x="285" y="466" font-size="16" fill="#f4efe6" text-anchor="middle">rocks a minute</text>
+<text x="285" y="506" font-size="15" fill="#e0c890" text-anchor="middle">35 wood, 5 planks</text>
+<rect x="390" y="330" width="190" height="198" rx="8" fill="#232a30"/>
+<text x="485" y="364" font-size="15" fill="#f4efe6" text-anchor="middle">taller frame, faster winch</text>
+<text x="485" y="438" font-size="58" fill="#f2c14e" text-anchor="middle" font-weight="bold">12.5</text>
+<text x="485" y="466" font-size="16" fill="#f4efe6" text-anchor="middle">rocks a minute</text>
+<text x="485" y="506" font-size="15" fill="#e0c890" text-anchor="middle">+ 15 wood, 10 planks</text>
+<rect x="590" y="330" width="190" height="198" rx="8" fill="#232a30"/>
+<text x="685" y="364" font-size="15" fill="#f4efe6" text-anchor="middle">stone weight, cannot burn</text>
+<text x="685" y="438" font-size="58" fill="#f2c14e" text-anchor="middle" font-weight="bold">15</text>
+<text x="685" y="466" font-size="16" fill="#f4efe6" text-anchor="middle">rocks a minute</text>
+<text x="685" y="506" font-size="15" fill="#e0c890" text-anchor="middle">+ 12 stone blocks</text>
+<rect x="790" y="330" width="190" height="198" rx="8" fill="#232a30"/>
+<text x="885" y="364" font-size="15" fill="#f4efe6" text-anchor="middle">iron weight, two hammers</text>
+<text x="885" y="438" font-size="58" fill="#f2c14e" text-anchor="middle" font-weight="bold">20</text>
+<text x="885" y="466" font-size="16" fill="#f4efe6" text-anchor="middle">rocks a minute</text>
+<text x="885" y="506" font-size="15" fill="#e0c890" text-anchor="middle">+ 20 iron</text>
+<text x="24" y="562" font-size="17" fill="#f4efe6" text-anchor="start">Today each has one step only: Stone, 8 stone blocks, more life, same speed.</text>
+<text x="24" y="586" font-size="17" fill="#e0c890" text-anchor="start">These numbers are a proposal: the economy calculator must run them before they go in.</text>
+</svg>

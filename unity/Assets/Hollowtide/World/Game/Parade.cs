@@ -2331,6 +2331,8 @@ namespace Hollowtide.World
             Send(new DebugSetPhase { phase = "Night" }, "night");
             Send(new DebugGive { item = "wood", count = 500 }, "wood");
             Send(new DebugGive { item = "block", count = 500 }, "block");
+            Send(new DebugGive { item = "iron", count = 500 }, "iron");
+            Send(new DebugGive { item = "plank", count = 500 }, "plank");
             Send(new DebugBuildRadius { tiles = 40f }, "radius");
             yield return new WaitForSeconds(0.5f);
             var at = RealSim.SnapBuilding(new Vector2(Cur.HearthX - 14f, Cur.HearthY - 14f), 2f);
@@ -2373,6 +2375,8 @@ namespace Hollowtide.World
             Send(new DebugSetPhase { phase = "Day" }, "day");
             Send(new DebugGive { item = "wood", count = 500 }, "wood");
             Send(new DebugGive { item = "block", count = 500 }, "block");
+            Send(new DebugGive { item = "iron", count = 500 }, "iron");
+            Send(new DebugGive { item = "plank", count = 500 }, "plank");
             Send(new DebugBuildRadius { tiles = 40f }, "radius");
             yield return new WaitForSeconds(0.5f);
             // Three towers far apart so each is shot at on its own ground: the arrow tower, the ballista mast and the volley tower.

@@ -179,6 +179,8 @@
 
   "_beltShapes": "Content's model file of each belt shape, in the order BeltRenderer numbers its shapes: straight, turn from the right, turn from the left, bridge, then the three on water.",
   "beltShapes": ["belt_straight", "belt_turn_from_right", "belt_turn_from_left", "belt_bridge", "belt_water_straight", "belt_water_turn_from_right", "belt_water_turn_from_left"],
+  "_beltSteps": "The belt ladder's steps in the order of the snapshot's BeltTier (0 is the plain belt, written empty): the model file of a step is <shape file>_<step>, its band picture belt_band_<step>.",
+  "beltSteps": ["", "plank", "stone", "iron"],
 
   "_walls": "Which piece each wall kind is laid with. masonry: a stone piece (a boss blow on it throws stone). post: what its corner posts are made of (stone, plank; else wood). wood: a wooden piece (its rebuild throws wood chips). hex and length: the old kit piece. made: a piece built by code. oak: content's piece, which wins when the file exists (gate: made a gate long, else a tile long; unnamed: the look does not carry the file name). else: the wall kind whose look it takes until its own file exists.",
   "walls": {

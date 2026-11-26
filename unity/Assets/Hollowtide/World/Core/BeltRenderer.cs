@@ -56,6 +56,24 @@ namespace Hollowtide.World
         readonly InstancedBatch[] frames = new InstancedBatch[Shapes], rails = new InstancedBatch[Shapes], running = new InstancedBatch[Shapes], still = new InstancedBatch[Shapes];
         readonly InstancedBatch[] greyFrames = new InstancedBatch[Shapes], greyRails = new InstancedBatch[Shapes], greyTops = new InstancedBatch[Shapes];
         InstancedBatch caps, wood, greyWood;
+        // One full set of batches per step of the belt ladder (26 Nov, FTT-222): index 0 is the plain wood belt above, 1 plank,
+        // 2 stone, 3 iron, each made from the game files <shape>_<step> (Art/Feel/belts) with the band picture belt_band_<step>.
+        // A step whose files are missing draws as the wood belt.
+        sealed class Set
+        {
+            public InstancedBatch[] frames, rails, running, still, greyFrames, greyRails, greyTops;
+            public InstancedBatch caps, wood, greyWood;
+            public Material stripeMat, stillMat;
+            public bool anyStill;
+        }
+        static string[] stepNames;
+        static string[] StepNames => stepNames ??= LookTable.List("beltSteps");   // the look table's "beltSteps"
+        Set[] sets = new Set[0];
+        // The selected belt or run (the screens' belt card fills it with belt ids): its tread is drawn again, lit, just above.
+        public readonly HashSet<int> HighlightIds = new HashSet<int>();
+        InstancedBatch[] lit = new InstancedBatch[Shapes];
+        Mesh[] woodTread;
+        Material litMat;
         // A side join (13 Nov night, Yassine: "nothing has changed on the belt but I saw it starting to produce"): a tile fed on a
         // flank (sim BeltSideIn: a maker joined on its side, a belt end arriving) wears an inlet on that side, a short tread from
         // the tile's edge to its middle, so the join shows.
@@ -92,31 +110,46 @@ namespace Hollowtide.World
         {
             if (caps == null) Make();
             if (cur.BeltVersion != version || (oak && (cur.BuildingVersion != startBuildings || cur.SplitterVersion != startSplitters))) Rebuild(cur);
+            if (sets.Length != StepNames.Length) sets = new Set[StepNames.Length];
+            sets[0] ??= new Set { frames = frames, rails = rails, running = running, still = still, greyFrames = greyFrames, greyRails = greyRails, greyTops = greyTops, caps = caps, wood = wood, greyWood = greyWood, stripeMat = stripeMat, stillMat = stillMat };
             // The stripes move at the sim's belt speed for the season (slower in winter); the phase
             // adds up so a speed change does not make them jump.
             stripePhase = Mathf.Repeat(stripePhase - WorldKit.GameDt * Speed * cur.BeltSpeedScale * StripesPerUnit, 1f);
-            stripeMat.SetTextureOffset("_BaseMap", new Vector2(0f, stripePhase));
-            // A backed up tile stands still (Yassine: a stopped belt looks stopped): the still material
-            // keeps the offset it had when the first tile stopped.
-            if (!anyStill) stillMat.SetTextureOffset("_BaseMap", new Vector2(0f, stripePhase));
-
-            for (int k = 0; k < Shapes; k++) { frames[k].Clear(); rails[k].Clear(); running[k].Clear(); still[k].Clear(); greyFrames[k].Clear(); greyRails[k].Clear(); greyTops[k].Clear(); }
-            caps.Clear(); wood.Clear(); greyWood.Clear();
-            anyStill = false;
+            foreach (var st in sets)
+            {
+                if (st == null) continue;
+                st.stripeMat.SetTextureOffset("_BaseMap", new Vector2(0f, stripePhase));
+                // A backed up tile stands still (Yassine: a stopped belt looks stopped): the still material
+                // keeps the offset it had when the first tile stopped.
+                if (!st.anyStill) st.stillMat.SetTextureOffset("_BaseMap", new Vector2(0f, stripePhase));
+                for (int k = 0; k < Shapes; k++) { st.frames[k].Clear(); st.rails[k].Clear(); st.running[k].Clear(); st.still[k].Clear(); st.greyFrames[k].Clear(); st.greyRails[k].Clear(); st.greyTops[k].Clear(); }
+                st.caps.Clear(); st.wood.Clear(); st.greyWood.Clear();
+                st.anyStill = false;
+            }
+            bool litOn = oak && HighlightIds.Count > 0;
+            if (litOn) { litMat ??= WorldKit.Toon(new Color(1f, 0.85f, 0.35f), null, 0f, new Color(0.8f, 0.6f, 0.2f)); for (int k = 0; k < Shapes; k++) lit[k] ??= new InstancedBatch(woodTread[k], litMat, false); for (int k = 0; k < Shapes; k++) lit[k].Clear(); }
             for (int i = 0; i < cur.BeltCount && i < placed.Length; i++)
             {
                 if (!view.Contains(new Vector2(cur.BeltPosX[i], cur.BeltPosY[i]))) continue;
                 int k = shape[i];
-                if (k == Over) (cur.BeltGrey[i] ? greyWood : wood).Add(placed[i]);
+                int tier = cur.BeltTier[i];
+                var S = tier > 0 && tier < sets.Length && sets[tier] != null ? sets[tier] : sets[0];
+                if (k == Over) (cur.BeltGrey[i] ? S.greyWood : S.wood).Add(placed[i]);
                 // A tile rising or coming down is plain grey; the sim moves nothing onto a frame.
-                if (cur.BeltGrey[i]) { greyFrames[k].Add(placed[i]); greyRails[k].Add(placed[i]); greyTops[k].Add(placed[i]); continue; }
-                frames[k].Add(placed[i]); rails[k].Add(placed[i]);
-                if (cur.BeltStopped[i]) { still[k].Add(placed[i]); anyStill = true; } else running[k].Add(placed[i]);
-                if (cur.BeltDeadEnd[i]) caps.Add(placed[i]);
-                if (oak && starts[i]) caps.Add(startCap[i]);
+                if (cur.BeltGrey[i]) { S.greyFrames[k].Add(placed[i]); S.greyRails[k].Add(placed[i]); S.greyTops[k].Add(placed[i]); continue; }
+                S.frames[k].Add(placed[i]); S.rails[k].Add(placed[i]);
+                if (cur.BeltStopped[i]) { S.still[k].Add(placed[i]); S.anyStill = true; } else S.running[k].Add(placed[i]);
+                if (cur.BeltDeadEnd[i]) S.caps.Add(placed[i]);
+                if (oak && starts[i]) S.caps.Add(startCap[i]);
+                if (litOn && HighlightIds.Contains(cur.BeltId[i])) lit[k].Add(Matrix4x4.Translate(Vector3.up * 0.03f) * placed[i]);
             }
-            for (int k = 0; k < Shapes; k++) { frames[k].Draw(); rails[k].Draw(); running[k].Draw(); still[k].Draw(); greyFrames[k].Draw(); greyRails[k].Draw(); greyTops[k].Draw(); }
-            caps.Draw(); wood.Draw(); greyWood.Draw();
+            foreach (var st in sets)
+            {
+                if (st == null) continue;
+                for (int k = 0; k < Shapes; k++) { st.frames[k].Draw(); st.rails[k].Draw(); st.running[k].Draw(); st.still[k].Draw(); st.greyFrames[k].Draw(); st.greyRails[k].Draw(); st.greyTops[k].Draw(); }
+                st.caps.Draw(); st.wood.Draw(); st.greyWood.Draw();
+            }
+            if (litOn) for (int k = 0; k < Shapes; k++) lit[k].Draw();
             inlets ??= new InstancedBatch(WorldKit.Primitive(PrimitiveType.Cube), WorldKit.Toon(new Color(0.66f, 0.48f, 0.28f), null, 2f), false);
             inlets.Clear();
             for (int j = 0; j < inletAt.Count; j++)
@@ -347,7 +380,43 @@ namespace Hollowtide.World
             caps = new InstancedBatch(end, palette, false);
             wood = new InstancedBatch(null, palette, false);   // the oak bridge has its posts and deck
             greyWood = new InstancedBatch(null, greyLow, false);
+            woodTread = treadMeshes;
+            if (sets.Length != StepNames.Length) sets = new Set[StepNames.Length];
+            for (int t = 1; t < StepNames.Length; t++) sets[t] = MakeStep(t, files, frameMeshes, treadMeshes, palette, greyLow, greyHigh);
             return true;
+        }
+
+        // One step's set (plank, stone, iron) from its game files; a piece whose file is missing is drawn as the wood belt's piece,
+        // and null when the step has no straight piece at all (then every tile of that step draws as wood).
+        Set MakeStep(int t, string[] files, Mesh[] woodFrame, Mesh[] woodTreadMesh, Material palette, Material greyLow, Material greyHigh)
+        {
+            string step = StepNames[t];
+            var frameMeshes = new Mesh[Shapes]; var treadMeshes = new Mesh[Shapes];
+            for (int k = 0; k < Shapes; k++)
+            {
+                string f = files[k] + "_" + step;
+                frameMeshes[k] = Oak.Mesh(f, f + "_frame"); treadMeshes[k] = Oak.Mesh(f, f + "_tread");
+                if (frameMeshes[k] == null || treadMeshes[k] == null) { frameMeshes[k] = woodFrame[k]; treadMeshes[k] = woodTreadMesh[k]; }
+            }
+            var end = Oak.Mesh("belt_end_" + step, "belt_end_" + step);
+            if (frameMeshes[Straight] == woodFrame[Straight] || end == null) return null;
+            var tread = Oak.Tread("belt_band_" + step);
+            var still = Oak.Tread("belt_band_" + step);
+            var st = new Set { stripeMat = tread, stillMat = still, frames = new InstancedBatch[Shapes], rails = new InstancedBatch[Shapes], running = new InstancedBatch[Shapes], still = new InstancedBatch[Shapes], greyFrames = new InstancedBatch[Shapes], greyRails = new InstancedBatch[Shapes], greyTops = new InstancedBatch[Shapes] };
+            for (int k = 0; k < Shapes; k++)
+            {
+                st.frames[k] = new InstancedBatch(frameMeshes[k], palette, false);
+                st.rails[k] = new InstancedBatch(null, palette, false);
+                st.running[k] = new InstancedBatch(treadMeshes[k], tread, false);
+                st.still[k] = new InstancedBatch(treadMeshes[k], still, false);
+                st.greyFrames[k] = new InstancedBatch(frameMeshes[k], greyLow, false);
+                st.greyRails[k] = new InstancedBatch(null, greyHigh, false);
+                st.greyTops[k] = new InstancedBatch(treadMeshes[k], greyHigh, false);
+            }
+            st.caps = new InstancedBatch(end, palette, false);
+            st.wood = new InstancedBatch(null, palette, false);
+            st.greyWood = new InstancedBatch(null, greyLow, false);
+            return st;
         }
 
         delegate Vector3 PathAt(float u, out Vector3 along);

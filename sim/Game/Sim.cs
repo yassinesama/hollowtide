@@ -297,7 +297,7 @@ namespace Hollowtide.Game
             if (outcome != Outcome.Running || waitingRetry) { returnedEvents = events.Count; return events.Span; }   // waitingRetry: a night lost in trials, time stands
 
             HeroBeforeStep();
-            World.SpawnStrength = NightStrength(day); World.WallsShut = WallsShutNow;   // rules 116: no tower mends a wall at night
+            World.SpawnStrength = NightStrength(day); World.WallsShut = WallsShutNow; World.MoonComing = ComingMoon();   // rules 116: no tower mends a wall at night
             int tallyFrom = events.Count;
             if (Map.EndlessAmmo) KeepTowersFull();   // the Range
             World.Step(events);

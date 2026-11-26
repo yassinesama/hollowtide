@@ -21,6 +21,9 @@ namespace Hollowtide.Game
         /// <summary>True while walls cannot be mended or put back: the night, from rules 116, unless the limits say otherwise.</summary>
         internal bool WallsShutNow => World.Rules >= GameRules.RulesNightWalls && phase == Phase.Night && !Content.WallsMendAtNight;
 
+        /// <summary>26 Nov (wallblow-moon-ahead): the moon of the coming night (by day, tonight's), the same reading as the dusk banner; the tick hands it to World.MoonComing.</summary>
+        internal byte ComingMoon() => Map.MoonOf(ComingNight() > 0 ? ComingNight() : day);
+
         /// <summary>A wall plan at night: a piece on a ruin's edge, or one taking the place of a damaged piece, would put a wall back; it is marked and skipped.</summary>
         string? NightWallPieces(List<WallPiece> pieces)
         {

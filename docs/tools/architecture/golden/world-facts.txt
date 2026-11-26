@@ -24,6 +24,7 @@ bone_clogger: typed nowhere
 exploder: typed nowhere
 skeleton_catapult: typed nowhere
 runner_baby: typed nowhere
+heavy_runner: typed nowhere
 bone_archer_blue: typed nowhere
 
 ## Building kinds typed by name, per code file
@@ -721,6 +722,7 @@ Enemies/drowned.png
 Enemies/ember_drake.png
 Enemies/exploder.png
 Enemies/golem.png
+Enemies/heavy_runner.png
 Enemies/husk.png
 Enemies/mire_eel.png
 Enemies/necromancer.png

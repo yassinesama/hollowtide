@@ -33,7 +33,7 @@
   },
 
   "enemies": {
-    "raider": {"like": "heavy_runner"},
+    "raider": {"by": "crowd", "model": "Characters/Raider", "walk": "RunC"},
     "scamp": {"like": "runner"},
     "bone_archer_blue": {"like": "bone_archer", "skinned": {"repaint": null}},
     "runner_baby": {"like": "runner"},

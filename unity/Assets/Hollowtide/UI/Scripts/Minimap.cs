@@ -110,6 +110,7 @@ namespace Hollowtide.UI
         // Seen at least once (in sight now counts). Without the game's memory, only in sight counts.
         bool Ever(Vector2 sim) => state.map.fog == null || MapFog.Shade(state.map.fog, state.map.explored, Cell(sim)) != MapFog.Dark;
 
+        static readonly Color32 GapRed = new Color32(255, 30, 20, 255);
         static Color32 Dim(Color32 c) => new Color32((byte)(c.r * 0.4f), (byte)(c.g * 0.4f), (byte)(c.b * 0.45f), 255);
 
         void BuildBase()
@@ -250,6 +251,8 @@ namespace Hollowtide.UI
                     Ring(r.pos, px1 * (5.5f + 4f * beat), Wake);
                 }
             Dot(s.hearthfire.pos, 3, Fire);
+            // 26 Nov (FTT-292): each hole in a wall line a pulsing red dot, seen or not (a hole is a thing to fix, not to scout).
+            foreach (var gap in s.wallGaps) Dot(gap, 2 + (Mathf.Sin(Time.unscaledTime * 6f) > 0f ? 1 : 0), GapRed);
             for (int i = 0; i < s.unitCount; i++) Dot(s.units[i].pos, 1, Units);   // your units, easy to find (9 Nov)
             for (int i = 0; i < s.enemyCount; i++)
             {

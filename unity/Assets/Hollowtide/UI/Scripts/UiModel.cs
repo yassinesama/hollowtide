@@ -369,6 +369,8 @@ namespace Hollowtide.UI
         public List<UiBelt> belts = new List<UiBelt>();
         // Holes where one belt piece was destroyed: repair with PlaceBelt(from, to).
         public List<UiBelt> beltGaps = new List<UiBelt>();
+        // 26 Nov (FTT-292): the holes in the wall lines monsters walk through, from the rules (the minimap's red dots); sim metres.
+        public List<Vector2> wallGaps = new List<Vector2>();
         public List<UiWall> walls = new List<UiWall>();
         public List<UiRift> rifts = new List<UiRift>();
         public List<UiOutpost> outposts = new List<UiOutpost>();

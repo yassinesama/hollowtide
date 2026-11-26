@@ -61,6 +61,7 @@ def context():
         "look_sections": {s: looks_all.get(s, {}) for s in ("clips", "effects")},
         "building_looks": looks_all.get("buildings", {}),
         "unit_looks": looks_all.get("units", {}),
+        "item_looks": looks_all.get("items", {}),
         "belt_shapes": looks_all.get("beltShapes", []),
         "posed": posed,
         "art": set(re.findall(r"^  - (\S+)$", read(os.path.join(UNITY, "World", "Resources", "World", "ArtTable.asset")), re.M)),
@@ -201,6 +202,14 @@ def look(kind, tid, row, spec, ctx):
         u = ctx["unit_looks"].get(tid)
         ok = bool(u and u.get("model") and u.get("attack"))
         return (ok, "its row in the look table (units): model and attack clip" if ok else "not drawn: give it a row with a model and an attack clip in Looks.json \"units\"")
+    if kind == "item":
+        # 26 Nov (card arrow-item-models: the fire and stun arrows reached the game with no row in Looks.json "items", so the
+        # belts and the storehouse drew them as plain blocks): an item is drawn from its "items" row or a model file item_<id>.
+        if tid in ctx["item_looks"]:
+            return (True, "its row in the look table (items)")
+        if "item_" + tid in ctx["art"]:
+            return (True, f"the model file item_{tid} in the art table")
+        return (False, f"drawn as a plain block on the belts: give it a row in Looks.json \"items\", or a model file called item_{tid} in the art table")
     if kind == "building":
         b = ctx["building_looks"].get(tid) or {}
         if b.get("hex") or b.get("made") or b.get("oak") in ctx["art"]:

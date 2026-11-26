@@ -38,6 +38,6 @@
     "table": "items.json",
     "values": ["name", "plural", "color", "icon", "level", "raw", "ring"],
     "icon": "unity/Assets/Hollowtide/UI/Resources/Icons/Items/{id}.png",
-    "needs": ["values", "name", "icon"]
+    "needs": ["values", "name", "icon", "look"]
   }
 }

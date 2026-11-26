@@ -27,6 +27,7 @@ namespace Hollowtide.Core
         public bool InSightAt(in Building b, Vec2 at)
         {
             if (Rules < RulesTowerSight) return true;
+            if (Rules >= RulesRockTop && Tables.FlightOf(b.Kind) is int flight && flight >= 0) return TowerFlightClear(b, flight, at);   // rules 122: one rule for picks and tools
             int own = GroundTier(Grid.CellOf(b.Pos));
             if (own > 0) return true;   // nothing stands higher than a plateau
             float len = Vec2.Dist(b.Pos, at);
@@ -69,6 +70,17 @@ namespace Hollowtide.Core
             if (d2 > r * r) return false;
             int flight = Rules >= RulesAllArrowsFly ? Tables.FlightOf(b.Kind) : -1;   // rules 113: an arrow tower's flight, not the straight line, decides
             return flight >= 0 ? OurFlightClear(b.Pos, Tables.TowerShotFromMetres, flight, enemySlot) : InSight(b, enemySlot);
+        }
+
+        /// <summary>
+        /// 25 Nov, rules 122 (card towers-rock: "tower range and target choice must agree"): a tower whose shots fly sees a spot on the ground
+        /// exactly when its shot's flight reaches it (World.FlightClear, rock tiles at their own heights), so the bots' and tools' InSightAt
+        /// says what its pick does.
+        /// </summary>
+        bool TowerFlightClear(in Building b, int flight, Vec2 at)
+        {
+            int ca = Grid.CellOf(b.Pos), cb = Grid.CellOf(at);
+            return ca < 0 || cb < 0 || FlightClear(b.Pos, Grid.GroundHeight(ca) + Tables.TowerShotFromMetres, at, Grid.GroundHeight(cb) + Tables.AimAtEnemyMetres, Tables.FlightArcPerMetre[flight], Tables.FlightArcMax[flight]);
         }
 
         /// <summary>How far round a tower to look for enemies: HighestReach from rules 95, else its reach.</summary>

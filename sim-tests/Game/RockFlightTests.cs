@@ -65,6 +65,8 @@ namespace Hollowtide.Sim.Tests.Game
                 if (w.Enemies.TryResolve(e, out int es)) { w.Enemies.hp[es] = w.Enemies.maxHp[es] = 1e6f; w.Enemies.x[es] = at.x; w.Enemies.y[es] = at.y; }
                 foreach (var ev in sim.Tick().ToArray()) if (ev.Type == CoreEvents.Hit && ev.Id == e && ev.Other == t.Id) hits++;
             }
+            bool seen = w.InSightAt(w.Buildings.items[ts], at);
+            if (rules >= World.RulesRockTop) Assert.True(seen == (hits > 0), $"InSightAt says {seen}, the tower shot {hits}: the tools and the pick must agree");
             output.WriteLine($"rules {rules}, {name}: ridge {(ridgeAt > 0 ? $"{ridgeWide} m deep, {ridgeAt} m from the tower, highest rock on the line {top:0.0} m" : "none")}: {hits} hits");
             return hits;
         }

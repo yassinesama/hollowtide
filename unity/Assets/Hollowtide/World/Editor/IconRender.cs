@@ -583,8 +583,10 @@ namespace Hollowtide.World.Editor
         static GameObject ShutState(GameObject go)
         {
             if (go == null) return null;
+            // FTT-121: a model whose own name ends so (the storehouse's "storehouse_open") is not a state part: its root, and a node named
+            // as the model, stay shown. Only the parts under it are a gate's open or a light's off state.
             foreach (var t in go.GetComponentsInChildren<Transform>(true))
-                if (t.name.EndsWith("_open") || t.name.EndsWith("_off")) t.gameObject.SetActive(false);
+                if (t != go.transform && t.name != go.name && (t.name.EndsWith("_open") || t.name.EndsWith("_off"))) t.gameObject.SetActive(false);
             return go;
         }
 

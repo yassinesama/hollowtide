@@ -32,7 +32,8 @@
   "enemies": {
     "bone_archer_blue": {"like": "bone_archer", "skinned": {"repaint": null}},
     "runner_baby": {"like": "runner"},
-    "runner":         {"by": "crowd", "model": "Characters/Skeleton_Minion", "walk": "RunC"},
+    "wraith": {"like": "runner"}, "hoard_rat": {"like": "runner"}, "war_drummer": {"like": "runner"},
+    "runner":       {"by": "crowd", "model": "Characters/Skeleton_Minion", "walk": "RunC"},
     "heavy_runner":   {"by": "crowd", "model": "Characters/Heavy_Runner", "walk": "RunC"},
     "husk":           {"by": "crowd", "model": "Characters/Skeleton_Warrior", "walk": "WalkSkeleton", "scale": 1.1},
     "rift_mother":    {"by": "crowd", "model": "Characters/Skeleton_Warrior", "tint": [0.75, 0.35, 0.75], "glow": [0.2, 0.02, 0.2], "walk": "WalkSkeleton", "scale": 2.3},

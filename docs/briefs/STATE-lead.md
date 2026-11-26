@@ -1,13 +1,22 @@
-# Lead state (25 Nov 2026, 20:40)
+# STATE-lead (26 Nov, night)
 
-The queue is on: `board hollowtide next` says what is ready and why the rest waits. Refined and running: FTT-076 upgrades (map), FTT-058 towers-rock (fight, real rock height per tile, rules own it, world draws from it after), FTT-090 art-retire (art), FTT-088 kanban-view (board-builder). Waiting: FTT-066 target-balance (map after the ladders: waves 5 to 8 until the well built base is about 0.85, wood-only failing from 5 accepted, nights 1 to 4 and 9 unchanged, no limits.json), FTT-089 playable-build (shift-audit, needs 076, 066, 058), then FTT-080 fable-review (claude-fable-5-2, own named session) and FTT-086 knowledge-pages.
+The cards are the memory: `board hollowtide next` and `board hollowtide cards`. Only what is not on a card is here.
 
-His orders still open:
-- When the build is swapped into his game: launch the game for him (he asked: "run the game once build ready"), then clear or compact every session at its job boundary, and go on with the queue.
-- The build includes: plank icons redrawn (make icons now refreshes content first), make sim-test waits while his game is open, sim-sync at newest rules, the balance rules crash in the push gate (concept-learner chunk.sh line 29, Abort trap 6), after it the commit-msg hook that requires an FTT key.
-- Every commit message starts with its card key (CLAUDE.md, 442263b9).
-- Never clear or compact a session mid work; compact_sessions.py refuses busy sessions and sessions holding a card.
-- After the rock rule: world draws rocks from the rules' heights (fight writes what to change); core's three tier fields (speed, hopperMax, outputCap), then the next build (BRIEF-next-build.md, core's A1 answers at the end of section A).
-- Waiting on him: armour 3 vs 4/5 (3 in, my pick), depot name, scarce-ammo (play check in this build).
-- Codex had no usage at the push; numbers-in-rows closed on my own review at his word.
-- Pushed: origin/main 69e5640b. Push only when he says.
+## In flight, waiting on a message
+
+- shift-audit: make icons on the grant (plain storehouse, unloader_stone, unloader_iron, lumber camp, sawmill, mason, unloader). It then tells map to commit its staged FTT-112 row (content/buildings.json, unloader tiers) and tells me. Then I write the SECOND grant: side build at HEAD, sim synced to HEAD, smoke + usual scenes + "meteor" (FTT-093) + "unloaderlook" (FTT-119), pictures on those cards, swap if green and his game closed, then I launch the game for him (he asked: "run the game once build ready"): `open /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/unity/build/mac-mono/Hollowtide.app`.
+- shift-audit also: change CLAUDE.md so the lead closes cards a test proves (his 26 Nov order), drop the "until the queue is on" line.
+- core: FTT-106 shared height reach (Reaches, ThingsAround), content rows landed 9aa98da9. Then FTT-102, FTT-122, FTT-123, unloader-rate (FTT-136), and Fable's FTT-125 to FTT-133.
+- fight: FTT-103 replay drift (its STATE committed a889033f, report not yet received). Then FTT-098 belt bug, FTT-097 cliff walls, FTT-120 wall facts, FTT-135.
+- world: idle on Opus, kept until the meteor and unloader pictures are seen. Then back to sonnet (`compact_sessions.py --send "/model sonnet" feed-the-towers-world`), clear, then FTT-096 ring, FTT-100 labels, FTT-095 shelves, FTT-107 meteor circle (after FTT-106).
+- map: idle, holds the staged FTT-112 row until the icons exist.
+- Bot chain FTT-113 to FTT-118 plus FTT-120: starts when fight frees tools/headless.
+- Waiting on him: FTT-124 hero at a storehouse (question), play checks.
+
+## Rules I keep (also in BRIEF-lead.md)
+
+- Never save under unity/ during a build: do not send world a unity job while shift-audit runs one.
+- Briefs live in the card description; reviews write cards, not files.
+- Codex review before every build: run `codex exec` on the code diff only (the codex_review.sh script fails on the big model files).
+- Card links with titles, commit links https://github.com/yassinesama/hollowtide/commit/ID.
+- The board wait: `board wait hollowtide; sleep 120` (project AFTER wait).

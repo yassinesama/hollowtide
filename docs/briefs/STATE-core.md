@@ -94,6 +94,10 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - The card's rated figure (State.Rated) now reads World.GiveRateScale, the one reader of a giving building's pace (step rateScale from rules 125, 1 before), the same as StepGiveOut. Test: UnloaderRateTests card test.
 - Two different rate scales, do not mix them: b.RateScale is the hero's aura boost (Sim.Hero sets it each tick); TowerRateScale(b) is the upgrade step. The tower line in State.Rated reads only b.RateScale, not the step, so a stepped tower's rated shots a minute may also be low on its card (not checked, not this card).
 
+## Landed 26 Nov: FTT-194 the stuck watch counts only time with the way open (2e8bbdd8)
+
+- Night 10 abbey trip was a false report: the prebuilt wall at y -16 held a runner crowd, drakes broke a piece two seconds before one runner's 20 s count ended. WatchStuck now asks WayOpen once a second (staggered by slot) and restarts the count when shut. Watch only, play unchanged, no rules level. NightTenCrowdTests (live content).
+
 ## Landed 26 Nov: FTT-190 rules 129, the level row at a ramp top takes a building (612cf14a)
 
 - MarkRamp gives the row past the top line rise 1 and the uphill way, so Grid.Sloped called it sloped. Grid.Leans = Sloped and rise under 1; World.SlopedTile picks Leans from 129, Sloped before, and both FootprintGroundWhy and FootprintOnSlope read it. Abbey 10 such tiles, valley 12. Grid.Sloped is unchanged (walking still reads it).

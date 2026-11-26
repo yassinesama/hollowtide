@@ -2381,6 +2381,19 @@ namespace Hollowtide.World
             var order = TestsGridPlan.ReadingOrder(drawn);   // row by row, not by x alone (FTT-266, build 61efc70c)
             var want = maps.ConvertAll(m => m.id);
             Check("the Tests row draws the maps in the bridge's order", order.Count == want.Count && order.SequenceEqual(want), $"drawn {string.Join(", ", order)}; asked {string.Join(", ", want)}");
+            // FTT-266 (build bc2be991): no test button or its line sits over Credits, Leaderboard, Replays or Exit (test only: read from the screen).
+            {
+                var foot = new List<Rect>(); var tests = new List<Rect>();
+                Rect Box(RectTransform rt) { var c = new Vector3[4]; rt.GetWorldCorners(c); return Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y); }
+                foreach (var rt in Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None))
+                {
+                    if (!rt.gameObject.activeInHierarchy) continue;
+                    if (rt.name == "credits" || rt.name == "leaderboard" || rt.name == "replays" || rt.name == "exit") foot.Add(Box(rt));
+                    else if (rt.name.StartsWith("test ") || (rt.name == "line" && rt.parent != null && rt.parent.name.StartsWith("test "))) tests.Add(Box(rt));
+                }
+                int over = 0; foreach (var f in foot) foreach (var t in tests) if (f.Overlaps(t)) over++;
+                Check("the footer buttons overlap no test button or line", foot.Count == 4 && over == 0, $"{foot.Count} footer buttons, {tests.Count} test boxes, {over} overlaps");
+            }
             Photo(System.IO.Path.Combine(ShotDir("startmenu"), "1-start-menu-tests-row.png"));
             yield return new WaitForEndOfFrame();
         }
@@ -2440,9 +2453,13 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(0.6f);
             Spawn("necromancer", hx, hy + 24f, 1, 1f);
             Spawn("skeleton_catapult", hx + 6f, hy + 24f, 1, 1f);
+            // 26 Nov (FTT-250, third time: no zap in the pictures): the clock is stopped on the very frame the shot bursts, so the flash, the bolt
+            // and the falling pieces are still there for the four pictures (the pause by speed came a few frames late, and the flash lives 0.16 s).
+            WorldGame.ZapBurst = _ => Time.timeScale = 0f;
             yield return WaitFor(() => wg.ZapsDrawn > 0, 90f);
             Check("a thrown stone or meteor is zapped in the air and bursts", wg.ZapsDrawn > 0, "nothing zapped in 90 s");
             if (wg.ZapsDrawn > 0) yield return PhotoAround(ShotDir("shock"), "2-zapped-in-the-air", wg.LastZapAt, 8f);   // 26 Nov (FTT-250: the pictures caught no zap): aimed at where the burst was, not at a fixed spot
+            WorldGame.ZapBurst = null; Time.timeScale = 1f;
             int zapRows = 0; foreach (var kv in SoundPlayer.RowsAsked) if (kv.Key.StartsWith("ShotZapped")) zapRows += kv.Value;
             Check("the zap asked for its ShotZapped sound row", zapRows > 0 || wg.ZapsDrawn == 0, $"rows asked: {string.Join(", ", SoundPlayer.RowsAsked.Keys)}");
         }

@@ -93,6 +93,23 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(pile, sim.World.PileOf(iron));
         }
 
+        /// <summary>
+        /// 26 Nov, FTT-167 (Codex build review): a wrecked storehouse takes no stock, so a proof scene cannot add to the pile through a ruin.
+        /// </summary>
+        [Fact]
+        public void A_ruin_is_refused_and_the_pile_is_unchanged()
+        {
+            var sim = New();
+            int id = Store(sim), stone = sim.Content.Tables.Items.Find("stone");
+            Assert.True(sim.World.ForceHit(id, 0, true, new EventBuffer(64)));
+            G.Run(sim, 20 * 4);
+            Assert.True(B(sim, id).Wrecked, "not a ruin");
+            int pile = sim.World.PileOf(stone);
+            Assert.Equal(Reasons.NoTarget, sim.Apply(new DebugFillStore(id, "stone", 5)).Reason);
+            Assert.Equal(pile, sim.World.PileOf(stone));
+            Assert.Equal(0, sim.World.StoredIn(stone));
+        }
+
         [Fact]
         public void Only_a_store_with_its_own_stock_and_a_known_thing()
         {

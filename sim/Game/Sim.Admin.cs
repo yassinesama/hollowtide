@@ -225,6 +225,7 @@ namespace Hollowtide.Game
             if (item < 0 || c.Count <= 0) return Result.Fail(Reasons.UnknownKind);
             if (!World.Buildings.TryResolve(c.Id, out int s)) return Result.Fail(Reasons.NoTarget);
             ref Building b = ref World.Buildings.items[s];
+            if (b.Wrecked) return Result.Fail(Reasons.NoTarget);   // FTT-167: a ruin takes no stock, as an order to a ruin
             var k = Content.Tables.Buildings[b.Kind];
             if (!World.OwnStore(k)) return Result.Fail(Reasons.NotAStorehouse);
             if (!World.StoreTakesKind(b, item)) return Result.Fail(Reasons.WrongItem);

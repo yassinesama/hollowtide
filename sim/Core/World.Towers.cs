@@ -79,8 +79,7 @@ namespace Hollowtide.Core
                     if (b.Shots[ammo] > 0) b.Shots[ammo]--;
                     else { b.Stock[ammo]--; b.StockTotal--; b.Shots[ammo] = k.FeedByItem[ammo].ShotsPerItem - 1; CountRate(ref b, 1, ammo, 1); }
                 }
-                float damage = shot.Projectile >= 0 && shot.Projectile < ScaledProjectiles.Length && ScaledProjectiles[shot.Projectile] ? shot.Damage * ShotDamageScale : shot.Damage;
-                damage *= TowerDamageScale(b) * KindScale(KindDamageScale, b.Kind);   // 17 Nov: where it stands on its ladder; 18 Nov: its family's boosts
+                float damage = TowerShotDamage(b, shot);   // 17 Nov: its ladder step; 18 Nov: its family's boosts; 26 Nov: one reader with the card (World.TowerPace.cs)
                 Fire(shot, damage, b.Id, b.Pos, target, k.HitsAir, range, events);
                 CountRate(ref b, 2, -1, 1);
                 if (!k.HitsGround)
@@ -90,7 +89,7 @@ namespace Hollowtide.Core
                         int next = FindFocused(b.FocusFirst, b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly);
                         Fire(shot, damage, b.Id, b.Pos, next >= 0 ? next : target, k.HitsAir, range, events);
                     }
-                b.Cooldown += ReloadScale * KindScale(KindReloadScale, b.Kind) / Math.Max(0.01f, shot.ShotsPerSecond * TowerRateScale(b));
+                b.Cooldown += TowerReloadSeconds(b, shot);
                 b.ReloadSeconds = b.Cooldown;
             }
         }

@@ -549,7 +549,7 @@ namespace Hollowtide.Game
                     {
                         var f = k.FeedByItem[item];
                         if (f == null) continue;
-                        float shotsPerMinute = 60f * f.ShotsPerSecond * (b.RateScale > 0 ? b.RateScale : 1f) / Math.Max(0.01f, w.ReloadScale);
+                        float shotsPerMinute = w.TowerShotsPerMinute(b, f) * (b.RateScale > 0 ? b.RateScale : 1f);   // FTT-176: the step and techs as the shot reads them, times the aura
                         Add(item, 0, shotsPerMinute / Math.Max(1, f.ShotsPerItem));
                     }
                     break;
@@ -676,8 +676,8 @@ namespace Hollowtide.Game
                         r.PlainRange = k.Range;
                         r.Range = w.TowerReach(b);
                         if (shot == null) break;
-                        r.PlainShotsPerMinute = 60f * shot.ShotsPerSecond;
-                        r.ShotsPerMinute = 60f * shot.ShotsPerSecond / Math.Max(0.05f, w.ReloadScale) * (!k.HitsGround ? Math.Max(1, w.AirShotsPerShot) : 1);
+                        r.PlainShotsPerMinute = 60f * shot.ShotsPerSecond * w.TowerRateScale(b);   // FTT-176: its step counts; the techs are what plain leaves out
+                        r.ShotsPerMinute = w.TowerShotsPerMinute(b, shot) * (!k.HitsGround ? Math.Max(1, w.AirShotsPerShot) : 1);
                         var sp = w.ScaledProjectiles;
                         if (shot.Projectile >= 0 && shot.Projectile < sp.Length && sp[shot.Projectile]) r.DamageScale = w.ShotDamageScale;
                         break;
@@ -747,9 +747,8 @@ namespace Hollowtide.Game
             var feed = k.FeedByItem != null && ammo >= 0 && ammo < k.FeedByItem.Length ? k.FeedByItem[ammo] : null;
             if (feed != null)
             {
-                v.MaxShotsPerMinute = feed.ShotsPerSecond * 60f / Math.Max(0.05f, sim.World.ReloadScale);
-                bool scaled = feed.Projectile >= 0 && feed.Projectile < sim.World.ScaledProjectiles.Length && sim.World.ScaledProjectiles[feed.Projectile];
-                v.DamagePerShot = feed.Damage * (scaled ? sim.World.ShotDamageScale : 1f);
+                v.MaxShotsPerMinute = sim.World.TowerShotsPerMinute(b, feed);   // FTT-176: the readers the shot itself uses (World.TowerPace.cs)
+                v.DamagePerShot = sim.World.TowerShotDamage(b, feed);
             }
             return v;
         }

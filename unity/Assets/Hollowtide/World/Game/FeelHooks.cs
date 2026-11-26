@@ -515,7 +515,7 @@ namespace Hollowtide.World
             PileTotal = pile;
             Corpses.Clear();
             for (int i = 0; i < s.CorpseCount; i++)
-                Corpses.Add(new CorpseRow { At = WorldKit.ToWorld(s.CorpseX[i], s.CorpseY[i]), Facing = 0f, Age = RenderSnapshot.CorpseLifetime - s.CorpseLeft[i], Lifetime = RenderSnapshot.CorpseLifetime, Kind = Name(sim.EnemyNames, s.CorpseKind[i]) });
+                Corpses.Add(new CorpseRow { At = WorldKit.ToWorld(s.CorpseX[i], s.CorpseY[i]), Facing = 0f, Age = s.CorpseLifetime - s.CorpseLeft[i], Lifetime = s.CorpseLifetime, Kind = Name(sim.EnemyNames, s.CorpseKind[i]) });
             if (!string.Equals(Season, s.SeasonName, StringComparison.OrdinalIgnoreCase))
             {
                 string was = Season; Season = s.SeasonName ?? "";

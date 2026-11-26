@@ -51,28 +51,9 @@ namespace Hollowtide.World
             int w = map.GridWidth, h = map.GridHeight;
             float c = map.GridCell;
             bool IsRock(int x, int y) => x >= 0 && y >= 0 && x < w && y < h && map.GridTerrain[y * w + x] == 3;
-            // How many cells to the nearest open ground, so a ridge climbs toward its spine.
-            var depth = new int[w * h];
-            for (int i = 0; i < w * h; i++) depth[i] = map.GridTerrain[i] == 3 ? int.MaxValue : 0;
-            int rounds = Mathf.CeilToInt(12 * OldTile / c);   // 24 m of ridge, as on the 2 m grid
-            for (int round = 1; round < rounds; round++)
-                for (int y = 0; y < h; y++)
-                    for (int x = 0; x < w; x++)
-                    {
-                        if (depth[y * w + x] != int.MaxValue) continue;
-                        bool next = false;
-                        for (int dy = -1; dy <= 1; dy++)
-                            for (int dx = -1; dx <= 1; dx++)
-                            {
-                                int nx = x + dx, ny = y + dy;
-                                if (nx >= 0 && ny >= 0 && nx < w && ny < h && depth[ny * w + nx] != int.MaxValue && depth[ny * w + nx] < round) next = true;
-                            }
-                        if (next) depth[y * w + x] = round;
-                    }
             // The rocks are laid on a 2 m block (OldTile), as before the grid was halved: a block that is all rock
             // gets one rock, a cell of a block that is only partly rock gets its own small rock.
             int step = Mathf.Max(1, Mathf.RoundToInt(OldTile / c));
-            float bc = c * step;
             bool BlockRock(int bx, int by)
             {
                 for (int yy = by; yy < by + step; yy++)
@@ -94,45 +75,28 @@ namespace Hollowtide.World
                 var seat = turn * Vector3.Scale(scale, new Vector3(-b.center.x, -b.min.y, -b.center.z));
                 rocks.Add(new Rock { Look = look, Place = Matrix4x4.TRS(at + seat, turn, scale), X = at.x, Z = at.z });
             }
+            // 25 Nov (card towers-rock, rules 122): the rules own every peak, its place, its width and its height; the drawing picks none.
+            // Blocks only partly rock get no small rocks (19 Nov: content opens those cells as ground, PartialRockCells).
             for (int y = 0; y < h; y += step)
                 for (int x = 0; x < w; x += step)
-                {
-                    // 19 Nov (Yassine: "I also don't like the small rocks ... around the mountain. Just take them off and make extra space"):
-                    // a block only partly rock gets no small rocks any more; content opens those cells as ground (PartialRockCells).
                     if (!BlockRock(x, y))
-                    {
                         for (int yy = y; yy < y + step; yy++)
                             for (int xx = x; xx < x + step; xx++)
                                 if (IsRock(xx, yy)) PartialRockCells++;
-                        continue;
-                    }
-                    bool inner = BlockRock(x - step, y) && BlockRock(x + step, y) && BlockRock(x, y - step) && BlockRock(x, y + step);
-                    // Depth in old 2 m tiles, so the ridges climb as they did.
-                    int deep = Mathf.Min(depth[y * w + x] == int.MaxValue ? 8 : Mathf.RoundToInt(depth[y * w + x] * c / OldTile), 8);
-                    var turn = Quaternion.Euler(0, rng.Next(4) * 90f, 0);
-                    float px = map.GridOriginX + x * c + bc / 2f, py = map.GridOriginY + y * c + bc / 2f;
-                    // 19 Nov (design, from his own shots of the morning: the big faceted masses are what he accepts; only the skirt of
-                    // small columns and the firs go): the mountain's body is this morning's, a mountain block on every inner block and the
-                    // peaks; an edge block draws nothing of its own, the low apron under it covers its cells (no ring, no columns).
-                    // design 17:05 (the flat apron read as a grey rectangle on the grass): an edge block is a low step of the mountain's own
-                    // faceted rock, about a metre tall, so the foot climbs in steps to the body; no columns, no rectangle.
-                    // 19 Nov 19:20 (design, from the road picture: "a ring of small rounded grey lumps ... the rubble he asked three
-                    // times to remove"): no block model of its own, inner or edge; the flat rock floor covers every rock cell and only the
-                    // big peaks (6 m and up) stand on it. Nothing grey under 4 m.
-                    var at = WorldKit.ToWorld(px, py);
-                    // From just behind the valley's edge, one peak on a staggered grid of three blocks,
-                    // climbing toward the spine. Its footprint stays inside the ridge: 1.5 blocks each way.
-                    int gx = x / step, gy = y / step;
-                    if (deep < 2 || (gx + gy / 3) % 3 != 0 || gy % 3 != 0) continue;
-                    var peak = rockBatches[rng.NextDouble() < 0.5 ? 0 : 1];
-                    if (peak.Mesh == null) continue;
-                    var pb = peak.Mesh.bounds;
-                    float wide = bc * 3f / Mathf.Max(0.001f, Mathf.Max(pb.size.x, pb.size.z));
-                    var peakScale = new Vector3(wide, wide * (0.9f + deep * 0.15f + (float)rng.NextDouble() * 0.3f), wide);
-                    var peakTurn = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
-                    var peakSeat = peakTurn * Vector3.Scale(peakScale, new Vector3(-pb.center.x, -pb.min.y, -pb.center.z));
-                    rocks.Add(new Rock { Look = rockBatches.IndexOf(peak), Place = Matrix4x4.TRS(at + peakSeat, peakTurn, peakScale), X = at.x, Z = at.z });
-                }
+            // One peak model per peak of the rules, its footprint Wide across and its height exactly Tall, seated on the ground as before.
+            // The pick of model and the turn stay random: they change no height.
+            foreach (var pk in map.RockPeaks)
+            {
+                var peak = rockBatches[rng.NextDouble() < 0.5 ? 0 : 1];
+                if (peak.Mesh == null) continue;
+                var pb = peak.Mesh.bounds;
+                float wide = pk.Wide / Mathf.Max(0.001f, Mathf.Max(pb.size.x, pb.size.z));
+                var peakScale = new Vector3(wide, pk.Tall / Mathf.Max(0.001f, pb.size.y), wide);
+                var peakTurn = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
+                var at = WorldKit.ToWorld(pk.X, pk.Y);
+                var peakSeat = peakTurn * Vector3.Scale(peakScale, new Vector3(-pb.center.x, -pb.min.y, -pb.center.z));
+                rocks.Add(new Rock { Look = rockBatches.IndexOf(peak), Place = Matrix4x4.TRS(at + peakSeat, peakTurn, peakScale), X = at.x, Z = at.z });
+            }
             // 19 Nov night (the rock cells check: 68 sim rock cells along the mountain edges showed grass, one cell past the drawn edge):
             // every rock cell at the edge (an open cell beside it) inside a whole block gets its own small rock as well, so the drawn
             // rock reaches exactly as far as the cells nobody walks. The rules and his saves are untouched.
@@ -165,14 +129,22 @@ namespace Hollowtide.World
         static float[] rockTop; static int rockTopW, rockTopH; static float rockTopX, rockTopZ;
         // 19 Nov (Yassine: no small rocks around the mountains; design: a mountain is a few big masses with a clean foot): every rock cell
         // under one solid mass MassHeight tall, its face straight up from the grass on the cells' own edge, the big peaks on top.
-        public const float MassHeight = 0.5f;   // a low flat apron, not a wall (19 Nov: 3.5 m read as a block)
+        // 25 Nov (rules 122): the floor's height is the rules' (limits.json rocks.floorMetres), read off a rock tile no peak stands on.
+        public static float MassHeight = 0.5f;
+        static float RockFloorOf(MapView map)
+        {
+            float low = float.MaxValue; int w = map.GridWidth, h = map.GridHeight;
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
+                if (map.GridTerrain[y * w + x] == 3) { float t = map.RockTopAt(map.GridOriginX + (x + 0.5f) * map.GridCell, map.GridOriginY + (y + 0.5f) * map.GridCell); if (t > 0f && t < low) low = t; }
+            return low == float.MaxValue ? MassHeight : low;
+        }
         public int RocksLaid => rocks.Count;   // checks: rock models placed (0 on a bare map)
         public static int SmallRocksDrawn;   // checks: rock meshes under 4 m across (none since the rock mass)
         MapView massMap;
         System.Func<int, int, bool> Blocked;   // a rock cell inside a whole block (drawn by the block's rock)
         void BuildRockMass(MapView map, Material mat)
         {
-            massMap = map;
+            massMap = map; MassHeight = RockFloorOf(map);
             var v = new List<Vector3>(); var t = new List<int>();
             int w = map.GridWidth, h = map.GridHeight; float c = map.GridCell;
             bool Rock(int x, int y) => x >= 0 && y >= 0 && x < w && y < h && map.GridTerrain[y * w + x] == 3;
@@ -201,32 +173,11 @@ namespace Hollowtide.World
             rockTopW = Mathf.CeilToInt(map.GridWidth * map.GridCell) + 1; rockTopH = Mathf.CeilToInt(map.GridHeight * map.GridCell) + 1;
             rockTop = new float[rockTopW * rockTopH];
             CrowdRenderer.RockTop = RockTopAt; EnemyPresence.RockTop = RockTopAt;
-            // The rock mass: every 1 m point over a rock cell is at least its height.
+            // 25 Nov (rules 122): every 1 m point over a rock tile is the ground plus the height the rules give that tile, not the meshes' boxes.
             for (int z = 0; z < rockTopH; z++) for (int x = 0; x < rockTopW; x++)
             {
                 int cx = Mathf.FloorToInt(x / map.GridCell), cy = Mathf.FloorToInt(z / map.GridCell);
-                if (cx < map.GridWidth && cy < map.GridHeight && map.GridTerrain[cy * map.GridWidth + cx] == 3) rockTop[z * rockTopW + x] = Mathf.Max(rockTop[z * rockTopW + x], Ground.At(x + rockTopX, z + rockTopZ) + MassHeight);
-            }
-            foreach (var r in rocks)
-            {
-                var mesh = rockBatches[r.Look].Mesh;
-                if (mesh == null) continue;
-                var b = mesh.bounds; Vector3 lo = Vector3.positiveInfinity, hi = Vector3.negativeInfinity;
-                for (int c = 0; c < 8; c++)
-                {
-                    var p = r.Place.MultiplyPoint3x4(new Vector3((c & 1) == 0 ? b.min.x : b.max.x, (c & 2) == 0 ? b.min.y : b.max.y, (c & 4) == 0 ? b.min.z : b.max.z));
-                    lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p);
-                }
-                // A peak is a cone: its top only over its middle half, the rest at half its height.
-                float mx = (lo.x + hi.x) * 0.5f, mz = (lo.z + hi.z) * 0.5f, rx = (hi.x - lo.x) * 0.5f, rz = (hi.z - lo.z) * 0.5f;
-                for (int z = Mathf.FloorToInt(lo.z - rockTopZ); z <= Mathf.CeilToInt(hi.z - rockTopZ); z++)
-                    for (int x = Mathf.FloorToInt(lo.x - rockTopX); x <= Mathf.CeilToInt(hi.x - rockTopX); x++)
-                    {
-                        if (x < 0 || z < 0 || x >= rockTopW || z >= rockTopH) continue;
-                        float dx = Mathf.Abs(x + rockTopX - mx) / Mathf.Max(0.5f, rx), dz = Mathf.Abs(z + rockTopZ - mz) / Mathf.Max(0.5f, rz);
-                        float h = Mathf.Lerp(hi.y, lo.y + (hi.y - lo.y) * 0.5f, Mathf.Clamp01(Mathf.Max(dx, dz) * 2f - 1f));
-                        if (h > rockTop[z * rockTopW + x]) rockTop[z * rockTopW + x] = h;
-                    }
+                if (cx < map.GridWidth && cy < map.GridHeight && map.GridTerrain[cy * map.GridWidth + cx] == 3) rockTop[z * rockTopW + x] = Ground.At(x + rockTopX, z + rockTopZ) + map.RockTopAt(x + rockTopX, z + rockTopZ);
             }
         }
 
@@ -257,6 +208,14 @@ namespace Hollowtide.World
             foreach (var hit in Physics.RaycastAll(from, Vector3.down, 800f))
                 if (hit.collider != null && hit.collider.transform.parent == rockShapes && hit.point.y > above) return true;
             return false;
+        }
+
+        // Check (card towers-rock): every drawn peak's own height (its model's height times its scale), to hold against the rules' Tall.
+        public List<(float x, float z, float drawn)> DrawnPeakHeights()
+        {
+            var list = new List<(float, float, float)>();
+            foreach (var r in rocks) { var m = rockBatches[r.Look].Mesh; if (m != null && r.Look % 3 != 2) list.Add((r.X, r.Z, m.bounds.size.y * r.Place.lossyScale.y)); }
+            return list;
         }
 
         public static float RockTopAt(float x, float z)

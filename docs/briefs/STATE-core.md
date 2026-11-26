@@ -69,7 +69,7 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - A summons entry is a plain name or {"enemy", "life", "damage", "speed"}, all three written (Need; B17 refused J.F(row, "life", 1f), so "missing means 1" from the packet became "write 1"). EnemyKind.SummonLife, SummonDamage, SummonSpeed beside Summons; EnemyKind.SummonScale reads them (null or short: 1).
 - World.ScaleSummons (World.Dead.cs, from 132): life times hp and maxHp, damage times strength (every enemy hit goes through EnemyDamage or WallHit, both read strength), speed into the new EnemyStore.pace (save generation 35; 0 from an old save reads as 1).
 - World.WalkSpeed(s) (World.Roamers.cs) is the one walking pace: row speed times FormMul(s, 0) times slow times pace. It replaced six copies (Combat x2, Pace, EnemyAttacks, Pile, Towers). Charge runs, the unstick walk, Throw and Lanes still read k.Speed (not walking pace): a speed coefficient does not change an ox charge.
-- Python: content/summons.py is the one reader (names, entries, problems); check.py, audit.py, cast.py, tools/concept-learner/reward_draft.py use it. Why note docs/why/summons.md waits for shift-audit's yes.
+- Python: content/summons.py is the one reader (names, entries, problems); check.py, audit.py, cast.py, tools/concept-learner/reward_draft.py use it. Why note docs/why/summons.md approved by shift-audit.
 - Unity: the content's object entries crash an older synced rules copy at load: sim-sync to ea7febcd or later before the content reaches the game. Nothing to repoint.
 - content/cast.json was stale against today's waves; regenerating it changes 10 lines (not committed, map's file).
 

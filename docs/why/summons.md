@@ -6,4 +6,4 @@
 4. Who plugs in: check.py and audit.py call problems() for their content checks; cast.py and tools/concept-learner/reward_draft.py call names(). A new Python tool that reads the list calls names() or entries().
 5. Check: check.py and audit.py refuse a bad entry through problems() (unknown monster, a coefficient missing, not a number, not above 0, a word the game does not read); the rules refuse a missing coefficient at load (Need), tested in EnemySkillTests.
 
-Approved: pending shift-audit (asked through feed-the-towers-lead, 26 Nov 2026)
+Approved: shift-audit, 26 Nov 2026

@@ -9,7 +9,7 @@
       "arrow":      {"projectileSpeed": 24, "projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerItem": 1, "shotsPerSecond": 1.0, "effect": null},
       "iron_arrow": {"projectileSpeed": 24, "projectile": "ironArrow", "vs": {"swarm": 1, "sapper": 2, "flyer": 2, "archer": 2, "armoured": 1.5, "shielded": 0.5}, "damageKind": "pierce", "damage": 24, "shotsPerSecond": 1.5, "effect": "pierce", "shotsPerItem": 3, "storeMax": 30},
       "fire_arrow": {"projectileSpeed": 24, "projectile": "fireArrow", "damageKind": "fire", "damage": 8, "shotsPerSecond": 1.5, "effect": "burn", "burnSeconds": 4, "burnDamagePerSecond": 5, "shotsPerItem": 3, "storeMax": 30},
-      "stun_arrow": {"projectileSpeed": 24, "projectile": "stoneArrow", "damageKind": "physical", "damage": 8, "shotsPerSecond": 1.5, "effect": "stun", "stunSeconds": 1, "shotsPerItem": 3, "storeMax": 30}
+      "stun_arrow": {"projectileSpeed": 24, "projectile": "stunArrow", "damageKind": "physical", "damage": 8, "shotsPerSecond": 1.5, "effect": "stun", "stunSeconds": 1, "shotsPerItem": 3, "storeMax": 30}
     }
   },
   "tesla_tower": {"repairShare": 0.5,  "passives": [{"icon": "Enemies/bat", "line": "Hits flyers"}, {"icon": "Enemies/shield_husk", "line": "Lightning ignores shield domes"}],"group": "towers",
@@ -38,8 +38,8 @@
       "wood":  {"projectileSpeed": 18, "projectile": "bolt",     "damageKind": "physical", "damage": 70, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 1, "storeMax": 6},
       "stone_arrow": {"projectileSpeed": 18, "projectile": "stoneBolt", "damageKind": "physical", "damage": 190, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 1, "storeMax": 6},
       "iron_arrow": {"projectileSpeed": 18, "projectile": "ironBolt", "vs": {"swarm": 0.6, "sapper": 0.3, "archer": 0.3, "flyer": 1.5, "armoured": 3, "shielded": 2, "siege": 2, "giant": 1.5}, "damageKind": "pierce", "damage": 380, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 1, "storeMax": 6},
-      "fire_arrow": {"projectileSpeed": 18, "projectile": "stoneBolt", "damageKind": "fire", "damage": 120, "shotsPerSecond": 0.333, "effect": "burn", "burnSeconds": 4, "burnDamagePerSecond": 5, "shotsPerItem": 1, "storeMax": 6},
-      "stun_arrow": {"projectileSpeed": 18, "projectile": "stoneBolt", "damageKind": "physical", "damage": 120, "shotsPerSecond": 0.333, "effect": "stun", "stunSeconds": 1, "shotsPerItem": 1, "storeMax": 6}
+      "fire_arrow": {"projectileSpeed": 18, "projectile": "fireBolt", "damageKind": "fire", "damage": 120, "shotsPerSecond": 0.333, "effect": "burn", "burnSeconds": 4, "burnDamagePerSecond": 5, "shotsPerItem": 1, "storeMax": 6},
+      "stun_arrow": {"projectileSpeed": 18, "projectile": "stunBolt", "damageKind": "physical", "damage": 120, "shotsPerSecond": 0.333, "effect": "stun", "stunSeconds": 1, "shotsPerItem": 1, "storeMax": 6}
     }
   },
   "volley_tower": {"repairShare": 0.5,  "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}],"group": "towers", "key": "J",
@@ -50,8 +50,8 @@
       "wood":  {"projectileSpeed": 18, "projectile": "volley", "damageKind": "physical", "damage": 5, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 8},
       "stone_arrow": {"projectileSpeed": 18, "projectile": "stoneVolley", "damageKind": "physical", "damage": 15, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 8},
       "iron_arrow": {"projectileSpeed": 18, "projectile": "stoneVolley", "vs": {"swarm": 1.5, "sapper": 1.5, "armoured": 0.75, "shielded": 0.5, "giant": 0.5}, "damageKind": "pierce", "damage": 30, "shotsPerSecond": 0.4, "effect": "pierce", "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 8},
-      "fire_arrow": {"projectileSpeed": 18, "projectile": "stoneVolley", "damageKind": "fire", "damage": 10, "shotsPerSecond": 0.4, "effect": "burn", "burnSeconds": 4, "burnDamagePerSecond": 5, "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 8},
-      "stun_arrow": {"projectileSpeed": 18, "projectile": "stoneVolley", "damageKind": "physical", "damage": 10, "shotsPerSecond": 0.4, "effect": "stun", "stunSeconds": 1, "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 8}
+      "fire_arrow": {"projectileSpeed": 18, "projectile": "fireVolley", "damageKind": "fire", "damage": 10, "shotsPerSecond": 0.4, "effect": "burn", "burnSeconds": 4, "burnDamagePerSecond": 5, "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 8},
+      "stun_arrow": {"projectileSpeed": 18, "projectile": "stunVolley", "damageKind": "physical", "damage": 10, "shotsPerSecond": 0.4, "effect": "stun", "stunSeconds": 1, "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 8}
     }
   },
   "stake_trap": { "material": "wood", "passives": [{"icon": "Enemies/bone_dragon", "line": "Burns: wood burns down in seconds"}],"group": "walls", "key": "P", "shape": "trap",

@@ -1060,8 +1060,10 @@ events Paused: pause.ogg
 events PhaseChanged.Day: dawn_fanfare.ogg
 events PhaseChanged.Dusk: dusk_horn.ogg
 events PileFormed: pile_scrabble.ogg
+events ProjectileLanded.fireVolley: volley_land_1.ogg, volley_land_2.ogg
 events ProjectileLanded.skullRock: skullcat_land.ogg
 events ProjectileLanded.stoneVolley: volley_land_1.ogg, volley_land_2.ogg
+events ProjectileLanded.stunVolley: volley_land_1.ogg, volley_land_2.ogg
 events ProjectileLanded.volley: volley_land_1.ogg, volley_land_2.ogg
 events RaidHeading: kite_screech_1.ogg, kite_screech_2.ogg
 events Refused: refused_1.ogg
@@ -1078,6 +1080,9 @@ events ShotFired.arc: shot_tesla.mp3
 events ShotFired.arrow: shot_longbow_1.ogg, shot_longbow_2.ogg, shot_longbow_3.ogg, shot_longbow_4.ogg, shot_longbow_5.ogg
 events ShotFired.arrow.swish: shot_arrow_release.wav
 events ShotFired.bolt: ballista_shot_1.ogg, ballista_shot_2.ogg
+events ShotFired.fireArrow: shot_longbow_1.ogg, shot_longbow_2.ogg, shot_longbow_3.ogg, shot_longbow_4.ogg, shot_longbow_5.ogg
+events ShotFired.fireBolt: ballista_shot_1.ogg, ballista_shot_2.ogg
+events ShotFired.fireVolley: volley_shot_1.ogg, volley_shot_2.ogg
 events ShotFired.flame: shot_flame.ogg
 events ShotFired.ironArrow: shot_longbow_1.ogg, shot_longbow_2.ogg, shot_longbow_3.ogg, shot_longbow_4.ogg, shot_longbow_5.ogg
 events ShotFired.ironBolt: ballista_shot_1.ogg, ballista_shot_2.ogg
@@ -1087,6 +1092,9 @@ events ShotFired.skullRock: skullcat_shot.ogg
 events ShotFired.stoneArrow: shot_longbow_1.ogg, shot_longbow_2.ogg, shot_longbow_3.ogg, shot_longbow_4.ogg, shot_longbow_5.ogg
 events ShotFired.stoneBolt: ballista_shot_1.ogg, ballista_shot_2.ogg
 events ShotFired.stoneVolley: volley_shot_1.ogg, volley_shot_2.ogg
+events ShotFired.stunArrow: shot_longbow_1.ogg, shot_longbow_2.ogg, shot_longbow_3.ogg, shot_longbow_4.ogg, shot_longbow_5.ogg
+events ShotFired.stunBolt: ballista_shot_1.ogg, ballista_shot_2.ogg
+events ShotFired.stunVolley: volley_shot_1.ogg, volley_shot_2.ogg
 events ShotFired.volley: volley_shot_1.ogg, volley_shot_2.ogg
 events StockEaten: pile_scrabble.ogg
 events SunburnStarted: hearthfire_crackle.ogg

@@ -27,7 +27,8 @@ namespace Hollowtide.World
         sealed class StockView
         {
             public Transform Model, SignAt, SignHolder;
-            public readonly List<GameObject> Painted = new List<GameObject>();   // the cut's line and two arrows, children of the model
+            public readonly List<GameObject> Painted = new List<GameObject>();
+            public GameObject GlowIn, GlowOut;   // a soft light over each half, on while the pointer is on it   // the cut's line and two arrows, children of the model
             public readonly List<Transform> Shelves = new List<Transform>();
             public readonly List<Transform> Pieces = new List<Transform>();
             public UnloaderSign Sign;
@@ -35,7 +36,7 @@ namespace Hollowtide.World
         }
         // A row's "showsStock" block, read once per kind with the look table's own readers.
         struct StockLook { public string Shelf, Sign; public int PerShelf, Columns; public float Reach; public HalvesLook? Halves; }
-        struct HalvesLook { public Color In, Out, Line; public float HalfX, ArrowZ, ArrowLength, ArrowWidth, LineFrom, LineTo, LineWidth, Lift; }
+        struct HalvesLook { public Color In, Out, Line; public float HalfX, ArrowZ, ArrowLength, ArrowWidth, LineFrom, LineTo, LineWidth, Lift, GlowAlpha; }
         readonly Dictionary<int, StockLook?> stockLooks = new Dictionary<int, StockLook?>();
         StockLook? StockLookOf(int kind, string name)
         {
@@ -63,6 +64,7 @@ namespace Hollowtide.World
         void ShowStocks(RenderSnapshot cur)
         {
             if (cur == null) return;
+            var hover = StoreHalfHover?.Invoke() ?? (0, 0);
             stockSeen.Clear(); StockPiecesShown = 0; StockSignsShown = 0; StockPlacesTotal = 0;
             for (int i = 0; i < cur.BuildingCount; i++)
             {
@@ -84,6 +86,7 @@ namespace Hollowtide.World
                     if (count > 0 && item >= 0) StockSignsShown++;
                 }
                 StockPlacesTotal += sv.Shelves.Count * block.PerShelf;
+                if (sv.GlowIn != null) { bool inOn = hover.Item1 == id && hover.Item2 == 1, outOn = hover.Item1 == id && hover.Item2 == 2; if (sv.GlowIn.activeSelf != inOn) sv.GlowIn.SetActive(inOn); if (sv.GlowOut.activeSelf != outOn) sv.GlowOut.SetActive(outOn); }
                 StockPieces(sv, block, count > 0 ? item : -1, count, most);
             }
             DropGone(stocks, stockSeen);
@@ -97,7 +100,7 @@ namespace Hollowtide.World
             if (sv.SignHolder != null) Destroy(sv.SignHolder.gameObject);
             sv.SignHolder = null; sv.Sign = null; sv.SignAt = null;
             foreach (var g in sv.Painted) if (g != null) Destroy(g);
-            sv.Painted.Clear();
+            sv.Painted.Clear(); sv.GlowIn = sv.GlowOut = null;
             if (block.Halves is HalvesLook halves) PaintHalves(sv, model, halves);
             string shelf = block.Shelf, sign = block.Sign;
             foreach (var t in model.GetComponentsInChildren<Transform>(true))
@@ -162,6 +165,8 @@ namespace Hollowtide.World
         }
 
         public enum StoreHalf { None, In, Out }
+        // Set by the boot from the screen: the storehouse under the pointer and its half (0 none, 1 puts in, 2 takes out), as the cursor shows it this frame.
+        public static System.Func<(int id, int half)> StoreHalfHover;
 
         // Which half of a drawn store a world point is on: In (put in, the left half) or Out (take out, the right), None when the building
         // paints no halves. Read in the model's own frame, so it turns with the building.
@@ -182,11 +187,11 @@ namespace Hollowtide.World
                 In = LookTable.Colour(row, "in", missing), Out = LookTable.Colour(row, "out", missing), Line = LookTable.Colour(row, "line", missing),
                 HalfX = LookTable.F(row, "halfX", float.NaN), ArrowZ = LookTable.F(row, "arrowZ", float.NaN), ArrowLength = LookTable.F(row, "arrowLength", float.NaN),
                 ArrowWidth = LookTable.F(row, "arrowWidth", float.NaN), LineFrom = LookTable.F(row, "lineFrom", float.NaN), LineTo = LookTable.F(row, "lineTo", float.NaN),
-                LineWidth = LookTable.F(row, "lineWidth", float.NaN), Lift = LookTable.F(row, "lift", float.NaN),
+                LineWidth = LookTable.F(row, "lineWidth", float.NaN), Lift = LookTable.F(row, "lift", float.NaN), GlowAlpha = LookTable.F(row, "glowAlpha", float.NaN),
             };
-            bool ok = h.In.r >= 0f && h.Out.r >= 0f && h.Line.r >= 0f && !(float.IsNaN(h.HalfX) || float.IsNaN(h.ArrowZ) || float.IsNaN(h.ArrowLength) || float.IsNaN(h.ArrowWidth) || float.IsNaN(h.LineFrom) || float.IsNaN(h.LineTo) || float.IsNaN(h.LineWidth) || float.IsNaN(h.Lift));
+            bool ok = h.In.r >= 0f && h.Out.r >= 0f && h.Line.r >= 0f && !(float.IsNaN(h.HalfX) || float.IsNaN(h.ArrowZ) || float.IsNaN(h.ArrowLength) || float.IsNaN(h.ArrowWidth) || float.IsNaN(h.LineFrom) || float.IsNaN(h.LineTo) || float.IsNaN(h.LineWidth) || float.IsNaN(h.Lift) || float.IsNaN(h.GlowAlpha));
             if (ok) return h;
-            Debug.LogError($"look table: building {name} has a halves block that needs in, out, line (colours) and halfX, arrowZ, arrowLength, arrowWidth, lineFrom, lineTo, lineWidth, lift; no halves are painted");
+            Debug.LogError($"look table: building {name} has a halves block that needs in, out, line (colours) and halfX, arrowZ, arrowLength, arrowWidth, lineFrom, lineTo, lineWidth, lift, glowAlpha; no halves are painted");
             return null;
         }
 
@@ -219,6 +224,12 @@ namespace Hollowtide.World
             var arrow = FlatArrow(wid, len);
             Lay("store in arrow", arrow, cIn, new Vector3(-h.HalfX, lift, h.ArrowZ), 0f);
             Lay("store out arrow", arrow, cOut, new Vector3(h.HalfX, lift, h.ArrowZ), 180f);
+            // The light of each half: the half's whole floor, in its own colour, see through, off until the pointer is on it.
+            var glow = FlatBar(h.HalfX * 2f, Mathf.Abs(to - from));
+            Lay("store in glow", glow, new Color(cIn.r, cIn.g, cIn.b, h.GlowAlpha), new Vector3(-h.HalfX, lift * 0.5f, (from + to) / 2f), 0f);
+            sv.GlowIn = sv.Painted[sv.Painted.Count - 1]; sv.GlowIn.SetActive(false);
+            Lay("store out glow", glow, new Color(cOut.r, cOut.g, cOut.b, h.GlowAlpha), new Vector3(h.HalfX, lift * 0.5f, (from + to) / 2f), 0f);
+            sv.GlowOut = sv.Painted[sv.Painted.Count - 1]; sv.GlowOut.SetActive(false);
         }
 
         static Mesh FlatBar(float width, float length)

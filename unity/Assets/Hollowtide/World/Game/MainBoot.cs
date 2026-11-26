@@ -70,6 +70,7 @@ namespace Hollowtide.World
             if (playtest != null) { log = new PlaytestLog(runner); WorldGame.Follow = true; CameraRig.ExternalControl = true; }
             ui = new UiGameBridge(runner);
             if (resumeMap) ui.ContinueSave(null);   // the menu's load panel shows the progress, then the game runs
+            UiGameBridge.StoreHalfOf = (id, g) => WorldGame.Current == null ? UiStoreHalf.None : WorldGame.Current.StoreHalfAt(id, WorldKit.ToWorld(g.x, g.y)) switch { WorldGame.StoreHalf.In => UiStoreHalf.In, WorldGame.StoreHalf.Out => UiStoreHalf.Out, _ => UiStoreHalf.None };
             UiGameBridge.GroundAt = Ground.At;   // box selection boxes things on hills where they are drawn
             // Frames a second: vsync and 60 while playing, 15 when the window is behind or the game paused.
             gameObject.AddComponent<FrameCap>();

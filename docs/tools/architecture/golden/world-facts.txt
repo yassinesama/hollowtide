@@ -871,7 +871,7 @@ buildings pot_maker: {"hex": "building_tavern_blue", "oak": "pot_maker", "smoke"
 buildings sawmill: {"made": "saw_bench", "maker": "saw", "oak": "saw_table"}
 buildings stake_trap: {"oak": "stake_trap", "trap": true}
 buildings stick_maker: {"iconBadge": "item_stick"}
-buildings storehouse: {"halves": {"arrowLength": 0.4, "arrowWidth": 0.3, "arrowZ": -0.74, "halfX": 0.5, "in": [0.9, 0.15, 0.15], "lift": 0.03, "line": [1.0, 1.0, 1.0], "lineFrom": -0.97, "lineTo": 0.97, "lineWidth": 0.05, "out": [0.15, 0.45, 1.0]}, "hex": "building_market_blue", "oak": "storehouse_open", "showsStock": {"columns": 6, "perShelf": 12, "reach": 0.3, "shelf": "_shelf_", "sign": "_sign"}, "store": "crates", "wooden": true}
+buildings storehouse: {"halves": {"arrowLength": 0.4, "arrowWidth": 0.3, "arrowZ": -0.74, "glowAlpha": 0.35, "halfX": 0.5, "in": [0.9, 0.15, 0.15], "lift": 0.03, "line": [1.0, 1.0, 1.0], "lineFrom": -0.97, "lineTo": 0.97, "lineWidth": 0.05, "out": [0.15, 0.45, 1.0]}, "hex": "building_market_blue", "oak": "storehouse_open", "showsStock": {"columns": 6, "perShelf": 12, "reach": 0.3, "shelf": "_shelf_", "sign": "_sign"}, "store": "crates", "wooden": true}
 buildings tesla_tower: {"flash": "spark", "hex": "building_tower_A_yellow", "oak": "tesla_tower", "still": true, "tower": "coil", "wooden": true}
 buildings unloader: {"made": "unload_bench", "oak": "unloader_hall", "oakMade": "oak_unloader", "unloads": true}
 buildings volley_tower: {"ammoPart": "volley", "crew": "volley"}

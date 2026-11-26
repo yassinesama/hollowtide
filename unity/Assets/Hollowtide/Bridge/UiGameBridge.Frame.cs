@@ -10,6 +10,9 @@ namespace Hollowtide.Bridge
     {
         // The ground height at a map point, set by the world (Ground.At), so a thing on a hill is boxed where it is drawn.
         public static Func<float, float, float> GroundAt;
+        // Set by the world at boot: which half of a storehouse a ground point is on (FTT-169 for the screens' cursor).
+        public static Func<int, Vector2, UiStoreHalf> StoreHalfOf;
+        public UiStoreHalf StoreHalfAt(int buildingId, Vector2 ground) => StoreHalfOf?.Invoke(buildingId, ground) ?? UiStoreHalf.None;
 
         // The sim's IdleReason name ("NoAmmo", "WrongAmmo"...), null when working (11 Nov night, ui's words). Names cached, no string per frame.
         static readonly string[] idleNames = BuildIdleNames();

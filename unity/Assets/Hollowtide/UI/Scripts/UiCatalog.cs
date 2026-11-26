@@ -13,6 +13,7 @@ namespace Hollowtide.UI
         Gate,       // click once: a short wall piece of the gate kind
         Dismantle,  // click a thing to take it down, the pile gets the full cost back
         Repair,     // click a damaged wall to mend it whole from the pile
+        UpgradeBelts, // press and sweep over belt tiles: each steps one up the belt's ladder, paid per tile (26 Nov, FTT-233)
         Stamp,      // drag a box to copy what is built, then stamp it elsewhere
         Trap,       // press and drag a straight row of up to 4 tiles: one PlaceTrap from the first tile to the last
     }
@@ -59,6 +60,8 @@ namespace Hollowtide.UI
             set => tiles = Mathf.Max(1, Mathf.RoundToInt(value / PlacementTool.Tile));
         }
         public PlaceMode mode = PlaceMode.Point;
+        // Take down, Repair, Upgrade belts and Copy: the UI's own tools, with no building behind them.
+        public bool IsTool => mode == PlaceMode.Dismantle || mode == PlaceMode.Repair || mode == PlaceMode.UpgradeBelts || mode == PlaceMode.Stamp;
         public Color icon = Color.gray;
         public bool isTower;         // shows the empty hopper alarm at night and the fed percent
         public bool showsHopper;     // towers and barracks show their hopper count
@@ -177,7 +180,7 @@ namespace Hollowtide.UI
         // sizes and card facts on these rows after, as before.
         public void LoadBar(IList<BarEntry> entries, IList<BarGroup> barGroups)
         {
-            var tools = rows.FindAll(r => r.mode == PlaceMode.Dismantle || r.mode == PlaceMode.Repair || r.mode == PlaceMode.Stamp);
+            var tools = rows.FindAll(r => r.IsTool);
             rows.Clear();
             string toolsLabel = BarPlan.ToolsLabel(barGroups);
             foreach (var e in BarPlan.Ordered(entries, barGroups)) rows.Add(RowFrom(e, BarPlan.GroupLabel(e, barGroups)));
@@ -353,6 +356,8 @@ namespace Hollowtide.UI
             dis.mode = PlaceMode.Dismantle; dis.icon = Hex("#b91c1c");
             var mend = R("Tools", "repair", "Repair", "Mends a damaged wall whole, paid from your pile. Hold and sweep to mend a whole line.", "wood");
             mend.mode = PlaceMode.Repair; mend.icon = Hex("#2f8f4e");
+            var steps = R("Tools", "upgrade_belts", "Upgrade belts", "Steps belts one level up, paid per tile. Hold and sweep over a line of belts.", "wood");
+            steps.mode = PlaceMode.UpgradeBelts; steps.icon = Hex("#b7791f");
             var copy = R("Tools", "stamp", "Copy", "Drag a box over what you built, then stamp it somewhere else. Saved stamps stay for your next game.", "wood");
             copy.mode = PlaceMode.Stamp; copy.icon = Hex("#2f5fd0");
 

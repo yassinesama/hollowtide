@@ -240,8 +240,8 @@ namespace Hollowtide.UI
 
         static readonly Color LockedIcon = new Color(0.45f, 0.45f, 0.45f, 0.8f);
 
-        // Take down, Repair and Copy have no building picture: their mark is drawn on a plain colour.
-        static bool IsTool(BarRow row) => row.mode == PlaceMode.Dismantle || row.mode == PlaceMode.Repair || row.mode == PlaceMode.Stamp;
+        // Take down, Repair, Upgrade belts and Copy have no building picture: their mark is drawn on a plain colour.
+        static bool IsTool(BarRow row) => row.IsTool;
 
         static void DrawToolMark(Image icon, BarRow row)
         {
@@ -249,6 +249,8 @@ namespace Hollowtide.UI
                 UiKit.Label("x", icon.transform, "X", 22, Color.white, TextAnchor.MiddleCenter, true).rectTransform.Fill();
             if (row.mode == PlaceMode.Repair)
                 UiKit.Label("plus", icon.transform, "+", 26, Color.white, TextAnchor.MiddleCenter, true).rectTransform.Fill();
+            if (row.mode == PlaceMode.UpgradeBelts)
+                UiKit.Label("up", icon.transform, "^", 24, Color.white, TextAnchor.MiddleCenter, true).rectTransform.Fill();
             if (row.mode == PlaceMode.Stamp)
             {
                 // Copy: two sheets, one over the other.

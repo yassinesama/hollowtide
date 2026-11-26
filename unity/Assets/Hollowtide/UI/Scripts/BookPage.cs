@@ -115,7 +115,7 @@ namespace Hollowtide.UI
         }
         public string RulesWords { get; private set; } = "";   // shots
 
-        List<BarRow> Buildings() => catalog.rows.FindAll(r => !string.IsNullOrEmpty(r.group) && r.group != BarPlan.Hidden && r.mode != PlaceMode.Dismantle && r.mode != PlaceMode.Repair);
+        List<BarRow> Buildings() => catalog.rows.FindAll(r => !string.IsNullOrEmpty(r.group) && r.group != BarPlan.Hidden && r.mode != PlaceMode.Dismantle && r.mode != PlaceMode.Repair && r.mode != PlaceMode.UpgradeBelts);
 
         void AddCell(UiIcons.Group group, string kind, Color tint, System.Action onClick)
         {

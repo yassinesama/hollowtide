@@ -226,7 +226,8 @@ namespace Hollowtide.UI
             undo.gameObject.SetActive((tool || DrawerOpen) && placement.CanUndo);
             // Take down on a belt: the Rotate slot becomes Whole run.
             bool dismantle = tool && placement.Row.mode == PlaceMode.Dismantle;
-            bool repair = tool && placement.Row.mode == PlaceMode.Repair;
+            bool upgradeBelts = tool && placement.Row.mode == PlaceMode.UpgradeBelts;
+            bool repair = tool && (placement.Row.mode == PlaceMode.Repair || upgradeBelts);
             rotate.gameObject.SetActive(tool && !repair && (!dismantle || placement.TargetIsBelt));
             rotate.GetComponentInChildren<Text>().text = dismantle ? "Whole run" : "Rotate";
             if (dismantle != rotateIsRun)
@@ -238,7 +239,7 @@ namespace Hollowtide.UI
             }
             cancel.GetComponentInChildren<Text>().text = placement.placedSome ? "Done" : "Cancel";
             place.interactable = tool;
-            place.GetComponentInChildren<Text>().text = dismantle ? (placement.TargetIsBelt ? "This piece" : "Take down") : repair ? "Mend" : "Place";
+            place.GetComponentInChildren<Text>().text = dismantle ? (placement.TargetIsBelt ? "This piece" : "Take down") : upgradeBelts ? "Upgrade" : repair ? "Mend" : "Place";
             // The bar is a drawer: shown only while open, above the Build button.
             bar.Root.gameObject.SetActive(DrawerOpen);
             // The open drawer owns the bottom of the screen: the stick and the round buttons step

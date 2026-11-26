@@ -212,5 +212,30 @@ namespace Hollowtide.UI
                 SendNow(game, new RepairWall { id = hit.id }, hit.pos, new Pending { a = hit.pos, size = 0.5f, height = 0.1f });
             }
         }
+
+        // Upgrade belts (26 Nov, FTT-233): a press on a belt tile steps it one level up its ladder, and while it is held every tile
+        // passed over steps too, each paid at its own price (UpgradeBuilding on the tile, the game's rules 131). The cursor names the price.
+        void UpgradeBeltsFrame(UiInput input, Vector2 g, IUiGame game)
+        {
+            bool press = SweepPress(input, out bool sweep);
+            runRequested = false;
+            var hit = Picked.At(game.State, g, catalog, false);
+            if (hit.kind != Picked.Kind.Belt)
+            {
+                CursorText = ConfirmMode ? "Slide the map to a belt" : "Click or sweep over belts"; CursorColor = UiKit.Text;
+                return;
+            }
+            var check = Ask(game, new UpgradeBuilding { id = hit.id }, out _);
+            BeltBars(ghost, new UiBelt { from = hit.from, to = hit.to }, 0.8f, 0.6f, check.ok ? new Color(0.3f, 1f, 0.45f, 0.55f) : new Color(1f, 0.25f, 0.2f, 0.55f));
+            CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
+            CursorText = check.ok ? "Upgrade: " + WoodPay.Words(WoodPay.Of(check.cost), PileNow, catalog.ItemName)
+                : check.missing != null && check.missing.Count > 0 ? "Upgrade: " + catalog.Words.Short(check.missing)
+                : catalog.ReasonText(check.reason, game.State, hit.id);
+            if (press || (sweep && check.ok && !sweepDone.Contains(hit.id)))
+            {
+                sweepDone.Add(hit.id);
+                SendNow(game, new UpgradeBuilding { id = hit.id }, hit.pos, new Pending { a = hit.pos, size = 0.5f, height = 0.1f });
+            }
+        }
     }
 }

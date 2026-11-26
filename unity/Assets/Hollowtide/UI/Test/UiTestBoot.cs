@@ -85,7 +85,7 @@ namespace Hollowtide.UI.Test
             // The fake rows carry no price or words: give each a small one, so the hover card shows its real shape (19 Nov).
             foreach (var r in catalog.rows)
             {
-                if (r.mode == PlaceMode.Dismantle || r.mode == PlaceMode.Repair || r.mode == PlaceMode.Stamp) continue;
+                if (r.IsTool) continue;
                 if (r.cost.Count == 0) { r.cost["wood"] = 10 * Mathf.Max(1, r.level); if (r.level >= 2) r.cost["stone"] = 5 * r.level; }
                 if (string.IsNullOrEmpty(r.hint)) r.hint = r.label + ": what it does, in one line from content.";
             }

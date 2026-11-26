@@ -343,6 +343,7 @@ namespace Hollowtide.UI
 
             if (Row.mode == PlaceMode.Dismantle) { DismantleFrame(input, ground.Value, game); ghost.End(); WallLooks.End(); return; }
             if (Row.mode == PlaceMode.Repair) { RepairFrame(input, ground.Value, game); ghost.End(); WallLooks.End(); return; }
+            if (Row.mode == PlaceMode.UpgradeBelts) { UpgradeBeltsFrame(input, ground.Value, game); ghost.End(); WallLooks.End(); return; }
             if (Row.mode == PlaceMode.Stamp) { StampFrame(input, ground.Value, game); ghost.End(); WallLooks.End(); return; }
 
             if (Row.mode == PlaceMode.Trap) { TrapFrame(input, ground.Value, game); ghost.End(); WallLooks.End(); return; }

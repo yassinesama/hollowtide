@@ -6,12 +6,18 @@ keeps its parts and names and takes other palette colours (recolour), and the mo
   plank   pale sawn boards, four a tile, pale beams
   stone   mid grey flagstones in two staggered rows a tile (darker than snow and than a stone block), dark grey beams
   iron    dark iron plates with bright ribs and rivets, iron beams, light iron straps
-No files go to the game from here: pictures only (no look rows, no content, no build yet).
+26 Nov (card belt-tier-files): with STEPS_EXPORT set it also writes the game files, for plank, stone and iron: every belt
+piece of build_belts.py (straight, both turns, bridge, end, junction, overflow, the three water pieces) as
+<file>_<step>.glb with its parts named after that file (belt_straight_plank_frame, belt_straight_plank_tread, the
+junction's arms and paddle the same way), plus the band picture belt_band_<step>.png, and a sheet of every piece in
+every step (belt_pieces_steps.png in STEPS_PICS).
 
 Run headless:
     /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/belts/belt_steps.py
+    STEPS_EXPORT=unity/Assets/Hollowtide/Art/Feel/belts STEPS_SHOTS=pieces Blender -b ... -P docs/art/belts/belt_steps.py
 Env: STEPS_PICS = the folder for the pictures (default docs/playtest/2026-11-25-belt-looks); STEPS_SHOTS = which
-sheets, "belts" (straight, junction, corner) and/or "blocks" (gate, filter, overflow, bridge), default both.
+sheets, "belts" (straight, junction, corner), "blocks" (gate, filter, overflow, bridge) and/or "pieces" (every game file
+in every step), default belts and blocks.
 """
 import math
 import os
@@ -114,6 +120,33 @@ def tread_material(step):
 
 
 TREADS = {}
+FILE_STEPS = ("plank", "stone", "iron")   # the steps that get game files (wood is today's belt_*.glb)
+
+
+def recolour(shapes, step):
+    for sh in shapes:
+        sh.colour = [FRAME[step].get(c, c) for c in sh.colour]
+    return shapes
+
+
+def export_steps(folder):
+    """The game files of each step: the band picture, and every piece recoloured, its tread on the step's band."""
+    os.makedirs(folder, exist_ok=True)
+    tex = next(n for n in bpy.data.materials["oak_tread"].node_tree.nodes if n.type == "TEX_IMAGE")
+    wood = tex.image
+    for step in FILE_STEPS:
+        band = next(n for n in TREADS[step].node_tree.nodes if n.type == "TEX_IMAGE").image
+        band.filepath_raw = os.path.join(folder, "belt_band_%s.png" % step)
+        band.file_format = "PNG"
+        band.save()
+        tex.image = band                     # the tread keeps the material name world looks for (oak_tread), on this step's band
+        for name, shapes in build_all("_" + step).items():
+            obs = make(name, recolour(shapes, step), MAT)
+            oak.export(os.path.join(folder, name + ".glb"), obs)
+            print(name, "tris", tris(obs), "parts", " ".join(sorted(o.name for o in obs)))
+            for o in obs:
+                bpy.data.objects.remove(o)
+    tex.image = wood
 
 # ---------------------------------------------------------------- putting pieces down
 
@@ -127,8 +160,7 @@ def put(builder, step, x, z, yaw, keep=None, hide=()):
     count[0] += 1
     built = builder()
     shapes, piv, ch, empties = (built, {}, {}, ()) if isinstance(built, list) else built
-    for sh in shapes:
-        sh.colour = [FRAME[step].get(c, c) for c in sh.colour]
+    recolour(shapes, step)
     obs = assemble(shapes, MAT, piv, ch, empties=empties)
     holder = bpy.data.objects.new("p%d" % count[0], None)
     bpy.context.scene.collection.objects.link(holder)
@@ -251,13 +283,21 @@ def row_blocks(step, z):
         item(kind, x, z, along_x=True)
 
 
-def shoot_rows(name, build_row, rows, centre):
+def row_pieces(step, z):
+    """One step's row of every game file, west to east, each on its own tile with a gap."""
+    for i, (base, build) in enumerate(PIECES):
+        x = -7.0 + i * 1.6
+        keep = JUNCTION_KEEP if base in ("belt_junction", "belt_overflow") else None
+        put(lambda b=build, n=base: b(n), step, x, z, 0.0, keep=keep)
+
+
+def shoot_rows(name, build_row, rows, centre, label_x=-6.2, far=14.0):
     for step, z in rows.items():
         build_row(step, z)
-        label(step, -6.2, z)
+        label(step, label_x, z)
     for season, colour in (("summer", SUMMER), ("winter", WINTER)):
         ground(colour)
-        game_camera(game_to_blender(centre), 14.0)
+        game_camera(game_to_blender(centre), far)
         shoot(PICS + "%s_%s_game.png" % (name, season))
     ground(SUMMER)
     game_camera(game_to_blender((centre[0], 0.0, centre[2] - 0.2)), 9.0)
@@ -275,5 +315,9 @@ SUMMER, WINTER = (0.42, 0.55, 0.28), (0.86, 0.89, 0.93)
 WHICH = os.environ.get("STEPS_SHOTS", "belts blocks").split()
 if "belts" in WHICH:
     shoot_rows("belt_steps", row, ROWS, (-1.8, 0.0, -0.6))
+if os.environ.get("STEPS_EXPORT"):
+    export_steps(os.environ["STEPS_EXPORT"])
+if "pieces" in WHICH:
+    shoot_rows("belt_pieces_steps", row_pieces, {"wood": 4.5, "plank": 1.5, "stone": -1.5, "iron": -4.5}, (-0.6, 0.0, 0.0), label_x=-8.0, far=19.0)
 if "blocks" in WHICH:
     shoot_rows("belt_blocks_steps", row_blocks, ROWS_BLOCKS, (-1.5, 0.0, -0.8))

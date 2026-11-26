@@ -309,22 +309,18 @@ def build_overflow(name):
     return shapes
 
 
-PIVOTS = {"belt_junction_paddle": (0.0, TOP, 0.0), "belt_overflow_paddle": (0.0, TOP, 0.0)}
+BELT_PADDLE = (0.0, TOP, 0.0)   # a junction's or an overflow's paddle turns about its post (any file's <file>_paddle)
+PIECES = (("belt_straight", lambda n: build_straight(n)), ("belt_turn_from_right", lambda n: build_turn(n, "right")),
+          ("belt_turn_from_left", lambda n: build_turn(n, "left")), ("belt_bridge", lambda n: build_bridge(n)),
+          ("belt_water_straight", lambda n: build_water(n)), ("belt_water_turn_from_right", lambda n: build_water(n, "right")),
+          ("belt_water_turn_from_left", lambda n: build_water(n, "left")), ("belt_end", lambda n: build_end(n)),
+          ("belt_junction", lambda n: build_junction(n)), ("belt_overflow", lambda n: build_overflow(n)))
 
 
-def build_all():
-    return {
-        "belt_straight": build_straight("belt_straight"),
-        "belt_turn_from_right": build_turn("belt_turn_from_right", "right"),
-        "belt_turn_from_left": build_turn("belt_turn_from_left", "left"),
-        "belt_bridge": build_bridge("belt_bridge"),
-        "belt_water_straight": build_water("belt_water_straight"),
-        "belt_water_turn_from_right": build_water("belt_water_turn_from_right", "right"),
-        "belt_water_turn_from_left": build_water("belt_water_turn_from_left", "left"),
-        "belt_end": build_end("belt_end"),
-        "belt_junction": build_junction("belt_junction"),
-        "belt_overflow": build_overflow("belt_overflow"),
-    }
+def build_all(suffix=""):
+    """Every belt file, by file name. suffix names a step's copy (belt_steps.py: "_plank" gives belt_straight_plank.glb whose
+    parts are belt_straight_plank_frame and belt_straight_plank_tread, so world asks <file>_frame as for the wood belt)."""
+    return {base + suffix: build(base + suffix) for base, build in PIECES}
 
 
 def materials(folder):
@@ -339,7 +335,7 @@ def materials(folder):
 
 
 def make(name, shapes, mat):
-    piv = {k: v for k, v in PIVOTS.items() if k.startswith(name + "_")}
+    piv = {s.name: BELT_PADDLE for s in shapes if s.name == name + "_paddle"}
     return assemble(shapes, mat, piv, {})
 
 

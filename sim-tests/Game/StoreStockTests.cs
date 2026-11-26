@@ -315,6 +315,39 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(T().Shots[wood] > 0, "the last of the storehouse reached the tower");
         }
 
+        [Fact]
+        public void An_unloader_takes_from_the_first_built_storehouse_then_the_second_and_stalls_when_all_is_gone()
+        {
+            // FTT-126: nothing at the fire, two storehouses holding wood, an unloader beside the first giving onto a belt south.
+            var sim = New();
+            int wood = Item(sim, "wood");
+            int a = Store(sim), b = Store(sim, 14, 8);
+            var u = sim.Apply(new PlaceBuilding("unloader", G.Foot(10, 8, 2), 0));
+            Assert.True(u.Ok, u.ToString());
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { G.T(10, 7), G.T(10, -6) })).Ok);
+            G.Run(sim, 20 * 6);
+            sim.Apply(new DebugGive("wood", -1000000));
+            Assert.Equal(6, Feed(sim, a, wood, 6));
+            Assert.Equal(4, Feed(sim, b, wood, 4));
+            Assert.Equal(0, sim.World.FireShare(wood));
+            Assert.True(sim.Apply(new SetUnloaderItem(u.Id, wood)).Ok);
+
+            bool firstEmptied = false;
+            for (int t = 0; t < 20 * 20; t++)
+            {
+                sim.Tick();
+                Assert.True(sim.World.FireShare(wood) >= 0, $"tick {t}: the fire's share went below zero");
+                Assert.Equal(B(sim, a).Stock[wood] + B(sim, b).Stock[wood], sim.World.PileOf(wood));
+                if (B(sim, a).Stock[wood] > 0) Assert.Equal(4, B(sim, b).Stock[wood]);   // the second is untouched while the first holds any
+                else firstEmptied = true;
+            }
+            Assert.True(firstEmptied, "the first storehouse never emptied");
+            Assert.Equal(0, B(sim, a).StockTotal);
+            Assert.Equal(0, B(sim, b).StockTotal);
+            Assert.Equal(0, sim.World.PileOf(wood));
+            Assert.Equal(StallReason.PileEmpty, B(sim, u.Id).Stall);
+        }
+
         /// <summary>Walks the hero to the storehouse and lets him work there for this many seconds.</summary>
         static void Work(Hollowtide.Game.Sim sim, int seconds) => G.Run(sim, 20 * seconds);
 

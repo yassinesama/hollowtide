@@ -1,0 +1,24 @@
+#!/bin/bash
+# Runs a heavy command only while his game stays closed: waits for it to be closed first, then checks every 5 s during the run,
+# and stops the whole command (and everything it started) the moment his game opens. His game always wins.
+# Usage: tools/while_game_closed.sh <command> [arguments...]
+# Exit: the command's own exit code, or 75 when his game opened and the command was stopped (run it again later).
+# 26 Nov (FTT-089, Codex review): make sim-test checked once before starting, so a game opened a minute later ran beside the tests.
+here="$(cd "$(dirname "$0")" && pwd)"
+bash "$here/wait_game_closed.sh" || exit 1
+games() { ps -Ao pid=,comm= | awk '$2 ~ /Hollowtide(UI)?\.app\/Contents\/MacOS\/Hollowtide(UI)?$/'; }
+set -m                      # the command gets its own process group, so one kill stops it and its children (dotnet's test host)
+"$@" &
+pid=$!
+while kill -0 "$pid" 2>/dev/null; do
+  if [ -n "$(games)" ]; then
+    echo "$(date +%H:%M:%S) his game opened: stopping the run (it never runs beside his game); run it again later"
+    kill -TERM -- "-$pid" 2>/dev/null
+    sleep 5
+    kill -KILL -- "-$pid" 2>/dev/null
+    wait "$pid" 2>/dev/null
+    exit 75
+  fi
+  sleep 5
+done
+wait "$pid"

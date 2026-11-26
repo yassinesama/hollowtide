@@ -164,14 +164,13 @@ def sounds():
     return out
 
 
-ENEMIES = rows("enemies.json")
-
-
 def facts():
     world = ["unity/Assets/Hollowtide/World", "unity/Assets/Hollowtide/Bridge", "unity/Assets/Hollowtide/UI/Scripts"]
     parts = [
         name_lists(),
-        names_by_file("Enemy kinds typed by name, per code file", ENEMIES, world),
+        # 26 Nov (art, FTT-268: the enemy list was read once at import, from the shared working tree, so the commit gate's staged copy
+        # saw map's uncommitted monster rows as new facts and refused every commit): read here, from CONTENT as the caller sets it.
+        names_by_file("Enemy kinds typed by name, per code file", rows("enemies.json"), world),
         names_by_file("Building kinds typed by name, per code file", rows("buildings.json"), world),
         names_by_file("Soldier kinds typed by name, per code file", rows("units.json"), world),
         bridge_keys(),

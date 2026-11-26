@@ -61,13 +61,12 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         /// <summary>
-        /// FTT-080's gap: a tower end to end. An arrow tower on wood (its vs for the armoured class cuts the arrow to a sliver), a husk with armour 3
+        /// FTT-080's gap: a tower end to end. An arrow tower on wood (its vs for the armoured class cuts the arrow to a sliver), a husk with armour 3 (above one arrow)
         /// held in its reach, for 12 s. Returns the tower's hits on it, and how many half second looks found it holding fire because nothing it holds hurts.
         /// </summary>
         (List<float> hits, int heldAsImmune, float oneArrow) TowerOnArmour(int rules)
         {
             var c = G.Content();
-            ((JObject)c.Enemies["husk"]!)["armor"] = 3;
             c.Limits["armorLeavesAtLeast"] = 1;
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c), 1, new SimOptions { StartLevel = 5, Rules = rules, IgnoreFog = true });
             var t = sim.Content.Tables;
@@ -80,7 +79,10 @@ namespace Hollowtide.Sim.Tests.Game
             var shot = k.FeedByItem[wood]!;
             var e = t.Enemies[husk];
             float before = shot.Damage * World.Mult(e, shot, rules);   // the arrow after the tower's vs, before armour
-            float oneArrow = Math.Max(Math.Max(0f, before - 3f), rules >= World.RulesArmorFloor ? Math.Min(before, 1f) : 0f);
+            // 26 Nov (live content: the wood arrow does 4 to an armoured monster, the frozen copy 1.25): the armour is 3, or above one arrow
+            // when the content's arrow is stronger, so the scene stays the case the floor is for whatever the arrow's number
+            e.Armor = Math.Max(3f, (float)Math.Ceiling(before) + 1f);
+            float oneArrow = Math.Max(Math.Max(0f, before - e.Armor), rules >= World.RulesArmorFloor ? Math.Min(before, 1f) : 0f);
             Assert.True(sim.World.Buildings.TryResolve(r.Id, out int bs));
             ref Building b = ref sim.World.Buildings.items[bs];
             b.Stock[wood] = 0; b.StockTotal = 0; b.Shots[wood] = shot.StoreMax > 0 ? shot.StoreMax : k.HopperMax;
@@ -101,7 +103,7 @@ namespace Hollowtide.Sim.Tests.Game
                 Assert.True(sim.World.Enemies.TryResolve(id, out es));
                 sim.World.Enemies.x[es] = at.x; sim.World.Enemies.y[es] = at.y; sim.World.Enemies.freezeLeft[es] = 1f;   // held in its reach
             }
-            output.WriteLine($"rules {rules}: one wood arrow is {before} before armour 3, {oneArrow} expected; {hits.Count} hits ({string.Join(", ", hits.Distinct())}), held as immune {heldAsImmune} looks");
+            output.WriteLine($"rules {rules}: one wood arrow is {before} before armour {e.Armor}, {oneArrow} expected; {hits.Count} hits ({string.Join(", ", hits.Distinct())}), held as immune {heldAsImmune} looks");
             return (hits, heldAsImmune, oneArrow);
         }
 

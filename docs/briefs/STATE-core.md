@@ -64,6 +64,10 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - docs/why/Depot.md (the depot: the retired sawmill's pass through made a row word "passesThrough", one kind until empty, a tier's absolute "hopperMax" 60, 100, 150, 250) and docs/why/BeltTiers.md (the belt row takes the tiers ladder, BeltPiece a step byte, the walls' drag upgrade extended; per piece speed already exists). Both wait for shift-audit's yes, after the playable build. No code.
 - A1 answers (mine speed by node kind exists, what a tier scales, quarter prices per tile work) at the end of docs/briefs/BRIEF-next-build.md.
 
+## Landed 26 Nov: FTT-242 night 10 before-133 case pinned (11a8f62f)
+
+- NightTenCrowdTests' old-rules case plays sim-tests/fixtures/night10-abbey-wave.json (abbey night 10 as of d61eb408) over the live content and checks the throw says "stuck watch:". The rules-133 case still reads the live night.
+
 ## Landed 26 Nov: FTT-237 Codex review of build 10, four rule fixes (06d0b9c7, synced)
 
 - Under the rules that brought them (133, 131). World.GoesThrough (World.Towers.cs) is the one hurtOnlyBy question for DamageEnemy and the sword's stagger. World.DrumScale (World.EnemyAttacks.cs) is the drum's blow scale for EnemyDamage and WallHit (WallHit now internal for tests). Formation leaves a charge and its back off alone (chargeLeft, backLeft). UpgradeBeltRun: only plain tiles seed the run's lowest step.

@@ -756,6 +756,14 @@ Yassine saw a maker with a full output keep taking inputs and keep producing on 
 - Every minute he summons a boss, one at a time, starting with the weakest (hound, ox, mother, dragon, skull colossus). That is the urgency to kill him.
 - The night does not end while he lives.
 
+## What the necromancer summons, and how strong, 26 Nov 2026 (rules 132)
+
+- The list (FTT-225): bone hounds, once a rift ox, once a bone dragon, one a minute.
+- A summoned monster takes its numbers from its own row in content/enemies.json, the one source of truth, at that night's strength like a wave one. The necromancer only adds coefficients.
+- The coefficients live in the necromancer's row, in its "summons" list, one short line per summons: life, damage, speed. 1 keeps the monster's own number; all three are written on every line (a missing one stops the game at load and the content check names it). A plain name with no numbers also works and means a wave one.
+- Worked example: `{"enemy": "rift_ox", "life": 0.5, "damage": 1, "speed": 1}` gives a rift ox with half the life a wave ox has that night (10500 times the night's strength, halved), the same hits, the same walk. Change a number, restart the game, and it applies.
+- Speed is the walk. An ox's charge run keeps its row's speed.
+
 ## Attack-move key, 10 Nov 2026
 
 A stays a camera key (WASD). Attack-move is M, then a click (F and G are bar keys: junction and gate; M was the only free letter).

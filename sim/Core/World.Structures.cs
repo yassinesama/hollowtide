@@ -852,7 +852,7 @@ namespace Hollowtide.Core
             {
                 if (!Nodes.IsAlive(s)) continue;
                 ref Node n = ref Nodes.items[s];
-                bool wasBare = n.Remaining < 1f;
+                bool wasBare = n.Remaining < 1f; if (n.OccupiedBy != 0 && Rules >= RulesOnNode) continue;   // FTT-371: a node a gatherer stands on neither regrows nor goes; its gatherer pulls the next one
                 if (wasBare && Blocks(n.Kind) && BuiltOnNode(n)) { RemoveNode(s, events); continue; }
                 if (RegrowMultiplier <= 0 || n.RegrowPerSecond <= 0 || n.Remaining >= n.MaxAmount) continue;
                 n.Remaining = Math.Min(n.MaxAmount, n.Remaining + n.RegrowPerSecond * RegrowMultiplier);

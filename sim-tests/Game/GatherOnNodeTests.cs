@@ -202,6 +202,42 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(pulledSlot, NodeSlotOf(sim, camp));   // never hops to another node
         }
 
+        /// <summary>
+        /// FTT-371, found by the newcomer's guided games: with trees regrowing as in a game, a camp cuts its tree bare and goes on with the next
+        /// one pulled onto its spot; the bare tree under it is not taken away first (which left the camp with nothing, for good).
+        /// </summary>
+        [Fact]
+        public void With_trees_regrowing_a_camp_cuts_its_tree_bare_and_goes_on_with_the_next_one_pulled_in()
+        {
+            var sim = Game();
+            var trees = NodesOf(sim, "woods");
+            var camps = new List<int>();
+            foreach (var t in trees)   // four camps, apart: which comes first in a tick, the pull or the regrow pass, varies with the camp
+            {
+                if (camps.Count == 4) break;
+                if (trees.Count(o => o.id != t.id && Vec2.Dist(o.pos, t.pos) <= PullTiles * GameContent.TileSize) < 3) continue;
+                if (camps.Any(c => { sim.World.Buildings.TryResolve(c, out int cs); return Vec2.Dist(sim.World.Buildings.items[cs].Pos, t.pos) < 2 * PullTiles * GameContent.TileSize; })) continue;
+                if (!sim.Check(new PlaceBuilding("lumber_camp", t.pos, 0)).Ok) continue;
+                camps.Add(Place(sim, "lumber_camp", t.pos));
+            }
+            Assert.True(camps.Count >= 2, "fewer than two camp spots");
+            var events = new List<SimEvent>();
+            var made = new Dictionary<int, int>();
+            for (int t = 0; t < Ticks(240); t++)   // 240 s: a tree of half purity gives 40 wood in 80 s
+            {
+                foreach (var e in sim.Tick()) { events.Add(e); if (e.Type == CoreEvents.ItemProduced && camps.Contains(e.Id)) made[e.Id] = made.GetValueOrDefault(e.Id) + 1; }
+                foreach (int c in camps) if (sim.World.Buildings.TryResolve(c, out int s)) { ref var b = ref sim.World.Buildings.items[s]; System.Array.Clear(b.Out, 0, b.Out.Length); b.OutTotal = 0; }
+            }
+            foreach (int camp in camps)
+            {
+                int pulls = events.Count(e => e.Type == (int)EventType.NodePulled && e.Other == camp);
+                output.WriteLine($"camp {camp}: {made.GetValueOrDefault(camp)} wood in 240 s, {pulls} trees pulled in");
+                Assert.True(pulls >= 2, $"camp {camp}: only {pulls} trees pulled in 240 s");
+                Assert.True(made.GetValueOrDefault(camp) >= 100, $"camp {camp}: only {made.GetValueOrDefault(camp)} wood in 240 s");
+                Assert.True(NodeSlotOf(sim, camp) >= 0 && sim.World.Nodes.IsAlive(NodeSlotOf(sim, camp)), $"camp {camp} is left with no tree");
+            }
+        }
+
         [Fact]
         public void The_picture_gives_each_nodes_amount_left_as_a_share()
         {

@@ -119,6 +119,12 @@ class LivePublish(unittest.TestCase):
         self.assertNotEqual(self.tool.main([]), 0)
         self.assertEqual(self.records()[0]["status"], "failed")
 
+    def test_an_unknown_word_is_refused_before_anything_is_made_or_uploaded(self):
+        self.assertNotEqual(self.tool.main(["--dry"]), 0)
+        self.assertEqual(self.uploads, [])
+        self.assertEqual(self.records(), [])
+        self.assertFalse(os.path.exists(os.path.join(self.tool.SITE, "rows.json")))
+
     def test_an_empty_address_is_refused_before_anything_is_made(self):
         self.write("content/live.json", json.dumps({"address": ""}) + "\n")
         git(self.repo, "commit", "-q", "-am", "off")

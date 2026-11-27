@@ -112,6 +112,10 @@ def read_back(address):
 
 def main(argv):
     started = time.time()
+    unknown = [a for a in argv if a != "--no-upload"]
+    if unknown:
+        say("refused: unknown " + " ".join(unknown) + "; the only option is --no-upload; nothing made, nothing online")
+        return 2
     no_upload = "--no-upload" in argv
     say("live publish: start" + (" (no upload)" if no_upload else ""))
     address = json.loads(git("show", "HEAD:content/live.json")).get("address", "")

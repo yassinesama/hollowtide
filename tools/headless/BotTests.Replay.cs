@@ -10,14 +10,11 @@ namespace Hollowtide.Headless
 {
     /// <summary>
     /// The replay's resync (FTT-103, REPLAY_RESYNC in Replay.cs), kept true by a test (FTT-135). His Mac game rounds some float sums unlike the
-    /// replay's .NET, so a replay of his log drifts; the replay goes on from the state his game saved at each dusk and dawn. The fixture
-    /// (fixtures/replay-resync) is a small recorded game with two saved states, written by a game that was nudged off its log before each state
-    /// (wood given that the log does not hold, the stand-in for his drift), on a frozen copy of the content it was played on, so a later content
-    /// change does not refuse its states. HT_REPLAY_FIXTURE_WRITE=1 writes it again (then read its diff).
-    /// The frozen copy only guards against content edits: a rules change that reads a new content field or row counts more content
-    /// objects from the same files, and the states are refused as old_save (rules 132 to 144, FTT-336, test stale, not a replay fault).
-    /// Write it again then, from the committed content only (git archive HEAD content into a folder laid out as content/ beside
-    /// tools/headless/fixtures/, bot-tests --only resync --content there), so another session's unfinished content never lands in it.
+    /// replay's .NET, so a replay of his log drifts; the replay goes on from the state his game saved at each dusk and dawn. The fixture is a
+    /// small recorded game with two saved states, written by a game that was nudged off its log before each state (wood given that the log does
+    /// not hold, the stand-in for his drift). Since FTT-349 it is written at every run, in a folder of its own, from the content the tests run
+    /// on: a stored one held whole saved states, and every rules change that read a new content field and every new row refused them as old
+    /// saves (FTT-336, then FTT-334's rows, both on 27 Nov). A second test adds a harmless item row to that content.
     /// </summary>
     public static partial class BotTests
     {
@@ -26,16 +23,37 @@ namespace Hollowtide.Headless
 
         static readonly (string Name, Func<ContentSet, string?> Run)[] ReplayTests =
         {
-            ("replay resync-ends-on-his-last-state", _ => ReplayResync()),
+            ("replay resync-ends-on-his-last-state", _ => ReplayResync(FindContentDir())),
+            // FTT-349: a harmless new content row (an item no recipe uses) leaves the test green: the fixture is played on the content given
+            ("replay resync-survives-a-new-content-row", _ =>
+            {
+                string src = Path.Combine(Path.GetTempPath(), "ht-replay-newrow-" + Environment.ProcessId);
+                if (Directory.Exists(src)) Directory.Delete(src, true);
+                Directory.CreateDirectory(Path.Combine(src, "maps"));
+                foreach (var f in Directory.GetFiles(FindContentDir(), "*.json")) File.Copy(f, Path.Combine(src, Path.GetFileName(f)));
+                File.Copy(Path.Combine(FindContentDir(), "maps", "abbey.json"), Path.Combine(src, "maps", "abbey.json"));
+                var items = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(src, "items.json")));
+                var row = (Newtonsoft.Json.Linq.JObject)items["wood"]!.DeepClone(); row["name"] = "test pebble"; row["plural"] = "test pebbles";
+                items["test_pebble"] = row;
+                File.WriteAllText(Path.Combine(src, "items.json"), items.ToString());
+                try { return ReplayResync(src); } finally { Directory.Delete(src, true); }
+            }),
         };
 
-        static string ReplayFixtureDir() => Path.GetFullPath(Path.Combine(FindContentDir(), "..", "tools", "headless", "fixtures", "replay-resync"));
-
-        static string? ReplayResync()
+        /// <summary>
+        /// FTT-349: the fixture is written at each run, in a folder of its own, from the content given (a copy of it frozen inside), then checked.
+        /// A stored fixture held whole saved states, which a later rules or content change refuses as old saves (twice on 27 Nov).
+        /// </summary>
+        static string? ReplayResync(string content)
         {
-            string dir = ReplayFixtureDir(), content = Path.Combine(dir, "content"), log = Path.Combine(dir, "run.jsonl");
-            if (Environment.GetEnvironmentVariable("HT_REPLAY_FIXTURE_WRITE") == "1") WriteReplayFixture(dir, FindContentDir());
-            if (!File.Exists(log)) return "no fixture at " + dir + " (HT_REPLAY_FIXTURE_WRITE=1 writes it)";
+            string dir = Path.Combine(Path.GetTempPath(), "ht-replay-resync-" + Environment.ProcessId + "-" + Guid.NewGuid().ToString("N").Substring(0, 6));
+            try { WriteReplayFixture(dir, content); return ReplayResyncIn(dir); }
+            finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+        }
+        /// <summary>The resync checks on a fixture folder (its log, its two states, its content).</summary>
+        static string? ReplayResyncIn(string dir)
+        {
+            string content = Path.Combine(dir, "content"), log = Path.Combine(dir, "run.jsonl");
 
             // what his game holds at the end: his last state, the log's commands at its tick, then the one tick the replay plays after the log
             var parsed = CommandLog.Read(File.ReadAllLines(log));
@@ -78,7 +96,7 @@ namespace Hollowtide.Headless
         }
 
         /// <summary>
-        /// HT_REPLAY_FIXTURE_WRITE=1: the abbey with today's content (frozen into the fixture), three lumber camps ordered and logged, wood
+        /// The fixture: the abbey with the given content (a copy frozen into the fixture), three lumber camps ordered and logged, wood
         /// given without a log line before each state (his drift), the whole state saved at ticks FirstState and LastState, one last order at LastState.
         /// </summary>
         static void WriteReplayFixture(string dir, string liveContent)
@@ -88,7 +106,6 @@ namespace Hollowtide.Headless
             Directory.CreateDirectory(Path.Combine(content, "maps"));
             foreach (var f in Directory.GetFiles(liveContent, "*.json")) File.Copy(f, Path.Combine(content, Path.GetFileName(f)));
             File.Copy(Path.Combine(liveContent, "maps", "abbey.json"), Path.Combine(content, "maps", "abbey.json"));
-            File.WriteAllText(Path.Combine(content, "FROZEN_FROM"), "the content the replay fixture was played on (BotTests.Replay.cs); written again with HT_REPLAY_FIXTURE_WRITE=1\n");
 
             var map = MapData.FromFile(Path.Combine(content, "maps", "abbey.json"));
             var sim = Sim.Create(map, ContentSet.FromDirectory(content), 1, new SimOptions { CrowdSpacingScale = 1f });
@@ -121,7 +138,6 @@ namespace Hollowtide.Headless
             Until(LastState); File.WriteAllBytes(Path.Combine(dir, $"run.{LastState}.state"), sim.SaveState());
             Order(new DebugGive("stone", 1));   // the pile is spent by now: a free order, logged
             File.WriteAllLines(Path.Combine(dir, "run.jsonl"), lines);
-            Console.WriteLine($"     replay fixture written in {dir}");
         }
     }
 }

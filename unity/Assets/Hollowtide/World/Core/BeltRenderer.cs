@@ -30,6 +30,16 @@ namespace Hollowtide.World
         static readonly List<Spot> hidden = new List<Spot>();
         public static void Hide(Vector2 at, float radius, float seconds) => hidden.Add(new Spot { at = at, centre = at, radius = radius, until = Time.time + seconds });
         public static void HideRiding(Vector2 at, Vector2 vel, float radius, float seconds) => hidden.Add(new Spot { at = at, centre = at, radius = 0.2f, until = Time.time + seconds, riding = true });
+        readonly HashSet<int> elevatorTiles = new HashSet<int>();
+        // FTT-384: the two tiles of a belt elevator are drawn by the elevator drawing (WorldGame.Elevators.cs), never as flat belt tiles; an item riding one is drawn on its plate there.
+        void NoteElevatorTiles(RenderSnapshot cur)
+        {
+            elevatorTiles.Clear();
+            for (int e = 0; e < cur.ElevatorCount; e++) { elevatorTiles.Add(cur.ElevatorId[e]); elevatorTiles.Add(cur.ElevatorTailId[e]); }
+        }
+        bool OnElevator(RenderSnapshot cur, int tile) => elevatorTiles.Count > 0 && elevatorTiles.Contains(cur.BeltId[tile]);
+        bool Drawable(RenderSnapshot cur, int item, int kind) => kind >= 0 && kind < batches.Count && cur.ItemRide[item] < 0f;
+        public static int ItemsHidden => hiddenFrame == Time.frameCount ? hiddenNow : 0;   // check (FTT-410): belt items a hide spot held back this frame
         public static int HiddenMost;   // check: the most belt items hidden at once in one frame (a spot holds one)
         static int hiddenNow, hiddenFrame = -1;
         // Once a frame, before the items are drawn: each riding spot moves to the belt item nearest to it (within a metre), where it was last frame.
@@ -236,9 +246,11 @@ namespace Hollowtide.World
             }
             bool litOn = oak && HighlightIds.Count > 0;
             if (litOn) { litMat ??= WorldKit.Toon(new Color(1f, 0.85f, 0.35f), null, 0f, new Color(0.8f, 0.6f, 0.2f)); for (int k = 0; k < Shapes; k++) lit[k] ??= new InstancedBatch(woodTread[k], litMat, false); for (int k = 0; k < Shapes; k++) lit[k].Clear(); }
+            // FTT-384: the two tiles of a belt elevator are drawn by the elevator drawing (WorldGame.Elevators.cs), never as flat belt tiles.
+            NoteElevatorTiles(cur);
             for (int i = 0; i < cur.BeltCount && i < placed.Length; i++)
             {
-                if (!view.Contains(new Vector2(cur.BeltPosX[i], cur.BeltPosY[i]))) continue;
+                if (!view.Contains(new Vector2(cur.BeltPosX[i], cur.BeltPosY[i])) || OnElevator(cur, i)) continue;
                 int k = shape[i];
                 int tier = cur.BeltTier[i];
                 var S = tier > 0 && tier < sets.Length && sets[tier] != null ? sets[tier] : sets[0];
@@ -278,7 +290,7 @@ namespace Hollowtide.World
             for (int i = 0; i < cur.BeltItemCount; i++)
             {
                 int k = cur.ItemKind[i];
-                if (k < 0 || k >= batches.Count) continue;
+                if (!Drawable(cur, i, k)) continue;
                 float x = Mathf.Lerp(cur.ItemPrevX[i], cur.ItemX[i], alpha), y = Mathf.Lerp(cur.ItemPrevY[i], cur.ItemY[i], alpha);
                 if (!view.Contains(new Vector2(x, y))) continue;
                 if (hidden.Count > 0 && Hidden(x, y)) continue;

@@ -416,7 +416,7 @@ namespace Hollowtide.World
         const float LeaveSeconds = 0.12f;   // a waiting arrow stays this long after its belt item appears: the belt item is drawn a frame after the event
         const float EntrySpeed = 1.5f;   // metres a second a piece slides from the belt's end to its place on the bed
         public const float StepLimit = 0.25f;
-        public static int StepJumps; public static float StepMax; public static string StepWhere = "";
+        public static int StepJumps; public static float StepMax; public static string StepWhere = ""; public static Vector3 StepAt;   // StepAt: where the last jump landed
         public static float PlantJump;
         static bool stepOn; static Vector2 stepCentre; static float stepRadius;
         static int stepFrame = -1;
@@ -452,7 +452,7 @@ namespace Hollowtide.World
                     if (best < float.MaxValue) StepMax = Mathf.Max(StepMax, Mathf.Min(best, 5f));
                     if (best >= StepLimit && stepLogged++ < 30)
                         Debug.Log($"step jump: {stepNowTag[n]} at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}), {best:0.00} m from the nearest piece a frame before ({(near >= 0 ? stepPrevTag[near] : "none")}), frame {Time.frameCount}, {Time.unscaledDeltaTime * 1000f:0} ms");
-                    if (best >= StepLimit) { StepJumps++; StepWhere = $"a piece at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}) has nothing within {StepLimit} m of it one frame before (nearest {best:0.00} m)"; }
+                    if (best >= StepLimit) { StepJumps++; StepAt = p; StepWhere = $"a piece at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}) has nothing within {StepLimit} m of it one frame before (nearest {best:0.00} m)"; }
                 }
             stepPrev.Clear(); stepPrev.AddRange(stepNow); stepNow.Clear();
             stepPrevTag.Clear(); stepPrevTag.AddRange(stepNowTag); stepNowTag.Clear();

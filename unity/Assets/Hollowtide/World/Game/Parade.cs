@@ -159,6 +159,7 @@ namespace Hollowtide.World
                 "filmshape" => FilmShapeScene(),
                 "filmvideo" => FilmVideoScene(),
                 "filmsmooth" => FilmSmoothScene(),
+                "beltwatch" => BeltWatchScene(),
                 "filmshot" => FilmShotScene(),
                 "spots" => SpotsScene(),
                 "record" => RecordScene(),

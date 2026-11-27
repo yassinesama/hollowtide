@@ -737,6 +737,7 @@ namespace Hollowtide.World
             Hollowtide.Game.Catalog cat = null;
             try { cat = ContentSource.Read(content); } catch (System.Exception e) { Debug.LogWarning("world: the content catalog was not read: " + e.Message); }
             if (cat != null) belts.Speed = cat.Tables.Belt.Speed;
+            belts.ItemNames = sim.ItemNames;
             foreach (var name in sim.ItemNames)
             {
                 var c = Hex(cat?.Item(name)?.Color, Color.grey);

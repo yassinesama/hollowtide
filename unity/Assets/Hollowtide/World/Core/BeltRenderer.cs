@@ -61,6 +61,39 @@ namespace Hollowtide.World
         struct Bed { public Vector2 Centre, Half; public float Rise, Reach; }
         struct Tilt { public Vector2 Centre, Way, Far; public float Rise, Length; public bool Any => Rise > 0f; }
         readonly List<Bed> beds = new List<Bed>();
+        public IReadOnlyList<string> ItemNames;   // set by the game layer: the item names, in the order of Looks
+
+        // 26 Nov (FTT-321, build 6: pieces jumped 1.46 m inside the fletcher): where the last belt item of each kind that entered a machine
+        // was drawn, so the piece the machine shows for it starts there and slides to its place on the bed instead of appearing at the
+        // lane's start. The closest item to the machine within a short window is kept (the one about to go in, not the queue behind it).
+        struct Entry { public Vector3 At; public float Dist, Time; }
+        readonly Dictionary<(int, int, int), Entry> entries = new Dictionary<(int, int, int), Entry>();
+        const float EntryReach = 0.9f, EntryWindow = 0.4f;
+        static (int, int) CentreKey(Vector2 c) => (Mathf.RoundToInt(c.x * 2f), Mathf.RoundToInt(c.y * 2f));
+
+        void NoteEntry(Vector2 at, int kind, Vector3 drawnAt)
+        {
+            foreach (var b in beds)
+            {
+                float d = (at - b.Centre).magnitude;
+                if (Mathf.Abs(at.x - b.Centre.x) > b.Half.x + EntryReach || Mathf.Abs(at.y - b.Centre.y) > b.Half.y + EntryReach) continue;
+                var (kx, ky) = CentreKey(b.Centre); var key = (kx, ky, kind);
+                if (entries.TryGetValue(key, out var old) && Time.time - old.Time < EntryWindow && old.Dist < d) continue;
+                entries[key] = new Entry { At = drawnAt, Dist = d, Time = Time.time };
+            }
+        }
+
+        // The place a belt item of this kind last went into the machine whose middle is at (x, z), when that was a moment ago.
+        public bool EntryOf(float x, float z, string item, out Vector3 at)
+        {
+            at = default;
+            int kind = -1;
+            if (ItemNames != null) for (int i = 0; i < ItemNames.Count; i++) if (ItemNames[i] == item) { kind = i; break; }
+            if (kind < 0) return false;
+            var (kx, ky) = CentreKey(new Vector2(x, z));
+            if (!entries.TryGetValue((kx, ky, kind), out var e) || Time.time - e.Time > 1.5f) return false;
+            at = e.At; return true;
+        }
         readonly Dictionary<(int, int), Tilt> tilts = new Dictionary<(int, int), Tilt>();
         public readonly List<float> TiltSlopes = new List<float>();   // checks: each tilted piece's rise over its run, the way it was drawn
         public int TiltedPieces => tilts.Count;   // checks: the belt pieces drawn tilted to or from a machine's bed
@@ -233,6 +266,7 @@ namespace Hollowtide.World
                 var rot = (dir.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(dir) : Quaternion.identity) * look.Turn;
                 var drawnAt = WorldKit.ToWorld(x, y, height);
                 MakerPass.StepNote(drawnAt);   // FTT-321: the step check sees every drawn belt item
+                if (beds.Count > 0) NoteEntry(new Vector2(x, y), k, drawnAt);
                 batches[k].Add(Matrix4x4.TRS(drawnAt, rot, look.Scale * ItemScale));
             }
             // Items hopping off a belt into a tower beside it (17 Nov, sim 017ee9e): a short arc from the tile into the building, smaller

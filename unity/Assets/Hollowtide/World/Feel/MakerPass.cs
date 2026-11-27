@@ -32,7 +32,8 @@ namespace Hollowtide.World
             public string Item;
             // What it was before the saw made it (the log a plank stack was cut from): its width parts the two stacks.
             public string From;
-            public float Along, OutSpeed, MadeAt, Work, Side;
+            public float Along, OutSpeed, MadeAt, Work, Side, Born;
+            public Vector3 Entry; public bool HasEntry;   // where the belt item went in: the piece slides from there (EntrySeconds) to its place on the bed
             public bool Made, Split;   // Split: a bundle the saw has cut in two, its half logs A and B
             public bool Held;          // made, waiting at the working part until the sim says it really left (ItemOut)
             public float PoppedAt = -1f;   // real time the half logs turned into plank stacks (their bounce)
@@ -190,7 +191,8 @@ namespace Hollowtide.World
                 float stop = Mathf.Min(spot, ahead[lane] - Spacing);
                 p.Along = Mathf.Min(p.Along + speed * dt, Mathf.Max(p.Along, stop));
                 ahead[lane] = p.Along;
-                if (spot - p.Along < AtSpot) { working = true; p.Work += dt; }
+                // (build 6: a piece waiting at the spot for the rest of its recipe kept the wheels turning while the rules said the maker was stalled)
+                if (spot - p.Along < AtSpot && m.Stall == "") { working = true; p.Work += dt; }
             }
             for (int n = m.Pieces.Count - 1; n >= 0; n--)
                 if (m.Pieces[n].Made && m.Pieces[n].Along >= exit) { if (m.Pieces[n] == watched) watched = null; Drop(m.Pieces[n]); m.Pieces.RemoveAt(n); }
@@ -329,6 +331,7 @@ namespace Hollowtide.World
             // The combiner's two kinds slide together while the vise works.
             if (m.How == "joiner" && !p.Made) side *= 1f - 0.6f * Mathf.Clamp01(p.Work / WorkSeconds);
             at += across * side;
+            if (p.HasEntry && Time.time - p.Born < EntrySeconds) { float k = (Time.time - p.Born) / EntrySeconds; at = Vector3.Lerp(p.Entry, at, k * k * (3f - 2f * k)); }
             float size = 1f;
             if (m.How == "kiln")
                 size = p.Made ? Mathf.Clamp01((p.Along - m.Half) / DomeReach) : Mathf.Clamp01((m.Half - p.Along) / DomeReach);
@@ -361,6 +364,7 @@ namespace Hollowtide.World
         // piece's place is noted each frame, the belt items and the pieces riding the machine alike (BeltRenderer and MakerPass.Set call
         // StepNote). A piece inside the region whose place has no piece within a quarter tile of it in the frame before is a jump: counted,
         // the largest step kept, and said where. PlantJump moves one noted piece a half metre once, to prove the check goes red.
+        const float EntrySeconds = 0.35f;   // a piece slides from the belt's end to its place on the bed in this long
         public const float StepLimit = 0.25f;
         public static int StepJumps; public static float StepMax; public static string StepWhere = "";
         public static float PlantJump;
@@ -449,7 +453,10 @@ namespace Hollowtide.World
             if (onTable >= MostShown || inLane >= (side != 0f ? 2 : MostShown)) return;
             var a = Make(item, 1f);
             if (a == null) return;
-            m.Pieces.Add(new Piece { A = a, Item = item, Side = side });
+            var piece = new Piece { A = a, Item = item, Side = side, Born = Time.time };
+            var belts = Object.FindFirstObjectByType<BeltRenderer>();
+            if (belts != null && belts.EntryOf(m.Root.position.x, m.Root.position.z, item, out var entry)) { piece.Entry = entry; piece.HasEntry = true; }
+            m.Pieces.Add(piece);
         }
 
         // An item made: what waits at the working part goes into it, and it rides out of the front.

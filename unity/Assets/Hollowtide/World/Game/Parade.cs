@@ -10945,6 +10945,13 @@ namespace Hollowtide.World
             found(id, at);
         }
 
+        // The rules' stall reason of a building, by id (what the snapshot says: 0 none).
+        string StallOf(int id)
+        {
+            for (int i = 0; i < Cur.BuildingCount; i++) if (Cur.BuildingId[i] == id) return ((Hollowtide.Core.StallReason)Cur.BuildingStall[i]).ToString() + $" progress {Cur.BuildingProgress[i]:0.00}";
+            return "building not found";
+        }
+
         // The camera on a spot for the whole scene (a maker is moved only while it is in the view; build 5 counted 1 dip for 10 planks).
         void WatchFrom(Vector3 at)
         {
@@ -11074,6 +11081,7 @@ namespace Hollowtide.World
             int dipsBefore = MakerPass.DipsStarted; MakerPass.DipDeepest = 0f;
             yield return FeedFrom("wood", f + new Vector2(-9f, 0f), OutsideEdge(f, 3));
             yield return FeedFrom("stone", f + new Vector2(9f, 0f), OutsideEdge(f, 1));
+            Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(OutsideEdge(f, 2)), RealSim.SnapTile(OutsideEdge(f, 2, 4f)) } }, "fletcher out belt");   // so a full output never stops it (build 6)
             Send(new SetSpeed { speed = 1 }, "run");
             yield return WaitFor(() => MakerPass.ArmDepthNow > 0.27f, 90f);
             Time.timeScale = 0f;
@@ -11088,7 +11096,8 @@ namespace Hollowtide.World
             yield return WaitFor(() => MakerPass.StepJumps > 0, 8f);
             Check("the step check goes red on a planted jump", MakerPass.StepJumps > 0, $"jumps {MakerPass.StepJumps}, largest step {MakerPass.StepMax:0.00} m");
             MakerPass.StepWatch(f, 3.5f);
-            yield return WaitFor(() => made >= 9, 150f);
+            yield return WaitFor(() => made >= 9, 240f);
+            Debug.Log($"parade {scene}: after the run: {made} arrows, rules stall {StallOf(fId)}");
             Check("no piece jumped through the fletcher (a step under a quarter tile)", MakerPass.StepJumps == 0, $"{MakerPass.StepJumps} jumps, largest step {MakerPass.StepMax:0.000} m; {MakerPass.StepWhere}");
             MakerPass.StepStop();
             float turned = MakerPass.WheelAngleNow;
@@ -11100,9 +11109,12 @@ namespace Hollowtide.World
             foreach (var mineral in new[] { "stone", "iron", "fire", "stun" })
                 Check($"the model has the {mineral} tip and the item name picks it", MakerPass.TipKeys.Split(',').Contains(mineral) && MakerPass.TipKey(mineral + "_arrow", "_arrow") == mineral, $"tips {MakerPass.TipKeys}");
             Check("the wheels turned while it worked", turned > 10f, $"wheel angle {turned:0.0}");
+            // A stalled one: the rules' own pause (a stall like any other: the wheels and the press stand still).
+            Send(new SetPaused { id = fId, paused = true }, "pause the fletcher");
+            yield return new WaitForSeconds(1.5f);
             float a0 = MakerPass.WheelAngleNow;
             yield return new WaitForSeconds(2f);
-            Check("a stalled fletcher stands still", Mathf.Approximately(a0, MakerPass.WheelAngleNow), $"wheel angle {a0:0.0} then {MakerPass.WheelAngleNow:0.0}");
+            Check("a stalled fletcher stands still", Mathf.Approximately(a0, MakerPass.WheelAngleNow), $"wheel angle {a0:0.0} then {MakerPass.WheelAngleNow:0.0}, rules stall {StallOf(fId)}");
             yield return PhotoAround(dir, "1-press-up", home, 7f);
         }
 

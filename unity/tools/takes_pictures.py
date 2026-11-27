@@ -3,10 +3,14 @@ coroutine it starts or waits on (followed to any depth), calls Photo, PhotoAroun
 
 parade.sh gives such a scene a real window; with no graphics every picture fails. 21 Nov: the sinking scene took its pictures in
 its watcher coroutine (SinkWatch), the old check read only the scene's own function, so it ran with no graphics and all 8 failed."""
+import glob
+import os
 import re
 import sys
 
-text = open(sys.argv[1], errors="ignore").read()
+# 27 Nov (FTT-392): the scenes left Parade.cs for one partial file each (Parade.<Name>.cs); every Parade*.cs beside it is read.
+folder = os.path.dirname(os.path.abspath(sys.argv[1]))
+text = "\n".join(open(p, errors="ignore").read() for p in sorted(glob.glob(os.path.join(folder, "Parade*.cs"))))
 starts = {m.group(1): m.start() for m in re.finditer(r"^        IEnumerator (\w+)\(", text, re.M)}
 order = sorted(starts.values()) + [len(text)]
 

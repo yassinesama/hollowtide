@@ -285,7 +285,8 @@ for scene in $scenes; do
   [ "$limit" = - ] && limit=$LIMIT
   # 20 Nov: a scene may declare its own limit with a comment in its function in Parade.cs: "// parade limit: <seconds>" (rampall
   # places every building kind and needs more than 90 s; a list here was the only way, and its author could not know it).
-  if [ -n "${fn:-}" ]; then own=$(awk -v f="IEnumerator $fn(" 'index($0, f) { on = 1; next } on && /^        IEnumerator / { exit } on && match($0, /parade limit: [0-9]+/) { print substr($0, RSTART + 14, RLENGTH - 14); exit }' "$ROOT/unity/Assets/Hollowtide/World/Game/Parade.cs"); [ -n "$own" ] && limit=$own; fi
+  # 27 Nov (FTT-392): the scene functions live in Parade.<Name>.cs, so every Parade*.cs is read.
+  if [ -n "${fn:-}" ]; then own=$(awk -v f="IEnumerator $fn(" 'FNR == 1 { on = 0 } index($0, f) { on = 1; next } on && /^        IEnumerator / { exit } on && match($0, /parade limit: [0-9]+/) { print substr($0, RSTART + 14, RLENGTH - 14); exit }' "$ROOT"/unity/Assets/Hollowtide/World/Game/Parade*.cs); [ -n "$own" ] && limit=$own; fi
   ends=$((SECONDS + limit))
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$SECONDS" -ge "$ends" ]; then kill "$pid"; echo "parade $scene: stopped after ${limit}s"; bad=1; break; fi

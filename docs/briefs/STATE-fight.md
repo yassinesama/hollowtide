@@ -1,3 +1,9 @@
+# feed-the-towers-fight: state, 26 Nov night, two gates waves (FTT-287, card two-gates-harder)
+
+- The two gates waves are made by the sheet (content/maps/designs/two-gates.sheet.json, calc block) from the abbey's nights, never typed in the map. New words there: nightScale (1.15, night crowd only) and days ({day: {swap, add}}). Rebuild: python3 -I content/map_sheet.py waves <sheet>, then python3 -I content/safe_map.py two-gates. Never map-sheet-draw on this map: it redraws the whole drawing and loses FTT-289's riftOut.
+- Commits 65e53bc2 (content), 0baf4d7c (changelog, drawing). Night counts 14 to 22 percent up; days 2 to 7 got bats, blue archers on 2 to 4.
+- Traps: the generic bot (difficulty bench) falls on two gates night 2 even on the old waves, so it says nothing there; the sheet calculator (make map-sheet-calc) is the measure. 4 sheet tests were already red on HEAD (3 Calc tests replace the schedule and waves_from_sheet then refuses the missing nights; the road and doorway test). 3 live content rules tests red on mountain-hold and first are FTT-318's.
+
 # feed-the-towers-fight: state, 26 Nov evening, three diagnoses from his abbey run 16:10 (FTT-261 necro-idle, FTT-265 monsters-mill, FTT-252 drummer-earlier)
 
 - Probe 141d45e8 (tools/headless/NecroTrace.cs, hooks in Replay.cs): REPLAY_NECRO=1 make replay traces each necromancer every second plus its wind ups, throws, summons, raises, and a census at dusk and dawn; REPLAY_MILL=1 prints every 5 s of night, by kind, the living count, metres gained toward the fire and who stands still; with REPLAY_UPTO it plays on past the log's last command.

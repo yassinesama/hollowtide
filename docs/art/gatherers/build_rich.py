@@ -7,26 +7,31 @@ The building stands BESIDE its resource (on a tile touching one of its four side
 resource and pulls it in; the work happens at the building. Footprint 2 by 2, origin its middle at the ground, the belt
 leaves at the front (-z) edge, x 0, at belt height TOP. Game axes: x right, y up, z forward (north).
 
-Lumber camp, the story: the hook pulls the next log from the tree beside; the big axe chops it on the stump; the chopped
-log slides down the chute to the belt; a log rolls up onto the pile on the crate. Parts:
-  lumber_camp_frame  the braced plank crate, the log pile, the stump, the chute, the crane's post (still)
-  lumber_camp_axe    the big axe on its stand's axle, pivot AXE_AXLE, swings about local z: 0 is DOWN, its edge on the log
-                     on the stump; AXE_UP (minus) raises it up over the pile
-  lumber_camp_chop   the log on the stump being chopped, pivot CHOP_AT (its middle): show it, hide it as the slide goes
-  lumber_camp_slide  a chopped log at the chute's top, pivot SLIDE_FROM: move it along SLIDE_FROM -> SLIDE_TO to the belt
+Lumber camp, the story: the hook pulls the next log from the tree beside; the big axe, hung low on its stand, chops
+the log lying on the ground in front of the camp; the chopped piece hops up the ramp to the belt; a log rolls up onto
+the pile on the crate. Parts:
+  lumber_camp_frame  the braced plank crate, the log pile, the axe's stand, the ramp, the crane's post (still)
+  lumber_camp_axe    the big axe, pivot AXE_AXLE, swings about its own z (square to the game camera): 0 is the blow, the
+                     haft level and the blade (square to the haft) down on the log; AXE_UP (minus) raises it up
+  lumber_camp_chop   the log on the ground being chopped, pivot CHOP_AT (its middle)
+  lumber_camp_slide  a chopped piece, pivot SLIDE_FROM: move it along SLIDE_FROM -> SLIDE_TO onto the belt
   lumber_camp_roll   the top log of the pile, pivot ROLL_AT (its middle), at rest on the pile: roll it in from ROLL_FROM
   lumber_camp_turn   the crane's mast head and boom, pivot TURN_AT, turns about y: turn its +x to face the resource
   lumber_camp_reel   child of turn, the drum, pivot REEL_AT (turn frame), spins about local z
   lumber_camp_rope   child of turn, pivot ROPE_AT (the boom's tip, turn frame), hangs -y ROPE_LONG at scale 1
   lumber_camp_hook   child of turn, pivot HOOK_AT (turn frame, the rope's end)
-Mine, the story: the winch hooks a chunk from the rock beside; the big pick breaks it on the anvil stone; the ore falls
-into the bin; the bin tips its stones onto the belt. Parts:
-  mine_frame   the stone crates, the anvil stone, the pick's stand, the bin's cradle, the winch's post (still)
-  mine_hammer  the big pick (name kept), pivot PICK_AXLE, swings about local z: 0 is DOWN on the chunk; PICK_UP raises it
-  mine_chunk   the chunk on the anvil, pivot CHUNK_AT (its middle): show it, hide it when broken
-  mine_ore     a few ore lumps at the anvil, pivot ORE_FROM: move them along ORE_FROM -> ORE_TO into the bin
-  mine_bin     the bin full of stones, pivot BIN_HINGE (its front bottom edge), tips about local x: BIN_TIP pours it onto
-               the belt
+Mine, the story: the winch hooks a chunk from the rock beside; the big pick, hung low as the axe, breaks the chunk lying
+on the ground in front; the ore goes into the bin; the bin tips its load onto the belt. What it mines shows: the chunk,
+the ore, the bin's load and the heaps on the crates come once per item a rock node gives (ORES: stone, iron_ore, coal,
+copper, silver), and world shows the ones of the nearest node and hides the others. Parts:
+  mine_frame          the crates, the pick's stand, the bin's cradle, the winch's post (still)
+  mine_hammer         the big pick (name kept), pivot PICK_AXLE, about its own z: 0 is the blow, the point (square to
+                      the haft) on the chunk; PICK_UP (minus) raises it
+  mine_chunk_<item>   the chunk on the ground, pivot CHUNK_AT
+  mine_ore_<item>     a few lumps, pivot ORE_FROM: move them along ORE_FROM -> ORE_TO into the bin
+  mine_heap_<item>    the stones heaped on the two crates, pivot the origin (still)
+  mine_bin            the bin, pivot BIN_HINGE (its front bottom edge), tips about local x: BIN_TIP pours it onto the belt
+  mine_load_<item>    child of the bin, its load of stones
   mine_turn, mine_reel, mine_rope, mine_hook   the winch, as the camp's crane
 All the numbers are printed when the script runs.
 
@@ -46,36 +51,43 @@ os.environ["GATHERERS_SHOTS"] = "none"
 os.environ.pop("GATHERERS_EXPORT", None)
 exec(open(REPO + "/docs/art/gatherers/build_gatherers.py").read(), globals())   # the stage, the oak shapes, trees, rocks
 
-DECK = 0.78                     # the crate's top deck
+DECK = 1.0                      # the crate's top deck (his reference: the crate is the main shape)
 CRATE = (-0.85, 0.58, -0.15, 0.85)   # x0, x1, z0, z1 of the crate
-STUMP = (-0.5, -0.58)           # the chopping stump's middle (x, z)
-STUMP_TOP = 0.46
-LOG_R = 0.11
-CHOP_AT = (STUMP[0], STUMP_TOP + LOG_R, STUMP[1])
-AXE_AXLE = (STUMP[0] + 0.6, 1.5, STUMP[1])   # on an arm from a post by the crate: the axe swings in x and y,
-                                             # square to the game camera
-AXE_UP = -100.0                 # about its own z: raised up over the log pile (minus), 0 is on the log
-SLIDE_FROM = (STUMP[0] + 0.3, 0.4, STUMP[1] - 0.12)
+LOG_R = 0.14
+PILE_X = (-0.85 + 0.58) / 2      # the pile sits in the middle of the crate
+FRONT_Z = -0.66                 # the line in front of the crate where the log and the chunk lie on the ground
+CHOP_AT = (-0.4, LOG_R + 0.04, FRONT_Z)   # the log being chopped, lying across x on two chocks
+BLADE = 0.58                    # the axe head's reach from the haft to the edge, square to the haft (his note 1)
+AXE_AXLE = (0.5, CHOP_AT[1] + LOG_R + BLADE, FRONT_Z)   # low on a stand: at the blow the haft lies level and the
+                                             # blade, square to it, comes straight down on the log; it swings in
+                                             # x and y, square to the game camera
+AXE_UP = -110.0                 # about its own z: raised up over its stand (minus), 0 is the blade on the log
+SLIDE_FROM = (0.08, LOG_R + 0.04, FRONT_Z)
 SLIDE_TO = (0.0, TOP + 0.08, -0.92)
-ROLL_AT = (-0.13, DECK + 0.03 + LOG_R + 2 * LOG_R * 1.75, 0.35)
+ROLL_AT = (PILE_X - LOG_R * 1.025, DECK + 0.03 + LOG_R + 2 * LOG_R * 1.75, 0.35)
 ROLL_FROM = (0.75, DECK + 0.1, 0.35)
-TURN_AT = (0.8, 2.55, 0.75)    # the crane's mast top, back right corner
-BOOM = 1.45
+TURN_AT = (0.8, 2.1, 0.75)     # the crane's mast top, back right corner
+BOOM = 1.25
 REEL_AT = (-0.25, -0.35, 0.0)   # in the turn's frame
 ROPE_AT = (BOOM, -0.06, 0.0)
-ROPE_LONG = 0.9
+ROPE_LONG = 0.7
 HOOK_AT = (BOOM, -0.06 - ROPE_LONG, 0.0)
 
-ANVIL = (0.42, -0.55)           # the mine's anvil stone (x, z)
-ANVIL_TOP = 0.42
-CHUNK_AT = (ANVIL[0], ANVIL_TOP + 0.16, ANVIL[1])
-PICK_AXLE = (ANVIL[0] + 0.5, 1.55, ANVIL[1])   # swings in x and y, square to the game camera
-PICK_UP = -100.0                # about its own z: raised up over the bin (minus), 0 is on the chunk
-ORE_FROM = (ANVIL[0] - 0.15, ANVIL_TOP + 0.1, ANVIL[1])
-BIN_HINGE = (-0.2, 0.38, -0.62)  # the bin's front bottom edge; it tips forward (-z) onto the belt
+CHUNK_R = 0.17
+CHUNK_AT = (-0.62, CHUNK_R * 0.85, FRONT_Z - 0.04)   # the chunk on the ground in front (his note 2)
+SPIKE = 0.62                    # the pick's point, square to the haft
+PICK_AXLE = (0.32, CHUNK_AT[1] + CHUNK_R * 0.8 + SPIKE, FRONT_Z - 0.04)   # as the axe: level haft at the blow
+PICK_UP = -110.0                # about its own z: raised up over its stand (minus), 0 is the point on the chunk
+ORE_FROM = (CHUNK_AT[0] + 0.12, CHUNK_AT[1] + 0.05, CHUNK_AT[2])
+BIN_HINGE = (-0.25, 0.38, -0.5)   # the bin's front bottom edge; it tips forward (-z) onto the belt
+# What the mine mines shows (his note 3): the chunk, the falling ore, the bin's load and the heaps on the crates come in
+# one part per item the node gives (content/nodes.json), named <mine>_chunk_<item> and so on; world shows the one of the
+# nearest node. The two colours of each (the oak palette).
+ORES = {"stone": ("cut_stone", "cut_stone_dark"), "iron_ore": ("rust", "stone_dark"), "coal": ("coal", "coal_light"),
+        "copper": ("copper", "clay"), "silver": ("silver", "iron")}
 BIN_TIP = 70.0
-ORE_TO = (-0.2, 0.95, -0.35)
-W_TURN_AT = (0.78, 2.45, 0.78)  # the winch's mast top, back right corner
+ORE_TO = (-0.25, 0.95, -0.25)
+W_TURN_AT = (0.78, 2.1, 0.78)   # the winch's mast top, back right corner
 
 
 def boards_x(s, x0, x1, z, y0, y1, colour="table", t=0.05, n=None):
@@ -101,7 +113,7 @@ def xbrace(s, a, b, c, d, colour="frame", t=0.055):
 
 
 # The four steps (the game reads file, file_plank, file_stone, file_iron): the BUILDING takes the step's material
-# (belt_steps.py FRAME maps, plus the deck slats); the GOODS (logs, the stump, stones, a bucket) and the tools stay as
+# (belt_steps.py FRAME maps, plus the deck slats); the GOODS (logs, chocks, chips, stones, a bucket) and the tools stay as
 # they are, so the stone step is still a lumber camp full of wood.
 SLATS = {"wood": {}, "plank": {"slat": "plank"}, "stone": {"slat": "cut_stone"}, "iron": {"slat": "iron"}}
 
@@ -153,7 +165,7 @@ def crane_parts(name, step_colour="frame"):
     """The crane's moving parts, built about their pivots: the boom on the mast head, the drum, the rope, the hook."""
     t = Shape(name + "_turn")
     t.cyl((0.0, -0.12, 0.0), (0.0, 0.06, 0.0), 0.13, "iron_dark", sides=8, chamfer=0.01)     # the mast cap
-    t.beam((-0.45, 0.0, 0.0), (BOOM + 0.08, 0.0, 0.0), 0.085, step_colour)                  # the boom
+    t.beam((-0.45, 0.0, 0.0), (BOOM + 0.08, 0.0, 0.0), 0.11, step_colour)                   # the boom
     t.beam((0.0, 0.42, 0.0), (BOOM * 0.75, 0.02, 0.0), 0.04, "rope")                        # its stay
     t.beam((0.0, 0.0, 0.0), (0.0, 0.45, 0.0), 0.06, "frame")
     t.box((-0.52, -0.05, 0.0), (0.22, 0.22, 0.22), "stone", chamfer=0.03)                   # counterweight
@@ -191,7 +203,7 @@ def mast(s, at, top):
     """The crane's mast: a stout post on a pad with four raking struts, lashings, a ladder of pegs."""
     x, z = at[0], at[2]
     s.box((x, 0.06, z), (0.34, 0.12, 0.34), "stone", chamfer=0.03)
-    s.cyl((x, 0.1, z), (x, top - 0.1, z), 0.085, "bark", sides=8, chamfer=0.0)
+    s.cyl((x, 0.1, z), (x, top - 0.1, z), 0.11, "bark", sides=8, chamfer=0.0)
     for k in range(4):
         a = math.pi / 4 + k * math.pi / 2
         s.beam((x + 0.42 * math.cos(a), 0.05, z + 0.42 * math.sin(a)), (x, 0.95, z), 0.05, "frame")
@@ -212,6 +224,7 @@ def stand(s, axle):
     s.beam((x, 0.0, pz + 0.4), (x, y - 0.45, pz), 0.055, "frame")
     s.beam((x - 0.35, 0.0, pz), (x, y - 0.6, pz), 0.05, "frame")
     s.box((x, y + 0.12, z + 0.15), (0.12, 0.1, 0.42), "frame", chamfer=0.015)
+    s.box((x, y + 0.2, pz), (0.16, 0.05, 0.16), "cut", chamfer=0.01)
     s.box((x, y + 0.02, z + 0.12), (0.16, 0.14, 0.12), "iron_dark", chamfer=0.01)
     s.cyl((x, y, z - 0.08), (x, y, z + 0.2), 0.05, "iron_dark", sides=8, chamfer=0.0)
     s.cyl((x, y + 0.15, pz - 0.06), (x, y + 0.15, pz + 0.06), 0.08, "rope", sides=6, chamfer=0.0)
@@ -238,39 +251,29 @@ def build_camp_frame(name, step="wood"):
     # the log pile on the deck: logs along z, sawn ends to the camera, a 4 / 3 pyramid, the top slot left for _roll
     for row, n in ((0, 4), (1, 3), (2, 0)):
         for k in range(n):
-            x = (k - (n - 1) / 2) * LOG_R * 2.05
+            x = PILE_X + (k - (n - 1) / 2) * LOG_R * 2.05
             y = DECK + 0.03 + LOG_R + row * LOG_R * 1.75
             log(g, (x, y, z0 + 0.12), (x, y, z1 - 0.1))
-    for x in (-0.5, 0.5):                                  # the stakes that hold the pile, roped across
+    for x in (PILE_X - 0.64, PILE_X + 0.64):               # the stakes that hold the pile, roped across
         for z in (z0 + 0.15, z1 - 0.15):
-            s.box((x, DECK + 0.33, z), (0.07, 0.6, 0.07), "frame", chamfer=0.012)
-            s.cyl((x, DECK + 0.6, z), (x, DECK + 0.66, z), 0.05, "cut", sides=6, chamfer=0.0)
-        s.cyl((x, DECK + 0.52, z0 + 0.15), (x, DECK + 0.52, z1 - 0.15), 0.016, "rope", sides=5, chamfer=0.0)
-    s.cyl((-0.5, DECK + 0.52, z0 + 0.15), (0.5, DECK + 0.52, z0 + 0.15), 0.016, "rope", sides=5, chamfer=0.0)
+            s.box((x, DECK + 0.4, z), (0.1, 0.76, 0.1), "frame", chamfer=0.02)
+            s.cyl((x, DECK + 0.76, z), (x, DECK + 0.82, z), 0.065, "cut", sides=6, chamfer=0.0)
+        s.cyl((x, DECK + 0.64, z0 + 0.15), (x, DECK + 0.64, z1 - 0.15), 0.022, "rope", sides=5, chamfer=0.0)
+    s.cyl((PILE_X - 0.64, DECK + 0.64, z0 + 0.15), (PILE_X + 0.64, DECK + 0.64, z0 + 0.15), 0.022, "rope", sides=5, chamfer=0.0)
     # the ramp the rolled log comes up, on the +x side
     s.beam((0.85, DECK + 0.02, 0.2), (1.0, 0.0, 0.2), 0.05, "frame")
     s.beam((0.85, DECK + 0.02, 0.5), (1.0, 0.0, 0.5), 0.05, "frame")
-    # the chopping stump, roots and a pale cut top, chips round it
-    sx, sz = STUMP
-    g.cyl((sx, 0.0, sz), (sx, STUMP_TOP, sz), 0.27, "bark", sides=10, chamfer=0.03, cap_colour="cut")
-    for k in range(5):
-        a = 2 * math.pi * k / 5 + 0.3
-        g.beam((sx + 0.2 * math.cos(a), 0.12, sz + 0.2 * math.sin(a)), (sx + 0.42 * math.cos(a), 0.0, sz + 0.42 * math.sin(a)), 0.08, "bark")
-    g.cyl((sx, STUMP_TOP - 0.1, sz), (sx, STUMP_TOP - 0.05, sz), 0.285, "iron_dark", sides=10, chamfer=0.0)   # an iron hoop
+    # the chopping place in front: two chocks under the log, chips and a pale cut round about, a short ramp to the belt
+    cx, cy, cz = CHOP_AT
+    for dx in (-0.25, 0.22):
+        g.box((cx + dx, 0.04, cz), (0.12, 0.08, 0.3), "bark", chamfer=0.02)
     rng = random.Random(3)
-    for k in range(7):
-        a, d = rng.uniform(0, 6.28), rng.uniform(0.35, 0.6)
-        g.box((sx + d * math.cos(a), 0.015, sz + d * math.sin(a)), (0.08, 0.025, 0.04), "cut", chamfer=0.005, turn=a)
+    for k in range(9):
+        a, d = rng.uniform(0, 6.28), rng.uniform(0.3, 0.55)
+        g.box((cx + d * math.cos(a), 0.015, cz + d * math.sin(a) * 0.6), (0.08, 0.025, 0.04), "cut", chamfer=0.005, turn=a)
+    g.box((cx - 0.1, 0.004, cz), (0.9, 0.008, 0.45), "cut", chamfer=0.0)
     stand(s, AXE_AXLE)
-    # the chute from the stump to the belt: a plank trough on legs
-    a, b = (SLIDE_FROM[0], SLIDE_FROM[1] - 0.1, SLIDE_FROM[2]), (SLIDE_TO[0], SLIDE_TO[1] - 0.1, SLIDE_TO[2])
-    s.beam(a, b, 0.2, "table")
-    for off in (-0.13, 0.13):
-        d = (b[2] - a[2], 0.0, -(b[0] - a[0]))
-        L = math.hypot(d[0], d[2])
-        o = (d[0] / L * off, 0.06, d[2] / L * off)
-        s.beam(tuple(a[i] + o[i] for i in range(3)), tuple(b[i] + o[i] for i in range(3)), 0.04, "frame")
-    s.beam((a[0], 0.0, a[2]), a, 0.05, "frame")
+    s.beam((SLIDE_FROM[0] + 0.05, 0.02, SLIDE_FROM[2] + 0.02), (SLIDE_TO[0] + 0.1, SLIDE_TO[1] - 0.06, SLIDE_TO[2] + 0.06), 0.12, "table")
     # small things: a coil of rope, a bucket, a saw hung on the crate, wood chips
     s.cyl((-0.65, DECK + 0.03, 0.6), (-0.65, DECK + 0.1, 0.6), 0.15, "rope", sides=10, chamfer=0.02)
     g.lathe((0.3, 0.0, -0.75), (0.3, 0.3, -0.75), [(0, 0.12), (1, 0.15)], "table", sides=8, smooth=False)
@@ -283,7 +286,7 @@ def build_camp_frame(name, step="wood"):
 
 def build_camp_parts(name):
     axe = Shape(name + "_axe")                             # about its axle; 0 is DOWN, the edge on the chopped log
-    d, n, L = tool_frame(AXE_AXLE, (CHOP_AT[0], CHOP_AT[1] + LOG_R), 0.58)
+    d, n, L = tool_frame(AXE_AXLE, (CHOP_AT[0], CHOP_AT[1] + LOG_R), BLADE)
     P = lambda along, side, z=0.0: (d[0] * along + n[0] * side, d[1] * along + n[1] * side, z)
     axe.cyl((0.0, 0.0, -0.1), (0.0, 0.0, 0.14), 0.075, "iron_dark", sides=8, chamfer=0.0)    # the axle hub
     axe.cyl(P(-0.15, 0.0), P(L + 0.12, 0.0), 0.06, "frame", sides=8, chamfer=0.012)           # the haft
@@ -294,13 +297,21 @@ def build_camp_parts(name):
     def at(a, b):
         p = P(L + a, b)
         return (p[0], p[1])
-    axe.prism([at(-0.16, -0.13), at(0.16, -0.13), at(0.16, 0.13), at(-0.16, 0.13)], -0.1, 0.1, "iron_dark")
-    axe.prism([at(-0.14, 0.12), at(0.12, 0.12), at(0.32, 0.5), at(-0.36, 0.52)], -0.06, 0.06, "iron")
-    axe.prism([at(-0.36, 0.5), at(0.32, 0.48), at(0.34, 0.58), at(-0.38, 0.6)], -0.035, 0.035, "silver")
-    axe.prism([at(-0.1, -0.12), at(0.1, -0.12), at(0.07, -0.3), at(-0.07, -0.3)], -0.09, 0.09, "iron_dark")
-    chop = Shape(name + "_chop")
-    log(chop, (-0.32, 0.0, 0.0), (0.32, 0.0, 0.0))
-    chop.box((0.0, LOG_R - 0.01, 0.0), (0.05, 0.03, 0.1), "cut", chamfer=0.0)   # the notch the axe made
+    # the head, square to the haft, drawn from small convex pieces (the prism helper fills convex outlines only):
+    # the eye round the haft, a short poll behind, a narrow neck, then a blade flaring to a curved bright edge whose
+    # middle sits on the log at the blow
+    axe.prism([at(-0.12, -0.09), at(0.12, -0.09), at(0.12, 0.12), at(-0.12, 0.12)], -0.1, 0.1, "iron_dark")
+    axe.prism([at(-0.07, -0.09), at(0.07, -0.09), at(0.05, -0.17), at(-0.05, -0.17)], -0.08, 0.08, "iron_dark")
+    axe.prism([at(-0.09, 0.12), at(0.09, 0.12), at(0.1, 0.27), at(-0.1, 0.27)], -0.06, 0.06, "iron")
+    edge = [(-0.3 + 0.6 * k / 8, BLADE - 0.08 * (2 * k / 8 - 1) ** 2) for k in range(9)]
+    ring = [(-0.1, 0.27)] + [(a, b - 0.07) for a, b in edge] + [(0.1, 0.27)]
+    for (a0, b0), (a1, b1) in zip(ring, ring[1:]):        # the blade, a fan of triangles from the neck
+        axe.prism([at(0.0, 0.25), at(a0, b0), at(a1, b1)], -0.05, 0.05, "iron")
+    for (a0, b0), (a1, b1) in zip(edge, edge[1:]):        # the bright edge, a strip of quads
+        axe.prism([at(a0, b0 - 0.07), at(a1, b1 - 0.07), at(a1, b1), at(a0, b0)], -0.03, 0.03, "silver")
+    chop = Shape(name + "_chop")                           # the log on the ground, across x
+    log(chop, (-0.42, 0.0, 0.0), (0.42, 0.0, 0.0))
+    chop.box((0.0, LOG_R - 0.015, 0.0), (0.06, 0.04, 0.14), "cut", chamfer=0.0)   # the notch the axe made
     slide = Shape(name + "_slide")
     log(slide, (-0.2, 0.0, 0.0), (0.2, 0.0, 0.0), r=0.09)
     roll = Shape(name + "_roll")
@@ -327,25 +338,22 @@ def crane(name, step):
 
 # ---------------------------------------------------------------- the mine
 
-def stones(s, cx, cz, wide, deep, y, n, rng, size=0.11):
+def stones(s, cx, cz, wide, deep, y, n, rng, size=0.11, colours=("cut_stone", "cut_stone_dark", "stone")):
     for k in range(n):
         x = cx + rng.uniform(-wide / 2 + size, wide / 2 - size)
         z = cz + rng.uniform(-deep / 2 + size, deep / 2 - size)
-        s.lump((x, y + rng.uniform(0.0, 0.08), z), size * rng.uniform(0.8, 1.25), (1.0, 0.8, 1.0), rng.choice(("cut_stone", "cut_stone_dark", "stone")), rng)
+        s.lump((x, y + rng.uniform(0.0, 0.08), z), size * rng.uniform(0.8, 1.25), (1.0, 0.8, 1.0), rng.choice(colours), rng)
 
 
 def build_mine_frame(name, step="wood"):
     s = Shape(name + "_frame")
     g = Shape(name + "_goods")                             # what stays as it is at every step
     rng = random.Random(11)
-    crate(s, -0.85, 0.1, 0.05, 0.85, 0.72)                 # the store crate at the back, heaped with stones
-    stones(s, -0.375, 0.45, 0.85, 0.7, 0.72, 12, rng, 0.12)
-    crate(s, 0.2, 0.85, 0.12, 0.55, 0.5, braces=False)     # a lower crate of ore on the right
-    stones(s, 0.525, 0.335, 0.55, 0.35, 0.5, 5, rng, 0.09)
-    # the anvil stone the chunk is broken on: a squat block with an iron band
-    ax, az = ANVIL
-    s.lump((ax, ANVIL_TOP * 0.45, az), 0.3, (1.0, 0.75, 0.9), "stone_dark", rng)
-    s.box((ax, ANVIL_TOP - 0.06, az), (0.42, 0.12, 0.36), "stone", chamfer=0.04)
+    crate(s, -0.85, 0.1, 0.05, 0.85, 0.95)                 # the store crate at the back, heaped with stones
+
+    crate(s, 0.2, 0.85, 0.12, 0.55, 0.7, braces=False)     # a lower crate of ore on the right
+
+    ax, az = CHUNK_AT[0], CHUNK_AT[2]
     stand(s, PICK_AXLE)
     # the bin's cradle: two posts and the hinge pin at its front bottom, a stop beam behind
     hx, hy, hz = BIN_HINGE
@@ -355,23 +363,22 @@ def build_mine_frame(name, step="wood"):
         s.cyl((hx + dx - 0.05, hy, hz), (hx + dx + 0.05, hy, hz), 0.05, "iron_dark", sides=8, chamfer=0.0)
     s.box((hx, 0.05, hz + 0.25), (0.8, 0.1, 0.6), "frame", chamfer=0.015)
     # the lip that guides the stones onto the belt
-    s.box((hx, TOP + 0.02, -0.92), (0.7, 0.04, 0.2), "table", chamfer=0.01)
+    s.box((hx + 0.1, TOP + 0.02, -0.92), (0.5, 0.04, 0.2), "table", chamfer=0.01)
     # small things: a shovel, a lantern post, a bucket, scattered stones
     s.beam((-0.8, 0.0, -0.2), (-0.62, 1.0, -0.05), 0.035, "frame")
     s.prism([(0.0, 0.0), (0.18, 0.0), (0.16, 0.24), (0.02, 0.24)], -0.84, -0.8, "iron")
-    g.lathe((-0.7, 0.0, -0.75), (-0.7, 0.3, -0.75), [(0, 0.12), (1, 0.15)], "table", sides=8, smooth=False)
-    g.cyl((-0.7, 0.22, -0.75), (-0.7, 0.26, -0.75), 0.15, "iron_dark", sides=8, chamfer=0.0)
-    stones(s, -0.7, -0.75, 0.2, 0.2, 0.28, 3, rng, 0.06)
-    for k in range(6):
-        a, d = rng.uniform(0, 6.28), rng.uniform(0.25, 0.45)
-        s.lump((ax + d * math.cos(a), 0.03, az + d * math.sin(a)), 0.045, (1.0, 0.7, 1.0), "cut_stone_dark", rng)
+    g.lathe((0.8, 0.0, -0.82), (0.8, 0.3, -0.82), [(0, 0.12), (1, 0.15)], "table", sides=8, smooth=False)
+    g.cyl((0.8, 0.22, -0.82), (0.8, 0.26, -0.82), 0.15, "iron_dark", sides=8, chamfer=0.0)
+    for k in range(6):                                     # chips round the chunk
+        a, d = rng.uniform(0, 6.28), rng.uniform(0.25, 0.42)
+        g.lump((ax + d * math.cos(a), 0.03, az + d * math.sin(a) * 0.6), 0.045, (1.0, 0.7, 1.0), "stone_dark", rng)
     mast(s, W_TURN_AT, W_TURN_AT[1])
     return with_goods(s, g, step)
 
 
 def build_mine_parts(name, step="wood"):
     pick = Shape(name + "_hammer")                         # about its axle; 0 is DOWN, the point on the chunk
-    d, n, L = tool_frame(PICK_AXLE, (CHUNK_AT[0], CHUNK_AT[1] + 0.14), 0.62)
+    d, n, L = tool_frame(PICK_AXLE, (CHUNK_AT[0], CHUNK_AT[1] + CHUNK_R * 0.8), SPIKE)
     n = (-n[0], -n[1])                                     # the point is drawn along -n below
     P = lambda along, side, z=0.0: (d[0] * along + n[0] * side, d[1] * along + n[1] * side, z)
     head = L
@@ -388,12 +395,24 @@ def build_mine_parts(name, step="wood"):
     pick.prism([at(0.16, -0.45), at(0.2, -0.6), at(0.14, -0.62)], -0.05, 0.05, "silver")
     pick.prism([at(-0.1, 0.1), at(0.08, 0.1), at(0.05, 0.42), at(-0.06, 0.44)], -0.06, 0.06, "iron")
     rng = random.Random(5)
-    chunk = Shape(name + "_chunk")
-    chunk.lump((0.0, 0.0, 0.0), 0.17, (1.1, 0.85, 1.0), "cut_stone", rng)
-    chunk.lump((0.08, 0.05, 0.05), 0.08, (1.0, 0.8, 1.0), "petal_white", rng)
-    ore = Shape(name + "_ore")
-    for k in range(3):
-        ore.lump((0.08 * k - 0.08, 0.0, 0.05 * (k % 2)), 0.06, (1.0, 0.8, 1.0), "cut_stone_dark", rng)
+    kinds = []
+    for item, (c0, c1) in ORES.items():                    # one of each per item, all at their pivot; world shows one
+        chunk = Shape(name + "_chunk_" + item)
+        chunk.lump((0.0, 0.0, 0.0), CHUNK_R, (1.15, 0.85, 1.0), c0, random.Random(5))
+        chunk.lump((0.09, 0.06, 0.05), 0.08, (1.0, 0.8, 1.0), c1, random.Random(6))
+        chunk.lump((-0.08, -0.02, -0.06), 0.07, (1.0, 0.8, 1.0), c1, random.Random(7))
+        ore = Shape(name + "_ore_" + item)
+        for k in range(3):
+            ore.lump((0.08 * k - 0.08, 0.0, 0.05 * (k % 2)), 0.06, (1.0, 0.8, 1.0), (c0, c1)[k % 2], random.Random(8 + k))
+        heap = Shape(name + "_heap_" + item)               # the stones heaped on the two crates
+        r = random.Random(11)
+        stones(heap, -0.375, 0.45, 0.85, 0.7, 0.95, 16, r, 0.15, (c0, c1))
+        stones(heap, -0.375, 0.45, 0.5, 0.4, 1.08, 5, r, 0.13, (c0, c1))
+        stones(heap, 0.525, 0.335, 0.55, 0.35, 0.7, 6, r, 0.11, (c0, c1))
+        stones(heap, 0.8, -0.82, 0.2, 0.2, 0.28, 3, r, 0.06, (c0, c1))   # a few in the bucket
+        load = Shape(name + "_load_" + item)               # child of the bin, built about its hinge
+        stones(load, 0.0, 0.25, 0.56, 0.4, 0.37, 8, random.Random(12), 0.1, (c0, c1))
+        kinds += [chunk, ore, heap, load]
     b = Shape(name + "_bin")                               # built about its hinge: the box sits behind the hinge (+z)
     w, deep, high = 0.66, 0.5, 0.42
     b.box((0.0, 0.03, deep / 2), (w, 0.06, deep), "frame", chamfer=0.01)
@@ -405,25 +424,34 @@ def build_mine_parts(name, step="wood"):
     for z in (0.025, deep - 0.025):
         b.box((0.0, high - 0.03, z), (w + 0.02, 0.06, 0.07), "frame", chamfer=0.01)
     b.beam((0.0, high + 0.25, deep / 2), (0.0, high, deep - 0.02), 0.03, "frame")        # a handle to tip it by
-    stepped(b, step)                                       # the bin is the building's; its stones are not mapped
-    stones(b, 0.0, deep / 2, w - 0.1, deep - 0.1, high - 0.05, 8, rng, 0.1)
-    return [pick, chunk, ore, b]
+    stepped(b, step)                                       # the bin is the building's; its load is a part per item
+    return [pick, b] + kinds
 
 
 def build_mine(name="mine", step="wood"):
     frame = build_mine_frame(name, step)
     parts = build_mine_parts(name, step)
-    piv = {name + "_hammer": PICK_AXLE, name + "_chunk": CHUNK_AT, name + "_ore": ORE_FROM, name + "_bin": BIN_HINGE}
+    piv = {name + "_hammer": PICK_AXLE, name + "_bin": BIN_HINGE}
     cp, kids = crane_pivots(name, W_TURN_AT)
     piv.update(cp)
+    for item in ORES:
+        piv.update({name + "_chunk_" + item: CHUNK_AT, name + "_ore_" + item: ORE_FROM, name + "_heap_" + item: (0.0, 0.0, 0.0),
+                    name + "_load_" + item: BIN_HINGE})
+        kids[name + "_load_" + item] = name + "_bin"
     return [frame] + parts + crane(name, step), piv, kids
 
 
 # ---------------------------------------------------------------- pictures and export
 
-def show(shapes, piv, kids, at, turn=None):
-    """Stand a built model at game point at (its colours are already the step's)."""
-    return place(shapes, piv, kids, at, turn=turn)
+def show(shapes, piv, kids, at, turn=None, ore="stone"):
+    """Stand a built model at game point at (its colours are already the step's), showing only the parts of one ore."""
+    obs = place(shapes, piv, kids, at, turn=turn)
+    for o in obs:
+        for part in ("_chunk_", "_ore_", "_heap_", "_load_"):
+            if part in o.name and not o.name.endswith(part + ore):
+                o.hide_render = True
+                o.hide_set(True)
+    return obs
 
 
 def numbers():
@@ -458,6 +486,16 @@ def pictures(pics):
         game_camera(game_to_blender((0.4, 1.0, 0.0)), 30.0, 0.0)
         shoot(pics + "mine_%s_game_30.png" % pose)
         clear()
+    for i, item in enumerate(ORES):                        # what the mine mines shows: one mine per item, its rock tinted
+        x = -6.4 + 3.2 * i
+        tint = {"stone": (1.0, 1.0, 1.0), "iron_ore": (0.48, 0.3, 0.2), "coal": (0.25, 0.25, 0.28), "copper": (0.75, 0.45, 0.25),
+                "silver": (0.8, 0.82, 0.86)}[item]
+        rock("_mid", x + 1.7, 0.0, tint)
+        show(*build_mine(), (x, 0.0, 0.0), ore=item)
+        label(item.replace("_", " "), x, -1.8)
+    game_camera(game_to_blender((0.0, 1.0, 0.0)), 17.0, 0.0)
+    shoot(pics + "ores.png")
+    clear()
     for i, step in enumerate(STEPS):                       # the four steps side by side, camps behind, mines in front
         x = -4.8 + 3.2 * i
         tree("tree_conifer", "", x - 2.0, 2.4)

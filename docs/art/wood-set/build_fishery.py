@@ -214,8 +214,7 @@ def pond_props():
     water = oak.Shape("pond_water")
     wv = [(math.cos(2 * math.pi * k / n) * (inner[k] + 0.03), 0.05, math.sin(2 * math.pi * k / n) * (inner[k] + 0.03)) for k in range(n)]
     water.add(wv, [tuple(range(n - 1, -1, -1))], "lapis")
-    deep = [(math.cos(2 * math.pi * k / n) * water_r * 0.6, 0.053, math.sin(2 * math.pi * k / n) * water_r * 0.6) for k in range(n)]
-    water.add(deep, [tuple(range(n - 1, -1, -1))], "pot_teal")
+    # no darker disc in the middle (card pond-centre FTT-345, 27 Nov): its teal read as a green island under the game's light
     for k, (x, z, r) in enumerate(((-0.5, 0.35, 0.16), (0.55, -0.45, 0.12), (-0.2, -0.6, 0.1))):    # lily pads with a notch
         m = 12
         pad = [(x, 0.058, z)] + [(x + math.cos(2 * math.pi * j / m + 0.3) * r, 0.058, z + math.sin(2 * math.pi * j / m + 0.3) * r) for j in range(m)]

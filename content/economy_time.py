@@ -34,7 +34,8 @@ import economy as E  # noqa: E402
 BREAK_OFF_TILES = 10   # a "with" row that writes no breakOffTiles: the rules' own constant, sim/Game/GameSettings.cs line 64 (WaveEntry.DefaultBreakOffTiles)
 BUILDING_ID_BASE = (1 << 20) | (4 << 16)   # the first building's id, generation 1, kind building (4): sim/Core/Basics.cs line 103 and 112
 TICKS_PER_SECOND = 20  # sim/Core/Basics.cs line 50 (SimTime.TicksPerSecond)
-UNLOADS = "unloaders:"  # a base key unloaders:<item> is that many unloaders giving out that item (a bare "unloaders" gives out wood)
+UNLOADS = "unloaders:"
+REFINED = "refined:"  # a base key refined:<refiner>:count is that many refiners whose output reaches the towers; refined:<refiner>:<item> the gatherers of that item feeding them  # a base key unloaders:<item> is that many unloaders giving out that item (a bare "unloaders" gives out wood)
 
 RULES = [
     "A wave row sends count monsters in groups, group g leaving delaySeconds + g x secondsApart after nightfall: sim/Game/Sim.cs line 1170 "
@@ -95,11 +96,47 @@ def tower_keys(rows, base):
 def belt_items(rows, base, per_camp, wood):
     """{item: items a second} the tower belt brings: the camps on it (wood), and each unloader its picked item."""
     out = {wood: base.get("belt_camps", base.get("camps", 0)) * per_camp}
+    for rk, made in refined_rates(rows, base, per_camp, wood).items():
+        for it, v in made.items():
+            out[it] = out.get(it, 0) + v
     for k, v in base.items():
         if k == "unloaders" or k.startswith(UNLOADS):
             it = k[len(UNLOADS):] if k.startswith(UNLOADS) else wood
             out[it] = out.get(it, 0) + v * E.unloader_rate(rows, v)   # unloader_rate is one unloader's
     return {k: v for k, v in out.items() if v > 0}
+
+
+def refined_rates(rows, base, per_camp, wood):
+    """{refiner kind: {item: a second}} the refiners on the tower belt make from what their gatherers bring (base keys refined:...): a camp
+    brings per_camp wood a second, a mine one item every secondsPerItem of its node (its row's when the node writes none). The first recipe
+    whose every input comes in is the one made, as fast as its scarcest input allows and no faster than count x out / seconds."""
+    by = {}
+    for k, v in base.items():
+        if k.startswith(REFINED):
+            rk, _, it = k[len(REFINED):].partition(":")
+            by.setdefault(rk, {})[it] = v
+    out = {}
+    for rk, ins in by.items():
+        row = rows["buildings"].get(rk, {})
+        rate = {}
+        for it, n in ins.items():
+            if it == "count":
+                continue
+            if it == wood:
+                rate[it] = n * per_camp
+                continue
+            try:
+                _name, mrow, nk = E.mine_row(rows, it)
+            except SystemExit:
+                continue
+            rate[it] = n / max(0.01, rows["nodes"][nk].get("secondsPerItem") or mrow.get("secondsPerItem", 1))
+        for rec in row.get("recipes", []):
+            if all(rate.get(i, 0) > 0 for i in rec["in"]):
+                runs = min(rate[i] / q for i, q in rec["in"].items())
+                runs = min(runs, ins.get("count", 1) / max(0.01, rec.get("seconds", 1)))
+                out[rk] = {i: runs * q for i, q in rec["out"].items()}
+                break
+    return out
 
 
 def feeds_for(rows, tech, base, items, have):
@@ -112,7 +149,8 @@ def feeds_for(rows, tech, base, items, have):
         item = items.get(key) or items.get(name) or next((i for i in eats if i in have), None)
         if item is None:   # its belt brings nothing it eats: it shoots its own full store and no more (a tower starts full)
             idle.append(key)
-            item = next((i for i in eats if not rows["items"].get(i, {}).get("retired")), None)
+            camp_item = rows["nodes"][E.tree_row(rows, E.camp_row(rows)[1])[0]]["item"]   # filled by hand or at the start: plain wood when it eats it
+            item = camp_item if camp_item in eats else next((i for i in eats if not rows["items"].get(i, {}).get("retired")), None)
             if item is None:
                 continue
         tws = [tw for tw in E.towers(rows, tech, {name: tier}) if tw["tower"] == name and tw["item"] == item]
@@ -662,7 +700,7 @@ def base_from_run(path, rows, perf=None, states=None):
         elif r.get("kind") == "sample" and r.get("phase") == 0:
             dawn.setdefault(r["day"], r["tick"])
     lasted = {n: (dawn[n + 1] - t) / TICKS_PER_SECOND for n, t in nightfall.items() if n + 1 in dawn}
-    # Ids: the map's buildings first (the storehouse is the first id), then each placement that the rules took, in order.
+    # Ids: the map's buildings first (the fire is the first id), then each placement that the rules took, in order.
     first_id = None
     for c in kept:
         for key in ("ReleasedOn", "TargetId"):
@@ -670,8 +708,9 @@ def base_from_run(path, rows, perf=None, states=None):
             if v and (first_id is None or v < first_id) and v >= BUILDING_ID_BASE and v < BUILDING_ID_BASE + 4096:
                 first_id = v
     first_id = BUILDING_ID_BASE if first_id is None else first_id
-    store = next((k for k, b in rows["buildings"].items() if isinstance(b, dict) and b.get("kind") == "storehouse"), None)
-    pre = [{"kind": store}] + rows["map"].get("prebuilt", {}).get("buildings", [])
+    # The first id is the fire (the goal, sim/Game/Sim.cs places it first), then the map's prebuilt buildings.
+    goal = next((k for k, b in rows["buildings"].items() if isinstance(b, dict) and b.get("kind") == "hearthfire"), None)
+    pre = [{"kind": goal, "pos": rows["map"]["hearthfire"]["pos"]}] + rows["map"].get("prebuilt", {}).get("buildings", [])
     ids = {first_id + i: (b["kind"], 0, b.get("pos")) for i, b in enumerate(pre)}
     nid = first_id + len(pre)
     placed = []
@@ -690,39 +729,25 @@ def base_from_run(path, rows, perf=None, states=None):
             for i in c["args"].get("Ids", [c["args"].get("Id")]):
                 if i in ids:
                     rebuilt.append((c["tick"], ids[i][0]))
-    # Which camps feed the towers: follow the camp's belt from point to point (a belt that starts where another ends or crosses it
-    # carries on); the camp feeds the towers when the chain passes next to a tower before ending on the storehouse.
-    belts = [(c["tick"], c["args"]) for c in kept if c["cmd"] == "PlaceBelt"]
-    pre_belts = [(0, {"Points": [{"x": p[0], "y": p[1]} for p in b], "PressedOn": None, "ReleasedOn": None})
-                 for b in rows["map"].get("prebuilt", {}).get("belts", [])]
+    # Where each building stands at a tick: his MoveBuilding orders move it (FTT-342: his towers moved beside a new belt).
+    moves = sorted((c["tick"], c["args"]["Id"], [c["args"]["Pos"]["x"], c["args"]["Pos"]["y"]]) for c in kept if c["cmd"] == "MoveBuilding")
+    belts = [(c["tick"], c["args"]["Points"]) for c in kept if c["cmd"] == "PlaceBelt"]
+    belts += [(c["tick"], [c["args"]["Pos"], c["args"]["Pos"]]) for c in kept if c["cmd"] == "PlaceBeltPiece"]
+    belts += [(0, [{"x": p[0], "y": p[1]} for p in b]) for b in rows["map"].get("prebuilt", {}).get("belts", [])]
 
-    def cells(pts):
-        out = []
-        for a, b in zip(pts, pts[1:]):
-            x0, y0, x1, y1 = a["x"], a["y"], b["x"], b["y"]
-            steps = int(max(abs(x1 - x0), abs(y1 - y0))) or 1
-            for s in range(steps + 1):
-                out.append((round(x0 + (x1 - x0) * s / steps, 1), round(y0 + (y1 - y0) * s / steps, 1)))
+    def standing(tick):
+        out = {}
+        for i, (k, t, p) in ids.items():
+            if t > tick or (i in removed and removed[i] <= tick) or p is None:
+                continue
+            for t2, j, q in moves:
+                if j == i and t2 <= tick:
+                    p = q
+            out[i] = (k, p)
         return out
 
-    def feeds_towers(camp_id, before):
-        live = [(cells(a["Points"]), a) for t, a in pre_belts + belts if t < before]
-        towers_ = [ids[i][2] for _, i in placed if ids[i][0] in rows["buildings"] and rows["buildings"][ids[i][0]].get("kind") == "tower"
-                   and ids[i][1] < before and i not in removed]
-        towers_ += [b["pos"] for b in pre if b.get("kind") in rows["buildings"] and rows["buildings"][b["kind"]].get("kind") == "tower"]
-        cpos = ids[camp_id][2]
-        start = [cs for cs, a in live if a.get("PressedOn") == camp_id or (cpos and math.dist((cs[0][0], cs[0][1]), cpos) <= 2.0)]
-        seen, todo = set(), [c for cs in start for c in cs]
-        while todo:
-            c = todo.pop()
-            if c in seen:
-                continue
-            seen.add(c)
-            for cs, _a in live:
-                if any(math.dist(c, d) <= 1.01 for d in cs[:1]) or c == cs[0]:
-                    todo.extend(cs)
-        return any(any(abs(c[0] - p[0]) <= 2.1 and abs(c[1] - p[1]) <= 2.1 for c in seen) for p in towers_)
-
+    def camps_on_towers(tick):
+        return fed_by_belts(rows, standing(tick), [pts for t, pts in belts if t < tick], camp_name)
     ups = [(c["tick"], c["args"]["Id"]) for c in kept if c["cmd"] == "UpgradeBuilding" and (c["tick"], c["args"]["Id"]) not in refused]
     picks = sorted((c["tick"], c["args"]["Id"], c["args"]["Item"]) for c in kept if c["cmd"] == "SetUnloaderItem" and (c["tick"], c["args"]["Id"]) not in refused)
     item_names = list(rows["items"])
@@ -731,6 +756,10 @@ def base_from_run(path, rows, perf=None, states=None):
     out = {}
     for n, tick in sorted(nightfall.items()):
         base = {}
+        on_towers, refined = camps_on_towers(tick)
+        for rk, r in refined.items():   # a refiner whose output reaches the towers: how many, and the gatherers of each item it takes in
+            for it, v in r.items():
+                base[f"{REFINED}{rk}:{it}"] = v
         for i, (k, t, _p) in ids.items():
             if t > tick or (i in removed and removed[i] <= tick):
                 continue
@@ -743,7 +772,7 @@ def base_from_run(path, rows, perf=None, states=None):
                 # a camp at a step works at the step's rateScale (sim/Core/World.StepWork.cs): it counts as that share of a camp
                 rate = b["tiers"][step - 1].get("rateScale", 1) if step else 1
                 base["camps"] = base.get("camps", 0) + rate
-                if feeds_towers(i, tick):
+                if i in on_towers:
                     base["belt_camps"] = base.get("belt_camps", 0) + rate
             elif b.get("kind") == "unloader":
                 pick = next((it for t2, j, it in reversed(picks) if j == i and t2 <= tick), -1)
@@ -760,6 +789,91 @@ def base_from_run(path, rows, perf=None, states=None):
     grows = sorted(c["tick"] for c in kept if c["cmd"] == "GrowHearthfire")
     fire = {n: 1 + sum(1 for g in grows if g < tick) for n, tick in nightfall.items()}
     return out, nightfall, rebuilt, fire, head, lasted
+
+
+def belt_cells(pts):
+    """The tile centres a belt drawn through these points lies on, in its direction."""
+    out = []
+    for a, b in zip(pts, pts[1:]):
+        x0, y0, x1, y1 = a["x"], a["y"], b["x"], b["y"]
+        steps = int(max(abs(x1 - x0), abs(y1 - y0))) or 1
+        for s in range(steps + 1):
+            c = (round(x0 + (x1 - x0) * s / steps, 1), round(y0 + (y1 - y0) * s / steps, 1))
+            if not out or out[-1] != c:
+                out.append(c)
+    return out
+
+
+def beside(cell, pos, tiles):
+    """This belt tile touches the building of this many tiles standing at pos (its footprint and the ring of tiles round it)."""
+    reach = tiles / 2 + 0.5   # a belt tile's centre is half a tile out from the footprint's edge
+    return abs(cell[0] - pos[0]) <= reach + 0.01 and abs(cell[1] - pos[1]) <= reach + 0.01
+
+
+def fed_by_belts(rows, standing, belts, camp_name):
+    """What his belts bring to his towers: ({camp id} of the camps whose wood reaches a tower as it is, {refiner kind: {"count": refiners,
+    item: gatherers of it}} for the refiners whose output reaches a tower, with the gatherers whose items go into them).
+    A gatherer's belt is followed tile by tile: on through a belt that starts on or beside the tile where another ends, on through a
+    junction (a row with shape junction) standing on a tile of the chain to every belt that starts on or beside it, and on out of a store
+    that keeps its own stock (storeMax: it gives out on any belt drawn out of it, sim/Core/World.StoreStock.cs line 7 to 12). A refiner it
+    runs into takes it in and its own belts out are followed the same way. A tower beside a tile of the chain takes from it (rules 23,
+    sim/Core/World.Belts.cs line 511 to 514). A mine's item is the item of the map node nearest it. standing: {id: (kind, pos)}; belts:
+    [points]."""
+    B = rows["buildings"]
+    lines = [cs for cs in (belt_cells(pts) for pts in belts) if cs]
+    tiles = lambda k: B.get(k, {}).get("tiles", 1)
+    towers = [(p, tiles(k)) for k, p in standing.values() if B.get(k, {}).get("kind") == "tower"]
+    stores = {i: (k, p) for i, (k, p) in standing.items() if B.get(k, {}).get("storeMax")}
+    refiners = {i: (k, p) for i, (k, p) in standing.items() if B.get(k, {}).get("kind") == "refiner"}
+    joins = [p for k, p in standing.values() if B.get(k, {}).get("shape") == "junction"]
+    out_of = lambda pos, t: [cs for cs in lines if beside(cs[0], pos, t)]
+
+    def follow(start_lines):
+        """(a tower takes from the chain, {refiner id} the chain runs into)."""
+        seen, seen_stores, todo, into, hits = set(), set(), list(start_lines), set(), False
+        while todo:
+            cs = todo.pop()
+            if id(cs) in seen:
+                continue
+            seen.add(id(cs))
+            hits = hits or any(beside(c, p, t) for c in cs[1:] for p, t in towers)
+            end = cs[-1]
+            todo += [o for o in lines if math.dist(o[0], end) <= 1.01]
+            for j in joins:
+                if any(math.dist(c, j) <= 1.01 for c in cs):
+                    todo += [o for o in lines if math.dist(o[0], j) <= 1.01]
+            for j, (k, p) in stores.items():
+                if j not in seen_stores and beside(end, p, tiles(k)):
+                    seen_stores.add(j)
+                    todo += out_of(p, tiles(k))
+            into |= {j for j, (k, p) in refiners.items() if beside(end, p, tiles(k))}
+        return hits, into
+
+    def item_of(k, p):
+        if k == camp_name:
+            return rows["nodes"][E.tree_row(rows, E.camp_row(rows)[1])[0]]["item"]
+        near = min(rows["map"].get("nodes", []), key=lambda n: math.dist(n["pos"], p), default=None)
+        return rows["nodes"].get(near["kind"], {}).get("item") if near else None
+
+    camps, fed = set(), {}
+    for i, (k, p) in standing.items():
+        if B.get(k, {}).get("kind") != "extractor":
+            continue
+        hits, into = follow(out_of(p, tiles(k)))
+        if k == camp_name and hits and not into:
+            camps.add(i)
+        for j in into:
+            fed.setdefault(j, {}).setdefault(item_of(k, p), 0)
+            fed[j][item_of(k, p)] += 1
+    refined = {}
+    for j, inputs in fed.items():
+        k, p = refiners[j]
+        if follow(out_of(p, tiles(k)))[0]:
+            r = refined.setdefault(k, {"count": 0})
+            r["count"] += 1
+            for it, n in inputs.items():
+                r[it] = r.get(it, 0) + n
+    return camps, refined
 
 
 def parser():

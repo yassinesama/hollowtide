@@ -58,6 +58,16 @@ Files: sim/ (the rules: sim/Core has no game words, sim/Game is this game, sim/V
 - An upgrade step's "rateScale" now speeds up makers and gatherers: World.MakerSpeed(b, k) and World.GatherSpeed(b, k) in sim/Core/World.StepWork.cs are the one reader for the work (World.Belts.cs) and the card figures (State.Rated, State.Rates). StepWorkTests. No live maker or gatherer step writes a rateScale yet.
 - Footprint 2 by 1 moved to card refiner-footprint-2x1. Scope measured: 32 reads of the square b.Half in sim (19 files: MoveGroup, Structures, ForkChain, World, Combat, Belts, Bosses, Tiles, Sockets, Links, EnemyTargets, Routing, Lights, Sim.Hero, Sim, Sim.Orders, Bot.Relocate, State, SnapshotFiller) and 70 in unity/. Plan: one footprint reader (the tile rectangle of a building from its kind's width, depth and rotation) that every one of those calls, then the row words.
 
+## 26 Nov late: FTT-302 refiner-footprint-2x1, buildings 2 by 1 (e1b25b69, no rules level)
+
+- A building row may say "depth" beside "tiles" (BuildingKind.Depth, 0 means the width; Catalog DepthTiles). At rotation 0 the depth runs north to south, so the out side (south) is a short end; R turns it a quarter clockwise.
+- sim/Core/World.Footprint.cs is the one reader of the ground a building covers: FootHalf (half along x and y, from the kind and the turn), FootMin and FootMax, FootTiles, FootSpan, InFoot, InsideFoot, FootGap, FootNearest, FootRadius (the larger half, for circles), FootHalfTo (the half across one side). Never read Building.Half for where a building stands; it is only the kind's width half now. Building.Min and Max are gone. RectGap and ClosestOnRect are instance methods now.
+- Placing, moving (one and a group), the slope price, the belts under it, the blockers and the ghost's warnings take the turn (optional rotation parameters, 0 by default). Sim.SnapBuilding(p, kind, rotation) snaps each axis by its own tile count.
+- World.cs goalHalf stays square on purpose: the goal is the hearthfire, a square. ForkChain's SideNearest reads a junction's Half: junctions are 1 by 1.
+- Snapshot: BuildingTilesX, BuildingTilesY (RenderSnapshot.Footprint.cs). Unity lines that still read BuildingHalf (world's to repoint): World/Core/BuildingRenderer.cs 385 and 390, World/Core/BuildingLights.cs 73, World/Game/WorldGame.BeltHubs.cs 102, World/Game/FeelHooks.cs 262 and 532 (then TowerRacks 49, StoreLooks 106, WorkLayer 141 and 281 through FeelHooks.BuildingHalf), World/Game/PropLayer.cs 251, World/Game/GuideMarks.cs 56, World/Feel/MakerPass.cs 131; the placing ghost reads Catalog Tiles (Bridge/UiGameBridge.Catalog.cs), now also DepthTiles.
+- Proof: FootprintTests, 10 of 22 red on the old rules, all green; the safety net only gained the depth (0) and the two snapshot fields. Live content: MountainMapTests sealed pass, StoreJunctionTests arrow_tower and DomeTests runners shelter are red on the commit before too (content's).
+- Also NightTenCrowdTests' rules 132 case reads sim-tests/fixtures/night10-abbey-map.json (FTT-285).
+
 ## Same play everywhere (records and the web)
 
 A record (the learner's, in unity/build/web/records) is commands plus a header with its rules level; it must replay to the same hash on .NET, Mac IL2CPP and the browser.

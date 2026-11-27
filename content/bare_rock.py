@@ -164,8 +164,8 @@ KEPT_BARE = {"abbey": [
     (-24, -18, 12, 14, "rock the wall leak check puts back so a rift cannot walk round his walls; a peak would narrow the west road"),
     (34, 38, -34, -32, "opening it moves rift_b's walk by 1.8 m, past WALK_SLACK; a peak would narrow its road")],
     "two-gates": [
-    (-94, -88, -14, -10, "the south wall of the west rift's clearing: opening it moves the middle of the road's pinned end past what check.py allows"),
-    (80, 92, -12, -10, "the south wall of the east rift's clearing: opening it moves the middle of the road's pinned end past what check.py allows")]}
+    (-103, -85, -14, -10, "the south wall of the west rift's clearing: opening it moves the middle of the road's pinned end past what check.py allows"),
+    (83, 101, -12, -10, "the south wall of the east rift's clearing: opening it moves the middle of the road's pinned end past what check.py allows")]}
 
 
 def bare_unlisted(m, name):

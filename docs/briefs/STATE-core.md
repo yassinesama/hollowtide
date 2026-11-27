@@ -307,6 +307,19 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - Card and picture: BuildingCard.FedCount, FedSoldiers (-1 when not fed). No Unity lines to repoint; screens may show them.
 - Tests: GarrisonFishTests (6). The pond and four machines a pond are FTT-313's FishingMachineTests (live content). Hand fishing is the ordinary gather (hero gatherSecondsPerItem); the proposal's fishSecondsPerItem 1.0 is not a row word yet.
 
+## Landed 27 Nov: FTT-331 barracks-picture (df1f7bf0, read only)
+
+- RenderSnapshot.BuildingGarrisonUnit and BuildingGarrisonInside (building * MaxGarrison + entry, MaxGarrison 4, -1 no entry), BuildingDoorOpen, BuildingBellRinging, UnitBarracks (per unit slot, 0 for any other unit). From World.Garrison.Picture.cs (SoldierHome, GarrisonDoors), filled in SnapshotFiller.Garrison.cs.
+- RenderSnapshot.cs and SnapshotFiller.cs are not nullable and may not grow (B16): new fields go in their own partial file, made by one call appended to an existing line.
+
+## Landed 27 Nov: FTT-330 barracks-iron-arms (0a3f28d0, no rules level, save generation 46)
+
+- Row word on a garrison barracks: "ironArms": {"unit", "instead", "extra"} (Content.Garrison.cs ReadArms). BuildingKind.ArmsUnit -1 when absent: nothing changes. The live barracks row does not write it yet: content's job.
+- World.Garrison.Arms.cs: the entry it arms makes the better unit when the extra items are in as one is done (ArmsFor, TakeArms in World.Belts.cs); EntryOf maps the better unit to that entry, so alive, wanted, going in and OverFed count it; armedInside keeps how many inside are the better unit, ComeOut lets them out as it (ArmedOut).
+- BuildingKind.GarrisonUses(item): the one place for the items a garrison takes beside its recipes (fed item, arms), read by the hero's unload and LevelToTake.
+- Armour: no new word. A unit's "resist" (DamageMultiplier) is the one way a unit takes less; the proposal's knight "armor 3" is for content to write as "resist": {"physical": ...}.
+- Not done: the card and the picture do not split knights from warriors (GarrisonLine.Alive and BuildingGarrisonInside count both).
+
 ## Open
 
 - Next jobs: FTT-102, FTT-122, FTT-123.

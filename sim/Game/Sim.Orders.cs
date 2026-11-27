@@ -175,7 +175,7 @@ namespace Hollowtide.Game
             task = HeroTask.Gather;
             taskTarget = ns;
             taskTimer = 0;
-            taskPos = World.ClosestReachable(heroPos, Approach(n.Pos, n.Radius)); // beside the tree, not inside its blocked cell
+            taskPos = World.ClosestReachable(heroPos, FromBank(n.Kind) ? BankSpot(n.Pos, n.Radius) : Approach(n.Pos, n.Radius)); // beside the tree, not inside its blocked cell; a pond from its bank
             Order(taskPos);
             return Result.Success;
         }

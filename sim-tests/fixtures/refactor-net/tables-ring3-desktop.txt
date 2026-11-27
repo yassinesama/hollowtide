@@ -3150,6 +3150,7 @@ NodeSeconds["iron"] = 6
 NodeSeconds["quarry"] = 6
 NodeSeconds["silver"] = 6
 NodeSeconds["woods"] = 1
+NodeWorkFromEdge.count = 0
 OutpostKind = 17
 OutpostReveal = 14
 OutpostSeesRiftWithin = 14

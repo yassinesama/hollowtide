@@ -205,7 +205,8 @@ namespace Hollowtide.Game
             if (n.OccupiedBy != 0 && World.Buildings.TryResolve(n.OccupiedBy, out _)) { task = HeroTask.None; heroIdle = HeroIdle.Taken; return false; } // a camp was put on it
             // A tree blocks its 2 m path cell, so he may have to work it from the next cell.
             float reach = n.Radius + ReachMargin + (World.Grid.tree[World.Grid.CellOf(n.Pos)] ? World.Grid.CellSize * 0.75f : 0f);
-            if (Vec2.Dist(heroPos, n.Pos) > reach)
+            bool bank = FromBank(n.Kind);   // FTT-346: a pond is fished from its bank, not from inside it (Sim.Hero.Bank.cs)
+            if (bank ? !AtBank(n.Pos) : Vec2.Dist(heroPos, n.Pos) > reach)
             {
                 // 12 Nov: standing on the spot he was sent to and still out of reach, he says so instead of standing there for ever.
                 if (Vec2.Dist(heroPos, taskPos) <= 0.5f && !(World.Units.TryResolve(heroUnitId, out int hs) && World.Units.state[hs] == (byte)UnitState.Walking)) { task = HeroTask.None; heroIdle = HeroIdle.CannotReach; return false; }

@@ -301,7 +301,7 @@ namespace Hollowtide.Game
                 g.NodeItem[name] = item;
                 if (nodeRow != null) g.NodeRegrow[name] = (J.F(nodeRow, "regrowPerSecond", 0), J.F(nodeRow, "maxAmount", 0));
                 if (nodeRow != null && nodeRow["secondsPerItem"] != null) g.NodeSeconds[name] = J.F(nodeRow, "secondsPerItem", 0);
-                if (nodeRow != null && nodeRow["cutSeconds"] != null) g.NodeCutSeconds[name] = J.F(nodeRow, "cutSeconds", 0);
+                if (nodeRow != null && nodeRow["cutSeconds"] != null) g.NodeCutSeconds[name] = J.F(nodeRow, "cutSeconds", 0); ReadNodeWords(g, name, nodeRow);
             }
             foreach (var kv in NodeKindToItem) AddNodeKind(kv.Key, kv.Value);
             if (c.Nodes != null) foreach (var row in c.Nodes.Properties()) if (!NodeKindToItem.ContainsKey(row.Name)) AddNodeKind(row.Name, null);   // a kind new in nodes.json

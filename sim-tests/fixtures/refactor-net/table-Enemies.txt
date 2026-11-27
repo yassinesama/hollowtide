@@ -83,6 +83,7 @@
 [0].JunkEverySeconds = 0
 [0].JunkItem = -1
 [0].JunkRange = 0
+[0].KeepApart = 0
 [0].LeapSeconds = 1
 [0].LeapsWallLevel = 0
 [0].LoadReachTiles = 3
@@ -226,6 +227,7 @@
 [1].JunkEverySeconds = 0
 [1].JunkItem = -1
 [1].JunkRange = 0
+[1].KeepApart = 0
 [1].LeapSeconds = 1
 [1].LeapsWallLevel = 0
 [1].LoadReachTiles = 3
@@ -369,6 +371,7 @@
 [2].JunkEverySeconds = 0
 [2].JunkItem = -1
 [2].JunkRange = 0
+[2].KeepApart = 0
 [2].LeapSeconds = 1
 [2].LeapsWallLevel = 0
 [2].LoadReachTiles = 3
@@ -512,6 +515,7 @@
 [3].JunkEverySeconds = 0
 [3].JunkItem = -1
 [3].JunkRange = 0
+[3].KeepApart = 0
 [3].LeapSeconds = 1
 [3].LeapsWallLevel = 0
 [3].LoadReachTiles = 3
@@ -655,6 +659,7 @@
 [4].JunkEverySeconds = 0
 [4].JunkItem = -1
 [4].JunkRange = 0
+[4].KeepApart = 0
 [4].LeapSeconds = 1
 [4].LeapsWallLevel = 0
 [4].LoadReachTiles = 3
@@ -798,6 +803,7 @@
 [5].JunkEverySeconds = 0
 [5].JunkItem = -1
 [5].JunkRange = 0
+[5].KeepApart = 0
 [5].LeapSeconds = 1
 [5].LeapsWallLevel = 1
 [5].LoadReachTiles = 3
@@ -941,6 +947,7 @@
 [6].JunkEverySeconds = 0
 [6].JunkItem = -1
 [6].JunkRange = 0
+[6].KeepApart = 0
 [6].LeapSeconds = 1
 [6].LeapsWallLevel = 0
 [6].LoadReachTiles = 3
@@ -1084,6 +1091,7 @@
 [7].JunkEverySeconds = 0
 [7].JunkItem = -1
 [7].JunkRange = 0
+[7].KeepApart = 0
 [7].LeapSeconds = 1
 [7].LeapsWallLevel = 0
 [7].LoadReachTiles = 3
@@ -1227,6 +1235,7 @@
 [8].JunkEverySeconds = 0
 [8].JunkItem = -1
 [8].JunkRange = 0
+[8].KeepApart = 0
 [8].LeapSeconds = 1
 [8].LeapsWallLevel = 0
 [8].LoadReachTiles = 3
@@ -1370,6 +1379,7 @@
 [9].JunkEverySeconds = 0
 [9].JunkItem = -1
 [9].JunkRange = 0
+[9].KeepApart = 0
 [9].LeapSeconds = 1
 [9].LeapsWallLevel = 0
 [9].LoadReachTiles = 3
@@ -1513,6 +1523,7 @@
 [10].JunkEverySeconds = 0
 [10].JunkItem = -1
 [10].JunkRange = 0
+[10].KeepApart = 0
 [10].LeapSeconds = 1
 [10].LeapsWallLevel = 0
 [10].LoadReachTiles = 3
@@ -1676,6 +1687,7 @@
 [11].JunkEverySeconds = 0
 [11].JunkItem = -1
 [11].JunkRange = 0
+[11].KeepApart = 0
 [11].LeapSeconds = 1
 [11].LeapsWallLevel = 0
 [11].LoadReachTiles = 3
@@ -1819,6 +1831,7 @@
 [12].JunkEverySeconds = 0
 [12].JunkItem = -1
 [12].JunkRange = 0
+[12].KeepApart = 0
 [12].LeapSeconds = 1
 [12].LeapsWallLevel = 0
 [12].LoadReachTiles = 3
@@ -1962,6 +1975,7 @@
 [13].JunkEverySeconds = 0
 [13].JunkItem = -1
 [13].JunkRange = 0
+[13].KeepApart = 0
 [13].LeapSeconds = 1
 [13].LeapsWallLevel = 0
 [13].LoadReachTiles = 3
@@ -2105,6 +2119,7 @@
 [14].JunkEverySeconds = 0
 [14].JunkItem = -1
 [14].JunkRange = 0
+[14].KeepApart = 0
 [14].LeapSeconds = 1
 [14].LeapsWallLevel = 0
 [14].LoadReachTiles = 3
@@ -2248,6 +2263,7 @@
 [15].JunkEverySeconds = 0
 [15].JunkItem = -1
 [15].JunkRange = 0
+[15].KeepApart = 0
 [15].LeapSeconds = 1
 [15].LeapsWallLevel = 0
 [15].LoadReachTiles = 3
@@ -2425,6 +2441,7 @@
 [16].JunkEverySeconds = 0
 [16].JunkItem = -1
 [16].JunkRange = 0
+[16].KeepApart = 0
 [16].LeapSeconds = 1
 [16].LeapsWallLevel = 0
 [16].LoadReachTiles = 3
@@ -2571,6 +2588,7 @@
 [17].JunkEverySeconds = 0
 [17].JunkItem = -1
 [17].JunkRange = 0
+[17].KeepApart = 0
 [17].LeapSeconds = 1
 [17].LeapsWallLevel = 0
 [17].LoadReachTiles = 3
@@ -2722,6 +2740,7 @@
 [18].JunkEverySeconds = 6
 [18].JunkItem = 10
 [18].JunkRange = 8
+[18].KeepApart = 0
 [18].LeapSeconds = 1
 [18].LeapsWallLevel = 0
 [18].LoadReachTiles = 3
@@ -2865,6 +2884,7 @@
 [19].JunkEverySeconds = 0
 [19].JunkItem = -1
 [19].JunkRange = 0
+[19].KeepApart = 0
 [19].LeapSeconds = 1
 [19].LeapsWallLevel = 0
 [19].LoadReachTiles = 3
@@ -3008,6 +3028,7 @@
 [20].JunkEverySeconds = 0
 [20].JunkItem = -1
 [20].JunkRange = 0
+[20].KeepApart = 0
 [20].LeapSeconds = 1
 [20].LeapsWallLevel = 0
 [20].LoadReachTiles = 3

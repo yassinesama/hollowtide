@@ -154,6 +154,7 @@ namespace Hollowtide.Core
 
             float speed = WalkSpeed(s);
             if (Rules >= RulesPace && paceBreak != null && paceBreak.Count > 0 && PaceHolds(s, pos, ref speed)) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; return; }   // rules 96: with its group
+            if (Rules >= RulesKeepApart && k.KeepApart > 0f && KeepsApart(s, k, pos)) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; return; }   // rules 144: apart from its kind
             float step = F32.Mul(speed, dt);
             if (e.homeR[s] > 0) { StepRoamer(s, k, pos, reach, step, events); return; }
             if (!rolling && Rules >= RulesShooterOrder && Shooter(k) && !k.Breaker && !onSoil && (wallsOnly ? WallsOnlyPick(s, k, pos, reach, events) : ShooterPick(s, k, pos, reach, step, events))) return;

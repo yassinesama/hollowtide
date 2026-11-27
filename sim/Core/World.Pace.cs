@@ -101,5 +101,30 @@ namespace Hollowtide.Core
         [SaveAdded(43)] HashSet<int>? brokeOff;
         /// <summary>Rules 143: this enemy kept pace with another and broke off, so it runs wild (out of any dome).</summary>
         public bool BrokeOff(int enemyId) => brokeOff != null && brokeOff.Contains(enemyId);
+
+        /// <summary>
+        /// 27 Nov, rules 144 (FTT-325, his words on the shield giant: "they must not walk right next to each other but spread to cover the most
+        /// ground"): a kind with KeepApart (its row's "keepApartTiles") keeps that far from the others of its kind on its way in, so their domes
+        /// overlap little. One that has another of its kind ahead of it (nearer the base; the older one on a tie) and closer than KeepApart waits
+        /// this tick. Not while it attacks, and not behind one that attacks: at the walls they come together again.
+        /// </summary>
+        public const int RulesKeepApart = 144;
+
+        bool KeepsApart(int s, EnemyKind k, Vec2 pos)
+        {
+            var e = Enemies;
+            if (e.state[s] == (byte)EnemyState.Attacking) return false;
+            float mine = Vec2.Dist(pos, GoalPos), apartSq = k.KeepApart * k.KeepApart;
+            int kind = e.kind[s], id = e.IdOf(s);
+            for (int o = 0; o < e.High; o++)
+            {
+                if (o == s || !e.IsAlive(o) || e.hp[o] <= 0 || e.kind[o] != kind || e.state[o] == (byte)EnemyState.Attacking) continue;
+                var at = new Vec2(e.x[o], e.y[o]);
+                if (Vec2.DistSq(pos, at) >= apartSq) continue;
+                float theirs = Vec2.Dist(at, GoalPos);
+                if (theirs < mine || (theirs == mine && e.IdOf(o) < id)) return true;
+            }
+            return false;
+        }
     }
 }

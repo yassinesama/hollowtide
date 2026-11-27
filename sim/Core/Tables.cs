@@ -219,6 +219,10 @@ namespace Hollowtide.Core
         /// <summary>19 Nov night, rules 70 (the shield giant's bone club): its blow on a wall or building lands from this many metres off it ("clubReachTiles"
         /// in tiles); it stays a fighter on foot, not a shooter. 0: its body's reach only.</summary>
         [SaveAdded(25)] public float ClubReach;
+        /// <summary>27 Nov, rules 144 (FTT-325, the shield giant: "they must not walk right next to each other but spread to cover the most ground"):
+        /// on its way in it keeps this many metres from the others of its kind ("keepApartTiles" in tiles): one behind another of its kind closer
+        /// than this waits (World.Pace.cs KeepsApart). 0: it does not.</summary>
+        [SaveAdded(45)] public float KeepApart;
         [SaveAdded(25)] public float LoadReachTiles = 3f, ThrowLandDamage, ThrowLandRadiusTiles = 1.5f, ThrowLifeLoss = 0.5f, ThrowScatterTiles = 1.5f, ThrowFlightSeconds = 1.5f;
         /// <summary>19 Nov, rules 58: its class (content "class": swarm, flyer, archer, siege, armoured, shielded, giant), an index into Tables.EnemyClasses; -1 none.</summary>
         [SaveAdded(23)] public int Class = -1;

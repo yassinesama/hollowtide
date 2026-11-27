@@ -171,7 +171,7 @@ namespace Hollowtide.Sim.Tests.Game
             var back = Hollowtide.Game.Sim.Resume(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), Content(), sim.SaveText(), new SimOptions { IgnoreFog = true, CrowdSpacingScale = 1f });
             Assert.Equal(1, back.State.Tutorial.Game);
             Assert.Equal(sim.Hash(), back.Hash());
-            var st = Hollowtide.Game.Sim.ResumeState(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), Content(), sim.SaveState(), new SimOptions { IgnoreFog = true, CrowdSpacingScale = 1f });
+            var st = Hollowtide.Game.Sim.ResumeState(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), Content(), sim.SaveState(), new SimOptions { IgnoreFog = true, CrowdSpacingScale = 1f, Rules = World.RulesOnNode - 1 });   // FTT-371: a state carries no rules in its header; begun under 145
             Assert.Equal(1, st.State.Tutorial.Game);
         }
 

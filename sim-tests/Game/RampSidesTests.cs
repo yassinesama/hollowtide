@@ -107,7 +107,7 @@ namespace Hollowtide.Sim.Tests.Game
             }
             output.WriteLine($"belt off the side: low {low}, high {high}");
             Assert.Equal("ok", low);
-            Assert.Equal("too_steep", high);
+            Assert.Equal(sim.Content.Tables.Belt.ElevatorAllowed ? "elevator_needs_flat" : "too_steep", high);   // rules 147: with an elevator row, a leaning tile says it cannot hold one
         }
 
         public static IEnumerable<object[]> Maps()

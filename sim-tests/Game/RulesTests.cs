@@ -273,7 +273,7 @@ namespace Hollowtide.Sim.Tests.Game
             var gc = GameContent.Build(cs, maxRing: 0);
             var t = gc.Tables;
             // 25 Nov (the arrow bundles left the live rows, not the frozen ones): the buildings are the rows its content marks ring 0, not a typed list (the belt pieces are parts of the belt, not building kinds)
-            var ringZeroBuildings = cs.Buildings.Properties().Where(p => !new[] { "walls", "belt", "belt_water", "belt_bridge", "splitter" }.Contains(p.Name) && p.Value is JObject o && (string?)o["kind"] != "trap" && (o["ring"] == null ? 1 : (int)o["ring"]) <= 0 && !(o["retired"] is JToken r && (bool)r)).Select(p => p.Name).OrderBy(x => x).ToArray();
+            var ringZeroBuildings = cs.Buildings.Properties().Where(p => !new[] { "walls", "belt", "belt_water", "belt_bridge", "belt_elevator", "splitter" }.Contains(p.Name) && p.Value is JObject o && (string?)o["kind"] != "trap" && (o["ring"] == null ? 1 : (int)o["ring"]) <= 0 && !(o["retired"] is JToken r && (bool)r)).Select(p => p.Name).OrderBy(x => x).ToArray();
             Assert.Equal(ringZeroBuildings, t.Buildings.Select(b => b.Name).Where(n => n != "belt_water").OrderBy(x => x));
             Assert.Contains("arrow_tower", ringZeroBuildings);
             // 23 Nov (map: the baby runner joined ring 0): the kinds are the rows content marks ring 0, in its order, not a typed list

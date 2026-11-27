@@ -50,7 +50,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = G.Rich(level, map: map, rules: rules, edit: c =>
             {
-                if (row) ElevatorRow(c);
+                if (row) ElevatorRow(c); else c.Buildings.Remove("belt_elevator");   // the live content has the row: take it out
                 if (tiers) ((JObject)c.Buildings["belt"]!)["tiers"] = BeltTierTests.Tiers();   // the belt's ladder as content writes it
             });
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);

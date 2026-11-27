@@ -178,7 +178,7 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 
 ## FTT-338 Mine machine (27 Nov, in review)
 - Builder docs/art/wood-set/build_mine_machine.py (his pick on FTT-282: the nodding pick), four steps through build_building_steps.py (old mine_step gone). Export and pictures: gather_headless.py with `-- mine`. Pictures: docs/playtest/2026-11-27-mine/.
-- Files, same names as before: wood and stone in unity/Assets/Hollowtide/Art/Models/oak (mine.glb, mine_stone.glb), plank and iron in Art/Feel/wood-set, the way the fletcher's are. Careful: Models/oak/build_oak.py still lists mine, mine_stone, combiner and combiner_stone; running it would put the old ones back.
+- Files, same names as before: wood and stone in unity/Assets/Hollowtide/Art/Models/oak (mine.glb, mine_stone.glb), plank and iron in Art/Feel/wood-set, the way the fletcher's are. Models/oak/build_oak.py no longer writes mine, mine_stone, combiner or combiner_stone (3bdc3f80), so a rerun is safe.
 - Parts: mine_frame; mine_rock (the mound, its own part so the game can tint it per ore); mine_hammer (the seesaw beam with counterweight and pick, axle along z at (-0.12, 1.42, 0.12); at rest the pick bites the rock; +35 about local z lifts it, which is exactly OakMotion's "_hammer" job, up slow then down fast, so the game moves it with no new code); mine_wheel and mine_balance (the lumber camp's, same builders).
 - The old windlass, rope and bucket parts are gone, so OakMotion's bucket code has nothing to drive on the mine now.
 - Live page: the mine at the far right, one rock every 4 s into the hopper and onto the belt. The panel scrolls now (six buildings of text).

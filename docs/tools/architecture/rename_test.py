@@ -22,6 +22,12 @@ def test_an_id_that_keeps_the_old_name_is_not_a_stale_text():
     assert found == [], found
 
 
+def test_a_kind_and_id_reference_is_not_a_stale_text():
+    counters = '{"nodes": [{"id": "unit:pyromancer"}], "edges": [["unit:pyromancer", "enemy:husk"]]}'
+    found = health.stale_names(MAGE, {"mage", "mages"}, {"content/counters.json": counters})
+    assert found == [], found
+
+
 def test_a_sentence_that_keeps_the_old_name_is_still_refused():
     advice = '{"barracks": {"line": "Coal makes a Pyromancer."}}'
     found = health.stale_names(MAGE, {"mage", "mages"}, {"content/advice.json": advice})

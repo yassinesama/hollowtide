@@ -354,11 +354,12 @@ def stale_names(old_words, current, texts):
     """The lines of renamed(): every content text that still says a thing's old shown name. old_words {old word: (id, new word)},
     current: the shown names of today (lower case), texts {path: text}. Tested by rename_test.py.
     27 Nov (FTT-335): the mage could not be shown as "Mage" because its id, pyromancer, holds the old name. A quoted string that is
-    exactly a renamed thing's id (its row key, "unit": "pyromancer") is a reference, not a text the player reads: it is left out."""
+    exactly a renamed thing's id (its row key, "unit": "pyromancer") is a reference, not a text the player reads: it is left out.
+    The same for a kind and id reference, "unit:pyromancer" (the node ids of counters.json)."""
     ids = {tid.lower() for tid, _ in old_words.values()}
     found = []
     for path, text in texts.items():
-        text = re.sub(r'"([A-Za-z0-9_]+)"', lambda m: '""' if m.group(1).lower() in ids else m.group(0), text)
+        text = re.sub(r'"(?:[A-Za-z0-9_]+:)?([A-Za-z0-9_]+)"', lambda m: '""' if m.group(1).lower() in ids else m.group(0), text)
         for was, (tid, now) in old_words.items():
             if was.lower() in current:
                 continue

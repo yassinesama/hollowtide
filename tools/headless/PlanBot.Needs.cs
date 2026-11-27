@@ -30,6 +30,9 @@ namespace Hollowtide.Headless
             ("need:upgrade", "puts towers up a step that adds damage, with goods left over"),
             ("need:reinforce", "puts what stands on the road (walls, towers) to a stronger material, with goods left over: what burns first"),
             ("need:stone", "a stone chain to the pile: a mine on a safe quarry, a mason, straight belts to the fire, planned whole before the first piece (the fire's level opens it)"),
+            ("need:barracks", "a barracks beside the stock the monsters' road comes nearest to, the road and the stock in its ring, 4 m off the road (FTT-340)"),
+            ("need:garrison", "sets each barracks' wanted soldiers: tonight's raiders times the row's soldiers per monster, in the garrison list's order (FTT-340)"),
+            ("need:fish", "a fishing machine on a pond, then its belt to the barracks fish feeds (FTT-340)"),
         };
         /// <summary>The needs the learner scores (the storehouse, or any excluded kind, is never built by their scripts).</summary>
         public static List<(string Name, string What)> NeedsOf(Tables T, ICollection<string>? exclude = null) => Needs.ToList();
@@ -78,6 +81,9 @@ namespace Hollowtide.Headless
                     case "need:planks": Run(need, () => PlanksNeed(need)); break;
                     case "need:reinforce": Run(need, () => ReinforceNeed(need)); break;
                     case "need:stone": Run(need, () => StoneNeed(need)); break;
+                    case "need:barracks": Run(need, () => BarracksNeed(need)); break;
+                    case "need:garrison": Run(need, () => GarrisonNeed(need)); break;
+                    case "need:fish": Run(need, () => FishNeed(need)); break;
                     default: continue;   // repair, rebuild, grow, upgrade: their concepts run in the loop
                 }
                 if (Log.Skip(before).Any(l => l.StartsWith("[" + need + "]"))) return;
@@ -130,6 +136,9 @@ namespace Hollowtide.Headless
                 "need:upgrade" => UpgradeRoom(),
                 "need:reinforce" => ReinforceRoom(),
                 "need:stone" => StoneRoom(),
+                "need:barracks" => BarracksRoom(),
+                "need:garrison" => GarrisonRoom(),
+                "need:fish" => FishRoom(),
                 _ => 1,
             };
             return availCache[need] = n;

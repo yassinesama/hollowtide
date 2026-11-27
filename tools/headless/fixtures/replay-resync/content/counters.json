@@ -29,7 +29,7 @@
    },
    "bestUnit": {
     "id": "unit:pyromancer",
-    "label": "Pyromancer",
+    "label": "Mage",
     "kind": "unit",
     "works": true,
     "ring": 1,
@@ -39,7 +39,7 @@
     "secondsToKillOne": 10.0,
     "hurtsAtOnce": 5,
     "crowdKillsPerMinute": 30.0,
-    "reason": "Pyromancer: 3 a hit against 60 hp, 20 hits, 10 s each, hurts 5 of a swarm at once"
+    "reason": "Mage: 3 a hit against 60 hp, 20 hits, 10 s each, hurts 5 of a swarm at once"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -386,7 +386,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -517,7 +517,7 @@
     "Volley tower with stun arrow: cannot reach it",
     "Warrior: cannot reach it",
     "Knight: cannot reach it",
-    "Pyromancer: cannot reach it",
+    "Mage: cannot reach it",
     "Hero's sword: cannot reach it"
    ],
    "all": [
@@ -813,7 +813,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": false,
      "why": "cannot reach it"
@@ -1192,7 +1192,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -1631,7 +1631,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -2070,7 +2070,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -2610,7 +2610,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -3098,7 +3098,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -3581,7 +3581,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -3670,7 +3670,7 @@
    "lostWhenMeasured": [
     "Catapult with stone: measured: did not kill it in 120 s, 2 shots",
     "Knight: measured: did not kill it in 120 s, the defender fell",
-    "Pyromancer: measured: did not kill it in 120 s, 7 shots, the defender fell",
+    "Mage: measured: did not kill it in 120 s, 7 shots, the defender fell",
     "Hero's sword: measured: did not kill it in 120 s, the defender fell"
    ]
   },
@@ -4066,7 +4066,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -4154,7 +4154,7 @@
    ],
    "lostWhenMeasured": [
     "Knight: measured: did not kill it in 120 s, 30 shots, the defender fell",
-    "Pyromancer: measured: did not kill it in 120 s, 3 shots",
+    "Mage: measured: did not kill it in 120 s, 3 shots",
     "Hero's sword: measured: did not kill it in 120 s"
    ]
   },
@@ -4188,7 +4188,7 @@
     "Warrior: Skull colossus takes no physical",
     "Archer: Skull colossus takes no pierce",
     "Knight: Skull colossus takes no physical",
-    "Pyromancer: Skull colossus takes no fire",
+    "Mage: Skull colossus takes no fire",
     "Hero's bow: Skull colossus takes no pierce",
     "Hero's sword: Skull colossus takes no physical"
    ],
@@ -4520,7 +4520,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": false,
      "why": "Skull colossus takes no fire"
@@ -4906,7 +4906,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -5042,7 +5042,7 @@
     "Volley tower with stun arrow: cannot reach it",
     "Warrior: cannot reach it",
     "Knight: cannot reach it",
-    "Pyromancer: cannot reach it",
+    "Mage: cannot reach it",
     "Hero's sword: cannot reach it"
    ],
    "all": [
@@ -5338,7 +5338,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": false,
      "why": "cannot reach it"
@@ -5414,7 +5414,7 @@
     "Volley tower with stun arrow: cannot reach it",
     "Warrior: cannot reach it",
     "Knight: cannot reach it",
-    "Pyromancer: cannot reach it",
+    "Mage: cannot reach it",
     "Hero's sword: cannot reach it"
    ],
    "all": [
@@ -5710,7 +5710,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": false,
      "why": "cannot reach it"
@@ -5751,7 +5751,7 @@
    },
    "bestUnit": {
     "id": "unit:pyromancer",
-    "label": "Pyromancer",
+    "label": "Mage",
     "kind": "unit",
     "works": true,
     "ring": 1,
@@ -5761,7 +5761,7 @@
     "secondsToKillOne": 20.0,
     "hurtsAtOnce": 5,
     "crowdKillsPerMinute": 15.0,
-    "reason": "Pyromancer: 3 a hit against 120 hp, 40 hits, 20 s each"
+    "reason": "Mage: 3 a hit against 120 hp, 40 hits, 20 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -6096,7 +6096,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -6191,7 +6191,7 @@
    },
    "bestUnit": {
     "id": "unit:pyromancer",
-    "label": "Pyromancer",
+    "label": "Mage",
     "kind": "unit",
     "works": true,
     "ring": 1,
@@ -6201,7 +6201,7 @@
     "secondsToKillOne": 46.7,
     "hurtsAtOnce": 5,
     "crowdKillsPerMinute": 6.4,
-    "reason": "Pyromancer: 3 a hit against 280 hp, 94 hits, 46.7 s each"
+    "reason": "Mage: 3 a hit against 280 hp, 94 hits, 46.7 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -6535,7 +6535,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -7013,7 +7013,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -7083,7 +7083,7 @@
    },
    "bestUnit": {
     "id": "unit:pyromancer",
-    "label": "Pyromancer",
+    "label": "Mage",
     "kind": "unit",
     "works": true,
     "ring": 1,
@@ -7093,7 +7093,7 @@
     "secondsToKillOne": 300.0,
     "hurtsAtOnce": 5,
     "crowdKillsPerMinute": 1.0,
-    "reason": "Pyromancer: 3 a hit against 1800 hp, 600 hits, 300 s each"
+    "reason": "Mage: 3 a hit against 1800 hp, 600 hits, 300 s each"
    },
    "bestHero": null,
    "useless": [],
@@ -7330,7 +7330,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -7983,7 +7983,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -8084,7 +8084,7 @@
    },
    "bestUnit": {
     "id": "unit:pyromancer",
-    "label": "Pyromancer",
+    "label": "Mage",
     "kind": "unit",
     "works": true,
     "ring": 1,
@@ -8094,7 +8094,7 @@
     "secondsToKillOne": 23.3,
     "hurtsAtOnce": 5,
     "crowdKillsPerMinute": 12.9,
-    "reason": "Pyromancer: 3 a hit against 140 hp, 47 hits, 23.3 s each"
+    "reason": "Mage: 3 a hit against 140 hp, 47 hits, 23.3 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -8428,7 +8428,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -8523,7 +8523,7 @@
    },
    "bestUnit": {
     "id": "unit:pyromancer",
-    "label": "Pyromancer",
+    "label": "Mage",
     "kind": "unit",
     "works": true,
     "ring": 1,
@@ -8533,7 +8533,7 @@
     "secondsToKillOne": 13.3,
     "hurtsAtOnce": 5,
     "crowdKillsPerMinute": 22.5,
-    "reason": "Pyromancer: 3 a hit against 80 hp, 27 hits, 13.3 s each"
+    "reason": "Mage: 3 a hit against 80 hp, 27 hits, 13.3 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -8868,7 +8868,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -9333,7 +9333,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -9402,7 +9402,7 @@
    },
    "bestUnit": {
     "id": "unit:pyromancer",
-    "label": "Pyromancer",
+    "label": "Mage",
     "kind": "unit",
     "works": true,
     "ring": 1,
@@ -9412,7 +9412,7 @@
     "secondsToKillOne": 3.3,
     "hurtsAtOnce": 5,
     "crowdKillsPerMinute": 90.0,
-    "reason": "Pyromancer: 3 a hit against 20 hp, 7 hits, 3.3 s each, hurts 5 of a swarm at once"
+    "reason": "Mage: 3 a hit against 20 hp, 7 hits, 3.3 s each, hurts 5 of a swarm at once"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -9747,7 +9747,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -9842,7 +9842,7 @@
    },
    "bestUnit": {
     "id": "unit:pyromancer",
-    "label": "Pyromancer",
+    "label": "Mage",
     "kind": "unit",
     "works": true,
     "ring": 1,
@@ -9852,7 +9852,7 @@
     "secondsToKillOne": 13.3,
     "hurtsAtOnce": 5,
     "crowdKillsPerMinute": 22.5,
-    "reason": "Pyromancer: 3 a hit against 80 hp, 27 hits, 13.3 s each"
+    "reason": "Mage: 3 a hit against 80 hp, 27 hits, 13.3 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -10187,7 +10187,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -10282,7 +10282,7 @@
    },
    "bestUnit": {
     "id": "unit:pyromancer",
-    "label": "Pyromancer",
+    "label": "Mage",
     "kind": "unit",
     "works": true,
     "ring": 1,
@@ -10292,7 +10292,7 @@
     "secondsToKillOne": 5.8,
     "hurtsAtOnce": 5,
     "crowdKillsPerMinute": 52.2,
-    "reason": "Pyromancer: 2 a hit against 23 hp, 12 hits, 5.8 s each, hurts 5 of a swarm at once"
+    "reason": "Mage: 2 a hit against 23 hp, 12 hits, 5.8 s each, hurts 5 of a swarm at once"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -10653,7 +10653,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -10722,7 +10722,7 @@
    },
    "bestUnit": {
     "id": "unit:pyromancer",
-    "label": "Pyromancer",
+    "label": "Mage",
     "kind": "unit",
     "works": true,
     "ring": 1,
@@ -10732,7 +10732,7 @@
     "secondsToKillOne": 20.0,
     "hurtsAtOnce": 5,
     "crowdKillsPerMinute": 15.0,
-    "reason": "Pyromancer: 3 a hit against 120 hp, 40 hits, 20 s each"
+    "reason": "Mage: 3 a hit against 120 hp, 40 hits, 20 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -11067,7 +11067,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -11163,7 +11163,7 @@
    },
    "bestUnit": {
     "id": "unit:pyromancer",
-    "label": "Pyromancer",
+    "label": "Mage",
     "kind": "unit",
     "works": true,
     "ring": 1,
@@ -11173,7 +11173,7 @@
     "secondsToKillOne": 4.2,
     "hurtsAtOnce": 5,
     "crowdKillsPerMinute": 72.0,
-    "reason": "Pyromancer: 3 a hit against 25 hp, 9 hits, 4.2 s each, hurts 5 of a swarm at once"
+    "reason": "Mage: 3 a hit against 25 hp, 9 hits, 4.2 s each, hurts 5 of a swarm at once"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -11525,7 +11525,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -11621,7 +11621,7 @@
    },
    "bestUnit": {
     "id": "unit:pyromancer",
-    "label": "Pyromancer",
+    "label": "Mage",
     "kind": "unit",
     "works": true,
     "ring": 1,
@@ -11631,7 +11631,7 @@
     "secondsToKillOne": 25.0,
     "hurtsAtOnce": 5,
     "crowdKillsPerMinute": 12.0,
-    "reason": "Pyromancer: 3 a hit against 150 hp, 50 hits, 25 s each"
+    "reason": "Mage: 3 a hit against 150 hp, 50 hits, 25 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -11965,7 +11965,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -12060,7 +12060,7 @@
    },
    "bestUnit": {
     "id": "unit:pyromancer",
-    "label": "Pyromancer",
+    "label": "Mage",
     "kind": "unit",
     "works": true,
     "ring": 1,
@@ -12070,7 +12070,7 @@
     "secondsToKillOne": 6.7,
     "hurtsAtOnce": 5,
     "crowdKillsPerMinute": 45.0,
-    "reason": "Pyromancer: 3 a hit against 40 hp, 14 hits, 6.7 s each, hurts 5 of a swarm at once"
+    "reason": "Mage: 3 a hit against 40 hp, 14 hits, 6.7 s each, hurts 5 of a swarm at once"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -12405,7 +12405,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,
@@ -12500,7 +12500,7 @@
    },
    "bestUnit": {
     "id": "unit:pyromancer",
-    "label": "Pyromancer",
+    "label": "Mage",
     "kind": "unit",
     "works": true,
     "ring": 1,
@@ -12510,7 +12510,7 @@
     "secondsToKillOne": 11.7,
     "hurtsAtOnce": 5,
     "crowdKillsPerMinute": 25.7,
-    "reason": "Pyromancer: 3 a hit against 70 hp, 24 hits, 11.7 s each"
+    "reason": "Mage: 3 a hit against 70 hp, 24 hits, 11.7 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -12845,7 +12845,7 @@
     },
     {
      "id": "unit:pyromancer",
-     "label": "Pyromancer",
+     "label": "Mage",
      "kind": "unit",
      "works": true,
      "ring": 1,

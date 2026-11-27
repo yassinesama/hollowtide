@@ -142,7 +142,7 @@ namespace Hollowtide.Headless
         /// The tests, by concept: each named "&lt;concept&gt; &lt;what&gt;", only that concept on. The combined ones (two concepts that make no
         /// sense alone) are named with both. Each returns null when right, else what went wrong.
         /// </summary>
-        static IEnumerable<(string Name, Func<ContentSet, string?> Run)> Tests => SharedTests.Concat(EconomyTests).Concat(FightTests).Concat(HeroTests).Concat(LayoutTests).Concat(ReplayTests);
+        static IEnumerable<(string Name, Func<ContentSet, string?> Run)> Tests => SharedTests.Concat(EconomyTests).Concat(FightTests).Concat(HeroTests).Concat(LayoutTests).Concat(ReplayTests).Concat(GarrisonTests);
 
         /// <summary>The tests of what both areas share; the rest are in BotTests.Economy.cs and BotTests.Fight.cs.</summary>
         static readonly (string Name, Func<ContentSet, string?> Run)[] SharedTests =

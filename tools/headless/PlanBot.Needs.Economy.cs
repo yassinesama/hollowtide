@@ -571,9 +571,10 @@ namespace Hollowtide.Headless
             var (tower, _, _) = EmptiestTower();
             bool CanGather() => NearestWoods(h.Pos) != 0;
             bool CanCarry() => tower != 0 && (h.StackCount > 0 || St.PileByItem[St.ItemIndex("wood")] > 0);
-            var pick = new[] { "hero:gather", "hero:carry", "hero:heal" }.Where(n => n == "hero:heal" ? CanHeal() : n == "hero:gather" ? CanGather() : CanCarry())
+            var pick = new[] { "hero:gather", "hero:carry", "hero:heal", "hero:fish" }.Where(n => n == "hero:heal" ? CanHeal() : n == "hero:gather" ? CanGather() : n == "hero:fish" ? CanFish() : CanCarry())
                 .Select(n => (n, sc: plan.Scorer!(this, n))).Where(x => x.sc > 0).OrderByDescending(x => x.sc).FirstOrDefault();
             if (pick.n == "hero:heal") { HealMove(); return; }
+            if (pick.n == "hero:fish") { HeroFish(); return; }
             if (pick.n == "hero:gather")
             {
                 if (h.StackCount >= sim.Content.Hero.StackMax) { if (sim.Apply(new HeroUnload(St.Hearthfire.Id)).Ok) Did("hero:gather", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero unloads {h.StackCount} into the pile"); return; }

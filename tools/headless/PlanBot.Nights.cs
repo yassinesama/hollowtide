@@ -18,7 +18,7 @@ namespace Hollowtide.Headless
         public sealed class TowerNight { public string Kind = ""; public Vec2 At; public int EmptySeconds, Shots; public float Ammo, Dealt; public int StoodDay, StoodSecond = -1; }
         /// <summary>When each tower first stood (built, no longer rising): day and second of that day's clock.</summary>
         readonly Dictionary<int, (int day, int second)> stood = new Dictionary<int, (int, int)>();
-        public sealed class NightLine
+        public sealed partial class NightLine
         {
             public int Night;
             public readonly Dictionary<int, TowerNight> Towers = new Dictionary<int, TowerNight>();
@@ -70,6 +70,7 @@ namespace Hollowtide.Headless
                 if (St.Buildings.IsAlive(s) && !St.Buildings.Items[s].Rising && St.IsTower(St.Buildings.Items[s]) && !stood.ContainsKey(St.Buildings.Items[s].Id))
                     stood[St.Buildings.Items[s].Id] = (St.Clock.Day, St.Clock.Tick / SimTime.TicksPerSecond);
             NoteDry();
+            GarrisonSecond();
             bool night = St.Clock.Phase == Phase.Night;
             WallSecond(night);
             if (night && tonight == null)
@@ -77,11 +78,12 @@ namespace Hollowtide.Headless
                 var rp = Credit.Of("repair"); float spent = rp.Wood + rp.Planks + rp.Stone;
                 tonight = new NightLine { Night = St.Clock.Day, RepairCost = spent - repairSpentBefore, WallsMended = wallsMended - wallsMendedBefore, BuildingsMended = Repaired - wallsMended - (repairedBefore - wallsMendedBefore) };
                 repairSpentBefore = spent; wallsMendedBefore = wallsMended; repairedBefore = Repaired;
-                Nights.Add(tonight); wereAt.Clear();
+                Nights.Add(tonight); wereAt.Clear(); GarrisonNightStarts(tonight);
             }
             if (!night && tonight != null) { Log.Add("[night] " + tonight.Line()); NoteStarved(tonight); tonight = null; }
             if (tonight == null) return;
             NightWalls(tonight);
+            NightGarrison(tonight);
             for (int s = 0; s < St.Buildings.High; s++)
             {
                 if (!St.Buildings.IsAlive(s)) continue;
@@ -95,6 +97,7 @@ namespace Hollowtide.Headless
         void NightEvent(SimEvent e)
         {
             if (tonight == null) return;
+            GarrisonEvent(tonight, e);
             switch (e.Type)
             {
                 case CoreEvents.ShotFired:

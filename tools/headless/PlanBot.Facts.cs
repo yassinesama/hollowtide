@@ -37,6 +37,7 @@ namespace Hollowtide.Headless
             HeroLifeNames(names);
             CoverNames(names);
             LacksNames(T, names);
+            GarrisonNames(T, names);
             foreach (var (n, _) in Needs) names.Add((n, "how far this need is met, ordered things counted (1 or more: met)"));
             foreach (var (n, _) in Needs) names.Add(("acted:" + n, "1 when it acted today"));
             foreach (var (n, _) in Needs) names.Add(("spots:" + n.Substring(5), "how many more times this need can act now (0: it says no and is not scored)"));
@@ -44,7 +45,7 @@ namespace Hollowtide.Headless
             return names;
         }
         static float NeutralOf(string name) =>
-            name.StartsWith("supply:") || name.StartsWith("projected:") || name.StartsWith("line:balance") ? 1f : name.StartsWith("covers:") ? 99f : 0f;
+            name.StartsWith("supply:") || name.StartsWith("projected:") || name.StartsWith("line:balance") ? 1f : name.StartsWith("covers:") || name.StartsWith("raider:") ? 99f : 0f;
 
         IReadOnlyList<(string Name, string What)>? factNames;
         List<(string Name, string What, float Value)>? factsCache; long factsTick = -1;
@@ -83,6 +84,7 @@ namespace Hollowtide.Headless
             MeasureCover(facts);
             MeasureWallsAndSteps(facts);
             MeasureWallFacts(facts);
+            MeasureGarrison(facts);
             int ours = 0, whole = 0, standing = 0;
             for (int s = 0; s < w.Buildings.High; s++)
             {

@@ -127,6 +127,7 @@ namespace Hollowtide.Headless
             ("hero:wall", "the inside of the wall piece where the most monsters are piled, within his sword's reach"),
             ("hero:carry", "carry what he holds to the emptiest tower in reach"),
             ("hero:gather", "by day: gather wood by hand into the pile (unloading at the fire when his hands are full)"),
+            ("hero:fish", "by day: fish by hand from a pond and bring it to the barracks fish feeds (FTT-340)"),
             ("hero:sword", "take the sword"),
             ("hero:bow", "take the bow"),
             ("hero:heal", "to the fire's warmth, by the way out of monsters' reach, until he is whole (by day too)"),

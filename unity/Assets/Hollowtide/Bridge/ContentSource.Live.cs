@@ -57,9 +57,11 @@ namespace Hollowtide.Bridge
                 catch (System.Exception e) { Debug.LogWarning($"content: live rows not read from {from}: {e.Message}"); }
                 return;
             }
-            string url = from + (from.Contains("?") ? "&" : "?") + "t=" + System.DateTime.UtcNow.Ticks;   // never a cached copy
+            // never a cached copy: a fresh address each time. No request header of our own: in a browser any custom header makes it ask the
+            // site first (a CORS pre-check, OPTIONS), and Cloudflare Pages answers that with 405, so the browser refuses the fetch (shift-audit,
+            // web check of 0cdc1964). The file is served no-cache already. Guarded by the bots test "live rows fetch sends no header".
+            string url = from + (from.Contains("?") ? "&" : "?") + "t=" + System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             var req = UnityEngine.Networking.UnityWebRequest.Get(url);
-            req.SetRequestHeader("Cache-Control", "no-cache");
             req.SendWebRequest().completed += _ =>
             {
                 if (req.result == UnityEngine.Networking.UnityWebRequest.Result.Success) { liveText = req.downloadHandler.text; Debug.Log($"content: live rows fetched from {from}"); }

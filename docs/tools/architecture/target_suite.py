@@ -804,6 +804,27 @@ def t_giant_files():
     return len(big), [f"{f}: {n} lines" for n, f in big[:6]]
 
 
+def t_files_over_max():
+    """Hand written files over their max (big_files.py: code and tests 500 lines, Python 600, tables 40 KB; FTT-416)."""
+    import big_files
+    n, _, examples = big_files.measure(big_files.tracked(ROOT), big_files.exceptions())
+    return n, examples[:6]
+
+
+def t_size_over_max():
+    """How far the files over their max go past it: a file over today is held at its size (warns until the jam is sent)."""
+    import big_files
+    _, total, examples = big_files.measure(big_files.tracked(ROOT), big_files.exceptions())
+    return total, examples[:6]
+
+
+def t_bad_big_file_lines():
+    """Lines of the one exception list (big-files.json) with no reason or no day he agreed."""
+    import big_files
+    bad = big_files.bad_lines(big_files.exceptions())
+    return len(bad), bad[:6]
+
+
 def t_code_name_shown_to_player():
     """The code name "Hollowtide" typed as a text the player reads (menu title, loading screen, corner stamp, content words).
     The game is "Feed the Towers": the title comes from ONE field in content. Folder, namespace and shader names are exempt."""
@@ -868,7 +889,18 @@ TARGETS = [
     ("B15", "References that point the wrong way (rules, bridge, drawing, screens)", t_wrong_way_references, 0, "jam"),
     ("B16", "Lines of rules code without null checks (#nullable enable; must not rise)", t_files_without_null_checks, None, "hold"),
     ("B17", "Numbers the content reader types as a row field's default (must not rise; a needed number is written on its row)", t_typed_row_defaults, None, "hold"),
+    # FTT-415 (his words 27 Nov: "a max size per file, with exceptions, but they should be deserved and discussed"): big_files.py.
+    ("B18a", "Hand written files over their max size (a new one is refused; code 500 lines, Python 600, tables 40 KB)", t_files_over_max, 0, "after"),
+    ("B18b", "Lines (KB for tables) past the max in files held at their size (warns until 2 Dec, then refused)", t_size_over_max, 0, "grow"),
+    ("B18c", "Big file exceptions with no reason or no day he agreed (docs/tools/architecture/big-files.json)", t_bad_big_file_lines, 0, "jam"),
 ]
+
+
+def warns_only(when):
+    """A count marked "grow" that rose is a warning before big_files.WARN_UNTIL, a refusal from that day (FTT-416)."""
+    import datetime
+    import big_files
+    return when == "grow" and datetime.date.today().isoformat() < big_files.WARN_UNTIL
 
 # Measured by outside tools (jscpd through npx, lizard): a few seconds more, so only with --tools. `make health` runs them.
 TOOL_TARGETS = [
@@ -921,13 +953,15 @@ def main():
         note = ""
         if count < 0:
             note = "   NOT MEASURED: " + "; ".join(examples)
+        elif top is not None and count > top and warns_only(when):
+            note = f"   GREW from {top} (a warning until the jam is sent)"
         elif top is not None and count > top:
             rose.append(f"{tid} {name}: {top} -> {count}")
             note = f"   ROSE from {top}"
         elif top is not None and count < top:
             note = f"   down from {top}"
         print(f"{state} {tid:4} {count:5} (goal {'-' if goal is None else goal}, {when:5})  {name}{note}")
-        if verbose or note.startswith("   ROSE"):
+        if verbose or note.startswith(("   ROSE", "   GREW")):
             for ex in examples[:5]:
                 print(f"             {ex}")
     print(f"\n{total - red} green, {red} red of {total} targets")

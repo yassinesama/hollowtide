@@ -78,7 +78,8 @@ def structure(tools=True, of_head=False, of_index=False):
         # this commit makes WORSE than the last commit (and above its ceiling); a commit that touches no code is not measured at all.
         # The ceilings themselves are enforced at the push, on the last commit.
         staged = subprocess.run(["git", "-C", ROOT, "diff", "--cached", "--name-only"], capture_output=True, text=True).stdout.split()
-        code = [f for f in staged if f.startswith(("sim/", "content/", "docs/tools/", "docs/art/enemies/poses/")) or
+        # Any Python file too (FTT-415): its size is measured (B18), wherever it lives.
+        code = [f for f in staged if f.startswith(("sim/", "content/", "docs/tools/", "docs/art/enemies/poses/")) or f.endswith(".py") or
                 (f.startswith("tools/headless/") and f.endswith(".cs")) or
                 (f.startswith("unity/Assets/Hollowtide/") and f.endswith((".cs", ".json", ".asmdef")))]
         if not code:
@@ -97,7 +98,10 @@ def structure(tools=True, of_head=False, of_index=False):
         if goal is not None and count > goal:
             red += 1
             reds.append(f"{tid} {count} for {goal}" + (f" in {examples[0]}" if examples else ""))
-        if top is not None and count > top:
+        if top is not None and count > top and target_suite.warns_only(when):
+            # FTT-416: a file held at its size grew. A warning until the jam is sent, so no urgent fix is refused; refused from 2 Dec.
+            print(f"WARN   {tid} {name}: {top} -> {count}  ({examples[0] if examples else ''}): move a topic out before adding", file=sys.stderr)
+        elif top is not None and count > top:
             # The ones not there at the last pushed commit (21 Nov: T4 rose on HeroLook's constructor, and the line named
             # StepMerges, the hardest function, which nobody had touched); the first example when that cannot be told.
             new = [e for e in examples if key_of(e) not in before.get(tid, set())] if tid in before else []
@@ -189,6 +193,8 @@ def head_copy(paths, tree="HEAD"):
         tree = wt.stdout.strip()
     arch = subprocess.run(["git", "-C", ROOT, "archive", tree, "--"] + paths, capture_output=True)
     if arch.returncode == 0 and subprocess.run(["tar", "-x", "-C", tmp], input=arch.stdout).returncode == 0:
+        # FTT-415: the size counts (big_files.py) read every folder of this tree from git, not only the folders copied here.
+        open(os.path.join(tmp, ".health-tree"), "w").write(f"{ROOT}\n{tree}\n")
         return tmp
     return None
 

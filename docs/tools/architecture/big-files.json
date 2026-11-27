@@ -1,0 +1,15 @@
+{
+ "_about": "The ONE list of files allowed past their max size (docs/tools/architecture/big_files.py; the max per kind is at the top of that file). Each line: the path or a pattern (* is any part of a name, ** any folders), the reason, and the day he agreed. A line with no reason or no day is refused (count B18c). A file over its max that is not here is held at its size: it may shrink, never grow. His words 27 Nov: 'a max size per file, with exceptions, but they should be deserved and discussed.' Agreed on card FTT-416.",
+ "exceptions": [
+  {"path": "content/counters.json", "reason": "written by a tool (the counters maker), never by hand", "agreed": "2026-11-27 FTT-416"},
+  {"path": "content/counters-page.json", "reason": "written by a tool (the counters maker), never by hand", "agreed": "2026-11-27 FTT-416"},
+  {"path": "content/maps/**", "reason": "the built maps and map design sheets are written by their maker (content/hand_maps.py), never by hand", "agreed": "2026-11-27 FTT-416"},
+  {"path": "sim-tests/fixtures/**", "reason": "golden and frozen test files, written by the tests and the freeze tool", "agreed": "2026-11-27 FTT-416"},
+  {"path": "docs/tools/architecture/golden/**", "reason": "golden files written by their checks", "agreed": "2026-11-27 FTT-416"},
+  {"path": "unity/Assets/Hollowtide/Bridge/Sim/**", "reason": "the copy of the rules inside Unity, written by make sim-sync", "agreed": "2026-11-27 FTT-416"},
+  {"path": "docs/art/**/build_*.py", "reason": "Blender model scripts: one script builds one family of models, Blender runs it as one file; written once by art, never hot", "agreed": "2026-11-27 FTT-416"},
+  {"path": "unity/Assets/Hollowtide/Art/Models/**/build_*.py", "reason": "Blender model scripts: one script builds one family of models, Blender runs it as one file; written once by art, never hot", "agreed": "2026-11-27 FTT-416"},
+  {"path": "content/sounds.json", "reason": "a little over the table max, one writer, read by its file name; judged again after the jam", "agreed": "2026-11-27 FTT-416", "until": "2026-12-01"},
+  {"path": "content/tutorial.json", "reason": "a little over the table max, one writer, read by its file name; judged again after the jam", "agreed": "2026-11-27 FTT-416", "until": "2026-12-01"}
+ ]
+}

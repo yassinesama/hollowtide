@@ -539,6 +539,12 @@ health-why:
 rename-test:
 	@python3 -I docs/tools/architecture/rename_test.py
 
+# The small files rule (FTT-415): the tests of big_files.py, and the commit gate red on a new big file then green once it is split.
+big-files-test:
+	@python3 -I docs/tools/architecture/big_files_test.py
+big-files-proof:
+	@bash docs/tools/architecture/big_files_gate_proof.sh
+
 # Commits since SINCE that touched more than one owner's folders (CONTRACT.md section 1); run before a push.
 SINCE ?= 2026-11-03
 owner-check:

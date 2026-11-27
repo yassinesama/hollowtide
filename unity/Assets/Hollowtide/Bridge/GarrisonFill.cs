@@ -26,6 +26,9 @@ namespace Hollowtide.Bridge
             return true;
         }
 
+        // FTT-366: the word of the item this barracks's row says it is fed (kind.FedItem, -1 when not fed), null when none; the card prints it, no item is named here.
+        public static string FedItemName(IReadOnlyList<string> itemNames, int fedItem) => NameOf(itemNames, fedItem);
+
         static string NameOf(IReadOnlyList<string> names, int i) => i >= 0 && i < names.Count ? names[i] : null;
     }
 }

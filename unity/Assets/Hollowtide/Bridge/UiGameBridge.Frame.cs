@@ -40,7 +40,7 @@ namespace Hollowtide.Bridge
         // FTT-311: the picture's card of this building into its garrison fields (GarrisonFill); false for every building without a garrison.
         readonly Dictionary<int, Hollowtide.Game.BuildingCard> cardById = new Dictionary<int, Hollowtide.Game.BuildingCard>();
         int cardsIndexedAt = -1, cardsIndexedCount = -1;
-        bool GarrisonOfCard(RenderSnapshot s, int id, UiBuilding b)
+        bool GarrisonOfCard(RenderSnapshot s, int id, int kind, UiBuilding b)
         {
             // The picture's cards are refreshed once a second (CardsTick), so the id index is rebuilt only when they were.
             if (cardsIndexedAt != s.CardsTick || cardsIndexedCount != s.BuildingCards.Count)
@@ -48,6 +48,8 @@ namespace Hollowtide.Bridge
                 cardById.Clear(); foreach (var c in s.BuildingCards) cardById[c.Id] = c;
                 cardsIndexedAt = s.CardsTick; cardsIndexedCount = s.BuildingCards.Count;
             }
+            var tables = ContentSim?.Content?.Tables;   // FTT-366: the item this barracks's row says it is fed (its card has none), by its kind
+            b.garrisonFedItem = tables != null && kind >= 0 && kind < tables.Buildings.Count ? GarrisonFill.FedItemName(runner.Sim.ItemNames, tables.Buildings[kind].FedItem) : null;
             if (cardById.TryGetValue(id, out var card)) return GarrisonFill.Fill(card, runner.Sim.UnitNames, runner.Sim.ItemNames, b.garrisonLines, b.garrisonToCome, out b.fishLastMinute, out b.fishFeeds, out b.garrisonAlive);
             b.garrisonLines.Clear(); b.garrisonToCome.Clear();
             return false;
@@ -514,7 +516,7 @@ namespace Hollowtide.Bridge
                 b.hopper.item = s.BuildingHopper[i] > 0 ? Name(names, s.BuildingHopperItem[i]) : null;
                 b.fedPercent = s.BuildingFed[i];
                 b.wrecked = s.BuildingWrecked[i];
-                b.garrison = GarrisonOfCard(s, b.id, b);   // FTT-311: a garrison barracks's lines, fish and what is still to come, from the picture's card
+                b.garrison = GarrisonOfCard(s, b.id, s.BuildingKind[i], b);   // FTT-311: a garrison barracks's lines, fish and what is still to come, from the picture's card
                 b.stall = RenderSnapshot.StallName(s.BuildingStall[i]);
                 b.holdFire = s.BuildingHoldFire[i] == 1 ? "OnlyImmune" : s.BuildingHoldFire[i] == 2 ? "TooClose" : null;   // ui's words (11 Nov)
                 b.idle = IdleName(s.BuildingIdle[i]);

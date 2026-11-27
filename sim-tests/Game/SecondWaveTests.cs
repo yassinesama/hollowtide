@@ -14,7 +14,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            return G.Rich(5, map: map);
+            return G.Rich(5, map: map, edit: G.OldBarracks);
         }
 
         [Fact]
@@ -41,7 +41,8 @@ namespace Hollowtide.Sim.Tests.Game
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5, MaxRing = 2 };
-            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            var oldContent = G.Content(); G.OldBarracks(oldContent);
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(oldContent, o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank", "block", "iron" }) sim.Apply(new DebugGive(item, 500));
             Assert.True(sim.Content.Tables.FindUnit("pyromancer") >= 0, "the pyromancer is loaded at ring 2");
             var placed = sim.Apply(new PlaceBuilding("barracks", G.Foot(6, 2, 3), 0));

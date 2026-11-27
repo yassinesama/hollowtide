@@ -74,6 +74,19 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         /// <summary>
+        /// 27 Nov, FTT-308: the live barracks keeps a garrison (rows "garrison", "fed", maxByLevel). The tests of the OLD barracks (recipes
+        /// made from items on a belt, a rally point, one per map, a ring 2 pyromancer) write that old row for themselves: it is still read.
+        /// </summary>
+        public static void OldBarracks(ContentSet c)
+        {
+            if (c.Buildings["barracks"] is not Newtonsoft.Json.Linq.JObject row) return;
+            foreach (var key in new[] { "garrison", "fed", "maxByLevel", "alertTiles", "leashTiles", "strollTiles", "warriorsPerMonster", "tiers" }) row.Remove(key);
+            row["level"] = 3; row["ring"] = 2; row["outputCap"] = 10; row["queueMax"] = 5; row["maxPerMap"] = 1;
+            row["cost"] = Newtonsoft.Json.Linq.JObject.Parse("{\"wood\": 70, \"block\": 18, \"iron\": 5}");
+            row["recipes"] = Newtonsoft.Json.Linq.JArray.Parse("[{\"in\": {\"wood\": 5, \"iron\": 5}, \"unit\": \"archer\", \"seconds\": 20}, {\"in\": {\"iron\": 5, \"stone\": 5}, \"unit\": \"knight\", \"seconds\": 20}, {\"in\": {\"coal\": 10}, \"unit\": \"pyromancer\", \"seconds\": 20}]");
+        }
+
+        /// <summary>
         /// 26 Nov, rules 139: an enemy row calls by the clock ("summons", "summonEverySeconds") or by its life ("summonsAtLife", with
         /// "summonsWhenIdle"), never both (a load error). The live necromancer calls by life; a test of something else takes every call off.
         /// </summary>
@@ -143,10 +156,12 @@ namespace Hollowtide.Sim.Tests.Game
         static readonly string[] RichItems = { "wood", "stone", "iron", "plank", "block", "coal", "arrow", "iron_arrow" };   // 17 Nov: lapis and fire arrows gone (content)
 
         /// <summary>The one rich sim of the tests: fog off, everything open at this level, 500 of every item a build asks for.</summary>
-        public static Hollowtide.Game.Sim Rich(int level = 5, Action<GameContent> tweak = null, MapData map = null, int rules = World.RulesNow)
+        public static Hollowtide.Game.Sim Rich(int level = 5, Action<GameContent> tweak = null, MapData map = null, int rules = World.RulesNow, Action<ContentSet> edit = null)
         {
             var o = new SimOptions { IgnoreFog = true, StartLevel = level, Rules = rules };
-            var gc = GameContent.Build(Content(), o.MaxRing, o.Profile);
+            var cs = Content();
+            edit?.Invoke(cs);
+            var gc = GameContent.Build(cs, o.MaxRing, o.Profile);
             tweak?.Invoke(gc);
             var sim = Hollowtide.Game.Sim.Create(map ?? Map(), gc, 1, o);
             foreach (var item in RichItems) sim.Apply(new DebugGive(item, 500));

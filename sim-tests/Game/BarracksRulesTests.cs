@@ -18,6 +18,8 @@ namespace Hollowtide.Sim.Tests.Game
 
         static readonly Vec2 Rally = new Vec2(0.5f, 6.5f) * GameContent.TileSize;
 
+        static ContentSet OldContent() { var c = G.Content(); G.OldBarracks(c); return c; }
+
         static Hollowtide.Game.Sim Stage(out int slot)
         {
             var map = G.Treeless();
@@ -27,7 +29,7 @@ namespace Hollowtide.Sim.Tests.Game
             map.Prebuilt.Fill[index] = 1f;
             map.Prebuilt.Rally[index] = Rally;
             map.StartLevel = 5;   // a barracks needs the fire's level 3: the stage starts above it
-            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { MaxRing = 3, FireCannotGoOut = true, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, OldContent(), 1, new SimOptions { MaxRing = 3, FireCannotGoOut = true, IgnoreFog = true });
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);   // the rules of the barracks, not a night
             var w = sim.World;
             int barracks = sim.Content.Tables.FindBuilding("barracks");

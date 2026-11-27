@@ -125,6 +125,7 @@ oxopen          maps/test-flat-arena   proof  -      -
 dome            maps/test-flat-arena   proof  -      -
 bigdome         maps/test-flat-arena   proof  -      -
 lumbermachine   maps/abbey             proof  -      300   # 27 Nov (FTT-339): the lumber camp crane pulls once for each wood the rules gather, the axe bites, no worker walks
+lumberspeed     maps/abbey             proof  -      300   # 27 Nov (FTT-368): the lumber camp and its belt at game speed x3, no wood hidden more than 3 m from the exit
 minemachine     maps/abbey             proof  -      300   # 27 Nov (FTT-339): the mine pick nods once for each ore the rules gather, no worker walks
 fishingdip      maps/abbey             proof  -      330   # 27 Nov (FTT-315): ten fish from a fishing machine on the abbey pond, the rod dips once for each
 herofishing     maps/abbey             proof  -      200   # 27 Nov (FTT-315): the hero gathers fish at the pond and carries them

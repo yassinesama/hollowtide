@@ -24,7 +24,7 @@ namespace Hollowtide.World
             return found;
         }
 
-        IEnumerator GatherMachineScene(string scene, string building, System.Func<string, bool> kindOk, bool crane, Vector2 spot, Vector2 storeSpot, Vector2 beltFrom, Vector2 beltTo)
+        IEnumerator GatherMachineScene(string scene, string building, System.Func<string, bool> kindOk, bool crane, Vector2 spot, Vector2 storeSpot, Vector2 beltFrom, Vector2 beltTo, int speed = 1)
         {
             string dir = ShotDir(scene);
             yield return FishingPrepare();
@@ -56,6 +56,7 @@ namespace Hollowtide.World
             runner.Send(new PlaceBelt { points = new List<Vector2> { beltFrom, beltTo } }, (ok, reason) => beltVerdict = ok ? "ok" : reason);
             yield return WaitFor(() => beltVerdict != null, 5f);
             Check("its belt to the storehouse is laid", store >= 0 && beltVerdict == "ok", $"storehouse {store}, belt {beltVerdict}");
+            if (speed != 1) Send(new SetSpeed { speed = speed }, $"game speed x{speed}");   // FTT-368: the camp's hidden belt spot grew with game speed
             const int target = 8;
             var home = WorldKit.ToWorld(at.x, at.y, 1.0f);
             WatchFrom(home);
@@ -95,6 +96,7 @@ namespace Hollowtide.World
             if (crane) Check("one pull of the rope for each item", pulls == made, $"{made} items, {pulls} pulls");
             if (crane) Check("each rope pull reaches the tree it works (the drawn end gets within a metre of the hook point: the row's treeHeight, 1.8 m up the trunk, where the hook grabs it)", MakerPass.RopePullsDone >= 5 && MakerPass.RopeWorst < 1f, $"{MakerPass.RopePullsDone} whole pulls, the worst got {MakerPass.RopeWorst:0.00} m near");
             Check("no worker walks to the trees or rocks", WorkLayer.WorkersShown == 0, $"{WorkLayer.WorkersShown} workers drawn");
+            if (speed != 1) Send(new SetSpeed { speed = 1 }, "normal speed");
             Check("a belt item is hidden only while its own piece rides it (never more than 3 m from the exit)", BeltRenderer.HiddenFarthest < 3f, $"farthest hidden item {BeltRenderer.HiddenFarthest:0.0} m from where its spot started");
             Check("nothing jumps between frames (under a quarter tile)", MakerPass.StepJumps == 0, $"{MakerPass.StepJumps} jumps, largest step {MakerPass.StepMax:0.00} m {MakerPass.StepWhere}");
         }
@@ -119,6 +121,8 @@ namespace Hollowtide.World
         }
 
         IEnumerator LumberMachineScene() => GatherMachineScene("lumbermachine", "lumber_camp", k => k == "woods", true, new Vector2(-12f, -1f), new Vector2(-12f, 3f), new Vector2(-12f, 0.5f), new Vector2(-12f, 1.5f));
+        // FTT-368: the same camp at game speed x3, where the hidden spot once reached 7 m round the exit and wood vanished after the junction.
+        IEnumerator LumberSpeedScene() => GatherMachineScene("lumberspeed", "lumber_camp", k => k == "woods", true, new Vector2(-12f, -1f), new Vector2(-12f, 3f), new Vector2(-12f, 0.5f), new Vector2(-12f, 1.5f), 3);
         IEnumerator MineMachineScene() => GatherMachineScene("minemachine", "mine", k => k != "woods" && k != "pond" && k != null, false, new Vector2(-12.5f, -10.5f), new Vector2(-9f, -10f), new Vector2(-11.5f, -10.5f), new Vector2(-10.5f, -10f));
     }
 }

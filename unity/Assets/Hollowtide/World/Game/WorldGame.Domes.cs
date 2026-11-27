@@ -17,6 +17,8 @@ namespace Hollowtide.World
         // moved a dead Transform (NullReference at step 23). Each new run clears them.
         static readonly bool newRunDomes = PerRun(w => w.ClearDomes());
         public int DomesShown => domes.Count;
+        // checks (FTT-326): the width across of the widest dome standing steady, in metres: it must be twice the rules' radius, whatever the row says.
+        public float DomeWidthDrawn { get { float w = 0f; foreach (var d in domes.Values) if (d.Died < 0f && d.Root != null && Time.time - d.Born > DomeRise + 0.3f) w = Mathf.Max(w, d.Root.localScale.x * 2f); return w; } }
         public static int DomesCracked;   // checks
         public static int DomeFlashes;   // arrows seen stopping on a dome (checks)
         public static int DomePierces;   // tower hits through a dome on a sheltering monster (the ballista mast; checks)

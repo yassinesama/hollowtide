@@ -123,6 +123,7 @@ riftwake        maps/abbey             proof  -      -
 oxcharge        maps/abbey             proof  -      -
 oxopen          maps/test-flat-arena   proof  -      -
 dome            maps/test-flat-arena   proof  -      -
+bigdome         maps/test-flat-arena   proof  -      -
 enemyselect     maps/test-flat-arena   proof  -      -
 rockcells       maps/abbey             proof  -      -
 gap             maps/test-flat-arena   proof  -      -

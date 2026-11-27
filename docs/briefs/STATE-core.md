@@ -326,6 +326,22 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - A walker stops 0.25 m short of where it was sent (World.Units step), so the bank spot is that far clear of the water (StopShort).
 - The live pond row does not write it yet: content's job (content/nodes.json "pond").
 
+## Landed 27 Nov: FTT-351 fire-hit-count (acc4ef49)
+
+- Blows on buildings raise EnemyStruck (a shot EnemyShot), never Hit. The night count reads those for the fire (Sim.NightTrials.Fire.cs TallyFireBlow): FireDamageBy, DamageTakenFire and ReachedFire (each monster once).
+- A ranged monster with no flying shot raises both EnemyShot and EnemyStruck for one blow: only the EnemyStruck counts (it was counted twice in FireDamageBy before).
+
+## Landed 27 Nov: FTT-353 live-rows-rules (4485e741)
+
+- Catalog.LayLive(builtIn, liveText, SimBuild.RulesTree, out files, out stamp) (Catalog.Live.cs): null means accepted and files is the content to use; else a plain refusal and files a copy of the built-in content. All or nothing, never throws. It starts a game on every menu map and every map it names, web and desktop, to check the merged rows (about 0.6 s on the frozen content).
+- Catalog.LiveAddress: content/live.json "address", null when off. Catalog is partial now.
+- Live texts are read with DateParseHandling.None: a "made" stamp must come back as written.
+
+## Landed 27 Nov: FTT-352 old-save-refused (6f839075)
+
+- The save's content check counts content objects and their shapes, not the length of the item list. World.SizedForOtherItems (World.SavedSizes.cs) checks a read state's buildings (stock, out, shots, rate buckets) against today's item count; ResumeState refuses with SnapshotRefused, so the game falls back to its command log.
+- Not done: StateRefusal (the start menu's quick check) builds no world, so it still says a save matches; the refusal comes at ResumeState.
+
 ## Open
 
 - Next jobs: FTT-102, FTT-122, FTT-123.

@@ -7,6 +7,8 @@ namespace Hollowtide.UI
     {
         public const string FilterYellow = "Picked item goes here";
         public const string PriorityYellow = "Priority";
+        // The Rules book has no block in hand, so it says both.
+        public const string BothYellow = "Yellow arrow: first choice on a split; on a filter, where the picked item goes";
         public static string Yellow(bool isFilter) => isFilter ? FilterYellow : PriorityYellow;
     }
 }

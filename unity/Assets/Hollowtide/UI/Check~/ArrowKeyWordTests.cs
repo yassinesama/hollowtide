@@ -8,6 +8,7 @@ namespace Hollowtide.UI.Check
     {
         [Fact] public void FilterYellowIsWherePickedItemGoes() => Assert.Equal("Picked item goes here", ArrowKeyWords.Yellow(true));
         [Fact] public void OtherBlocksStillSayPriority() => Assert.Equal("Priority", ArrowKeyWords.Yellow(false));
+        [Fact] public void BookKeyNamesBothMeanings() { Assert.Contains("first choice on a split", ArrowKeyWords.BothYellow); Assert.Contains("filter", ArrowKeyWords.BothYellow); }
         [Fact] public void FilterWordNeverSaysPriority() => Assert.DoesNotContain("Priority", ArrowKeyWords.Yellow(true));
     }
 }

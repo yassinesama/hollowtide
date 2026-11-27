@@ -106,7 +106,7 @@ namespace Hollowtide.UI
             {
                 string name = ContentData.Word(section, "displayName"), what = ContentData.Word(section, "what");
                 if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(what)) continue;
-                string key = section == "arrows" ? PlacementTool.ArrowKey(false) + "\n" : "";
+                string key = section == "arrows" ? PlacementTool.ArrowKey(ArrowKeyWords.BothYellow) + "\n" : "";
                 lines.Add("<b>" + name + "</b>\n" + key + what);
             }
             body.supportRichText = true;

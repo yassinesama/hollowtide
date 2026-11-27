@@ -48,6 +48,7 @@ His words: "Please stop being in communication with the lead. Only you giving or
 6. **Sonnet first.** A job goes to its Sonnet worker when the brief can name the files and the test. It goes to Opus when it touches the rules, the bots, or more than one area. If a Sonnet worker fails the same gate twice, stop it and move the job up: `python3 ~/.claude/scripts/compact_sessions.py --send "/model opus" <name>`, and back to sonnet after.
 7. **No subagents, no Fable,** in you or in any worker, unless he says so for that job.
 8. **Open a missing session** in its own tab, never as a background agent: `osascript -e 'tell application "iTerm2" to tell current window to set t to (create tab with default profile)' -e 'tell application "iTerm2" to tell current session of current window to write text "cd ~ && claude --permission-mode bypassPermissions --model sonnet -n <name>"'` (or `--model opus`). Then brief it with a message.
+9. **New building, gallery web build.** His order 27 Nov: once a new building is ready (model in, wired, card landed), make a web build that opens the gallery map (FTT-419) with every building standing and working, and give him its link with the card. This is the one web build he wants without asking each time.
 
 ## The board
 

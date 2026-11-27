@@ -81,19 +81,9 @@ namespace Hollowtide.Core
         /// <summary>Puts a merge on a belt tile (checked first with CheckMergeOnBelt), in that tile's place. Returns its id.</summary>
         public int AddMergeOnBelt(int kind, Vec2 p, int rotation)
         {
-            int cell = Grid.CellOf(p), o = TileOut(cell);
-            byte way = (byte)(o >= 0 && TileHasNext(cell, o) ? 1 << o : 0);                     // the way the tile's items went on, kept by the junction
-            if (bridgeAt[cell] > 0)
-            {
-                // A crossing (level 8): the bridge goes too, its price back, and its way on is kept as well.
-                int up = bridgeAt[cell] - 1, upId = BeltPieces.items[up].Id, upOut = BeltPieces.items[up].Out;
-                if (TileHasNext(cell, upOut)) way |= (byte)(1 << upOut);
-                Refund(Tables.Belt.BridgeCost, 1f, upId, Grid.CellCentre(cell));
-                FreeBeltTile(up, true, upId, Grid.CellCentre(cell));
-            }
-            ReplaceBeltTile(cell);
+            int way = TakeMergeTile(Grid.CellOf(p));                                             // the way the tile's items went on, kept by the junction (World.Spot.cs)
             int id = AddBuilding(kind, p, rotation, -1);
-            if (way != 0) { (junctionWays ??= new Dictionary<int, int>())[id] = way; LinksChanged(); }
+            KeepWays(id, way);
             return id;
         }
 
@@ -183,7 +173,7 @@ namespace Hollowtide.Core
                     ref readonly BeltPiece p = ref BeltPieces.items[beltAt[c] - 1];
                     for (int it = p.Head; it != -1; it = BeltItems.next[it]) if (notTaken < 0 && !KindTakes(k, BeltItems.item[it])) notTaken = BeltItems.item[it];
                     int from = Neighbour(c, p.In), to = Neighbour(c, p.Out);
-                    if (from >= 0 && !Inside(from) && (beltAt[from] > 0 || buildingAt[from] > 0 || forkAt[from] > 0))
+                    if (from >= 0 && !Inside(from) && (beltAt[from] > 0 || HeldByOther(from) || forkAt[from] > 0))   // FTT-288: not the building being moved
                     {
                         if ((ins & (1 << p.In)) == 0) return crosses;     // it comes in where the building does not take
                         entered = true;
@@ -193,7 +183,7 @@ namespace Hollowtide.Core
                             for (int it = up.Head; it != -1; it = BeltItems.next[it]) if (notTaken < 0 && !KindTakes(k, BeltItems.item[it])) notTaken = BeltItems.item[it];
                         }
                     }
-                    if (to >= 0 && !Inside(to) && (beltAt[to] > 0 || buildingAt[to] > 0 || forkAt[to] > 0) && (outs & (1 << p.Out)) == 0) return crosses; // it would leave where the building gives nothing
+                    if (to >= 0 && !Inside(to) && (beltAt[to] > 0 || HeldByOther(to) || forkAt[to] > 0) && (outs & (1 << p.Out)) == 0) return crosses; // it would leave where the building gives nothing
                 }
             return entered || outs != 0 ? null : crosses;
         }

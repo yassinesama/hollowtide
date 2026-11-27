@@ -27,8 +27,9 @@ namespace Hollowtide.Game
         Result DoMoveBuilding(MoveBuilding c, bool apply)
         {
             int rot = Rotation(c.Rotation);
-            string why = World.CheckMove(c.Id, c.Pos, out int moveNode, rot);
+            string? why = World.CheckMove(c.Id, c.Pos, out var spot, rot);
             if (why != null) return Result.Fail(why);
+            int moveNode = spot.NodeSlot;
             if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
             if (!InBuildCircle(c.Pos)) return Result.Fail(FarWhy(c.Pos));
             // Rules 92: onto a ramp it pays the slope extra, off one it gets it back, so what taking it down gives back is what was paid. A pile
@@ -44,16 +45,32 @@ namespace Hollowtide.Game
                 if (SlopeWhy(moveKind, c.Pos, rot) is string needs) return new Result(false, needs) { OnSlope = true };
                 if (World.MissingReason(pay) is string lack) return new Result(false, lack) { Missing = World.MissingOf(pay), Pays = PaysFor(pay), OnSlope = true };
             }
-            if (!apply) return new Result(true, null) { Pays = onSlope && back.IsFree ? PaysFor(pay) : null, OnSlope = onSlope };
+            // FTT-288: over belts it takes their place as a new one does (World.CheckSpot, World.TakeSpot): the tiles under it come back to the
+            // pile, a junction on a belt tile stands in that tile's place, turned to fit it.
+            string? warning = spot.NotTaken >= 0 ? "belt_item_not_taken_" + Content.Tables.Items[spot.NotTaken] : null;
+            if (spot.OnBelt && !Content.Tables.Buildings[moveKind].Overflow) rot = spot.MergeRotation;
+            if (!apply) return new Result(true, null, BeltsBack(moveKind, c.Pos, rot, spot.Replaced)) { Pays = onSlope && back.IsFree ? PaysFor(pay) : null, OnSlope = onSlope, Replaced = spot.Replaced, Warning = warning };
             if (onSlope && back.IsFree) World.Pay(pay, 1f, c.Id, c.Pos);
             else if (!onSlope && !back.IsFree) World.Refund(back, 1f, c.Id, fromPos);
+            var before = World.Pile.ToArray();
+            int ways = World.TakeSpot(moveKind, c.Pos, rot, spot, events);
             World.MoveBuilding(c.Id, c.Pos, rot, moveNode);
+            if (spot.OnBelt) World.KeepWays(c.Id, ways);
             World.Buildings.TryResolve(c.Id, out int mvs);
             events.Add((int)EventType.BuildingMoved, c.Id, World.Buildings.items[mvs].Kind, rot, 0, c.Pos);
             UpdateSight();
-            var moved = Result.Made(c.Id);
-            moved.OnSlope = onSlope;
-            return moved;
+            return new Result(true, null, spot.Replaced > 0 || spot.OnBelt ? PileChange(before) : null, c.Id) { OnSlope = onSlope, Replaced = spot.Replaced, Warning = warning };
+        }
+
+        /// <summary>FTT-288: what the belt pieces a building would stand on give back, by item name (the ghost's "M wood back"), or null for none.</summary>
+        Dictionary<string, int>? BeltsBack(int kind, Vec2 pos, int rotation, int replaced)
+        {
+            if (replaced == 0) return null;
+            var back = new int[Content.Tables.Items.Count];
+            World.BeltsUnderRefund(kind, pos, back, rotation);
+            var preview = new Dictionary<string, int>();
+            for (int i = 0; i < back.Length; i++) if (back[i] > 0) preview[Content.Tables.Items[i]] = back[i];
+            return preview;
         }
 
         Result DoMoveGroup(MoveGroup c, bool apply)

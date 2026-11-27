@@ -32,39 +32,28 @@ namespace Hollowtide.Game
                 events.Add((int)EventType.BuildingSwapped, swap, kind, oldKind, 0, World.Buildings.items[ss].Pos);
                 return Result.Made(swap);
             }
-            // A junction dropped on a belt tile takes that tile's place: the belt in feeds it, the belt on takes from it.
-            if (k.Role == BuildingRole.Merge)
-            {
-                string onBelt = World.CheckMergeOnBelt(kind, c.Pos, Rotation(c.Rotation), out int mergeRot);
-                if (onBelt != "not_on_belt")
-                {
-                    if (onBelt != null) return Result.Fail(onBelt);
-                    string lack = World.MissingReason(k.Cost);
-                    if (lack != null) return Result.Fail(lack);
-                    if (!apply) return Result.Success;
-                    int mid = World.AddMergeOnBelt(kind, c.Pos, k.Overflow ? Rotation(c.Rotation) : mergeRot); // an overflow junction keeps the way it was turned
-                    if (c.ByPlayer == true) World.JoinLooseEndsAround(mid);                        // 13 Nov evening: the loose ends touching it join it
-                    if (c.ByPlayer == true && World.Rules >= World.RulesLineBegins) World.MarkPlayerBuilt(mid);   // 16 Nov (his overflow on the abbey): dropped on a belt it is his too, so a line he draws beside it is fed
-                    World.Pay(k.Cost, 1f, mid, c.Pos);
-                    events.Add((int)EventType.BuildingPlaced, mid, kind, 0, 0, c.Pos);
-                    World.StartFrame(mid, events);
-                    UpdateSight();
-                    return Result.Made(mid);
-                }
-            }
-            // A building never sits on a belt (9 Nov, his 09:27 game: a sawmill dropped on the stone belt cut it): any belt tile under the
-            // footprint refuses it, belt_in_the_way; the player takes the belt down first. Walls, trees and the rest keep their own reasons first.
+            // FTT-288: one check of the spot for a new building and a moved one (World.CheckSpot). A junction dropped on a belt tile takes that
+            // tile's place: the belt in feeds it, the belt on takes from it. Anything else on a belt line splices in (Yassine, 9 Nov, overturning
+            // the morning's belt_in_the_way): only along its in and out sides; a belt crossing it sideways refuses with belt_crosses_<kind>. An
+            // item on the line it does not take is a warning, not a refusal. Walls, trees and the rest keep their own reasons first.
             int turn = Rotation(c.Rotation);
-            string why = World.CheckBuildingOverBelts(kind, c.Pos, out int nodeSlot, out int replaced, turn);
+            string? why = World.CheckSpot(kind, c.Pos, turn, 0, out var spot);
             if (why != null) return Result.Fail(why);
-            // On a belt line it splices in (Yassine, 9 Nov, overturning the morning's belt_in_the_way): only along its in and out sides; a belt
-            // crossing it sideways refuses with belt_crosses_<kind>. An item on the line it does not take is a warning, not a refusal.
-            int notTaken = -1;
-            if (replaced > 0)
+            if (spot.OnBelt)
             {
-                string splice = World.SpliceWhy(kind, c.Pos, Rotation(c.Rotation), out notTaken);
-                if (splice != null) return Result.Fail(splice);
+                string? lack = World.MissingReason(k.Cost);
+                if (lack != null) return Result.Fail(lack);
+                if (!apply) return Result.Success;
+                int mid = World.AddMergeOnBelt(kind, c.Pos, k.Overflow ? turn : spot.MergeRotation); // an overflow junction keeps the way it was turned
+                if (c.ByPlayer == true) World.JoinLooseEndsAround(mid);                        // 13 Nov evening: the loose ends touching it join it
+                if (c.ByPlayer == true && World.Rules >= World.RulesLineBegins) World.MarkPlayerBuilt(mid);   // 16 Nov (his overflow on the abbey): dropped on a belt it is his too, so a line he draws beside it is fed
+                World.Pay(k.Cost, 1f, mid, c.Pos);
+                events.Add((int)EventType.BuildingPlaced, mid, kind, 0, 0, c.Pos);
+                World.StartFrame(mid, events);
+                UpdateSight();
+                return Result.Made(mid);
             }
+            int nodeSlot = spot.NodeSlot, replaced = spot.Replaced, notTaken = spot.NotTaken;
             string? warning = notTaken >= 0 ? "belt_item_not_taken_" + t.Items[notTaken] : null;
             // Rules 92 (his pick B): over a ramp it pays its price with the slope extra in stone, and not before stone's level.
             var price = World.PriceAt(kind, c.Pos, turn);
@@ -78,17 +67,13 @@ namespace Hollowtide.Game
             if (!apply)
             {
                 if (replaced == 0) return new Result(true, null) { Pays = PaysFor(price), OnSlope = slope };
-                var back = new int[Content.Tables.Items.Count]; // the ghost's "M wood back"
-                World.BeltsUnderRefund(kind, c.Pos, back, turn);
-                var preview = new Dictionary<string, int>();
-                for (int i = 0; i < back.Length; i++) if (back[i] > 0) preview[Content.Tables.Items[i]] = back[i];
-                return new Result(true, null, preview) { Replaced = replaced, Pays = PaysFor(price), Warning = warning, OnSlope = slope };
+                return new Result(true, null, BeltsBack(kind, c.Pos, turn, replaced)) { Replaced = replaced, Pays = PaysFor(price), Warning = warning, OnSlope = slope };
             }
             Dictionary<string, int>? refund = null;
             if (replaced > 0)
             {
                 var before = World.Pile.ToArray();
-                World.ClearBeltsUnder(kind, c.Pos, events, turn);
+                World.TakeSpot(kind, c.Pos, turn, spot, events);
                 refund = PileChange(before);
             }
             int id = World.AddBuilding(kind, c.Pos, turn, nodeSlot);

@@ -369,19 +369,17 @@ namespace Hollowtide.Core
         int moveIgnore;
 
         /// <summary>
-        /// Can this building stand at pos instead (turned to its new rotation)? The same checks as placing it, with its own old footprint
-        /// counted free. not_movable for the base, wrecked for a ruin, no_target for an unknown id. Read only.
+        /// Can this building stand at pos instead (turned to its new rotation)? The same check as placing it (CheckSpot, FTT-288: over belts too),
+        /// with its own old footprint counted free. not_movable for the base, wrecked for a ruin, no_target for an unknown id. Read only.
         /// </summary>
-        public string CheckMove(int id, Vec2 pos, out int nodeSlot, int rotation = 0)
+        public string CheckMove(int id, Vec2 pos, out SpotPlan plan, int rotation = 0)
         {
-            nodeSlot = -1;
+            plan = new SpotPlan { NodeSlot = -1, NotTaken = -1, MergeRotation = rotation };
             if (!Buildings.TryResolve(id, out int s)) return "no_target";
             ref readonly Building b = ref Buildings.items[s];
             if (b.Protected) return "not_movable";
             if (b.Wrecked) return "wrecked";
-            moveIgnore = id;
-            try { return CheckBuilding(b.Kind, pos, out nodeSlot, rotation); }
-            finally { moveIgnore = 0; }
+            return CheckSpot(b.Kind, pos, rotation, id, out plan);
         }
 
         /// <summary>

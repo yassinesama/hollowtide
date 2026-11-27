@@ -16,7 +16,7 @@ namespace Hollowtide.World
         {
             int held = 0;
             foreach (var q in m.Pieces) if (q.Made && q.Held) held++;
-            if (held >= MostHeld) return;
+            if (held >= m.HeldMax) return;
             var look = Make(item, 1f);
             if (look == null) return;
             m.Pieces.Add(new Piece { A = look, Item = item, Made = true, Held = true, Along = m.Half * 2f, MadeAt = m.Half, Work = 0f, Born = -1f });
@@ -27,7 +27,7 @@ namespace Hollowtide.World
         // metres) until the drawn fish has come down the chute and caught up with it, then the fish goes and the belt item shows in its place.
         void RodOut(Maker m, Piece p)
         {
-            float remaining = Mathf.Max(0f, m.DipSeconds + SlideSeconds - p.Work) / Mathf.Max(1, FeelHooks.GameSpeed);
+            float remaining = Mathf.Max(0f, m.PieceWait + SlideSeconds - p.Work) / Mathf.Max(1, FeelHooks.GameSpeed);
             p.OutAt = Time.time;
             p.LeaveAt = Time.time + remaining + LeaveSeconds;
             if (remaining <= 0f) return;
@@ -39,7 +39,7 @@ namespace Hollowtide.World
         // Hidden until the hook is at the water (half the dip), then on the hook, then sliding to the out edge, then held there.
         void RodPlace(Maker m, Piece p)
         {
-            float dt = Time.deltaTime * FeelHooks.GameSpeed, dip = Mathf.Max(0.1f, m.DipSeconds);
+            float dt = Time.deltaTime * FeelHooks.GameSpeed, dip = Mathf.Max(0.1f, m.PieceWait);
             p.Work += dt;
             var edge = m.Root.position + Vector3.up * BeltRenderer.Top + m.OutDir * (m.Half + (p.OutAt >= 0f ? 1.5f * FeelHooks.BeltSpeedScale * FeelHooks.GameSpeed * (Time.time - p.OutAt) : 0f));   // once it left, the belt item runs on from the edge: the fish follows it
             Vector3 at; bool show = p.Work >= dip * 0.5f;

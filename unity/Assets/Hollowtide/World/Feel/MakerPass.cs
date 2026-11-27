@@ -57,7 +57,8 @@ namespace Hollowtide.World
             public Transform[] Tips; public string TipEnd; public string Tip;           // arrow tips: one shown, the one the last made item names (row words "tips", "tipEnd")
             public Transform Hang; public Quaternion HangRest; public float HookDrop;   // FTT-315: a part that keeps hanging straight down while its parent swings (a fishing line), and how far the hook hangs below it (row words "hangs", "hookDrop")
             public Vector3 TapAxis = Vector3.right; public float TapDelay;   // FTT-339: the axis the tapping part swings about and how long after the item it starts (row words "tapAxis", "tapDelay")
-            public Crane Cr; public int Node;   // FTT-339: a gather machine's crane (row words "crane"...) and the node the rules say it works now
+            public Crane Cr; public int Node; public float PieceWait; public int HeldMax = MostHeld;   // PieceWait: seconds after the item is made before its drawn piece leaves the machine (row word "pieceSeconds", else the dip)
+            //   // FTT-339: a gather machine's crane (row words "crane"...) and the node the rules say it works now
             public Choreo Fl;   // FTT-328: a whole cycle played from the rules' progress (the row's "choreo" block), null for a maker without one
             public readonly List<Piece> Pieces = new List<Piece>();
         }
@@ -263,6 +264,8 @@ namespace Hollowtide.World
             CraneParts(m, kind);
             string hangs = FeelKinds.Word(kind, "hangs");
             if (hangs != null) { m.Hang = Oak.Find(m.Root, hangs); if (m.Hang != null) m.HangRest = Quaternion.Inverse(m.Root.rotation) * m.Hang.rotation; m.HookDrop = LookTable.F(row, "hookDrop", 0.6f); }
+            if (m.Hang == null) m.HookDrop = LookTable.F(row, "hookDrop", 0f);   // a gather machine's chute: its piece starts this far below the machine's middle (negative: above)
+            m.PieceWait = LookTable.F(row, "pieceSeconds", m.DipSeconds); m.HeldMax = Mathf.RoundToInt(LookTable.F(row, "mostHeld", MostHeld));   // how many pieces may be on their way at once: a fast machine needs more than a slow one, or its belt item appears with no piece near it
             ToolSpins(m, FeelKinds.Word(kind, "spins"));
             string tips = FeelKinds.Word(kind, "tips");
             if (tips != null)
@@ -335,7 +338,7 @@ namespace Hollowtide.World
 
         void Place(Maker m, Piece p)
         {
-            if (m.How == "rod") { RodPlace(m, p); return; }
+            if (m.How == "rod" || m.How == "gather") { RodPlace(m, p); return; }
             var look = FeelHooks.Item(p.Item);
             float lift = Mathf.Max(BeltRenderer.Top, m.Bed) + (look.HasValue ? look.Value.Lift : 0f);   // FTT-321: on a machine with a bed (row word bedMetres) the pieces ride on the bed, level with the tilted belt's end
             var centre = m.Root.position + Vector3.up * lift;
@@ -506,7 +509,7 @@ namespace Hollowtide.World
             if (m.How == "saw") { Saw(m, item); return; }
             if (m.Fl != null) { ChoreoMade(m, item); return; }
             if (m.How == "rod") { RodMade(m, item); return; }
-            if (m.How == "gather") { GatherMade(m); return; }
+            if (m.How == "gather") { GatherMade(m); RodMade(m, item); return; }
             // The leading item of each lane goes in (the one at the working part, or the next on its way),
             // the mason takes its two stones. Items still in the hopper are not shown, so fewer may go.
             room[0] = 1; room[1] = 1; room[2] = m.How == "wheel" ? 2 : 1;
@@ -579,7 +582,7 @@ namespace Hollowtide.World
             }
             go ??= any;
             if (go == null) return;
-            if (m.How == "rod") { RodOut(m, go); return; }
+            if (m.How == "rod" || m.How == "gather") { RodOut(m, go); return; }
             if (m.Fl != null) { go.LeaveAt = Time.time + LeaveSeconds; return; }   // a choreographed maker's arrow waits at the out edge, where the belt item appears: it goes a moment after, no ride and no hiding
             go.Held = false;
             go.OutSpeed = (m.Half * 2f - go.Along) / OutSeconds;

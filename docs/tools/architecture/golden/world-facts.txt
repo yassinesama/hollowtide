@@ -996,9 +996,9 @@ buildings harpoon_pier: {"crew": "harpoon", "oak": "harpoon_pier"}
 buildings hearthfire: {"fire": true, "made": "fire", "model": "hearthfire", "plain": true, "tiles": 2}
 buildings holy_tower: {"flash": "holy", "hex": "building_tower_B_yellow", "interval": 2, "oak": "holy_tower", "still": true, "tower": "holy", "wooden": true}
 buildings kiln: {"fireGlow": true, "hex": "building_home_A_blue", "maker": "kiln", "oak": "kiln", "smoke": true}
-buildings lumber_camp: {"crane": "lumber_camp_turn", "craneHook": "lumber_camp_hook", "craneReel": "lumber_camp_reel", "craneRope": "lumber_camp_rope", "dipSeconds": 0.45, "gather": "wood", "made": "stump", "maker": "gather", "oak": "lumber_camp", "ownMotion": true, "pullSeconds": 2.4, "spins": "lumber_camp_wheel:240", "swings": "lumber_camp_balance", "tapAxis": "y", "tapDegrees": 75, "tapDelay": 1.9, "taps": "lumber_camp_axe"}
+buildings lumber_camp: {"crane": "lumber_camp_turn", "craneHook": "lumber_camp_hook", "craneReel": "lumber_camp_reel", "craneRope": "lumber_camp_rope", "dipSeconds": 0.45, "gather": "wood", "hookDrop": -0.9, "made": "stump", "maker": "gather", "mostHeld": 5, "oak": "lumber_camp", "ownMotion": true, "pieceSeconds": 2.1, "pullSeconds": 2.4, "spins": "lumber_camp_wheel:240", "swings": "lumber_camp_balance", "tapAxis": "y", "tapDegrees": 75, "tapDelay": 1.9, "taps": "lumber_camp_axe"}
 buildings mason: {"made": "wheel_bench", "maker": "wheel", "oak": "mason"}
-buildings mine: {"dipSeconds": 0.5, "gather": "ore", "hex": "building_mine_blue", "maker": "gather", "oak": "mine", "ownMotion": true, "spins": "mine_wheel:120", "swings": "mine_balance", "tapAxis": "z", "tapDegrees": 35, "taps": "mine_hammer"}
+buildings mine: {"dipSeconds": 0.5, "gather": "ore", "hex": "building_mine_blue", "hookDrop": -0.9, "maker": "gather", "oak": "mine", "ownMotion": true, "pieceSeconds": 0.5, "spins": "mine_wheel:120", "swings": "mine_balance", "tapAxis": "z", "tapDegrees": 35, "taps": "mine_hammer"}
 buildings outpost: {"hex": "tent", "made": "fenced_tent", "oak": "outpost"}
 buildings point_maker: {"iconBadge": "item_stone_point"}
 buildings pot_maker: {"hex": "building_tavern_blue", "oak": "pot_maker", "smoke": true}

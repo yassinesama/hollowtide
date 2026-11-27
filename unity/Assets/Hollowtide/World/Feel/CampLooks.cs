@@ -6,7 +6,7 @@ namespace Hollowtide.World
     // camp inside its one tile: a tent, a pile of logs, a chopping block with an axe in it.
     public static class CampLooks
     {
-        public static void Fill() { foreach (var kind in FeelKinds.With("gather", "wood")) FeelHooks.BuildingLooks[kind] = LumberCamp; }   // the kind that gathers wood, from the look table
+        public static void Fill() { foreach (var kind in FeelKinds.With("gather", "wood")) if (LookTable.BuildingWord(kind, "oak") == null) FeelHooks.BuildingLooks[kind] = LumberCamp; }   // FTT-339: a camp whose row names an oak model (the crane machine) is drawn from it, not from this code camp, which would win over the model   // the kind that gathers wood, from the look table
 
         static GameObject LumberCamp(Transform root)
         {

@@ -844,6 +844,12 @@ def abbey_cliffs():
     return [top, (-w, h), (w, h), (w, -h), (-w, -h), bottom] + ABBEY_OPEN[1:-1]
 
 
+# 27 Nov (FTT-313, his words: "have the fishing ponds added to the map, just 1 is ok"): one pond north east of the fire (20 walking tiles), in the open field off both
+# roads, 15 to 30 walking tiles from the fire, room round it for 4 fishing machines (2 by 2) and their belts. Old tiles like the rest of this
+# table: radius 0.75 is a pond 3 m across (the art's pond.glb is 3 m), 3 tiles of the finished map.
+ABBEY_PONDS = [("pond_north", 5, 6.5)]
+
+
 def abbey():
     fire = list(ABBEY_FIRE)
     nodes = []
@@ -853,6 +859,7 @@ def abbey():
         nodes += [dict(n, radius=0.75) for n in groves.rock_nodes(qid, qx, qy, ABBEY_LASTS * 2, purity)]
     for nid, kind, x, y in ABBEY_ORES:
         nodes.append({"id": nid, "kind": kind, "pos": [x, y], "radius": 1.25, "amount": ABBEY_LASTS, "purity": 1.0})
+    nodes += [{"id": nid, "kind": "pond", "pos": [x, y], "radius": 0.75, "amount": ABBEY_LASTS, "purity": 1.0} for nid, x, y in ABBEY_PONDS]
     # 16 Nov: the wave page's save file is the only source of the abbey's nights (design: one source); the page's server
     # reruns this maker after each Save. abbey-nights.txt is gone.
     nights = read_design(ABBEY_DESIGN_FILE, ["rift_a", "rift_b"])

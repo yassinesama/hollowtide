@@ -1,6 +1,7 @@
 {
   "wood":          {"color": "#8a5a2b", "raw": true,  "level": 1, "ring": 0, "icon": "Items/wood",          "name": "wood",          "plural": "wood"},
   "stone":         {"color": "#9ca3af", "raw": true,  "level": 2, "ring": 0, "icon": "Items/stone",         "name": "stone",         "plural": "stone"},
+  "fish":          {"color": "#5b9bd5", "raw": true,  "level": 2, "ring": 0, "icon": "Items/fish",          "name": "fish",          "plural": "fish"},
   "iron_ore":      {"color": "#7a4a2a", "raw": true,  "level": 3, "ring": 1, "icon": "Items/iron_ore",      "name": "iron ore",      "plural": "iron ore"},
   "coal":          {"color": "#1f2937", "raw": true,  "level": 3, "ring": 1, "icon": "Items/coal",          "name": "coal",          "plural": "coal"},
   "copper":        {"color": "#c2703d", "raw": true,  "level": 3, "ring": 2, "icon": "Items/copper",        "name": "copper",        "plural": "copper"},

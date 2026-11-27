@@ -9,7 +9,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 GROUPS = {
     "belts": ["belt", "belt_water", "belt_junction", "belt_overflow"],
-    "gather": ["lumber_camp", "mine"],
+    "gather": ["lumber_camp", "mine", "fishery"],
     "refine": ["sawmill", "mason", "combiner", "forge"],
     "store": ["storehouse", "unloader", "outpost"],
     "towers": ["arrow_tower", "ballista_mast", "catapult", "tesla_tower", "barracks"],

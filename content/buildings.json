@@ -70,6 +70,11 @@
     "secondsPerItem": 6.0, "workRadius": 8
   },
 
+  "fishery": {"group": "gather", "hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "fewNodes": 0,
+    "displayName": "Fishing machine", "what": "Put it on a pond. It catches fish and puts them on a belt. It is dear.",
+    "kind": "extractor", "nodeKinds": ["pond"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 120, "plank": 20}, "hp": 400, "tiles": 2,
+    "secondsPerItem": 6.0, "workRadius": 8
+  },
   "sawmill": {"repairShare": 0.5, "outputCap": 10, "group": "refine",
     "displayName": "Sawmill", "what": "Two wood in, one plank out. Planks grow your fire. Belts go in on any side but the out side (the blue arrow).",
     "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 45}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 3, "hopperMax": 10,

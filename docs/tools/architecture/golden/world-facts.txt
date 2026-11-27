@@ -41,6 +41,7 @@ volley_tower: typed nowhere
 stake_trap: typed nowhere
 lumber_camp: typed nowhere
 mine: typed nowhere
+fishery: typed nowhere
 sawmill: typed nowhere
 mason: typed nowhere
 forge: typed nowhere

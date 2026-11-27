@@ -1,6 +1,7 @@
 ## 2026-11-27
 
 **Shipped**
+- The scaffold axe and pick made big and hung from the top (FTT-395 second pass, his "an axe big because it represents the thing"): a 3.2 m scaffold, the axe swings out over its front corner and back into the trunk, the pick rises over the top and drops onto the rock; pictures from the game camera at 30 and 40 m.
 - The lumber camp and the mine as a scaffold over their resource (FTT-395, session feed-the-towers-art, his "an axe big because it represents the thing ... go up and down, smash"). The camp stands over its tree, a big axe swings from the front left corner into the trunk, a small hook crane on a back corner; the mine stands over its rock with a big pick. Trees (three leafy kinds and the pine) and one ore rock (tinted by the node) in three sizes. Four steps each in Art/Feel/gatherers; docs/art/gatherers/build_gatherers.py. The old camp and mine and their scripts are in retired/scaffold-gatherers. World draws the motion in FTT-367.
 - New check (FTT-395): make things fails when a building's model file name is twice in Art/Feel (rule one_model); the art table takes whichever it meets first.
 - Gotcha (FTT-395): a swing hinged above and beside the trunk hits it moving away; the axe's hinge sits LOW so its downswing goes into the trunk.

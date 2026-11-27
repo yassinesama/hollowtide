@@ -5,6 +5,8 @@
 - base_from_run follows his belts (fed_by_belts in economy_time.py): junctions, stores with storeMax, refiners (base keys refined:<refiner>:count and :<item>, rates in refined_rates). Test content/tests/test_economy_belts.py.
 - Hero, splash, walls: hero_shooter, targets and bunches, walled and wall_hold in economy_time.py; arrivals carry the rift as their 6th field; base_from_run returns his walls per night as its 7th value. Test content/tests/test_economy_fight.py.
 - Hand loads: base key hand_loads (HeroUnload into a tower during the night), belt_items adds stackMax wood each over the night.
+- Open gap for the first grade: on his two gates base the calculator says ammo short on n6 (1.99), n9 (5.08), n11 (1.29), n12 (2.15) though he held. Read that night's AmmoSpent and DamageByTowers from the grade to find what still feeds his towers (stock from the day, belts not followed, towers out of the fight).
+- Card FTT-342 stays in review until his first game grades.
 - After his next full games on the final build: make grade RUN=<game>.jsonl per map, put the pages on the card. His past games (uncommitted content) cannot be graded.
 
 # feed-the-towers-fight: state, 27 Nov, shield giants keep apart (FTT-325, card shield-giant-spread)

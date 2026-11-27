@@ -35,7 +35,7 @@ namespace Hollowtide.World
             boulderStamps[kind] = st;
             return st;
         }
-        sealed class NodeLook { public int SimId; public bool Woods, Boulder, Dead, Known = true; public string Kind; public Vector3 Pos; public Quaternion Rot; public float Scale = 1f; public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1, Row = -1, Round; public float Left = 1f; }
+        sealed class NodeLook { public int SimId; public bool Woods, Boulder, Standing, Dead, Known = true; public string Kind; public Vector3 Pos; public Quaternion Rot; public float Scale = 1f; public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1, Row = -1, Round; public float Left = 1f; }
         int nodeFog = -1;
         readonly List<NodeLook> nodeLooks = new List<NodeLook>();
         readonly Dictionary<int, Transform> nodeRoots = new Dictionary<int, Transform>();
@@ -106,6 +106,15 @@ namespace Hollowtide.World
             // The map's "tree" word on the node (sim ad819bf4, NodeView.Tree); a map that names any tree has the unnamed ones leafy.
             // 23 Nov: before, the words were matched by map node names the drawing never saw, so no named pine was ever drawn.
             if (woods && n.SimId != 0 && (n.Tree != null || MapNamesTrees())) pineBySim[n.SimId] = n.Tree == "pine";
+            // A kind whose row says "model" is one model standing on its spot (a pond, FTT-315: the art's own file, drawn whole), nothing of a boulder.
+            string standing = LookTable.S(LookTable.Node(n.Kind), "model");
+            if (standing != null && Oak.Has(standing))
+            {
+                Oak.Make(root, standing);
+                if (n.SimId != 0) { nodeIndex[n.SimId] = nodeLooks.Count; nodeRoots[n.SimId] = root; }
+                nodeLooks.Add(new NodeLook { SimId = n.SimId, Kind = n.Kind, Standing = true, Root = root.gameObject, Pos = root.position, Rot = Quaternion.identity });
+                return;
+            }
             if (woods)
             {
                 // One big tree per node, drawn instanced in ShowNodes (thousands on the wooded maps):
@@ -256,6 +265,7 @@ namespace Hollowtide.World
                     StampTree(look, s, want, view, feelTrees, blink, leafyOn, leafP, leafAutumn);
                     continue;
                 }
+                if (look.Standing) continue;
                 if (look.Shown == want) continue;
                 look.Shown = want;
                 // Rock: one piece per third left.

@@ -54,6 +54,7 @@ namespace Hollowtide.World
             public Transform Tap; public Quaternion TapRest; public float TapDegrees;   // a part that swings down and back once per item made (a hammer): row words "taps", "tapDegrees"
             public Transform[] Spins; public float[] SpinRates, SpinAngles;             // parts that turn only while it works: row word "spins" ("part:degrees a second, ...")
             public Transform[] Tips; public string TipEnd; public string Tip;           // arrow tips: one shown, the one the last made item names (row words "tips", "tipEnd")
+            public Transform Hang; public Quaternion HangRest; public float HookDrop;   // FTT-315: a part that keeps hanging straight down while its parent swings (a fishing line), and how far the hook hangs below it (row words "hangs", "hookDrop")
             public Choreo Fl;   // FTT-328: a whole cycle played from the rules' progress (the row's "choreo" block), null for a maker without one
             public readonly List<Piece> Pieces = new List<Piece>();
         }
@@ -243,6 +244,7 @@ namespace Hollowtide.World
         public static float DipDeepest;  // checks: the deepest the arm was seen down, in metres
         public static string TipNow = "", TipKeys = "";   // checks: the arrow tip shown on the last maker with tips, and the tips its model has
         public static string TipKey(string item, string end) => item != null && end != null && item.EndsWith(end) ? item.Substring(0, item.Length - end.Length) : item;
+        public static float TapNow;   // checks: how far down the last swinging part is this frame, 0 up to 1 at the bottom of its swing
         public static float ArmDepthNow, WheelAngleNow;  // checks: how far down the last arm is this frame, and the last wheel's angle
         static void ToolParts(Maker m, string kind)
         {
@@ -254,6 +256,8 @@ namespace Hollowtide.World
             m.DipDelay = LookTable.F(row, "dipDelay", 0f); m.Bed = LookTable.F(row, "bedMetres", 0f);
             string taps = FeelKinds.Word(kind, "taps");
             if (taps != null) { m.Tap = Oak.Find(m.Root, taps); if (m.Tap != null) { m.TapRest = m.Tap.localRotation; m.TapDegrees = LookTable.F(row, "tapDegrees", -35f); } }
+            string hangs = FeelKinds.Word(kind, "hangs");
+            if (hangs != null) { m.Hang = Oak.Find(m.Root, hangs); if (m.Hang != null) m.HangRest = Quaternion.Inverse(m.Root.rotation) * m.Hang.rotation; m.HookDrop = LookTable.F(row, "hookDrop", 0.6f); }
             ToolSpins(m, FeelKinds.Word(kind, "spins"));
             string tips = FeelKinds.Word(kind, "tips");
             if (tips != null)
@@ -304,7 +308,8 @@ namespace Hollowtide.World
                 DipDeepest = Mathf.Max(DipDeepest, m.DipMetres * down);
                 ArmDepthNow = m.DipMetres * down;
             }
-            if (m.Tap != null && m.Fl == null) m.Tap.localRotation = m.TapRest * Quaternion.AngleAxis(m.TapDegrees * Mathf.Sin(Mathf.PI * Mathf.Clamp01(m.DipClock / m.DipSeconds)), Vector3.right);
+            if (m.Tap != null && m.Fl == null) { TapNow = Mathf.Sin(Mathf.PI * Mathf.Clamp01(m.DipClock / m.DipSeconds)); m.Tap.localRotation = m.TapRest * Quaternion.AngleAxis(m.TapDegrees * TapNow, Vector3.right); }
+            if (m.Hang != null) m.Hang.rotation = m.Root.rotation * m.HangRest;   // the line swings with the rod and stays hanging straight down
             if (m.Spins != null) for (int n = 0; n < m.Spins.Length; n++) { if (working) m.SpinAngles[n] = Mathf.Repeat(m.SpinAngles[n] + m.SpinRates[n] * dt, 360f); m.Spins[n].localRotation = Quaternion.AngleAxis(m.SpinAngles[n], Vector3.right); }
             ToolTip(m);
             if (m.Wheels == null && m.Balance == null) return;
@@ -324,6 +329,7 @@ namespace Hollowtide.World
 
         void Place(Maker m, Piece p)
         {
+            if (m.How == "rod") { RodPlace(m, p); return; }
             var look = FeelHooks.Item(p.Item);
             float lift = Mathf.Max(BeltRenderer.Top, m.Bed) + (look.HasValue ? look.Value.Lift : 0f);   // FTT-321: on a machine with a bed (row word bedMetres) the pieces ride on the bed, level with the tilted belt's end
             var centre = m.Root.position + Vector3.up * lift;
@@ -493,6 +499,7 @@ namespace Hollowtide.World
             NoteMade(m, item);
             if (m.How == "saw") { Saw(m, item); return; }
             if (m.Fl != null) { ChoreoMade(m, item); return; }
+            if (m.How == "rod") { RodMade(m, item); return; }
             // The leading item of each lane goes in (the one at the working part, or the next on its way),
             // the mason takes its two stones. Items still in the hopper are not shown, so fewer may go.
             room[0] = 1; room[1] = 1; room[2] = m.How == "wheel" ? 2 : 1;
@@ -565,7 +572,7 @@ namespace Hollowtide.World
             }
             go ??= any;
             if (go == null) return;
-            if (m.Fl != null) { go.LeaveAt = Time.time + LeaveSeconds; return; }   // a choreographed maker's arrow waits at the out edge, where the belt item appears: it goes a moment after, no ride and no hiding
+            if (m.Fl != null || m.How == "rod") { go.LeaveAt = Time.time + LeaveSeconds; return; }   // a choreographed maker's arrow waits at the out edge, where the belt item appears: it goes a moment after, no ride and no hiding
             go.Held = false;
             go.OutSpeed = (m.Half * 2f - go.Along) / OutSeconds;
             var exitTile = m.Root.position + m.OutDir * (m.Half + 0.5f);

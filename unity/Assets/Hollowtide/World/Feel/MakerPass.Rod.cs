@@ -1,0 +1,51 @@
+using UnityEngine;
+
+namespace Hollowtide.World
+{
+    // FTT-315 (his "the fishing machine moves at the rhythm at which it fishes, one dip for one fish"): a machine whose look row says maker "rod"
+    // (with "taps" the rod, "tapDegrees", "dipSeconds", "hangs" the line, "hookDrop") dips its rod once per fish the rules make (the produced
+    // event, nothing of its own timing). The fish shows on the hook as the rod bottoms out, rises with it, then slides to the out edge and waits
+    // there until the rules say it left (ItemOut), where the belt item takes over. Nothing here names a kind.
+    public sealed partial class MakerPass
+    {
+        const float SlideSeconds = 0.6f;
+        public static int FishCaught;   // checks: fish shown on a hook, one per produced event of a rod machine
+
+        // A fish is made: it starts with the dip (its own clock, game time) and waits at the out edge to leave.
+        void RodMade(Maker m, string item)
+        {
+            int held = 0;
+            foreach (var q in m.Pieces) if (q.Made && q.Held) held++;
+            if (held >= MostHeld) return;
+            var look = Make(item, 1f);
+            if (look == null) return;
+            m.Pieces.Add(new Piece { A = look, Item = item, Made = true, Held = true, Along = m.Half * 2f, MadeAt = m.Half, Work = 0f, Born = -1f });
+            FishCaught++;
+        }
+
+        // Hidden until the hook is at the water (half the dip), then on the hook, then sliding to the out edge, then held there.
+        void RodPlace(Maker m, Piece p)
+        {
+            float dt = Time.deltaTime * FeelHooks.GameSpeed, dip = Mathf.Max(0.1f, m.DipSeconds);
+            p.Work += dt;
+            var edge = m.Root.position + Vector3.up * BeltRenderer.Top + m.OutDir * m.Half;
+            Vector3 at; bool show = p.Work >= dip * 0.5f;
+            var hook = (m.Hang != null ? m.Hang.position : m.Root.position) + Vector3.down * m.HookDrop;
+            if (p.Work < dip) at = hook;
+            else
+            {
+                if (p.Born < 0f) { p.Born = 1f; p.Entry = hook; }
+                float k = Mathf.Clamp01((p.Work - dip) / SlideSeconds);
+                at = Vector3.Lerp(p.Entry, edge, k * k * (3f - 2f * k));
+                if (k >= 1f && p.LeaveAt > 0f && Time.time >= p.LeaveAt) p.Held = false;
+            }
+            var look = FeelHooks.Item(p.Item);
+            var turn = Quaternion.LookRotation(m.OutDir, Vector3.up) * (look.HasValue ? look.Value.Turn : Quaternion.identity);
+            if (look.HasValue) at += Vector3.up * (p.Work < dip ? -look.Value.Size.y * 0.5f : look.Value.Lift);
+            if (show) StepNote(at, "choreo fish");
+            p.A.SetPositionAndRotation(at, turn);
+            if (p.A.gameObject.activeSelf != show) p.A.gameObject.SetActive(show);
+            if (show) p.A.localScale = Base(p.A);
+        }
+    }
+}

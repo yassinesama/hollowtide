@@ -124,6 +124,8 @@ oxcharge        maps/abbey             proof  -      -
 oxopen          maps/test-flat-arena   proof  -      -
 dome            maps/test-flat-arena   proof  -      -
 bigdome         maps/test-flat-arena   proof  -      -
+fishingdip      maps/abbey             proof  -      330   # 27 Nov (FTT-315): ten fish from a fishing machine on the abbey pond, the rod dips once for each
+herofishing     maps/abbey             proof  -      200   # 27 Nov (FTT-315): the hero gathers fish at the pond and carries them
 garrisonday     maps/test-flat-arena   proof  -      330   # 27 Nov (FTT-310): the scene makes 13 soldiers first, then plays its day, dusk or night
 garrisondusk    maps/test-flat-arena   proof  -      330   # 27 Nov (FTT-310): the scene makes 13 soldiers first, then plays its day, dusk or night
 garrisonnight   maps/test-flat-arena   proof  -      330   # 27 Nov (FTT-310): the scene makes 13 soldiers first, then plays its day, dusk or night

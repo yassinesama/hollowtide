@@ -227,7 +227,9 @@ namespace Hollowtide.World
                     height += Rise(((x - (Mathf.Floor(x / tile) + 0.5f) * tile) * dir.x + (y - (Mathf.Floor(y / tile) + 0.5f) * tile) * dir.z) / fit);
                 }
                 var rot = (dir.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(dir) : Quaternion.identity) * look.Turn;
-                batches[k].Add(Matrix4x4.TRS(WorldKit.ToWorld(x, y, height), rot, look.Scale * ItemScale));
+                var drawnAt = WorldKit.ToWorld(x, y, height);
+                MakerPass.StepNote(drawnAt);   // FTT-321: the step check sees every drawn belt item
+                batches[k].Add(Matrix4x4.TRS(drawnAt, rot, look.Scale * ItemScale));
             }
             // Items hopping off a belt into a tower beside it (17 Nov, sim 017ee9e): a short arc from the tile into the building, smaller
             // as it goes in, then gone.

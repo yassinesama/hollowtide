@@ -10997,7 +10997,16 @@ namespace Hollowtide.World
             var home = WorldKit.ToWorld(saw.x, saw.y, 0.8f);
             yield return PhotoAround(dir, "2-arm-down", home, 7f);
             Time.timeScale = 1f;
+            // FTT-321: the step check, red on a planted jump (a piece moved half a metre once), then watched clean for the rest of the run.
+            MakerPass.StepWatch(saw, 3.5f);
+            yield return new WaitForSeconds(0.5f);
+            MakerPass.PlantJump = 0.5f;
+            yield return WaitFor(() => MakerPass.StepJumps > 0, 8f);
+            Check("the step check goes red on a planted jump", MakerPass.StepJumps > 0, $"jumps {MakerPass.StepJumps}, largest step {MakerPass.StepMax:0.00} m");
+            MakerPass.StepWatch(saw, 3.5f);
             yield return WaitFor(() => made >= 10, 120f);
+            Check("no piece jumped through the sawmill (a step under a quarter tile)", MakerPass.StepJumps == 0, $"{MakerPass.StepJumps} jumps, largest step {MakerPass.StepMax:0.000} m; {MakerPass.StepWhere}");
+            MakerPass.StepStop();
             float turned = MakerPass.WheelAngleNow;
             yield return new WaitForSeconds(2f);
             FeelHooks.BuildingProduced -= count;
@@ -11038,7 +11047,16 @@ namespace Hollowtide.World
             var home = WorldKit.ToWorld(f.x, f.y, 0.9f);
             yield return PhotoAround(dir, "2-press-down", home, 7f);
             Time.timeScale = 1f;
+            // FTT-321: the step check, red on a planted jump (a piece moved half a metre once), then watched clean for the rest of the run.
+            MakerPass.StepWatch(f, 3.5f);
+            yield return new WaitForSeconds(0.5f);
+            MakerPass.PlantJump = 0.5f;
+            yield return WaitFor(() => MakerPass.StepJumps > 0, 8f);
+            Check("the step check goes red on a planted jump", MakerPass.StepJumps > 0, $"jumps {MakerPass.StepJumps}, largest step {MakerPass.StepMax:0.00} m");
+            MakerPass.StepWatch(f, 3.5f);
             yield return WaitFor(() => made >= 9, 150f);
+            Check("no piece jumped through the fletcher (a step under a quarter tile)", MakerPass.StepJumps == 0, $"{MakerPass.StepJumps} jumps, largest step {MakerPass.StepMax:0.000} m; {MakerPass.StepWhere}");
+            MakerPass.StepStop();
             float turned = MakerPass.WheelAngleNow;
             yield return new WaitForSeconds(2f);
             FeelHooks.BuildingProduced -= count;

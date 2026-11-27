@@ -47,6 +47,7 @@ namespace Hollowtide.World
             public float Half, SpinAngle, NextDust, OutQueue, Progress;   // Progress: the sim's, 0 to 1 toward the next item
             public Vector3 InDir, OutDir, SpinAxis;
             public Transform Arm, Balance; public Transform[] Wheels; public Vector3 ArmRest;   // the tool words of the look row (FTT-301): the arm that dips once per item made, wheels and a balance that move while it works
+            public float Bed;   // the bed's height in metres (the row's bedMetres), 0 when the machine has none
             public float DipClock = 99f, DipMetres, DipSeconds = 0.4f, DipDelay, ToolAngle;
             public Transform Tap; public Quaternion TapRest; public float TapDegrees;   // a part that swings down and back once per item made (a hammer): row words "taps", "tapDegrees"
             public Transform[] Spins; public float[] SpinRates, SpinAngles;             // parts that turn only while it works: row word "spins" ("part:degrees a second, ...")
@@ -244,7 +245,7 @@ namespace Hollowtide.World
             var row = LookTable.Building(kind);
             m.DipMetres = LookTable.F(row, "dipMetres", 0.3f); m.DipSeconds = Mathf.Max(0.1f, LookTable.F(row, "dipSeconds", 0.4f));
             if (swings != null) m.Balance = Oak.Find(m.Root, swings);
-            m.DipDelay = LookTable.F(row, "dipDelay", 0f);
+            m.DipDelay = LookTable.F(row, "dipDelay", 0f); m.Bed = LookTable.F(row, "bedMetres", 0f);
             string taps = FeelKinds.Word(kind, "taps");
             if (taps != null) { m.Tap = Oak.Find(m.Root, taps); if (m.Tap != null) { m.TapRest = m.Tap.localRotation; m.TapDegrees = LookTable.F(row, "tapDegrees", -35f); } }
             ToolSpins(m, FeelKinds.Word(kind, "spins"));
@@ -317,7 +318,7 @@ namespace Hollowtide.World
         void Place(Maker m, Piece p)
         {
             var look = FeelHooks.Item(p.Item);
-            float lift = BeltRenderer.Top + (look.HasValue ? look.Value.Lift : 0f);
+            float lift = Mathf.Max(BeltRenderer.Top, m.Bed) + (look.HasValue ? look.Value.Lift : 0f);   // FTT-321: on a machine with a bed (row word bedMetres) the pieces ride on the bed, level with the tilted belt's end
             var centre = m.Root.position + Vector3.up * lift;
             bool inHalf = p.Along < m.Half;
             var way = inHalf ? -m.InDir : m.OutDir;
@@ -356,8 +357,51 @@ namespace Hollowtide.World
             if (m.How == "smith") Glow(p, m);
         }
 
+        // FTT-321 (his "one move per piece, no piece ever jumps"): the step check. While it is on (a scene turns it on round a machine), every drawn
+        // piece's place is noted each frame, the belt items and the pieces riding the machine alike (BeltRenderer and MakerPass.Set call
+        // StepNote). A piece inside the region whose place has no piece within a quarter tile of it in the frame before is a jump: counted,
+        // the largest step kept, and said where. PlantJump moves one noted piece a half metre once, to prove the check goes red.
+        public const float StepLimit = 0.25f;
+        public static int StepJumps; public static float StepMax; public static string StepWhere = "";
+        public static float PlantJump;
+        static bool stepOn; static Vector2 stepCentre; static float stepRadius;
+        static int stepFrame = -1;
+        static readonly List<Vector3> stepNow = new List<Vector3>(), stepPrev = new List<Vector3>();
+
+        public static void StepWatch(Vector2 centre, float radius)
+        {
+            stepOn = true; stepCentre = centre; stepRadius = radius; StepJumps = 0; StepMax = 0f; StepWhere = ""; stepNow.Clear(); stepPrev.Clear(); stepFrame = -1;
+        }
+        public static void StepStop() { stepOn = false; }
+
+        public static void StepNote(Vector3 p)
+        {
+            if (!stepOn) return;
+            if (Time.frameCount != stepFrame) StepRoll();
+            if (PlantJump > 0f && InStepRegion(p)) { p += new Vector3(PlantJump, 0f, 0f); PlantJump = 0f; }
+            stepNow.Add(p);
+        }
+
+        static bool InStepRegion(Vector3 p) => (new Vector2(p.x, p.z) - stepCentre).sqrMagnitude <= stepRadius * stepRadius;
+
+        static void StepRoll()
+        {
+            if (stepPrev.Count > 0)
+                foreach (var p in stepNow)
+                {
+                    if (!InStepRegion(p)) continue;
+                    float best = float.MaxValue;
+                    foreach (var q in stepPrev) best = Mathf.Min(best, (p - q).magnitude);
+                    if (best < float.MaxValue) StepMax = Mathf.Max(StepMax, Mathf.Min(best, 5f));
+                    if (best >= StepLimit) { StepJumps++; StepWhere = $"a piece at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}) has nothing within {StepLimit} m of it one frame before (nearest {best:0.00} m)"; }
+                }
+            stepPrev.Clear(); stepPrev.AddRange(stepNow); stepNow.Clear();
+            stepFrame = Time.frameCount;
+        }
+
         static void Set(Transform t, Vector3 at, Quaternion turn, float size)
         {
+            if (size > 0.02f) StepNote(at);
             t.SetPositionAndRotation(at, turn);
             bool show = size > 0.02f;
             if (t.gameObject.activeSelf != show) t.gameObject.SetActive(show);

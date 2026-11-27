@@ -1012,6 +1012,7 @@ namespace Hollowtide.UI
         {
             if (b == null || row == null || b.wrecked) return;
             if (row.isTower) { TowerRing(b, row, alpha); return; }
+            if (row.alertRing > 0f) { marks.RingLevel(b.pos, row.alertRing, FootOf(b, row), AttackRing(alpha)); return; }   // FTT-311: a garrison barracks, selected or hovered
             // The game's own reach when it says (sim BuildingReach), else content's; its meaning from content's kind.
             if (row.contentKind == "extractor" || row.workRadius > 0f) { float r = b.reach > 0f ? b.reach : row.workRadius; if (r > 0f) marks.RingLevel(b.pos, r, FootOf(b, row), GatherRing(alpha)); return; }
             if (row.contentKind == ContentWords.RoleOutpost) { float r = b.reach > 0f ? b.reach : row.sight; if (r > 0f) marks.RingLevel(b.pos, r, FootOf(b, row), SightRing(alpha)); return; }   // every building sees a little; only a watch post's sight is its job

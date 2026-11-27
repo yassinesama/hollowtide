@@ -137,6 +137,7 @@ namespace Hollowtide.UI
         public bool RulesOnCard;
         // An unloader: what it gives, and Pick, which opens the pile's list beside it.
         readonly RectTransform pickRow;
+        readonly GarrisonRows garrisonRows;   // FTT-311: the garrison barracks' rows
         readonly Image pickIcon;
         readonly Text pickText;
         Vector2 pickPos;
@@ -222,6 +223,7 @@ namespace Hollowtide.UI
             pickButton.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-12, -1), new Vector2(76, 28));
             pickRow.gameObject.SetActive(false);
 
+            garrisonRows = new GarrisonRows(t);
             var f = UiKit.Button("find", t, "Find", 13, () => OnFind?.Invoke(findAt));
             f.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-192, 10), new Vector2(64, 28));
             CardKeys.Bind(f, CardKeyPlan.Find);
@@ -328,11 +330,13 @@ namespace Hollowtide.UI
             pickRow.gameObject.SetActive(false);
             dismantleWalk = upgradeWalk = rebuildWalk = null;
             find.SetActive(false);
+            garrisonRows.Hide();
+            garrisonRows.Order = Order;
             hint.rectTransform.sizeDelta = new Vector2(-200, 30);
             edit.GetComponent<RectTransform>().anchoredPosition = new Vector2(-118, 10);
             find.GetComponent<RectTransform>().anchoredPosition = new Vector2(-192, 10);
             dismantle.GetComponent<Button>().interactable = true;
-            float factsH = 0f, upgradeH = 0f, pickH = 0f;
+            float factsH = 0f, upgradeH = 0f, pickH = 0f, garrisonH = 0f;
             info.rectTransform.sizeDelta = new Vector2(-70, 20);
             UiTargetRule rule = default;
             bool showRules = false;
@@ -655,7 +659,8 @@ namespace Hollowtide.UI
                 showRules = row != null && row.hasTargetRule && !RulesOnCard;   // the building card carries them as pictures
                 rule = b.targetRule;
                 hint.text = row != null && row.hasRally ? "Right click the ground to move the rally flag." : row != null && !row.hasTargetRule ? row.hint : "";
-                if (row != null && row.hasRally)
+                if (b.garrison) hint.text = "";   // FTT-311: a garrison has no rally flag and no Find; its rows come under the info
+                else if (row != null && row.hasRally)
                 {
                     int outNow = UnitsOut(s, b.id);
                     // The rally words ride on this line: the bottom row is full with Find, Edit and Take down.
@@ -743,6 +748,11 @@ namespace Hollowtide.UI
                     factsH += infoH - 20f;
                     if (row == null || !row.hasRally) hint.text = "";
                 }
+                if (b.garrison)
+                {
+                    garrisonH = garrisonRows.Show(b, catalog, s.hearthfire.level, -(factsH > 0 ? 54f + factsH : 36f + infoH));
+                    hint.text = "";
+                }
                 if (bt.PicksItem)
                 {
                     // The Gives row under the info and any card lines; the card already said what it is. The filter's row picks the item it turns aside.
@@ -785,7 +795,7 @@ namespace Hollowtide.UI
                 rulePics[i].color = on ? Color.white : new Color(0.5f, 0.5f, 0.5f, 0.8f);
                 if (on) ruleLine.text = Rules[i].line;
             }
-            root.sizeDelta = new Vector2(330, 58f + (showRules ? 70f : 0f) + bottomH + factsH + upgradeH + pickH);
+            root.sizeDelta = new Vector2(330, 58f + (showRules ? 70f : 0f) + bottomH + factsH + upgradeH + pickH + garrisonH);
             root.gameObject.SetActive(true);
         }
     }

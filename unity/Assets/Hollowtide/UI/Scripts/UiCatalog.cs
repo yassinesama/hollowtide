@@ -85,6 +85,8 @@ namespace Hollowtide.UI
         public int storeMax;
         // A lumber camp or mine works the trees or rocks inside this circle (metres); 0 for the rest.
         public float workRadius;
+        // A garrison barracks sends its soldiers at a monster inside this ring (metres, the row's alertTiles); 0 for the rest (FTT-311, the bridge fills it).
+        public float alertRing;
         // How long the hero takes to build it, in seconds; 0 says nothing (the bridge fills it once the sim has it).
         public float buildSeconds;
         // Rings on the ghost: a tower's range (and the catapult's dead zone inside), what it lets

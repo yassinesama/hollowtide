@@ -159,6 +159,7 @@ namespace Hollowtide.UI
             if (Row.range > 0f) { Ring(p, reach, new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
             if (CoverRoad && Row.range > 0f) RoadCover(game, p, reach); else RoadCovered = -1;
             if (Row.sight > 0f) Ring(p, Row.sight, new Color(0.6f, 0.85f, 1f, 0.5f));
+            if (Row.alertRing > 0f) Ring(p, Row.alertRing, new Color(1f, 0.55f, 0.2f, 0.55f));   // FTT-311: the barracks' ring while placing, as a tower's reach
         }
 
         // A building set over a belt line splices in (what its pieces give back), and the game's warning on a yes, in orange.

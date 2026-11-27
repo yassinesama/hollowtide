@@ -257,9 +257,17 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - The content freeze has no belt ladder and no placeable splitter: BeltRuinTests adds the ladder (BeltTierTests.Tiers) and puts the splitter down with World.AddSplitter.
 - For world (the drawing), the snapshot now gives per ruin: GapId (the id Rebuild and Remove take), GapIn, GapOut (a turn when not opposite), GapTier (0 plain, 1 plank, 2 stone, 3 iron), GapBridge, GapWater, GapSplitter, GapRotation (degrees), beside GapFromX..GapToY and GapCount. Nothing in unity/Assets/Hollowtide/World draws belt gaps yet (only UiGameBridge.Frame.cs copies the ends for the screens). World must draw: a broken piece of the right shape (straight, turn, bridge, water, splitter) and material (tier) on its tile, pickable by GapId for Rebuild and Remove, and gone when GapCount drops. Screens: the box selection's RebuildAll should take the GapIds in the box.
 
+## Landed 26 Nov late: FTT-288 edit-over-belt (3a73caf8, no rules level)
+
+- Placing and moving a building ask one check of the spot: World.CheckSpot (sim/Core/World.Spot.cs), movingId 0 for a new one or the moved building's id. A junction on a belt tile takes that tile (CheckMergeOnBelt); anything else over belts takes the tiles under it when the line splices in (CheckBuildingOverBelts, SpliceWhy). World.TakeSpot is the one apply; a merge keeps the ways on of its tile with World.KeepWays.
+- World.CheckMove now gives a SpotPlan, not a node slot. No Unity code calls it (only the synced copy), so nothing to repoint.
+- A moved building's check gives Replaced, the warning and the tiles' refund like placing (Sim.BeltsBack). No golden changed: a move onto a belt was always refused before, so no recorded game did it.
+- Not covered: a group move (DoMoveGroup, World.CheckMoveGroup) was not changed and has no test over belts yet. Walls are not moved by MoveBuilding.
+- The proof picture (a storehouse moved onto a belt in a proof scene) needs shift-audit's side build.
+
 ## Open
 
-- Next jobs: FTT-288 edit-over-belt (after FTT-304), FTT-102, FTT-122, FTT-123.
+- Next jobs: FTT-102, FTT-122, FTT-123, barracks-rules (released 26 Nov for FTT-288, untouched).
 - Tier fields for extractors and refiners: speed, hopperMax, outputCap.
 - Belt tiers: code after shift-audit's yes (docs/why/BeltTiers.md).
 - Bots and the calculator still think of the pile as one place; they still work (the total pays), but a bot never builds storehouses for stock. The lead tells their owners.

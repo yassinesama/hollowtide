@@ -411,7 +411,7 @@ namespace Hollowtide.Game
         int NodesNeeded(int kind)
         {
             var k = Content.Tables.Buildings[kind];
-            if (k.WorkRadius <= 0 || k.NodeKinds == null) return 0;
+            if (k.WorkRadius <= 0 || k.NodeKinds == null || World.OnNodeNow(k)) return 0;   // FTT-371: on its node, it works no circle
             int best = 0;
             foreach (int nk in k.NodeKinds)
             {

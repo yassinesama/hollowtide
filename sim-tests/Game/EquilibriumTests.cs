@@ -18,6 +18,10 @@ namespace Hollowtide.Sim.Tests.Game
             j["maxRing"] = 3;
             // Clear ground for the belts and the tower below; the camp keeps the trees north and west of it.
             foreach (var n in ((JArray)j["nodes"]).OfType<JObject>().Where(n => (string)n["kind"] == "woods" && (float)n["pos"][0] >= -10 && (float)n["pos"][0] <= -4 && (float)n["pos"][1] >= -6 && (float)n["pos"][1] < 12).ToList()) n.Remove();
+            // FTT-371: the camp stands on its own tree (a gatherer stands on its node from rules 146)
+            var camp = (JObject)((JArray)j["nodes"]).First(n => (string)n["kind"] == "woods").DeepClone();
+            camp["pos"] = new JArray(-8, 11); if (camp["id"] != null) camp["id"] = "woods_equilibrium_camp";
+            ((JArray)j["nodes"]).Add(camp);
             j["prebuilt"] = JObject.Parse(@"{
                 ""buildings"": [
                     {""kind"": ""lumber_camp"", ""pos"": [-8, 11]},

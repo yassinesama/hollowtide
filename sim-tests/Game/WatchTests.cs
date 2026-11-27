@@ -41,7 +41,7 @@ namespace Hollowtide.Sim.Tests.Game
             Seconds(1);
         }
 
-        static Hollowtide.Game.Sim Make(bool tutorial) => Hollowtide.Game.Sim.Create(G.Map(), G.ContentWithFirstNight(), Seed, new SimOptions { MaxRing = Ring, Tutorial = tutorial, GuidedId = tutorial ? "first-night" : null });
+        static Hollowtide.Game.Sim Make(bool tutorial) => Hollowtide.Game.Sim.Create(G.Map(), G.ContentWithFirstNight(), Seed, new SimOptions { MaxRing = Ring, Tutorial = tutorial, GuidedId = tutorial ? "first-night" : null, Rules = World.RulesOnNode - 1 });   // FTT-371: the circle gatherer, before rules 146 (the films lay their belts from camps put beside the trees)
 
         public List<SimEvent> Seconds(float s) => G.Run(Sim, (int)(s * 20));
 

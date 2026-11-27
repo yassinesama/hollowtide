@@ -18,7 +18,7 @@ namespace Hollowtide.Sim.Tests.View
             sim.Apply(new DebugGive("wood", 500));
             var t = sim.Content.Tables;
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(8, -8), 0));
-            var camp = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-7, 9), 0));
+            var camp = sim.Apply(new PlaceBuilding("lumber_camp", G.OnNode(sim, "lumber_camp", "woods", new Vec2(-7, 9)), 0));
             Assert.True(tower.Ok && camp.Ok, $"{tower} {camp}");
             Assert.True(sim.Apply(new DebugSpawnUnit("knight", new Vec2(4, 4), 1)).Ok);
             int runner = sim.World.SpawnEnemy(t.FindEnemy("runner"), new Vec2(20, 20), -1);

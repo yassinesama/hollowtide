@@ -39,7 +39,10 @@ namespace Hollowtide.Core
                 float d = Vec2.DistSq(n.Pos, pos);
                 if (d < best) { best = d; nodeSlot = s; }
             }
-            return nodeSlot >= 0 ? null : held ? "blocked" : "not_a_node";
+            if (nodeSlot < 0) return held ? "blocked" : "not_a_node";
+            int item = Nodes.items[nodeSlot].Item;   // an ore the fire has not opened yet says its level, as a circle mine does
+            if (!ItemOpen(item) && item < Tables.ItemLevel.Length) { LockedItem = Tables.Items[item]; return "locked_" + Tables.ItemLevel[item]; }
+            return null;
         }
 
         /// <summary>AddBuilding, an onNode gatherer: it holds its node; the other trees of that kind under its footprint are cleared away.</summary>

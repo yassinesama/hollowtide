@@ -14,7 +14,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true });
             sim.Apply(new DebugGive("wood", 500));
-            var camp = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-7, 9), 0));
+            var camp = sim.Apply(new PlaceBuilding("lumber_camp", G.OnNode(sim, "lumber_camp", "woods", new Vec2(-7, 9)), 0));
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
             Assert.True(camp.Ok && tower.Ok, $"{camp} {tower}");
             sim.Tick();

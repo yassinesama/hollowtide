@@ -19,13 +19,13 @@ namespace Hollowtide.Sim.Tests.Game
         static Vec2 Tree(int i) => new Vec2(20 + 2 * i, 20);
 
         /// <summary>Open ground and one grove of three trees in a row (Tree 0, 1 and 2).</summary>
-        static Hollowtide.Game.Sim Grove(ulong seed = 1, int trees = 3, Vec2[] at = null)
+        static Hollowtide.Game.Sim Grove(ulong seed = 1, int trees = 3, Vec2[] at = null, int rules = World.RulesNow)
         {
             var map = G.Treeless();
             var model = G.Map().Nodes.Find(n => n.Kind == "woods");
             for (int i = 0; i < trees; i++)
                 map.Nodes.Add(new MapNode { Name = "woods_test_" + (i + 1), Kind = "woods", Pos = at != null ? at[i] : Tree(i), Radius = model.Radius, Amount = Most, Purity = 1 });
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true, Rules = rules };
             var gc = GameContent.Build(G.Content(), o.MaxRing, o.Profile);
             gc.NodeRegrow["woods"] = (Rate, Most);
             var sim = Hollowtide.Game.Sim.Create(map, gc, seed, o);
@@ -119,7 +119,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_camp_says_which_trees_it_cleared_on_the_next_tick_and_a_prebuilt_camp_says_nothing()
         {
-            var sim = Grove(at: new[] { Tree(0), Tree(0) + new Vec2(0.5f, 0), Tree(1) + new Vec2(0, 2) });
+            var sim = Grove(at: new[] { Tree(0), Tree(0) + new Vec2(0.5f, 0), Tree(1) + new Vec2(0, 2) }, rules: World.RulesOnNode - 1);   // FTT-371: the circle gatherer, before rules 146 (it clears every tree under it; from 146 it holds the one it stands on)
             int id = sim.World.Nodes.items[Slot(sim, Tree(0))].Id;
             var camp = sim.Apply(new PlaceBuilding("lumber_camp", Tree(0), 0));             // 2 by 2 on the tree's corner: both first trees under it
             Assert.True(camp.Ok, camp.ToString());

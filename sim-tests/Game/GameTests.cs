@@ -204,6 +204,21 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         public static Vec2 NodePos(Hollowtide.Game.Sim sim, string name) => sim.Map.Nodes.First(n => n.Name == name).Pos;
+
+        /// <summary>
+        /// FTT-371 (from rules 146 a camp or mine stands on top of its node): the position of the node of this kind nearest near where this
+        /// building is accepted now, read from the map as it stands, never typed. Also right before rules 146 (a spot on a tree is a camp spot).
+        /// </summary>
+        public static Vec2 OnNode(Hollowtide.Game.Sim sim, string building, string nodeKind, Vec2 near, int rotation = 0)
+        {
+            var st = sim.State; var nodes = st.Nodes;
+            var spots = new List<Vec2>();
+            for (int s = 0; s < nodes.High; s++)
+                if (nodes.IsAlive(s) && nodes.Items[s].Kind >= 0 && nodes.Items[s].Remaining >= 1f && st.NodeKindName(nodes.Items[s].Kind) == nodeKind) spots.Add(nodes.Items[s].Pos);
+            foreach (var p in spots.OrderBy(p => Vec2.Dist(p, near)))
+                if (sim.Check(new PlaceBuilding(building, p, rotation)).Ok) return p;
+            throw new Exception($"no {nodeKind} node takes a {building} near {near}");
+        }
     }
 
     public class ContentSchemaTests
@@ -314,7 +329,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Placing_takes_the_cost_and_says_why_when_it_cannot()
         {
-            var sim = G.New();
+            var sim = G.New(o: new SimOptions { Rules = World.RulesOnNode - 1 });   // FTT-371: the circle gatherer, before rules 146 (its "no_node" refusal)
             sim.Apply(new DebugGive("stone", 20));                         // the start pile has wood only
             var r = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
             Assert.True(r.Ok, r.ToString());

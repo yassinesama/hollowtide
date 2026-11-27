@@ -22,7 +22,7 @@ namespace Hollowtide.Sim.Tests.Game
         static readonly List<(int x, int y)> Stone = new(), Iron = new() { (6, -12), (14, -12) };
         static StoneMineCapTests() { for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) Stone.Add((6 + 6 * i, 6 + 6 * j)); }
 
-        static Hollowtide.Game.Sim Make(int startLevel, int rules = World.RulesNow)
+        static Hollowtide.Game.Sim Make(int startLevel, int rules = World.RulesOnNode - 1)   // FTT-371: the circle gatherer, before rules 146 (the cap counts on stone)
         {
             var c = G.Content();
             var row = (JObject)c.Buildings["mine"]!;

@@ -234,6 +234,23 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.InRange(low, 0f, 0.2499f);
         }
 
+        /// <summary>A mine on an ore the fire has not opened yet says the level that opens it, as before rules 146 (the helper's catch).</summary>
+        [Fact]
+        public void A_mine_on_an_ore_not_open_yet_says_its_level()
+        {
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 1 };
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(Content(), o.MaxRing, o.Profile), 1, o);
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            foreach (var item in new[] { "wood", "plank", "block", "iron", "stone" }) sim.Apply(new DebugGive(item, 5000));
+            var st = sim.State; var nodes = st.Nodes;
+            int mine = sim.Content.Tables.FindBuilding("mine");
+            var shut = Enumerable.Range(0, nodes.High).Where(s => nodes.IsAlive(s) && nodes.Items[s].Kind >= 0 && sim.Content.Tables.Buildings[mine].Works(nodes.Items[s].Kind)
+                && !sim.World.ItemOpen(nodes.Items[s].Item)).Select(s => nodes.Items[s]).First();
+            var r = sim.Check(new PlaceBuilding("mine", shut.Pos, 0));
+            output.WriteLine($"a mine on {st.NodeKindName(shut.Kind)} at {shut.Pos}, fire level 1: {r.Reason ?? "ok"}");
+            Assert.StartsWith("locked_", r.Reason);
+        }
+
         [Fact]
         public void Under_rules_145_a_camp_off_a_tree_is_still_accepted()
         {

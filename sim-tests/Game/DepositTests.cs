@@ -33,7 +33,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_deposit_takes_four_mines_and_refuses_a_fifth_and_never_runs_out()
         {
-            var sim = G.Rich();
+            var sim = G.Rich(rules: World.RulesOnNode - 1);   // FTT-371: the circle gatherer, before rules 146 (four mines round one deposit; from 146 one stands on it)
             int node = IronNode(sim);
             Assert.NotEqual(0, node);
             var placed = new List<int>();

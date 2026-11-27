@@ -147,7 +147,8 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 if (!w.Nodes.IsAlive(s) || w.Nodes.items[s].Kind != kind) continue;
                 var at = w.Nodes.items[s].Pos;
-                foreach (var d in new[] { new Vec2(3, 0), new Vec2(-3, 0), new Vec2(0, 3), new Vec2(0, -3), new Vec2(4, 0), new Vec2(-4, 0), new Vec2(0, 4), new Vec2(0, -4) })
+                // FTT-371: on the node itself first (from rules 146 a mine stands on top of its node); beside it as before
+                foreach (var d in new[] { Vec2.Zero, new Vec2(3, 0), new Vec2(-3, 0), new Vec2(0, 3), new Vec2(0, -3), new Vec2(4, 0), new Vec2(-4, 0), new Vec2(0, 4), new Vec2(0, -4) })
                 {
                     var r = sim.Apply(new PlaceBuilding((string)m["building"]!, sim.SnapBuilding(at + d, 2), 0));
                     if (r.Ok) { placed = r.Id; break; }

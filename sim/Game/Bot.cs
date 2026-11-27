@@ -94,7 +94,7 @@ namespace Hollowtide.Game
             if (!keepBuildCircle) sim.Apply(new DebugBuildRadius(0)); // a bot has no hand on the map: it places from anywhere, but what it places takes its time. A command, so a save of it replays.
             if (!buildPlan) return;
             // The first map has its own tuned layout; any other map (a generated one) gets one found from the map itself.
-            if (generic || sim.Map.Key != "maps/first") { genericPlan = true; BuildGenericPlan(); return; } // generic: the difficulty bench plays every map alike
+            if (generic || sim.Map.Key != "maps/first" || GatherersOnNodes()) { genericPlan = true; BuildGenericPlan(); return; } // generic: the difficulty bench plays every map alike
             // A tile is a metre (DESIGN.md, 7 Nov night). Belt points and one tile pieces stand on tile centres (halves), 2 by 2 and 4 by 4
             // buildings on tile corners (whole numbers), 3 by 3 ones on tile centres; walls run along tile edges. A camp or mine gives on
             // any side a belt leads away from.

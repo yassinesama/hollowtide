@@ -183,7 +183,10 @@ namespace Hollowtide.Sim.Tests.Game
                     var spot = now.SnapBuilding(g.CellCentre(c), (int)System.Math.Round(k.Size));
                     if (before.World.CheckBuilding(kind, spot, out _) != "cliff") continue;
                     cliffs++;
-                    Assert.Equal("cliff", now.World.CheckBuilding(kind, spot, out _));
+                    // FTT-371: from rules 146 a camp or mine off its node is refused for that first (not_a_node); refused all the same
+                    string? why = now.World.CheckBuilding(kind, spot, out _);
+                    if (now.World.OnNodeNow(k) && why != "cliff") Assert.NotNull(why);
+                    else Assert.Equal("cliff", why);
                 }
             }
             output.WriteLine($"{mapFile}: {cliffs} spots astride a cliff, all still refused");

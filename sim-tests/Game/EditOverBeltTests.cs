@@ -32,7 +32,7 @@ namespace Hollowtide.Sim.Tests.Game
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
             map.Nodes.Add(new MapNode { Name = "probe_wood", Kind = "woods", Pos = T(7, 11), Radius = 0.5f, Amount = 500 });   // in reach of the spot and the park, for the lumber camp
-            var sim = G.Rich(5, map: map);
+            var sim = G.Rich(5, map: map, rules: World.RulesOnNode - 1);   // FTT-371: the circle gatherer, before rules 146 (a camp over a belt has no tree under it; only the camp changes at 146)
             var laid = sim.Apply(new PlaceBelt(new List<Vec2>(belt)));
             Assert.True(laid.Ok, laid.ToString());
             G.Run(sim, 2);

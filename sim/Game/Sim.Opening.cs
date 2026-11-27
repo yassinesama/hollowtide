@@ -92,7 +92,7 @@ namespace Hollowtide.Game
                     if (OnRoad(at, size * 0.5f + 2f)) continue;
                     cands.Add((at, Vec2.Dist(at, fire)));
                 }
-            cands.Sort((x, y) => x.d.CompareTo(y.d));
+            NodeSpots(kind, k, size, fire, cands); cands.Sort((x, y) => x.d.CompareTo(y.d));   // FTT-371: a gatherer on its node is offered its nodes
             foreach (var (at, _) in cands)
             {
                 bool far = true;

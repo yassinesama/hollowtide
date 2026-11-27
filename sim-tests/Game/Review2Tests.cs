@@ -779,7 +779,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             // The real belt (1.5 m a second, 0.75 m between items) with drills at one wood a second, the old rate: since content 160e236 a
             // drill takes 2 s, which leaves gaps enough that even a blind merge passes; a second a wood is the load that proves the turn-taking.
-            var sim = G.Rich(tweak: c => { c.Tables.Buildings[c.Tables.FindBuilding("lumber_camp")].SecondsPerItem = 1f; c.NodeSeconds["woods"] = 1f; });
+            var sim = G.Rich(tweak: c => { c.Tables.Buildings[c.Tables.FindBuilding("lumber_camp")].SecondsPerItem = 1f; c.NodeSeconds["woods"] = 1f; }, rules: World.RulesOnNode - 1);   // FTT-371: the circle gatherer, before rules 146 (the belts are laid from camps put beside the trees)
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(9, 13), 0)).Ok);
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
             var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(0.5f, 8.5f), 0));                      // east socket (2, 8.5)
@@ -824,7 +824,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_tree_under_a_lumber_camp_is_cleared_and_the_camp_works_the_others()
         {
             // Since the work circle (4 Nov): a camp put on a tree clears it and works the trees round it.
-            var sim = G.Rich();
+            var sim = G.Rich(rules: World.RulesOnNode - 1);   // FTT-371: the circle gatherer, before rules 146 (from 146 the camp holds the tree it stands on)
             int woods = G.NodeId(sim, "woods_n");
             Assert.True(sim.Check(new HeroGather(woods)).Ok);
             sim.State.Nodes.TryResolve(woods, out int wn);

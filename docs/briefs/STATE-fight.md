@@ -2,6 +2,7 @@
 
 - content/economy_grade.py: predict (per night on his last game's base, or --base) and grade (his run plus the replay's night file). Pages docs/balance/<map>.html. Test content/tests/test_economy_grade.py, fixture content/tests/fixtures/grade/ (his 26 Nov two gates game cut at day 4; its .nights.jsonl is hand made until FTT-343).
 - economy_time.arrivals now returns (second, kind, life, holder, id): holder is the dome an arrival shelters under; hurts() and domed() are the readers. garrison(rows, base, fire) gives the soldiers out as feed like dicts (by "units").
+- base_from_run follows his belts (fed_by_belts in economy_time.py): junctions, stores with storeMax, refiners (base keys refined:<refiner>:count and :<item>, rates in refined_rates). Test content/tests/test_economy_belts.py.
 - Next: when bots land FTT-343, make replay FILE=<his game> NIGHTS=<file>, replace the fixture's night file by the real one, grade both maps and put the pages on the card.
 
 # feed-the-towers-fight: state, 27 Nov, shield giants keep apart (FTT-325, card shield-giant-spread)

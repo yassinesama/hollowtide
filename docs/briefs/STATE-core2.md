@@ -32,3 +32,9 @@ A second rules worker (sim/, sim-tests/) beside feed-the-towers-core. Same rules
 - Stage only inside the commit command (my script: stage the paths, commit, unstage on refusal). Anything left staged blocks the other sessions' commits.
 - Another session may have a temporary line in a file you share (a red-proof switch). Commit only your hunk: git diff that file, keep your hunk, git apply --cached.
 - B17: a missing optional number on a row reads as 0, never another typed default.
+
+## Landed 27 Nov late: FTT-391 picture and FTT-408, rules 151, save generation 52
+
+- FTT-391 picture (3cd2e1e8): per building BuildingHandoverShare, BuildingHandoverSeconds, BuildingHandoverTileX/Y (World.HandoverTo, the in edge of the next way out's belt tile). Expired holds are dropped before the picture reads them (World.Handover.cs Drain).
+- FTT-408 (7c93d3ee): a gatherer row's "nodeReachTiles" lets it stand beside its node (World.NodeReach.cs Reaches: straight out from a side, never a corner), working the nearest free one and the next full one within reach when it is bare. Picture BuildingWorksX/Y. The rows ("nodeReachTiles": 1 on every gatherer) are map's.
+- Numbers taken by 27 Nov night: rules 146 to 151, save generations 47 to 52 (core 150 RulesOnePort and 51).

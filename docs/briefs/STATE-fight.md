@@ -1,3 +1,9 @@
+# feed-the-towers-fight: state, 27 Nov, shield giants keep apart (FTT-325, card shield-giant-spread)
+
+- Rules 144, row word keepApartTiles (EnemyKind.KeepApart, save generation 45), World.Pace.cs KeepsApart, called beside PaceHolds in World.Combat.cs EnemyFightsOrWalks. The shield giant has 12. Commits a3459c86 (rules, test, goldens), 490603e0 (row).
+- A new EnemyKind field changes the table goldens (table-Enemies, tables-ring*) and surface-constants; RangeRolesTests prints the rules number in its baseline header, so a rules bump rewrites it (HT_NET_WRITE=1 make sim-test ARGS=... then read the diff).
+- The live content run uses the last COMMIT's rules: commit the rules before running it on a new row word.
+
 # feed-the-towers-fight: state, 26 Nov night, shield giant rows (FTT-294, card shield-giant-big-dome)
 
 - Commit db8ae8bb. Where shield giant counts are written: abbey in content/maps/abbey-waves-design.json (the waves part; parked is unused; night_rows.py is an old one-shot writer that no longer matches), mountain-hold and valley in hand_maps.HOLD_EXTRAS (grown later by smooth_waves), two-gates from its sheet, the Range in range_map.py (test lanes, not waves). Rebuild: safe_map.py abbey mountain-hold valley, then map_sheet.py waves and safe_map.py two-gates.

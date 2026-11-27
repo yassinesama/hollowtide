@@ -111,9 +111,11 @@ class LiveRows(unittest.TestCase):
 
 
 class LiveFile(unittest.TestCase):
-    def test_live_json_exists_with_an_empty_address_and_the_audit_knows_it(self):
+    def test_live_json_holds_only_the_address_and_the_audit_knows_it(self):
         data = json.load(open(os.path.join(CONTENT, "live.json")))
-        self.assertEqual(data, {"address": ""})
+        self.assertEqual(list(data), ["address"])
+        # empty means off; card FTT-356 (make live-publish) filled it with the site hollowtide-live
+        self.assertRegex(data["address"], r"^(|https://[a-z0-9.-]+/rows\.json)$")
         self.assertIn("live.json", open(os.path.join(CONTENT, "audit.py")).read())
 
 

@@ -114,7 +114,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// </summary>
         public static MapData Map()
         {
-            var m = MapData.FromFile(Fixtures.FirstMap);
+            var m = MapData.FromJson(File.ReadAllText(Fixtures.FirstMap), "maps/first");   // FTT-318: under its own key, so ring patches and saves know it
             m.DeadSoil.Clear();
             m.StartPile["wood"] = StartWood;   // 17 Nov: content's prices (c6fec11e) put a tower at 100 wood; the old 40 paid for one, the tests still place one or two
             foreach (var item in new[] { "plank", "iron", "block", "copper" }) m.StartPile[item] = StartWood;   // 19 Nov night: content's material ladder (2695da41) prices most buildings in planks and iron too

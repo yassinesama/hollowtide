@@ -405,7 +405,7 @@ namespace Hollowtide.World
                 for (int n = 0; n < stepNow.Count; n++)
                 {
                     var p = stepNow[n];
-                    if (!InStepRegion(p)) continue;
+                    if (!InStepRegion(p) || stepNowTag[n].StartsWith("choreo")) continue;   // the choreographed pieces are neighbours for the others; they come from nothing by design
                     float best = float.MaxValue; int near = -1;
                     for (int j = 0; j < stepPrev.Count; j++) { float d = (p - stepPrev[j]).magnitude; if (d < best) { best = d; near = j; } }
                     if (best < float.MaxValue) StepMax = Mathf.Max(StepMax, Mathf.Min(best, 5f));

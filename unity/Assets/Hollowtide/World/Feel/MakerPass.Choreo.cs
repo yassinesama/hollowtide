@@ -26,7 +26,7 @@ namespace Hollowtide.World
         sealed class Choreo
         {
             public int Count;
-            public Transform Blade; public Transform[] Blades;
+            public Transform Blade, Model; public Transform[] Blades;
             public Transform[] Sticks, Heads, Both;
             public float StickZ, HammerZ, PressZ, FeatherZ, UpperY, ChuteY, BedY, ChuteFrom, ChuteTo, Spread, BladeRate, FeatherRate;
             public Transform Feather; public float BladeAngle, FeatherAngle;
@@ -49,11 +49,18 @@ namespace Hollowtide.World
             return 1;
         }
 
-        static Transform[] Row(Transform root, string part, int count)
+        static Transform[] Row(Transform root, string part, int count, Color tint)
         {
             var all = new Transform[count];
             if (part == null) return all;
-            for (int i = 0; i < count; i++) { var go = Oak.Make(root, part); if (go != null) { all[i] = go.transform; go.SetActive(false); } }
+            for (int i = 0; i < count; i++)
+            {
+                var go = Oak.Make(root, part);
+                if (go == null) continue;
+                // the riding props come in one neutral grey for world to tint (art, FTT-299)
+                foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = Oak.Palette(tint);
+                all[i] = go.transform; go.SetActive(false);
+            }
             return all;
         }
 
@@ -68,6 +75,7 @@ namespace Hollowtide.World
             if (!LookTable.Pair(c, "chute", out ch.ChuteFrom, out ch.ChuteTo)) { ch.ChuteFrom = 0.1f; ch.ChuteTo = 0.3f; }
             ch.BladeRate = LookTable.F(c, "bladeSpin", 500f); ch.FeatherRate = LookTable.F(c, "featherSpin", 170f);
             ch.Blade = Oak.Find(m.Root, LookTable.S(c, "blade") ?? "");
+            ch.Model = ch.Blade != null && ch.Blade.parent != null ? ch.Blade.parent : m.Root;   // the model's own frame (it may be turned: the row's turnModel): the pieces live in it
             ch.Feather = Oak.Find(m.Root, LookTable.S(c, "feather") ?? "");
             int cuts = Mathf.Max(1, Mathf.RoundToInt(LookTable.F(c, "cuts", 3f)));
             ch.Blades = new Transform[cuts];
@@ -77,12 +85,13 @@ namespace Hollowtide.World
                 if (i == 0) { ch.Blades[0] = ch.Blade; continue; }
                 var clone = Object.Instantiate(ch.Blade.gameObject, ch.Blade.parent, false);
                 clone.name = ch.Blade.name + "_cut" + i;
+                foreach (var r in clone.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = false;   // a copy of a batched renderer is born switched off: the batcher takes it again
                 ch.Blades[i] = clone.transform;
             }
             for (int i = 0; i < cuts; i++) if (ch.Blades[i] != null) { var p = ch.Blades[i].localPosition; ch.Blades[i].localPosition = new Vector3((i - (cuts - 1) / 2f) * ch.Spread * 2f, p.y, p.z); }
-            ch.Sticks = Row(m.Root, LookTable.S(c, "stick"), ch.Count);
-            ch.Heads = Row(m.Root, LookTable.S(c, "head"), ch.Count);
-            ch.Both = Row(m.Root, LookTable.S(c, "both"), ch.Count);
+            ch.Sticks = Row(ch.Model, LookTable.S(c, "stick"), ch.Count, LookTable.Colour(c, "stickTint", Color.white));
+            ch.Heads = Row(ch.Model, LookTable.S(c, "head"), ch.Count, LookTable.Colour(c, "headTint", Color.white));
+            ch.Both = Row(ch.Model, LookTable.S(c, "both"), ch.Count, LookTable.Colour(c, "stickTint", Color.white));
             BatchShown = ch.Count;
             m.Fl = ch;
         }
@@ -90,7 +99,16 @@ namespace Hollowtide.World
         static float Ease(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
         static float Within(float p, float from, float to) => Mathf.Clamp01((p - from) / (to - from));
 
-        static void Show(Transform[] row, bool on) { foreach (var t in row) if (t != null && t.gameObject.activeSelf != on) t.gameObject.SetActive(on); }
+        // (the step check is told where each shown piece of a row is, so the arrow made at the end appears where the sticks were: its neighbour a frame before)
+        static void Show(Transform[] row, bool on)
+        {
+            foreach (var t in row)
+            {
+                if (t == null) continue;
+                if (t.gameObject.activeSelf != on) t.gameObject.SetActive(on);
+                if (on) StepNote(t.position, "choreo " + t.name);
+            }
+        }
         static void PutRow(Transform[] row, float z, float y, float spread, float together = 1f)
         {
             for (int i = 0; i < row.Length; i++) if (row[i] != null) row[i].localPosition = new Vector3((i - (row.Length - 1) / 2f) * spread * together, y, z);
@@ -101,7 +119,7 @@ namespace Hollowtide.World
         {
             var c = m.Fl;
             float p = m.Progress;
-            bool going = p > 0.002f && p < 0.995f && m.InView;
+            bool going = p > 0.002f && m.InView;   // up to and including 1: the last tick of a cycle, when the arrow is made and appears, keeps the sticks in view
             if (p < c.LastProgress - 0.3f) c.Pressed = false;   // the next cycle began
             c.LastProgress = p;
             bool spinning = going && m.Stall == "";
@@ -147,7 +165,7 @@ namespace Hollowtide.World
             {
                 float bothZ = Mathf.Lerp(c.PressZ, c.FeatherZ, Ease(Within(p, 0.70f, 0.85f)));
                 PutRow(c.Both, bothZ, bedLift, c.Spread);
-                Show(c.Sticks, false); Show(c.Heads, false); Show(c.Both, p < 0.97f);
+                Show(c.Sticks, false); Show(c.Heads, false); Show(c.Both, true);
             }
         }
 
@@ -155,7 +173,7 @@ namespace Hollowtide.World
         static float FeatherAlong(Maker m)
         {
             if (m.Fl == null) return 0f;
-            return m.Fl.FeatherZ * Vector3.Dot(m.Root.forward, m.OutDir);
+            return m.Fl.FeatherZ * Vector3.Dot(m.Fl.Model.forward, m.OutDir);
         }
     }
 }

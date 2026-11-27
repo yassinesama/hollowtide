@@ -11135,8 +11135,8 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(2f);
             FeelHooks.BuildingProduced -= count;
             int dips = MakerPass.DipsStarted - dipsBefore;
-            int batch = Mathf.Max(1, MakerPass.BatchShown);
-            Check("the press acted once for each craft (a craft makes a batch of arrows, read from the rules' recipe)", made >= 9 && dips >= made / batch && dips <= made / batch + 1, $"{made} arrows made by the rules, {batch} to a craft, {dips} presses");
+            // the rules' made event comes once for a craft (which gives the batch of arrows), and the press acts once for each
+            Check("the press acted once for each craft the rules made", made >= 9 && dips >= made && dips <= made + 1, $"{made} crafts made by the rules (each {Mathf.Max(1, MakerPass.BatchShown)} arrows), {dips} presses");
             Check("sticks and heads reach the press spot together, at the press", MakerPass.StickPressGap >= 0f && MakerPass.StickPressGap < 0.03f && MakerPass.HeadPressGap < 0.03f, $"sticks {MakerPass.StickPressGap:0.000} m and heads {MakerPass.HeadPressGap:0.000} m from the press place at progress {MakerPass.PressBottomAt:0.00}");
             Check("the sign shows the stone tip", MakerPass.TipNow == "stone", $"tip shown '{MakerPass.TipNow}'");
             foreach (var mineral in new[] { "stone", "iron", "fire", "stun" })
@@ -11341,7 +11341,7 @@ namespace Hollowtide.World
             float radius = 0f;
             if (runner.Sim is RealSim rsim && rsim.Sim != null) { var kinds = rsim.Sim.Content.Tables.Enemies; for (int i = 0; i < kinds.Count; i++) if (runner.Sim.EnemyNames[i] == "shield_husk" && kinds[i] is Hollowtide.Game.GameEnemyKind g) radius = g.DomeRadius; }
             float gap = Mathf.Max(radius, 4f) * 1.5f;   // the two giants a radius and a half apart each side of the middle: their domes overlap over the pack
-            float y = hy - 34f;
+            float y = hy - 24f;
             Spawn("shield_husk", hx - gap / 2f, y, 1, 1f);
             Spawn("shield_husk", hx + gap / 2f, y, 1, 1f);
             Spawn("husk", hx, y - 1f, 14, 1f);

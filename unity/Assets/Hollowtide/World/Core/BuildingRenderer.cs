@@ -393,6 +393,9 @@ namespace Hollowtide.World
                     else
                     {
                         model = Make(kind, root, s.BuildingStone[i], s.BuildingLevel[i], s.BuildingTierModel[i]);
+                        // The row word "turnModel" (degrees): a model whose own flow runs the other way from the game's makers (in at +z, out at -z) is turned.
+                        float turnModel = LookTable.F(LookTable.Building(kind), "turnModel", 0f);
+                        if (model != null && turnModel != 0f) model.transform.localRotation = Quaternion.Euler(0f, turnModel, 0f);
                         // No model for this kind: a plain box, said once in the log so the smoke and the parade see it (sweep, 12 Nov).
                         if (model == null) { model = Fallback?.Invoke(root); if (boxed.Add(kind ?? "?")) Debug.LogError($"building drawn as a box: {kind ?? "unknown kind " + s.BuildingKind[i]} has no model"); }
                     }

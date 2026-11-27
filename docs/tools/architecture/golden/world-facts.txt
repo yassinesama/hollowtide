@@ -103,6 +103,7 @@ unity/Assets/Hollowtide/World/Editor/IconRender.cs: belt x1, color x1, cycle x2,
 
 ## Models the game can find (art table)
 Heavy_Runner
+Raider
 alert_air_spotted_1.ogg
 alert_air_spotted_2.ogg
 alert_breach.ogg
@@ -131,6 +132,9 @@ ballista_shot_2.ogg
 banner_flap_1.ogg
 banner_flap_2.ogg
 barracks
+barracks_iron
+barracks_plank
+barracks_stone
 barrel
 barrel_burst_1.ogg
 barrel_burst_2.ogg
@@ -256,8 +260,11 @@ chop_wood_3.ogg
 climb_bonk.ogg
 clogger_chatter.ogg
 combiner
+combiner_head
 combiner_iron
 combiner_plank
+combiner_stick
+combiner_stick_head
 combiner_stone
 corpse_raise_1.ogg
 corpse_raise_2.ogg
@@ -269,6 +276,12 @@ creature_palette
 crypt
 dawn.ogg
 dawn_fanfare.ogg
+day_bed_autumn_1.ogg
+day_bed_autumn_2.ogg
+day_bed_autumn_3.ogg
+day_bed_warm_1.ogg
+day_bed_warm_2.ogg
+day_bed_warm_3.ogg
 die_big.wav
 die_bones_1.ogg
 die_bones_2.ogg
@@ -283,6 +296,8 @@ dome_ping_1.ogg
 dome_ping_2.ogg
 dome_up.ogg
 drowned
+drum_beat_1.ogg
+drum_beat_2.ogg
 dusk_horn.ogg
 ember_drake
 enemy_hit_arrow_1.ogg
@@ -298,6 +313,7 @@ enemy_hit_resisted_3.ogg
 exploder_tnt
 fence_wood_straight
 fence_wood_straight_gate
+fight_pulse_loop.ogg
 fire_arrow_1.ogg
 fire_arrow_2.ogg
 fire_burning_loop.ogg
@@ -305,6 +321,10 @@ fire_caught_1.ogg
 fire_caught_2.ogg
 fire_grow.ogg
 fire_hit.wav
+fishery
+fishery_iron
+fishery_plank
+fishery_stone
 flag_red
 forge
 forge_iron
@@ -349,6 +369,7 @@ item_arrow_bundle_bundle
 item_block
 item_coal
 item_copper
+item_fish
 item_iron
 item_iron_arrow
 item_iron_arrow_bundle
@@ -420,6 +441,8 @@ night_fire_pops.ogg
 night_howl.ogg
 night_howl_far.ogg
 night_owl.ogg
+night_start_1.ogg
+night_start_2.ogg
 night_wind_loop.ogg
 oak_palette
 oak_slats
@@ -434,6 +457,7 @@ pick_stone.ogg
 pile_scrabble.ogg
 place_building.ogg
 point_maker
+pond
 post_skull
 projectile_catapult
 prop_bones
@@ -459,6 +483,12 @@ ram_carrier
 ram_hit_1.ogg
 ram_hit_2.ogg
 ram_windup.ogg
+rat_eat_1.ogg
+rat_eat_2.ogg
+rat_eat_3.ogg
+rat_squeak_1.ogg
+rat_squeak_2.ogg
+rat_squeak_3.ogg
 refused_1.ogg
 resource_lumber
 resource_stone
@@ -491,6 +521,9 @@ shield_burnt_1.ogg
 shield_burnt_2.ogg
 shield_burnt_3.ogg
 shield_husk
+shock_buzz_1.ogg
+shock_buzz_2.ogg
+shock_buzz_3.ogg
 shot_arrow.ogg
 shot_arrow_release.wav
 shot_catapult_hit.wav
@@ -549,6 +582,9 @@ storehouse_rack_plank
 storehouse_rack_stone
 tent
 tesla_crackle_loop.wav
+tesla_shot_1.ogg
+tesla_shot_2.ogg
+tesla_shot_3.ogg
 tesla_tower
 tesla_tower_iron
 tesla_tower_plank
@@ -637,6 +673,9 @@ work_forge.ogg
 work_kiln.ogg
 work_sawmill.ogg
 wraith
+zap_meteor_1.ogg
+zap_meteor_2.ogg
+zap_stone_1.ogg
 
 ## Enemy models exported
 bat.glb
@@ -938,7 +977,7 @@ buildings belt_merge: {"hub": "merge", "made": "hub", "oak": "belt_merge", "oakM
 buildings belt_overflow: {"arrow": "belt_overflow_arrow_s_out", "hub": "junction", "oak": "belt_overflow", "oakMade": "side_arrows"}
 buildings belt_water: {"iconModel": "belt_water_straight"}
 buildings catapult: {"flash": "rock", "hex": "building_tower_catapult_blue", "interval": 2, "oak": "catapult", "tower": "arm", "wooden": true}
-buildings combiner: {"bedMetres": 0.5, "bedReach": 0.5, "choreo": {"bedY": 0.5, "blade": "combiner_stick_blade", "bladeSpin": 516, "both": "combiner_stick_head", "chute": [0.12, 0.3], "chuteY": 0.92, "cuts": 3, "feather": "combiner_feather_wheel", "featherSpin": 172, "featherZ": 0.74, "hammerZ": -0.52, "head": "combiner_head", "pressZ": 0.38, "spread": 0.13, "stick": "combiner_stick", "stickZ": -0.5, "upperY": 1.2}, "dipMetres": 0.3, "dipSeconds": 0.4, "dips": "combiner_press", "hex": "building_lumbermill_blue", "maker": "joiner", "oak": "combiner", "swings": "combiner_balance", "tapDegrees": -35, "taps": "combiner_hammer", "tipEnd": "_arrow", "tips": "combiner_tip_", "turns": "combiner_wheel_"}
+buildings combiner: {"bedMetres": 0.5, "bedReach": 0.5, "choreo": {"bedY": 0.5, "blade": "combiner_stick_blade", "bladeSpin": 516, "both": "combiner_stick_head", "chute": [0.12, 0.3], "chuteY": 0.92, "cuts": 3, "feather": "combiner_feather_wheel", "featherSpin": 172, "featherZ": 0.74, "hammerZ": -0.52, "head": "combiner_head", "headTint": [0.72, 0.74, 0.78], "pressZ": 0.38, "spread": 0.13, "stick": "combiner_stick", "stickTint": [0.82, 0.6, 0.34], "stickZ": -0.5, "upperY": 1.2}, "dipMetres": 0.3, "dipSeconds": 0.4, "dips": "combiner_press", "hex": "building_lumbermill_blue", "maker": "joiner", "oak": "combiner", "swings": "combiner_balance", "tapDegrees": -35, "taps": "combiner_hammer", "tipEnd": "_arrow", "tips": "combiner_tip_", "turnModel": 180, "turns": "combiner_wheel_"}
 buildings flame_tower: {"flash": "flame", "hex": "building_tower_B_red", "oak": "flame_tower", "tower": "flame", "wooden": true}
 buildings forge: {"fireGlow": true, "hex": "building_blacksmith_blue", "maker": "smith", "oak": "forge", "smoke": true, "wooden": true}
 buildings frost_tower: {"flash": "frost", "hex": "building_tower_B_blue", "oak": "frost_tower", "still": true, "tower": "frost", "wooden": true}

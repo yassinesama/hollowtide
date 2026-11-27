@@ -36,10 +36,23 @@ PROPOSAL = {
         "garrison": [
             {"unit": "warrior", "max": 10, "fromLevel": 1, "in": {"wood": 10}, "seconds": 10},
             {"unit": "archer", "max": 10, "fromLevel": 2, "in": {"wood": 15}, "seconds": 15},
-            {"unit": "pyromancer", "max": 5, "fromLevel": 3, "in": {"wood": 25}, "seconds": 25},
+            {"unit": "pyromancer", "max": 5, "fromLevel": 3, "in": {"coal": 10}, "seconds": 25},
         ],
         "ironArms": {"unit": "knight", "instead": "warrior", "extra": {"iron": 2}},
         "wanted": "the player sets a count per kind, 0 to its max; a new barracks asks for the max of every kind",
+        "fed": {"item": "fish", "windowSeconds": 60, "soldiersPerItem": 1,
+                "rule": "the fish that came into this barracks in the last windowSeconds (by belt or from the hero's hands) is how many of its soldiers come out and fight; the others wait inside, kept, and come out again when fish comes; it takes a fish only while that count is under what the player asked for; fish is never the price of making a soldier"},
+    },
+    "fish": {
+        "item": {"fish": {"level": 1, "raw": True, "name": "fish", "plural": "fish"}},
+        "node": {"pond": {"item": "fish", "secondsPerItem": 6.0}},
+        "hero": {"fishSecondsPerItem": 1.0},
+        "building": {"fishery": {"displayName": "Fishing machine", "kind": "extractor", "nodeKinds": ["pond"], "level": 1, "tiles": 2, "hp": 400,
+                                 "cost": {"wood": 120, "plank": 20}, "secondsPerItem": 6.0, "perPond": 4,
+                                 "tiers": [{"name": "Plank", "price": {"wood": 15, "plank": 10}, "rateScale": 1.15, "hpScale": 1.25},
+                                           {"name": "Stone", "material": "stone", "price": {"block": 8}, "rateScale": 1.3, "hpScale": 1.6},
+                                           {"name": "Iron", "material": "iron", "price": {"iron": 12}, "rateScale": 1.5, "hpScale": 2.0}]}},
+        "map": {"abbey": {"ponds": 1}},
     },
     "units": {
         "warrior": {"displayName": "Warrior", "hp": 120, "speed": 6, "range": 1.5, "damage": 4, "damageKind": "physical",
@@ -55,7 +68,7 @@ PROPOSAL = {
 # Guesses, said as guesses on the page: the share of the fight a soldier really spends hitting, and how many monsters stand in a mage's flame.
 HITTING_SHARE = {"warrior": 0.5, "archer": 0.7, "pyromancer": 0.5}
 IN_THE_FLAME = 2
-COLOUR = {"warrior": "#e0703a", "archer": "#4fae6a", "pyromancer": "#b06fd8", "tower": "#4b8fc9", "monster": "#e6e0cc", "wood": "#b98654", "knight": "#9fb4c8"}
+COLOUR = {"fish": "#5fb8d9", "warrior": "#e0703a", "archer": "#4fae6a", "pyromancer": "#b06fd8", "tower": "#4b8fc9", "monster": "#e6e0cc", "wood": "#b98654", "knight": "#9fb4c8"}
 NAME = {"warrior": "Warrior", "archer": "Archer", "pyromancer": "Mage"}
 
 
@@ -70,7 +83,7 @@ def n(x):
 
 
 def price(cost):
-    words = {"wood": "wood", "plank": "planks", "block": "stone blocks", "iron": "iron"}
+    words = {"wood": "wood", "plank": "planks", "block": "stone blocks", "iron": "iron", "coal": "coal", "fish": "fish"}
     return " + ".join(f"{v} {words.get(k, k)}" for k, v in cost.items())
 
 
@@ -105,6 +118,10 @@ WOOD_A_SECOND = 1.0 / B["lumber_camp"]["secondsPerItem"]
 AXE_DPS = HERO["swordDamage"] * HERO["swordHitsPerSecond"]
 LEAST = LIM["armorLeavesAtLeast"]
 P_B, P_U = PROPOSAL["barracks"], PROPOSAL["units"]
+FISHERY = PROPOSAL["fish"]["building"]["fishery"]
+FISH_A_MINUTE = 60.0 / FISHERY["secondsPerItem"]          # one plain fishing machine
+FED = P_B["fed"]["soldiersPerItem"] * 60.0 / P_B["fed"]["windowSeconds"]   # soldiers one fish a minute keeps
+MOST_ARMY = sum(g["max"] for g in P_B["garrison"]) * P_B["maxByLevel"][-1]
 PLANK_WOOD = B["sawmill"]["recipes"][0]["in"]["wood"] / B["sawmill"]["recipes"][0]["out"]["plank"]   # wood that one plank costs
 T_STONE_WOOD = T_WOOD + sum(t["price"].get("wood", 0) + t["price"].get("plank", 0) * PLANK_WOOD for t in TOWER["tiers"][:TOWER["tiers"].index(STONE_STEP) + 1])
 # His base at day 9 of his 25 Nov wood run (docs/briefs/STATE-balance.md, "Wood run"): the one typed fact about today's game.
@@ -130,10 +147,17 @@ def garrison_rows(level):
 
 def house(level):
     """One barracks at this fire level, full: wood for the soldiers, paper damage a second, the same with the hitting share."""
-    wood = sum(g["max"] * g["in"]["wood"] for g in garrison_rows(level))
+    wood = sum(g["max"] * g["in"].get("wood", 0) for g in garrison_rows(level))
     paper = sum(g["max"] * paper_dps(g["unit"]) for g in garrison_rows(level))
     real = sum(g["max"] * paper_dps(g["unit"]) * HITTING_SHARE[g["unit"]] for g in garrison_rows(level))
     return wood, paper, real
+
+
+def fisheries_for(level):
+    """Plain fishing machines one full barracks of this level needs, and their price in wood (planks counted as wood)."""
+    mouths = sum(g["max"] for g in garrison_rows(level))
+    count = -(-mouths // int(FISH_A_MINUTE * FED))
+    return count, count * (FISHERY["cost"]["wood"] + FISHERY["cost"]["plank"] * PLANK_WOOD)
 
 
 def night_life(night):
@@ -214,21 +238,49 @@ def hall():
 
 
 def card_mock():
-    """The barracks card as a flat sketch: a number to set for each kind, and the wood still to come."""
+    """The barracks card as a flat sketch: the fish it gets, a number to set for each kind, and what must still come."""
     want, here = {"warrior": 10, "archer": 4, "pyromancer": 0}, {"warrior": 7, "archer": 4, "pyromancer": 0}
-    cost = {g["unit"]: g["in"]["wood"] for g in P_B["garrison"]}
-    o = ['<svg viewBox="0 0 420 150" class="map" role="img" aria-label="The barracks card"><rect width="420" height="150" fill="#232a33" rx="8"/>']
+    cost = {g["unit"]: g["in"] for g in P_B["garrison"]}
+    o = ['<svg viewBox="0 0 420 182" class="map" role="img" aria-label="The barracks card"><rect width="420" height="182" fill="#232a33" rx="8"/>']
+    o.append(f'<rect x="14" y="10" width="392" height="26" rx="6" fill="#14171c"/><ellipse cx="30" cy="23" rx="9" ry="5" fill="{COLOUR["fish"]}"/><polygon points="38,23 45,18 45,28" fill="{COLOUR["fish"]}"/>')
+    o.append('<text x="54" y="28" fill="#9fdcf2" font-size="14" font-weight="700">14 fish a minute: 14 soldiers can fight</text>')
     for i, kind in enumerate(("warrior", "archer", "pyromancer")):
-        y = 26 + i * 32
+        y = 58 + i * 32
         o.append(f'<circle cx="24" cy="{y}" r="9" fill="{COLOUR[kind]}"/><text x="42" y="{y + 5}" fill="#e6e8eb" font-size="14" font-weight="700">{NAME[kind]}s</text>')
         o.append(f'<rect x="150" y="{y - 12}" width="24" height="24" rx="5" fill="#39414c"/><text x="162" y="{y + 6}" fill="#fff" font-size="18" text-anchor="middle">-</text>')
         o.append(f'<text x="196" y="{y + 6}" fill="#fff" font-size="17" font-weight="800" text-anchor="middle">{want[kind]}</text>')
         o.append(f'<rect x="218" y="{y - 12}" width="24" height="24" rx="5" fill="#39414c"/><text x="230" y="{y + 6}" fill="#fff" font-size="18" text-anchor="middle">+</text>')
         missing = want[kind] - here[kind]
         o.append(f'<text x="262" y="{y + 5}" fill="{"#f0c040" if missing else "#8fd3a4"}" font-size="13">{here[kind]} here' + (f', {missing} to come' if missing else '') + '</text>')
-    wood = sum((want[k] - here[k]) * cost[k] for k in want)
-    o.append(f'<rect x="14" y="116" width="392" height="26" rx="6" fill="#14171c"/><rect x="24" y="124" width="14" height="10" rx="2" fill="{COLOUR["wood"]}"/>')
-    o.append(f'<text x="46" y="134" fill="#f0c040" font-size="14" font-weight="700">{wood} wood still to come, then it is full</text>')
+    wood = sum((want[k] - here[k]) * cost[k].get("wood", 0) for k in want)
+    o.append(f'<rect x="14" y="148" width="392" height="26" rx="6" fill="#14171c"/><rect x="24" y="156" width="14" height="10" rx="2" fill="{COLOUR["wood"]}"/>')
+    o.append(f'<text x="46" y="166" fill="#f0c040" font-size="14" font-weight="700">{wood} wood still to come, then it is full</text>')
+    o.append("</svg>")
+    return "".join(o)
+
+
+def fish_scene():
+    """The pond, its fishing machine, the belt of fish, the barracks it feeds, and the hero fishing by hand."""
+    o = ['<svg viewBox="0 0 420 190" class="map" role="img" aria-label="Fish feeds the barracks"><rect width="420" height="190" fill="#24402a" rx="8"/>']
+    o.append('<ellipse cx="78" cy="112" rx="66" ry="44" fill="#2f6f8f" stroke="#8fd0e6" stroke-width="2"/>')
+    o += [f'<ellipse cx="{x}" cy="{y}" rx="12" ry="4" fill="none" stroke="#bfe8f5" stroke-width="1.5"/>' for x, y in ((52, 100), (96, 126))]
+    o.append(f'<ellipse cx="60" cy="128" rx="9" ry="4.5" fill="{COLOUR["fish"]}"/><polygon points="68,128 75,123 75,133" fill="{COLOUR["fish"]}"/>')
+    # the fishing machine: a small brass framed hut, its rod over the water, the line down
+    o.append('<rect x="132" y="86" width="40" height="40" rx="5" fill="#7a5632" stroke="#d4af37" stroke-width="2"/><circle cx="152" cy="106" r="10" fill="none" stroke="#d4af37" stroke-width="3"/><circle cx="152" cy="106" r="3" fill="#d4af37"/>')
+    o.append('<path d="M150,86 Q124,34 92,56" fill="none" stroke="#c9a15f" stroke-width="4" stroke-linecap="round"/><line x1="92" y1="56" x2="92" y2="106" stroke="#e6e8eb" stroke-width="1.5"/>')
+    o.append(f'<ellipse cx="92" cy="98" rx="8" ry="4" fill="{COLOUR["fish"]}"/><polygon points="92,104 86,112 98,112" fill="{COLOUR["fish"]}"/>')
+    o.append('<rect x="172" y="100" width="150" height="12" fill="#3a3f47"/>')
+    for x in (188, 222, 256, 290):
+        o.append(f'<ellipse cx="{x}" cy="106" rx="8" ry="4" fill="{COLOUR["fish"]}"/><polygon points="{x - 8},106 {x - 14},102 {x - 14},110" fill="{COLOUR["fish"]}"/>')
+    o.append('<rect x="322" y="78" width="56" height="56" rx="5" fill="#7a5632" stroke="#c9a15f" stroke-width="2"/><polygon points="322,78 350,96 378,78" fill="#8f6a40"/>')
+    for i in range(10):
+        o.append(f'<circle cx="{324 + i * 6}" cy="68" r="2.6" fill="{COLOUR["warrior"]}"/>')
+    o.append(f'<text x="247" y="92" fill="#9fdcf2" font-size="13" font-weight="700" text-anchor="middle">{n(FISH_A_MINUTE)} fish a minute</text>')
+    o.append('<text x="350" y="152" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">10 can fight</text>')
+    o.append('<text x="178" y="132" fill="#cfd3d8" font-size="11">fishing machine</text>')
+    # the hero, fishing by hand at the near bank
+    o.append('<circle cx="40" cy="160" r="7" fill="#f4d35e" stroke="#14171c"/><line x1="46" y1="156" x2="64" y2="138" stroke="#c9a15f" stroke-width="2.5"/><line x1="64" y1="138" x2="64" y2="148" stroke="#e6e8eb" stroke-width="1"/>')
+    o.append('<text x="54" y="176" fill="#f4e3c0" font-size="11">your hero can fish too</text>')
     o.append("</svg>")
     return "".join(o)
 
@@ -281,10 +333,12 @@ def soldier_band(g, level, pic):
     colour = COLOUR[kind]
     dps = paper_dps(kind)
     all_paper, all_real = g["max"] * dps, g["max"] * dps * HITTING_SHARE[kind]
-    wood = g["max"] * g["in"]["wood"] + (P_B["cost"]["wood"] if kind == "warrior" else 0)
-    towers = wood / T_WOOD
-    chips = [chip(f'{g["in"]["wood"]} wood each', f'One wood for each second of making. One lumber machine gives {n(WOOD_A_SECOND)} wood a second, so its belt alone keeps the barracks making without a pause. A dead one costs the same again.'),
-             chip(f'one every {g["seconds"]} s', f'While wood arrives. All {g["max"]} take {g["max"] * g["seconds"]} s; your day lasts 180 s. The barracks steps (Plank, Stone, Iron) shorten this.'),
+    gear = {"warrior": f'An axe and its handle. One lumber machine gives {n(WOOD_A_SECOND)} wood a second, so its belt alone keeps the barracks making without a pause. A dead one costs the same again.',
+            "archer": 'A bow and its arrows. A dead one costs the same again.',
+            "pyromancer": 'Fire needs coal. Coal comes at fire level 3 from a mine on the coal spot, 10 a minute: one mage a minute, and the forge and the fire arrows want the same coal.'}[kind]
+    chips = [chip(f'{price(g["in"])} each', gear),
+             chip('eats 1 fish a minute', 'Not a price: a mouth. The fish that reached the barracks in the last minute is how many soldiers come out to fight. See the fish section at the top.'),
+             chip(f'one every {g["seconds"]} s', f'While its gear arrives. All {g["max"]} take {g["max"] * g["seconds"]} s; your day lasts 180 s. The barracks steps (Plank, Stone, Iron) shorten this.'),
              chip(f'{u["hp"]} life', 'They heal back to full inside the barracks by day, for free.')]
     if kind == "warrior":
         runner, raider, husk = E["runner"], E["raider"], E["husk"]
@@ -300,8 +354,8 @@ def soldier_band(g, level, pic):
         chips += [chip(f'{u["damage"]} a second of flame', f'To every monster in a short cone in front of him ({u["coneDegrees"]} degrees, {u["range"]} tiles). Today\'s mage does 6 to one group.'),
                   chip(f'then it burns: {u["burnDamagePerSecond"]} a second', f'For {n(u["burnSeconds"])} s after the flame. Fire does not care about armour, so the mages are the answer to armoured crowds.'),
                   chip('must stand close', f'A reach of {u["range"]} tiles and {u["hp"]} life: he works in the crowd and dies in it.')]
-    side = (f'<div class="lab">All {g["max"]} of them{" and their barracks" if kind == "warrior" else ""}, set against arrow towers for the same {wood} wood</div>'
-            + bar(f'{n(towers)} arrow towers', towers * T_DPS, all_paper, COLOUR["tower"], f'{wood} wood buys {n(towers)} plain arrow towers on wooden arrows: {n(T_DPS)} damage a second each, reach {TOWER["range"]} tiles, always shooting what they see, never dying to a runner.')
+    side = (f'<div class="lab">All {g["max"]} of them, damage a second, with one arrow tower for scale</div>'
+            + bar('one arrow tower', T_DPS, all_paper, COLOUR["tower"], f'{T_WOOD} wood, wooden arrows: {n(T_DPS)} damage a second, reach {TOWER["range"]} tiles, always shooting what it sees, never dying to a runner.')
             + bar(f'{g["max"]} {NAME[kind].lower()}s, all hitting', all_paper, all_paper, colour, 'On paper: every one of them hitting every second. It never happens: they run between monsters and some are dead.' + (f' Counted with {IN_THE_FLAME} monsters in each flame.' if kind == "pyromancer" else ''))
             + bar('my guess in a real fight', all_real, all_paper, colour, f'I guess they spend {int(HITTING_SHARE[kind] * 100)} percent of a fight hitting and the rest running. A guess: the first rules run must measure it.'))
     return (f'<section class="band" style="border-color:{colour}"><div class="head" style="background:{colour}"><div class="big">{g["max"]}</div><div class="nm">{NAME[kind]}s</div>'
@@ -320,6 +374,25 @@ def page():
     h = [f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Barracks with a night garrison</title><style>{CSS}</style></head><body><main>']
     h.append('<h1>Barracks with a night garrison<span class="tag">proposal</span></h1>')
     h.append('<p class="sub">Your idea of 26 Nov with numbers on it. Nothing is built or played yet. Hover or tap anything for the detail.</p>')
+
+    h.append('<h3>Fish feeds the army</h3><div class="two"><div class="card">' + fish_scene() + '</div><div class="card"><h2>The fish of the last minute is the size of your army</h2><div class="chips">')
+    h.append(chip('1 fish a minute feeds 1 soldier', 'Your rule. Each barracks counts the fish that came in during the last minute: 10 fish, 10 soldiers come out to fight. More fishing machines, or better ones, and the army grows.'))
+    h.append(chip('fish maintains, it does not buy', 'Your question: fish to produce and fish to maintain? My pick: only to maintain. Making a soldier costs its gear (wood, coal, iron), fish keeps it fighting. One job for each material, so the card stays easy to read.'))
+    h.append(chip('unfed soldiers wait inside', 'Like a tower with no arrows: it does not vanish, it stops. Fish stops coming and the hungry ones stay in the barracks, kept. Fish comes back and they come out again, nothing to pay twice.'))
+    h.append(chip('your hero can fish', f'By hand at the pond, one fish every {n(PROPOSAL["fish"]["hero"]["fishSecondsPerItem"])} s, {HERO["stackMax"]} in his arms. Dropped at a barracks they count like belt fish: {HERO["stackMax"]} fish, {HERO["stackMax"]} soldiers out for the next minute. Enough for the first nights before you can pay for a machine.', "right"))
+    h.append(chip(f'a fishing machine: {n(FISH_A_MINUTE)} fish a minute', f'One fish every {n(FISHERY["secondsPerItem"])} s, the pace of a mine. One dip of the rod for one fish, so you see and hear its speed. One plain machine feeds the 10 warriors of fire level 1.', "right"))
+    h.append(chip(price(FISHERY["cost"]), f'Expensive on purpose, your words. The dearest thing of fire level 1: an arrow tower is {T_WOOD} wood, a ballista {price(B["ballista_mast"]["cost"])}, the barracks {price(P_B["cost"])}.'))
+    h.append(chip('one pond on the abbey', f'Fish is a new material and the pond a new spot, like a stone deposit that is a small pond. Up to {FISHERY["perPond"]} fishing machines stand round it, as {LIM["minesPerDeposit"]} mines stand on a deposit today.', "right"))
+    steps = ", ".join(f'{t["name"]} {n(FISH_A_MINUTE * t["rateScale"])}' for t in FISHERY["tiers"])
+    h.append(chip('steps make it fish faster', f'The same ladder as the other machines. Fish a minute: plain {n(FISH_A_MINUTE)}, {steps}.', "right"))
+    h.append(chip('a barracks takes only the fish it needs', 'It stops taking fish once it has enough for the soldiers you asked for, so the rest rides on to the next barracks.', "right"))
+    h.append('</div><div class="lab" style="margin-top:12px">How big an army the pond can feed</div>')
+    for label, value, pop in ((f'{k} plain machine' + ('s' if k > 1 else ''), k * FISH_A_MINUTE * FED, f'{k} fishing machine{"s" if k > 1 else ""}: {n(k * FISH_A_MINUTE)} fish a minute, {price({kk: v * k for kk, v in FISHERY["cost"].items()})}.') for k in (1, 2, FISHERY["perPond"])):
+        h.append(bar(label, value, MOST_ARMY, COLOUR["fish"], pop))
+    best = FISHERY["perPond"] * FISH_A_MINUTE * FISHERY["tiers"][-1]["rateScale"] * FED
+    h.append(bar(f'{FISHERY["perPond"]} machines at Iron', best, MOST_ARMY, COLOUR["fish"], f'The most one pond gives: {n(best)} fish a minute.'))
+    h.append(bar('three full barracks', MOST_ARMY, MOST_ARMY, "#555c66", f'What three barracks could hold at fire level 3: {MOST_ARMY} soldiers. One pond never feeds them all: you choose who eats.'))
+    h.append('</div></div>')
 
     h.append('<h3>One day at the barracks</h3><div class="three">')
     for kind, title, line in (("day", "Day", "Inside. The wall counts them."), ("dusk", "Dusk", "They come out and stroll by the door."), ("night", "Night", "A monster in the ring: they run at it.")):
@@ -340,8 +413,8 @@ def page():
     h.append('<h3>The barracks itself</h3><div class="two"><div class="card">' + hall() + '</div><div class="card"><h2>A guard hall that counts its people</h2><div class="chips">')
     h.append(chip(price(P_B["cost"]), f'From fire level 1. The dearest thing of level 1 on purpose: an arrow tower is {T_WOOD} wood, a ballista {price(B["ballista_mast"]["cost"])}. Today\'s barracks is level 3 and costs {price(B["barracks"]["cost"])}.'))
     h.append(chip('1, then 2, then 3 barracks', 'One at fire level 1, two at level 2, three at level 3. The game already has this kind of limit for lumber machines.'))
-    h.append(chip('fills in this order', 'Warriors first, then archers, then mages, up to the numbers you set. A dead soldier is made again the same way, wood first come first served.', "right"))
-    h.append(chip('eats wood only when someone is missing', f'Full, it takes nothing: a belt that passes it keeps feeding your towers. It keeps {P_B["hopperMax"]} wood in reserve, two warriors.', "right"))
+    h.append(chip('fills in this order', 'Warriors first, then archers, then mages, up to the numbers you set. A dead soldier is made again the same way.', "right"))
+    h.append(chip('takes wood only when someone is missing', f'Full, it takes nothing: a belt that passes it keeps feeding your towers. It keeps {P_B["hopperMax"]} wood in reserve, two warriors.', "right"))
     h.append(chip(f'{P_B["tiles"]} by {P_B["tiles"]} tiles, {P_B["hp"]} life', 'The size it has today. If it falls at night its soldiers fight on until dawn, then they are gone; rebuilt, it starts empty.', "right"))
     steps = "; ".join(f'{t["name"]} ({price(t["price"])}): one soldier {n(100 * (t["rateScale"] - 1))} percent sooner, life times {n(t["hpScale"])}' for t in P_B["tiers"])
     h.append(chip('steps: Plank, Stone, Iron', f'The same ladder as the gather machines. {steps}. The look changes with each step: logs and thatch, boards, a stone foot, iron bands and a brass bell.', "right"))
@@ -353,7 +426,7 @@ def page():
     top = max(house(3)[1], AXE_DPS, T_STONE_DPS)
     for level in (1, 2, 3):
         wood, paper, real = house(level)
-        h.append(bar(f'full barracks, level {level}', real, top, "#d08e12", f'One barracks with everyone it may hold at fire level {level}: {wood} wood of soldiers. {n(paper)} if all hit all the time, {n(real)} with my guess of the time they really spend hitting.'))
+        h.append(bar(f'full barracks, level {level}', real, top, "#d08e12", f'One barracks with everyone it may hold at fire level {level}: everyone fed and armed. {n(paper)} if all hit all the time, {n(real)} with my guess of the time they really spend hitting.'))
     h.append(bar('your hero\'s axe', AXE_DPS, top, "#c9ccd1", f'{HERO["swordDamage"]} a hit, {HERO["swordHitsPerSecond"]} hits a second. Ten warriors together, all hitting, are about one hero\'s axe.'))
     h.append(bar('one plain arrow tower', T_DPS, top, COLOUR["tower"], f'{T_WOOD} wood, wooden arrows: {T_FEED["damage"]} a shot, {T_FEED["shotsPerSecond"]} shots a second. Twice that on archers, exploders and flyers.'))
     h.append(bar('one Stone tower, stone arrows', T_STONE_DPS, top, COLOUR["tower"], 'The same tower two steps up, fed stone arrows. Towers grow five times stronger with steps and better arrows. Soldiers never do: that is what keeps the barracks a help early and a side dish late.'))
@@ -361,33 +434,33 @@ def page():
     per = [("plain arrow tower", 100 * T_DPS / T_WOOD, COLOUR["tower"], f'{T_WOOD} wood for {n(T_DPS)} damage a second.')]
     for level in (1, 2, 3):
         wood, paper, real = house(level)
-        spent = wood + P_B["cost"]["wood"] + P_B["cost"]["plank"] * PLANK_WOOD
-        per.append((f'full barracks, level {level}', 100 * real / spent, "#d08e12", f'{n(spent)} wood in all (the barracks, its planks counted as wood, and every soldier) for {n(real)} damage a second, my guess of a real fight. Deaths cost more wood on top.'))
+        machines, fish_wood = fisheries_for(level)
+        spent = wood + P_B["cost"]["wood"] + P_B["cost"]["plank"] * PLANK_WOOD + fish_wood
+        per.append((f'full barracks, level {level}', 100 * real / spent, "#d08e12", f'{n(spent)} wood in all: the barracks, the {machines} fishing machine{"s" if machines > 1 else ""} that feed it (planks counted as wood) and every soldier, for {n(real)} damage a second, my guess of a real fight. The coal of the mages and the deaths come on top.'))
     per.append(("Stone tower, stone arrows", 100 * T_STONE_DPS / T_STONE_WOOD, COLOUR["tower"], f'{n(T_STONE_WOOD)} wood in all (the tower and its two steps, planks counted as wood) plus {STONE_STEP["price"]["block"]} stone blocks, for {n(T_STONE_DPS)} damage a second. The stone arrows it eats are not counted.'))
     top = max(v for _, v, _, _ in per)
     for label, value, colour, pop in per:
         h.append(bar(label, value, top, colour, pop))
     add = 3 * house(3)[2]
-    h.append(f'<p style="margin-top:10px">Better than a plain tower, worse than an upgraded one. ' + tip('<u>On your base of 25 Nov</u>', f'Day 9 of your wood run: {HIS_BASE["arrow_tower"]} arrow towers, {HIS_BASE["volley_tower"]} volley towers, {HIS_BASE["ballista_mast"]} ballistas, about {n(HIS_DPS)} damage a second on one target with wooden arrows. Three full barracks: about {n(add)}.', "right") + f' three full barracks would add about {int(round(100 * add / HIS_DPS))} percent.</p></div></div>')
+    h.append(f'<p style="margin-top:10px">With the fishing machines counted, soldiers cost more than towers for the same damage: a help you pay for, not a bargain. ' + tip('<u>On your base of 25 Nov</u>', f'Day 9 of your wood run: {HIS_BASE["arrow_tower"]} arrow towers, {HIS_BASE["volley_tower"]} volley towers, {HIS_BASE["ballista_mast"]} ballistas, about {n(HIS_DPS)} damage a second on one target with wooden arrows. Three full barracks: about {n(add)}.', "right") + f' three full barracks would add about {int(round(100 * add / HIS_DPS))} percent.</p></div></div>')
 
-    h.append('<h3>Your picks</h3><div class="cards">')
+    h.append('<h3>Your answers</h3><div class="cards">')
     h.append('<div class="q"><span class="qn">1</span><b class="qt">Who is in the garrison: you set the numbers</b>' + card_mock()
-             + '<div class="opt"><span class="pill on">your answer</span>' + tip('A number for each kind, and the card says the wood still to come', 'Your words: "we can select how many of what we want. Then it says how much resources must come and then it starts popping them." Minus and plus on each kind, from 0 to its most. A new barracks starts with everyone asked for, so it works even if you never open the card. Ask for fewer than are alive: nobody is sent away, the extra ones are just not replaced when they die.') + '</div></div>')
+             + '<div class="opt"><span class="pill on">your answer</span>' + tip('A number for each kind, and the card says what must still come', 'Your words: "we can select how many of what we want. Then it says how much resources must come and then it starts popping them." Minus and plus on each kind, from 0 to its most. A new barracks starts with everyone asked for, so it works even if you never open the card. Ask for fewer than are alive: nobody is sent away, the extra ones are just not replaced when they die.') + '</div></div>')
     k_, w_ = P_U["knight"], P_U["warrior"]
-    h.append('<div class="q"><span class="qn">2</span><b class="qt">What does iron do?</b>'
-             + '<div class="opt"><span class="pill on">A my pick</span>' + tip('Iron on the belt arms the next warriors', f'Your words. With {P_B["ironArms"]["extra"]["iron"]} iron in the barracks, the next warrior comes out as a knight (the knight body you have): {k_["hp"]} life instead of {w_["hp"]}, and armour {k_["armor"]}, so a runner\'s {E["runner"]["damage"]} becomes {max(LEAST, E["runner"]["damage"] - k_["armor"])}. Same axe. No iron: plain warriors keep coming.') + '</div>'
-             + '<div class="opt"><span class="pill">B</span>' + tip('The Iron step of the barracks does it', 'No iron on the belt. Once the barracks is at its Iron step, every new warrior is a knight. Simpler to build, but it is not "feeding" the barracks.') + '</div>'
-             + '<div class="opt"><span class="pill">C</span>' + tip('No iron for the jam', 'Warriors only. The knight comes after 1 Dec.') + '</div></div>')
+    h.append('<div class="q"><span class="qn">2</span><b class="qt">Iron on the belt arms the next warriors</b>'
+             + '<div class="opt"><span class="pill on">your answer</span>' + tip('A knight comes out in place of a warrior', f'With {P_B["ironArms"]["extra"]["iron"]} iron in the barracks, the next warrior comes out as a knight (the knight body you have): {k_["hp"]} life instead of {w_["hp"]}, and armour {k_["armor"]}, so the {E["runner"]["damage"]} of a runner becomes {max(LEAST, E["runner"]["damage"] - k_["armor"])}. Same axe. No iron: plain warriors keep coming.') + '</div></div>')
     h.append('</div>')
 
     h.append('<details><summary>What changes from the barracks you have today</summary><ul>'
              f'<li>Today: fire level 3, {price(B["barracks"]["cost"])}, one on the map. It makes an archer from wood and iron, a knight from iron and stone, a mage from coal, 20 s each, 8 soldiers at most.</li>'
-             '<li>Proposed: fire level 1, wood only, a fixed garrison per barracks. The old three recipes and the limit of 8 go away.</li>'
+             '<li>Proposed: fire level 1, fed with fish, wood for warriors and archers, coal for mages, iron for knights, a garrison per barracks. The old three recipes and the limit of 8 go away.</li>'
              '<li>Today soldiers stand at a flag and take move orders. Proposed: they live in the barracks and think alone.</li>'
              f'<li>Soldiers get weaker one by one (archer 8 a shot to {P_U["archer"]["damage"]}, mage 6 to {P_U["pyromancer"]["damage"]}) because there are many more of them: 25 a barracks instead of 8 in all.</li></ul></details>')
     h.append('<details><summary>What is a guess in these numbers</summary><ul>'
              f'<li>The share of a fight spent hitting: warriors {int(HITTING_SHARE["warrior"] * 100)} percent, archers {int(HITTING_SHARE["archer"] * 100)}, mages {int(HITTING_SHARE["pyromancer"] * 100)} with {IN_THE_FLAME} monsters in each flame.</li>'
              '<li>How many die each night. Each death is wood again; no number for it until the rules play it.</li>'
+             '<li>Every fish number (a fish every 6 s, one fish a minute for one soldier, the price of the machine, four machines on a pond, the hero at one fish a second): first guesses, nothing played.</li>'
              '<li>The proof I ask before these numbers go into your game: the rules play the abbey with and without barracks, and soldiers must take off between a tenth and a third of the monsters\' life, and a base with barracks and no tower must lose by night 4. Outside that, only the damage is changed.</li></ul></details>')
     h.append('<details><summary>Where today\'s numbers come from</summary><ul>'
              '<li>Towers, the lumber machine, today\'s barracks: content/buildings.json</li><li>Monsters: content/enemies.json. Hero: content/hero.json. Nights: content/maps/abbey.json</li>'

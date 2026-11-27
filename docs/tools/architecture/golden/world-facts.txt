@@ -101,6 +101,7 @@ unity/Assets/Hollowtide/World/Game/WorldGame.Looks.cs: attack x1, attackPose x1,
 unity/Assets/Hollowtide/World/Game/WorldGame.Shock.cs: arcs x1, body x1, burst x1, flashColour x1, jolt x2, land x1, sparks x1, zapped x1
 unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs: arm_l x3, arm_r x4, forearm_l x1, forearm_r x1, mace x1, shin_l x2, shin_r x2, staff x1, thigh_l x2, thigh_r x2, torso x5
 unity/Assets/Hollowtide/World/Feel/MakerPass.Choreo.cs: choreo x1
+unity/Assets/Hollowtide/World/Feel/MakerPass.Lanes.cs: laneTools x1
 unity/Assets/Hollowtide/World/Feel/StoreLooks.cs: shaft x1, tip x1, tub x3
 unity/Assets/Hollowtide/World/Feel/TowerFlash.cs: arrow x1, flame x1, frost x1, holy x1, rock x1, spark x1
 unity/Assets/Hollowtide/World/Editor/IconRender.cs: belt x1, color x1, cycle x2, hub x1, icon x1, iconStack x1, material x1, model x1, part x1, plank_fence x1, portrait x1, poses x2, retired x2, saw_bench x1, size x2, stump x1, tiers x1, tint x1, unload_bench x1, walls x1, wheel_bench x1
@@ -1037,22 +1038,22 @@ buildings belt_merge: {"hub": "merge", "made": "hub", "oak": "belt_merge", "oakM
 buildings belt_overflow: {"arrow": "belt_overflow_arrow_s_out", "hub": "junction", "oak": "belt_overflow", "oakMade": "side_arrows"}
 buildings belt_water: {"iconModel": "belt_water_straight"}
 buildings catapult: {"flash": "rock", "hex": "building_tower_catapult_blue", "interval": 2, "oak": "catapult", "tower": "arm", "wooden": true}
-buildings combiner: {"bedMetres": 0.5, "bedReach": 0.5, "choreo": {"bedY": 0.5, "blade": "combiner_stick_blade", "bladeSpin": 516, "both": "combiner_stick_head", "chute": [0.12, 0.3], "chuteY": 0.92, "cuts": 3, "feather": "combiner_feather_wheel", "featherSpin": 172, "featherZ": 0.74, "hammerZ": -0.52, "head": "combiner_head", "headTint": [0.72, 0.74, 0.78], "pressZ": 0.38, "spread": 0.13, "stick": "combiner_stick", "stickTint": [0.82, 0.6, 0.34], "stickZ": -0.5, "upperY": 1.2}, "dipMetres": 0.3, "dipSeconds": 0.4, "dips": "combiner_press", "hex": "building_lumbermill_blue", "maker": "joiner", "oak": "combiner_lanes", "swings": "combiner_balance", "tapDegrees": -35, "taps": "combiner_hammer", "tipEnd": "_arrow", "tips": "combiner_tip_", "turnModel": 180, "turns": "combiner_wheel_"}
+buildings combiner: {"dipSeconds": 0.4, "hex": "building_lumbermill_blue", "laneTools": {"scroll": "tread:0.9", "slide": "press:0.3", "spin": "feather:900,wheel:240"}, "maker": "joiner", "oak": "combiner_lanes"}
 buildings fishery: {"dipSeconds": 1.2, "hangs": "fishery_line", "hookDrop": 0.6, "maker": "rod", "oak": "fishery", "spins": "fishery_reel:90", "swings": "fishery_balance", "tapDegrees": 50, "taps": "fishery_rod"}
 buildings flame_tower: {"flash": "flame", "hex": "building_tower_B_red", "oak": "flame_tower", "tower": "flame", "wooden": true}
-buildings forge: {"fireGlow": true, "hex": "building_blacksmith_blue", "maker": "smith", "oak": "forge_lanes", "smoke": true, "wooden": true}
+buildings forge: {"dipSeconds": 0.5, "fireGlow": true, "hex": "building_blacksmith_blue", "laneTools": {"scroll": "tread:0.9", "spin": "wheel:240", "swing": "hammer:38"}, "maker": "smith", "oak": "forge_lanes", "smoke": true, "wooden": true}
 buildings frost_tower: {"flash": "frost", "hex": "building_tower_B_blue", "oak": "frost_tower", "still": true, "tower": "frost", "wooden": true}
 buildings harpoon_pier: {"crew": "harpoon", "oak": "harpoon_pier"}
 buildings hearthfire: {"fire": true, "made": "fire", "model": "hearthfire", "plain": true, "tiles": 2}
 buildings holy_tower: {"flash": "holy", "hex": "building_tower_B_yellow", "interval": 2, "oak": "holy_tower", "still": true, "tower": "holy", "wooden": true}
 buildings kiln: {"fireGlow": true, "hex": "building_home_A_blue", "maker": "kiln", "oak": "kiln", "smoke": true}
 buildings lumber_camp: {"crane": "lumber_camp_turn", "craneHook": "lumber_camp_hook", "craneReel": "lumber_camp_reel", "craneRope": "lumber_camp_rope", "dipSeconds": 0.9, "gather": "wood", "hookDrop": -0.7, "made": "stump", "maker": "gather", "mostHeld": 5, "oak": "lumber_camp", "ownMotion": true, "pieceSeconds": 0.3, "pullSeconds": 3.0, "ropeLong": 0.45, "tapAxis": "z", "tapUp": -110, "taps": "lumber_camp_axe"}
-buildings mason: {"made": "wheel_bench", "maker": "wheel", "oak": "mason_lanes"}
+buildings mason: {"dipSeconds": 0.4, "laneTools": {"scroll": "tread:0.9", "slide": "stamp:0.36", "spin": "wheel:240"}, "made": "wheel_bench", "maker": "wheel", "oak": "mason_lanes"}
 buildings mine: {"dipSeconds": 0.6, "gather": "ore", "hookDrop": -0.5, "maker": "gather", "mostHeld": 5, "oak": "mine", "ownMotion": true, "pieceSeconds": 0.3, "tapAxis": "z", "tapDown": "11,7,0", "tapUp": 75, "taps": "mine_hammer"}
 buildings outpost: {"hex": "tent", "made": "fenced_tent", "oak": "outpost"}
 buildings point_maker: {"iconBadge": "item_stone_point"}
 buildings pot_maker: {"hex": "building_tavern_blue", "oak": "pot_maker", "smoke": true}
-buildings sawmill: {"bedMetres": 0.5, "bedReach": 0.5, "dipMetres": 0.33, "dipSeconds": 0.4, "dips": "saw_table_arm", "made": "saw_bench", "maker": "saw", "oak": "sawmill_lanes", "swings": "saw_table_balance", "turns": "saw_table_wheel_"}
+buildings sawmill: {"dipSeconds": 0.4, "laneTools": {"scroll": "tread:0.9", "slide": "arm:0.47", "spin": "blade:900,wheel:240"}, "made": "saw_bench", "maker": "saw", "oak": "sawmill_lanes"}
 buildings stake_trap: {"oak": "stake_trap", "trap": true}
 buildings stick_maker: {"iconBadge": "item_stick"}
 buildings storehouse: {"halves": {"arrowLength": 0.4, "arrowWidth": 0.3, "arrowZ": -0.74, "glowAlpha": 0.35, "halfX": 0.5, "in": [0.9, 0.15, 0.15], "lift": 0.03, "line": [1.0, 1.0, 1.0], "lineFrom": -0.97, "lineTo": 0.97, "lineWidth": 0.05, "out": [0.15, 0.45, 1.0]}, "hex": "building_market_blue", "oak": "storehouse_open", "showsStock": {"columns": 6, "perShelf": 12, "reach": 0.3, "shelf": "_shelf_", "sign": "_sign"}, "store": "crates", "wooden": true}

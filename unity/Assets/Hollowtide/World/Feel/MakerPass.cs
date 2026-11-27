@@ -58,6 +58,7 @@ namespace Hollowtide.World
             public Transform[] Tips; public string TipEnd; public string Tip;           // arrow tips: one shown, the one the last made item names (row words "tips", "tipEnd")
             public Transform Hang; public Quaternion HangRest; public float HookDrop;   // FTT-315: a part that keeps hanging straight down while its parent swings (a fishing line), and how far the hook hangs below it (row words "hangs", "hookDrop")
             public Vector3 TapAxis = Vector3.right; public float TapDelay;   // FTT-339: the axis the tapping part swings about and how long after the item it starts (row words "tapAxis", "tapDelay")
+            public List<LaneTool> Lt;   // FTT-372: a laned refiner's tools in pairs (row "laneTools", MakerPass.Lanes.cs)
             public Crane Cr; public int Node; public float PieceWait; public int HeldMax = MostHeld;   // PieceWait: seconds after the item is made before its drawn piece leaves the machine (row word "pieceSeconds", else the dip)
             //   // FTT-339: a gather machine's crane (row words "crane"...) and the node the rules say it works now
             public Choreo Fl;   // FTT-328: a whole cycle played from the rules' progress (the row's "choreo" block), null for a maker without one
@@ -273,6 +274,7 @@ namespace Hollowtide.World
             string taps = FeelKinds.Word(kind, "taps");
             if (taps != null) { m.Tap = Oak.FindPart(m.Root, taps); if (m.Tap != null) { m.TapRest = m.Tap.localRotation; m.TapDegrees = LookTable.F(row, "tapDegrees", -35f); m.TapDelay = LookTable.F(row, "tapDelay", 0f); m.TapAxis = AxisOf(FeelKinds.Word(kind, "tapAxis")); m.TapUp = LookTable.F(row, "tapUp", 0f); m.TapDown = TapDownOf(LookTable.S(row, "tapDown")); } }
             CraneParts(m, kind);
+            LaneParts(m, kind);
             string hangs = FeelKinds.Word(kind, "hangs");
             if (hangs != null) { m.Hang = Oak.Find(m.Root, hangs); if (m.Hang != null) m.HangRest = Quaternion.Inverse(m.Root.rotation) * m.Hang.rotation; m.HookDrop = LookTable.F(row, "hookDrop", 0.6f); }
             if (m.Hang == null) m.HookDrop = LookTable.F(row, "hookDrop", 0f);   // a gather machine's chute: its piece starts this far below the machine's middle (negative: above)
@@ -338,6 +340,7 @@ namespace Hollowtide.World
             }
             else if (m.Tap != null && m.Fl == null) { TapNow = Mathf.Sin(Mathf.PI * Mathf.Clamp01((m.DipClock - m.TapDelay) / m.DipSeconds)); m.Tap.localRotation = m.TapRest * Quaternion.AngleAxis(m.TapDegrees * TapNow, m.TapAxis); }
             if (m.Cr != null) CraneMotion(m, dt);
+            if (m.Lt != null) LaneMotion(m, working, dt);
             if (m.Hang != null) m.Hang.rotation = m.Root.rotation * m.HangRest;   // the line swings with the rod and stays hanging straight down
             if (m.Spins != null) for (int n = 0; n < m.Spins.Length; n++) { if (working) m.SpinAngles[n] = Mathf.Repeat(m.SpinAngles[n] + m.SpinRates[n] * dt, 360f); m.Spins[n].localRotation = Quaternion.AngleAxis(m.SpinAngles[n], Vector3.right); }
             ToolTip(m);
@@ -518,7 +521,7 @@ namespace Hollowtide.World
         public static readonly System.Collections.Generic.Dictionary<int, int> HitsBy = new System.Collections.Generic.Dictionary<int, int>();   // checks: tool hits begun, by building id (the abbey has camps and mines of its own: a scene counts only its own)
         static void NoteMade(Maker m, int building, string item)
         {
-            if ((m.Arm != null || m.Tap != null) && m.Fl == null) { m.DipClock = 0f; DipsStarted++; HitsBy[building] = (HitsBy.TryGetValue(building, out int h) ? h : 0) + 1; }
+            if ((m.Arm != null || m.Tap != null || m.Lt != null) && m.Fl == null) { m.DipClock = 0f; DipsStarted++; HitsBy[building] = (HitsBy.TryGetValue(building, out int h) ? h : 0) + 1; }
             if (m.Tips != null && item != null) m.Tip = TipKey(item, m.TipEnd);
         }
 

@@ -490,6 +490,9 @@ bots-play: quiet
 
 # One night on a set base (22 Nov, card enemy-stuck): make style-night LAYOUT=<base.json> WAVE=<wave.json> [MAPFILE=content/maps/abbey.json] [RULES=96] [FILM=<folder>]
 # FILM writes the night as a film plus index.json for his Replays; the last line is the rules' stuck watch ("stuck: none" is right).
+# 27 Nov (FTT-333): STYLE_BARRACKS=max|<n> lays barracks and rolls the day until their garrisons are made, STYLE_FISH=<fish a minute in all, default 40>
+# feeds them, STYLE_NO_TOWERS=1 lays the base with no tower; a "balance:" line gives the life taken off by soldiers, towers and hero and the fire at the end.
+# Example: STYLE_BARRACKS=max make style-night LAYOUT=content/his-bases-priced/n5.json WAVE=<wave.json>
 # His base at every dusk of one of his games (his game replayed on today's rules), one JSON line per dusk (towers, walls, belts, camps, pile), and a picture of each:
 # make his-bases RUN=~/Library/Logs/hollowtide/runs/<game>.jsonl [OUT=tmp/his-bases/<game>]
 his-bases: quiet

@@ -10945,6 +10945,14 @@ namespace Hollowtide.World
             found(id, at);
         }
 
+        // The camera on a spot for the whole scene (a maker is moved only while it is in the view; build 5 counted 1 dip for 10 planks).
+        void WatchFrom(Vector3 at)
+        {
+            var rig = WorldGame.Current != null ? WorldGame.Current.Rig : null;
+            if (rig == null) return;
+            rig.Locked = false; rig.Jump(at, 12f);
+        }
+
         // Half the footprint of the building standing at a snapped centre (the rules' own picture, never a guessed size).
         Vector2 HalfAt(Vector2 at)
         {
@@ -11007,6 +11015,7 @@ namespace Hollowtide.World
             yield return StandBuilding("sawmill", b0 + new Vector2(8f, 0f), 270, (i, p) => { sawId = i; saw = p; });   // turned so it takes in from the west
             Check("the sawmill stands", sawId >= 0, $"id {sawId}");
             if (sawId < 0) yield break;
+            WatchFrom(WorldKit.ToWorld(saw.x, saw.y, 0.8f));   // the makers move only while in the camera's view: keep it on the sawmill for the whole run
             int made = 0;
             System.Action<int, string, Vector3> count = (b, item, p) => { if (b == sawId) made++; };
             FeelHooks.BuildingProduced += count;
@@ -11018,6 +11027,7 @@ namespace Hollowtide.World
             Time.timeScale = 0f;
             var home = WorldKit.ToWorld(saw.x, saw.y, 0.8f);
             yield return PhotoAround(dir, "2-arm-down", home, 7f);
+            WatchFrom(home);   // the photo gives the camera back to the hero: put it on the machine again, or the later events are out of view
             Time.timeScale = 1f;
             // FTT-321: the step check, red on a planted jump (a piece moved half a metre once), then watched clean for the rest of the run.
             MakerPass.StepWatch(saw, 3.5f);
@@ -11057,6 +11067,7 @@ namespace Hollowtide.World
             yield return StandBuilding("combiner", b0, 0, (i, p) => { fId = i; f = p; });
             Check("the fletcher stands", fId >= 0, $"id {fId}");
             if (fId < 0) yield break;
+            WatchFrom(WorldKit.ToWorld(f.x, f.y, 0.9f));
             int made = 0;
             System.Action<int, string, Vector3> count = (b, item, p) => { if (b == fId) made++; };
             FeelHooks.BuildingProduced += count;
@@ -11068,6 +11079,7 @@ namespace Hollowtide.World
             Time.timeScale = 0f;
             var home = WorldKit.ToWorld(f.x, f.y, 0.9f);
             yield return PhotoAround(dir, "2-press-down", home, 7f);
+            WatchFrom(home);   // the photo gives the camera back to the hero: put it on the machine again, or the later events are out of view
             Time.timeScale = 1f;
             // FTT-321: the step check, red on a planted jump (a piece moved half a metre once), then watched clean for the rest of the run.
             MakerPass.StepWatch(f, 3.5f);

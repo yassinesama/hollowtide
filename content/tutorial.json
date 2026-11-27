@@ -1112,7 +1112,7 @@
         {
           "id": "grow",
           "icon": "Buildings/storehouse",
-          "text": "Click the fire, then Grow: level 2 opens the mine and the fletcher.",
+          "text": "Click the fire, then Grow: level 2 opens the mine and the arrow maker.",
           "pass": {
             "trigger": "coreLevel",
             "count": 2
@@ -1181,7 +1181,7 @@
           "helper": {
             "kind": "arrowToBar",
             "building": "combiner",
-            "text": "Pick the fletcher, then a spot."
+            "text": "Pick the arrow maker, then a spot."
           },
           "allow": [
             "bar:lumber_camp",
@@ -1201,7 +1201,7 @@
         {
           "id": "stoneBelt",
           "icon": "Items/stone",
-          "text": "Belt the {stone} from the mine into a red arrow of the fletcher.",
+          "text": "Belt the {stone} from the mine into a red arrow of the arrow maker.",
           "pass": {
             "trigger": "itemsArrived",
             "kind": "combiner",
@@ -1214,7 +1214,7 @@
           "mission": "Make stone arrows",
           "helper": {
             "kind": "greenRoad",
-            "text": "Press on the mine, let go on the fletcher."
+            "text": "Press on the mine, let go on the arrow maker."
           },
           "allow": [
             "bar:lumber_camp",
@@ -1237,7 +1237,7 @@
         {
           "id": "woodBelt",
           "icon": "Items/wood",
-          "text": "It needs {wood} too: a {belt_junction} on the wood belt, then a belt to the fletcher.",
+          "text": "It needs {wood} too: a {belt_junction} on the wood belt, then a belt to the arrow maker.",
           "pass": {
             "trigger": "itemsMade",
             "kind": "combiner",
@@ -1250,7 +1250,7 @@
           "mission": "Make stone arrows",
           "helper": {
             "kind": "greenRoad",
-            "text": "Put a junction on the wood belt, then draw from it to the fletcher."
+            "text": "Put a junction on the wood belt, then draw from it to the arrow maker."
           },
           "allow": [
             "bar:lumber_camp",

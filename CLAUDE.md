@@ -116,4 +116,6 @@ The team since 25 Nov (set up to spend fewer tokens: the strongest model only th
 
 A worker's memory is its file docs/briefs/STATE-<area>.md, not its conversation: it ends every job by writing and committing that file, and the lead clears it before the next job. A worker talks to the lead, not to the brain. No subagents and no Fable in any worker unless he says so for that job.
 
+Helper sessions (his order 27 Nov evening): a busy worker (core and world first) may get its own helper session, a real Claude tab on Sonnet named after it (for example feed-the-towers-core-helper). A helper claims no cards; it takes well-cut pieces from its worker by message, on files nobody else writes, and hands them back. The worker reviews and commits. A helper never commits, never runs Unity, the rules test suite or bot runs, and never starts subagents.
+
 A session names the files it will write before writing them, never builds Unity itself (it asks shift-audit for a side build with the scenes that prove its change), and saves nothing under unity/ while a build is compiling. If you need a file outside your area, ask its owner.

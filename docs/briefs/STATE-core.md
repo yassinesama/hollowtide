@@ -249,9 +249,17 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - FTT-182: of his three 25 Nov games, 0 towers and 3 of 274 buildings (belt_overflow junctions on one ramp spot) stood on a sloped tile. HisSlopeCountTests (HT_MEASURE=1). His saves load only on their exact content: read the run log orders on the log commit's content instead (git archive, content/fill_moved_fields.py, missing limits blocks from live).
 - FTT-177: World.WallBlow(EnemyKind, wallKind) is one blow on a wall at tonight's SpawnStrength and the night's form, through WallBlowAt, which the fight's WallHit also uses. EnemyDamageAt is EnemyDamage with no enemy slot. A fire arrow (FireArrowDamage x ArrowTakes, then the burn) is not in it.
 
+## Landed 26 Nov late: FTT-304 belt ruins, rules 142 (515f380e)
+
+- sim/Core/World.BeltRuins.cs: the belt gaps (World.BeltGaps, struct BeltGap moved there from Stores.cs) are the belt ruins. A destroyed tile keeps Id, In, Out, DrawnInPlus1, Bridge, Water, Tier; from rules 142 a destroyed splitter leaves one too (Splitter, Rotation). Junctions, filters, gates and overflows are buildings: they were already ruins (Wrecked, same id, the filter item kept by id).
+- Rebuild and RebuildAll take a ruin's id (Sim.DoRebuildBelt): half its worth (World.BeltRuinWorth: the tile price plus every step, or bridge, water, splitter price), paid through PayTiles so quarter-wood tiles add up; under_attack (an enemy on the tile), blocked, too_far, not_enough_*; rises slowly at night (RebuildRising). The rebuilt piece has a new id; RuinRestored says Other the ruin's id. Remove on a ruin id gives half back (RuinCleared).
+- A building (its whole footprint) or a splitter put over a ruin takes its place. A belt tile laid on a ruin fills it, from rules 142 only the ruin of its own layer (a bridge's ruin and the ruin under it are two).
+- The content freeze has no belt ladder and no placeable splitter: BeltRuinTests adds the ladder (BeltTierTests.Tiers) and puts the splitter down with World.AddSplitter.
+- For world (the drawing), the snapshot now gives per ruin: GapId (the id Rebuild and Remove take), GapIn, GapOut (a turn when not opposite), GapTier (0 plain, 1 plank, 2 stone, 3 iron), GapBridge, GapWater, GapSplitter, GapRotation (degrees), beside GapFromX..GapToY and GapCount. Nothing in unity/Assets/Hollowtide/World draws belt gaps yet (only UiGameBridge.Frame.cs copies the ends for the screens). World must draw: a broken piece of the right shape (straight, turn, bridge, water, splitter) and material (tier) on its tile, pickable by GapId for Rebuild and Remove, and gone when GapCount drops. Screens: the box selection's RebuildAll should take the GapIds in the box.
+
 ## Open
 
-- Next jobs: FTT-102, FTT-122, FTT-123.
+- Next jobs: FTT-288 edit-over-belt (after FTT-304), FTT-102, FTT-122, FTT-123.
 - Tier fields for extractors and refiners: speed, hopperMax, outputCap.
 - Belt tiers: code after shift-audit's yes (docs/why/BeltTiers.md).
 - Bots and the calculator still think of the pile as one place; they still work (the total pays), but a bot never builds storehouses for stock. The lead tells their owners.

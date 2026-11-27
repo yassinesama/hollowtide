@@ -495,9 +495,10 @@ namespace Hollowtide.World
         }
 
         // What a made item does to the tools: the arm comes down once for each thing the rules made (a choreographed maker plays its own press), the sign takes its tip.
-        static void NoteMade(Maker m, string item)
+        public static readonly System.Collections.Generic.Dictionary<int, int> HitsBy = new System.Collections.Generic.Dictionary<int, int>();   // checks: tool hits begun, by building id (the abbey has camps and mines of its own: a scene counts only its own)
+        static void NoteMade(Maker m, int building, string item)
         {
-            if ((m.Arm != null || m.Tap != null) && m.Fl == null) { m.DipClock = 0f; DipsStarted++; }
+            if ((m.Arm != null || m.Tap != null) && m.Fl == null) { m.DipClock = 0f; DipsStarted++; HitsBy[building] = (HitsBy.TryGetValue(building, out int h) ? h : 0) + 1; }
             if (m.Tips != null && item != null) m.Tip = TipKey(item, m.TipEnd);
         }
 
@@ -505,11 +506,11 @@ namespace Hollowtide.World
         void Produced(int building, string item, Vector3 at)
         {
             if (!makers.TryGetValue(building, out var m) || !m.InView) return;
-            NoteMade(m, item);
+            NoteMade(m, building, item);
             if (m.How == "saw") { Saw(m, item); return; }
             if (m.Fl != null) { ChoreoMade(m, item); return; }
             if (m.How == "rod") { RodMade(m, item); return; }
-            if (m.How == "gather") { GatherMade(m); RodMade(m, item); return; }
+            if (m.How == "gather") { GatherMade(m, building); RodMade(m, item); return; }
             // The leading item of each lane goes in (the one at the working part, or the next on its way),
             // the mason takes its two stones. Items still in the hopper are not shown, so fewer may go.
             room[0] = 1; room[1] = 1; room[2] = m.How == "wheel" ? 2 : 1;

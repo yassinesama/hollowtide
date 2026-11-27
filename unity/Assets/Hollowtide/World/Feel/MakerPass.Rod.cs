@@ -55,7 +55,7 @@ namespace Hollowtide.World
             var look = FeelHooks.Item(p.Item);
             var turn = Quaternion.LookRotation(m.OutDir, Vector3.up) * (look.HasValue ? look.Value.Turn : Quaternion.identity);
             if (look.HasValue) at += Vector3.up * (p.Work < dip ? -look.Value.Size.y * 0.5f : look.Value.Lift);
-            if (show) StepNote(at, "choreo fish");
+            if (show) StepNote(at, "choreo " + p.Item);
             p.A.SetPositionAndRotation(at, turn);
             if (p.A.gameObject.activeSelf != show) p.A.gameObject.SetActive(show);
             if (show) p.A.localScale = Base(p.A);

@@ -48,7 +48,7 @@ namespace Hollowtide.World
             int made = 0;
             System.Action<int, string, Vector3> count = (b, item, p) => { if (b == id) made++; };
             FeelHooks.BuildingProduced += count;
-            int hitsBefore = MakerPass.DipsStarted, pullsBefore = MakerPass.PullsStarted;
+            int hitsBefore = MakerPass.HitsBy.TryGetValue(id, out int h0) ? h0 : 0, pullsBefore = MakerPass.PullsBy.TryGetValue(id, out int p0) ? p0 : 0;
             MakerPass.StepWatch(at, 4f);
             yield return WaitFor(() => made >= 1, 90f);
             if (crane)
@@ -73,7 +73,7 @@ namespace Hollowtide.World
             yield return WaitFor(() => made >= target, 120f);
             yield return new WaitForSeconds(2.5f);
             FeelHooks.BuildingProduced -= count;
-            int hits = MakerPass.DipsStarted - hitsBefore, pulls = MakerPass.PullsStarted - pullsBefore;
+            int hits = (MakerPass.HitsBy.TryGetValue(id, out int h1) ? h1 : 0) - hitsBefore, pulls = (MakerPass.PullsBy.TryGetValue(id, out int p1) ? p1 : 0) - pullsBefore;
             Check("one hit for each item the rules gathered, counted from the game's own events", made >= target && hits == made, $"{made} items, {hits} hits");
             if (crane) Check("one pull of the rope for each item", pulls == made, $"{made} items, {pulls} pulls");
             Check("no worker walks to the trees or rocks", WorkLayer.WorkersShown == 0, $"{WorkLayer.WorkersShown} workers drawn");

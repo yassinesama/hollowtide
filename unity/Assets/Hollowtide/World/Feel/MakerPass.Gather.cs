@@ -9,6 +9,7 @@ namespace Hollowtide.World
     // Wheels and a balance turn only while the rules say it works ("spins", "swings"). Nothing here names a kind.
     public sealed partial class MakerPass
     {
+        public static readonly System.Collections.Generic.Dictionary<int, int> PullsBy = new System.Collections.Generic.Dictionary<int, int>();   // checks: crane pulls begun, by building id
         public static int PullsStarted;   // checks: crane pulls begun, one per produced event of a gather machine that has a crane
 
         public sealed class Crane
@@ -17,7 +18,7 @@ namespace Hollowtide.World
             public Quaternion TurnRest, RopeRest, ReelRest;
             public Vector3 RopeScale, ArmLocal, HookOffset;   // the arm's way in the machine's frame, the hook's place below the rope's end (machine frame)
             public float Seconds = 2.4f, RopeLong = 0.3f, TreeHeight = 1.8f, Clock = 99f;
-            public int Node;
+            public int Node; public float Sign;   // Sign: which way a positive turn of the crane moves its arm in the world (1, or -1 on a mirrored model), found on its first pull
         }
 
         static Vector3 AxisOf(string word) => word == "y" ? Vector3.up : word == "z" ? Vector3.forward : Vector3.right;
@@ -40,10 +41,10 @@ namespace Hollowtide.World
         }
 
         // The rules gathered an item: the crane starts one pull toward the tree it works now.
-        static void GatherMade(Maker m)
+        static void GatherMade(Maker m, int building)
         {
             if (m.Cr == null) return;
-            m.Cr.Clock = 0f; m.Cr.Node = m.Node; PullsStarted++;
+            m.Cr.Clock = 0f; m.Cr.Node = m.Node; PullsStarted++; PullsBy[building] = (PullsBy.TryGetValue(building, out int n) ? n : 0) + 1;
         }
 
         // One pull: turn to the tree (0 to 0.25 of it), cast the rope to its top (to 0.45), reel it in with the reel turning (to 0.7), turn back (to 0.85), rest.
@@ -60,18 +61,27 @@ namespace Hollowtide.World
                 if (c.Hook != null) c.Hook.position = c.Rope.position + Vector3.down * c.RopeLong + m.Root.rotation * c.HookOffset;
                 return;
             }
-            var inv = Quaternion.Inverse(m.Root.rotation);
-            var to = inv * (tree.position - c.Turn.position); to.y = 0f;
-            float yaw = to.sqrMagnitude > 0.0001f ? Vector3.SignedAngle(c.ArmLocal, to.normalized, Vector3.up) : 0f;
+            // The turn is worked out in the world and applied through the model's own axes, so a model standing mirrored (its file's x is minus the game's x) still turns the right way.
+            c.Turn.localRotation = c.TurnRest;
+            var armW = c.Rope.position - c.Turn.position; armW.y = 0f;
+            var toW = tree.position - c.Turn.position; toW.y = 0f;
+            if (c.Sign == 0)
+            {
+                c.Turn.localRotation = Quaternion.AngleAxis(30f, Vector3.up) * c.TurnRest;
+                var test = c.Rope.position - c.Turn.position; test.y = 0f;
+                c.Sign = Vector3.SignedAngle(armW, test, Vector3.up) > 0f ? 1f : -1f;
+            }
+            float yaw = armW.sqrMagnitude > 0.0001f && toW.sqrMagnitude > 0.0001f ? Vector3.SignedAngle(armW, toW, Vector3.up) : 0f;
             float turned = u < 0.25f ? Ease(u / 0.25f) : u < 0.7f ? 1f : u < 0.85f ? 1f - Ease((u - 0.7f) / 0.15f) : 0f;
-            c.Turn.localRotation = Quaternion.AngleAxis(yaw * turned, Vector3.up) * c.TurnRest;
+            c.Turn.localRotation = Quaternion.AngleAxis(c.Sign * yaw * turned, Vector3.up) * c.TurnRest;
             var tip = c.Rope.position;   // after the turn
             var hang = tip + Vector3.down * c.RopeLong;
             var top = tree.position + Vector3.up * c.TreeHeight;
             Vector3 end = u < 0.25f || u >= 0.7f ? hang : u < 0.45f ? Vector3.Lerp(hang, top, Ease((u - 0.25f) / 0.2f)) : Vector3.Lerp(top, hang, Ease((u - 0.45f) / 0.25f));
             var way = end - tip;
-            if (way.sqrMagnitude > 0.0001f) c.Rope.rotation = Quaternion.FromToRotation(Vector3.down, way.normalized);
-            c.Rope.localScale = new Vector3(c.RopeScale.x, c.RopeScale.y * way.magnitude / c.RopeLong, c.RopeScale.z);
+            var localWay = c.Rope.parent.InverseTransformVector(way);   // in the rope's parent's own axes, scale and mirror included
+            if (localWay.sqrMagnitude > 0.0001f) c.Rope.localRotation = Quaternion.FromToRotation(Vector3.down, localWay.normalized);
+            c.Rope.localScale = new Vector3(c.RopeScale.x, c.RopeScale.y * localWay.magnitude / c.RopeLong, c.RopeScale.z);
             if (c.Hook != null) c.Hook.position = end + m.Root.rotation * c.HookOffset;
             if (c.Reel != null) c.Reel.localRotation = c.ReelRest * Quaternion.AngleAxis(720f * Ease((u - 0.25f) / 0.45f), Vector3.forward);
         }

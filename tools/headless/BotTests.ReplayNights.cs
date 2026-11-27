@@ -84,6 +84,8 @@ namespace Hollowtide.Headless
                     if (missing.Count > 0) return $"night line {i + 1} lacks {string.Join(", ", missing)}";
                     if (r["Survivors"] != null || r["NearFireAtFall"] != null) return $"night line {i + 1} keeps the big lists";
                     if ((int)r["Night"]! != i + 1 || (string)r["map"]! != "abbey" || (int)r["tick"]! <= 0) return $"night line {i + 1}: night {r["Night"]}, map {r["map"]}, tick {r["tick"]}";
+                    // FTT-351 (core's fire-hit-count): a monster that hurt the fire is counted as one that reached it
+                    if (r["FireDamageBy"]!.Values().Sum(v => (float)v) > 0 && !r["ReachedFire"]!.HasValues) return $"night {i + 1}: the fire took {r["FireDamageBy"]} but ReachedFire is empty";
                     if ((bool)r["Lost"]! != (lost && i == rows.Count - 1)) return $"night {i + 1} lost {r["Lost"]}, the game {(lost ? "fell on its last night" : "held")}";
                 }
                 Console.WriteLine($"     {got}; {rows.Count} lines, night 1 fire {rows[0]["FireHpLeft"]} of {rows[0]["FireHpStart"]}, killed {rows[0]["Killed"]?.Values().Sum(x => x.Values().Sum(v => (int)v))}");

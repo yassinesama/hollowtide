@@ -98,8 +98,8 @@ namespace Hollowtide.Core
                 // A maker picks the most advanced recipe whose inputs are all here (they are listed simplest first). A barracks takes turns
                 // (9 Nov): of those ready, the one it started least recently, the more advanced on a tie.
                 bool turns = k.Role == BuildingRole.Barracks && b.RecipeStartedAt != null && b.RecipeStartedAt.Length == k.Recipes.Length;
-                int pick = -1;
-                for (int r = k.Recipes.Length - 1; r >= 0; r--)
+                int pick = k.Garrison ? GarrisonPick(b, k) : -1;   // FTT-307: a garrison makes in its list's order (World.Garrison.cs)
+                for (int r = k.Garrison ? -1 : k.Recipes.Length - 1; r >= 0; r--)
                 {
                     var rec = k.Recipes[r];
                     bool ok = RecipeOpen(rec);
@@ -128,7 +128,7 @@ namespace Hollowtide.Core
             b.Progress = 1f;
             if (cur.UnitKind >= 0)
             {
-                if (OrdinaryUnitCount >= UnitCap) { b.Stall = StallReason.UnitCap; return; } // wait for room
+                if (!k.Garrison && OrdinaryUnitCount >= UnitCap) { b.Stall = StallReason.UnitCap; return; } // wait for room (a garrison's soldiers are not counted)
                 // Spread at the rally point (9 Nov: three units on one spot looked like one): the n-th of this building's living units stands on a spiral round it.
                 int made = 0;
                 for (int s = 0; s < Units.High; s++) if (Units.IsAlive(s) && Units.madeBy[s] == b.Id) made++;
@@ -138,7 +138,7 @@ namespace Hollowtide.Core
                 int id = SpawnUnit(cur.UnitKind, b.Pos, spot);
                 if (id == 0) return;
                 Units.TryResolve(id, out int us);
-                Units.madeBy[us] = b.Id;
+                Units.madeBy[us] = b.Id; if (k.Garrison) MarkSoldier(id, b.Id);
                 events.Add(CoreEvents.UnitMade, id, cur.UnitKind, b.Id, 0, b.Pos);
             }
             else
@@ -190,7 +190,7 @@ namespace Hollowtide.Core
                 case BuildingRole.Barracks:
                     if (b.Paused) return false; // 11 Nov: a paused maker takes nothing, so its belt backs up
                     // 10 Nov: a barracks at the unit cap takes nothing more, so the belt backs up instead of filling it for units it cannot send out.
-                    if (k.Role == BuildingRole.Barracks && OrdinaryUnitCount >= UnitCap) return false;
+                    if (k.Garrison) return GarrisonTakes(b, k, item); if (k.Role == BuildingRole.Barracks && OrdinaryUnitCount >= UnitCap) return false;
                     if (PassesThrough(k)) return (item == WoodItem || UsedByAny(k, item)) && b.Stock[item] < k.CapOf(item);
                     for (int r = 0; r < k.Recipes.Length; r++)
                         if (k.Recipes[r].Uses(item) && RecipeOpen(k.Recipes[r])) return b.Stock[item] < k.CapOf(item);

@@ -776,6 +776,7 @@ Hollowtide.Game.Reasons.NothingLeft = nothing_left
 Hollowtide.Game.Reasons.Occupied = occupied
 Hollowtide.Game.Reasons.OutOfFog = out_of_fog
 Hollowtide.Game.Reasons.OutputBlocked = output_blocked
+Hollowtide.Game.Reasons.OutsideGarrison = outside_garrison
 Hollowtide.Game.Reasons.RunOver = run_over
 Hollowtide.Game.Reasons.StackEmpty = stack_empty
 Hollowtide.Game.Reasons.StackFull = stack_full

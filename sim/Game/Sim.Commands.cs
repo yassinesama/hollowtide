@@ -106,7 +106,7 @@ namespace Hollowtide.Game
                 case SetTargetRule c: return DoSetTargetRule(c, apply);
                 case SetPaused c: return DoSetPaused(c, apply);
                 case SetUnloaderItem c: return DoSetUnloaderItem(c, apply);
-                case SetRally c: return DoSetRally(c, apply);
+                case SetRally c: return DoSetRally(c, apply); case SetGarrisonWanted c: return DoSetGarrisonWanted(c, apply);
                 case UpgradeBuilding c: return DoUpgradeBuilding(c, apply);
                 case ResetTowerCounters c: return DoResetTowerCounters(c, apply);
                 case SetTowerAmmo c: return DoSetTowerAmmo(c, apply);

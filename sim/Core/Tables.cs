@@ -351,7 +351,7 @@ namespace Hollowtide.Core
     }
 
     /// <summary>Inputs to outputs over time. A unit recipe makes a unit instead of items.</summary>
-    public sealed class Recipe
+    public sealed partial class Recipe
     {
         public int[] In = new int[0];
         public int[] InCount = new int[0];

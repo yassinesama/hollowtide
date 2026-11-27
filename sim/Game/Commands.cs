@@ -410,7 +410,7 @@ namespace Hollowtide.Game
     /// <summary>One tile of a drawn belt line (Result.LineTiles): its centre and "new", "replace", "bridge" or a refusal code.</summary>
     public struct LineTile { public Vec2 Pos; public string Status; }
 
-    public static class Reasons
+    public static partial class Reasons
     {
         public const string Blocked = "blocked";
         /// <summary>A building's footprint covers a belt tile (9 Nov): the player takes the belt down first.</summary>

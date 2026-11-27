@@ -24,7 +24,13 @@ namespace Hollowtide.Game
         /// <summary>What it is making now: an item or a unit kind (-1 none), how far (0..1), seconds left, and what it is short of.</summary>
         public int CookItem = -1, CookUnit = -1; public float Progress, SecondsLeft;
         public readonly List<ItemShort> Missing = new List<ItemShort>();
+        /// <summary>FTT-307, a garrison barracks: per entry of its list, the unit, alive, wanted and most; and the items still to come to reach the wanted counts, what it holds taken off.</summary>
+        public readonly List<GarrisonLine> Garrison = new List<GarrisonLine>();
+        public readonly List<ItemShort> ToCome = new List<ItemShort>();
     }
+
+    /// <summary>One line of a garrison: the unit kind, how many of it are alive, wanted and at most.</summary>
+    public struct GarrisonLine { public int Unit, Alive, Wanted, Most; }
 
     /// <summary>23 Nov (card replay-click): one live monster's card (State.EnemyCard) with its resists and weaknesses, for the live card and the picture alike.</summary>
     public sealed class EnemyCardView
@@ -65,7 +71,25 @@ namespace Hollowtide.Game
                 a.Progress = job.Progress;
                 a.SecondsLeft = rec.Seconds * (1f - job.Progress) / sim.World.RecipeSpeed(kind);   // FTT-218: at the speed it really works
             }
+            GarrisonCard(b, kind, a);
             return true;
+        }
+
+        void GarrisonCard(in Building b, BuildingKind kind, BuildingCard a)
+        {
+            a.Garrison.Clear(); a.ToCome.Clear();
+            if (!kind.Garrison) return;
+            var w = sim.World;
+            for (int r = 0; r < kind.Recipes.Length; r++)
+            {
+                var rec = kind.Recipes[r];
+                a.Garrison.Add(new GarrisonLine { Unit = rec.UnitKind, Alive = w.GarrisonAlive(b.Id, rec.UnitKind), Wanted = w.GarrisonWanted(b.Id, r, kind), Most = rec.Max });
+            }
+            for (int item = 0; item < b.Stock.Length; item++)
+            {
+                int toCome = w.GarrisonNeeds(b, kind, item) - b.Stock[item];
+                if (toCome > 0) a.ToCome.Add(new ItemShort { Item = item, Short = toCome });
+            }
         }
 
         /// <summary>Fills one live monster's card by id; false when it is gone.</summary>

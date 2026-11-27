@@ -716,7 +716,7 @@ namespace Hollowtide.Game
                 foreach (var x in nkArr) { int nk = t.NodeKinds.Find((string)x); if (nk >= 0) kinds.Add(nk); }
                 bk.NodeKinds = kinds.ToArray();
             }
-            ReadRole(g, t, bk, name, b, kind, itemAllowed); CheckTierStock(bk, name); ReadIntercepts(t, bk, name, b);   // rules 134
+            ReadRole(g, t, bk, name, b, kind, itemAllowed); CheckTierStock(bk, name); ReadIntercepts(t, bk, name, b); ReadGarrison(t, bk, name, b);   // rules 134; FTT-307
             // DESIGN.md, 8 Nov, "Makers take in at the back and give out at the front": "in" and "out" list side names at rotation 0.
             if (b["in"] != null) bk.InSides = SideBits(b["in"], name, "in");
             bk.MaxPerMap = J.I(b, "maxPerMap", 0);
@@ -749,11 +749,11 @@ namespace Hollowtide.Game
                 case "refiner":
                 case "barracks":
                     bk.Role = kind == "refiner" ? BuildingRole.Refiner : BuildingRole.Barracks;
-                    bk.Recipes = Recipes(t, b["recipes"], name, itemAllowed);
+                    bk.Recipes = Recipes(t, b["garrison"] ?? b["recipes"], name, itemAllowed);   // FTT-307: a garrison list is its recipes (ReadGarrison)
                     // 10 Nov: the stock a maker holds, each input item and its whole output; content "inputCap" and "outputCap".
                     bk.InputCap = J.I(b, "inputCap", bk.HopperMax);
-                    bk.OutputCap = NeedInt(b, "outputCap", "buildings.json " + name);
-                    if (bk.Role == BuildingRole.Barracks)
+                    bk.OutputCap = b["garrison"] != null ? 0 : NeedInt(b, "outputCap", "buildings.json " + name);
+                    if (bk.Role == BuildingRole.Barracks && b["garrison"] == null)
                     {
                         // Up to queueMax more units of each kind: per item, queueMax times the most any one recipe needs of it.
                         bk.QueueMax = NeedInt(b, "queueMax", "buildings.json " + name);

@@ -1229,7 +1229,7 @@ namespace Hollowtide.Core
             get
             {
                 int n = 0;
-                for (int s = 0; s < Units.High; s++) if (Units.IsAlive(s) && !Units.special[s]) n++;
+                for (int s = 0; s < Units.High; s++) if (Units.IsAlive(s) && !Units.special[s] && !IsSoldier(Units.IdOf(s))) n++;
                 return n;
             }
         }

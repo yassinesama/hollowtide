@@ -31,8 +31,8 @@ namespace Hollowtide.Game
         public int FedCount = -1, FedSoldiers = -1;
     }
 
-    /// <summary>One line of a garrison: the unit kind, how many of it are alive (out or inside), inside now (FTT-323: by day all), wanted and at most.</summary>
-    public struct GarrisonLine { public int Unit, Alive, Inside, Wanted, Most; }
+    /// <summary>One line of a garrison: the unit kind, how many of it are alive (out or inside), inside now (FTT-323: by day all), wanted and at most; FTT-359: the fire level it opens at.</summary>
+    public struct GarrisonLine { public int Unit, Alive, Inside, Wanted, Most, FromLevel; }
 
     /// <summary>23 Nov (card replay-click): one live monster's card (State.EnemyCard) with its resists and weaknesses, for the live card and the picture alike.</summary>
     public sealed class EnemyCardView
@@ -87,7 +87,7 @@ namespace Hollowtide.Game
             for (int r = 0; r < kind.Recipes.Length; r++)
             {
                 var rec = kind.Recipes[r];
-                a.Garrison.Add(new GarrisonLine { Unit = rec.UnitKind, Alive = w.GarrisonAlive(b.Id, rec.UnitKind), Inside = w.GarrisonInside(b.Id, r), Wanted = w.GarrisonWanted(b.Id, r, kind), Most = rec.Max });
+                a.Garrison.Add(new GarrisonLine { Unit = rec.UnitKind, Alive = w.GarrisonAlive(b.Id, rec.UnitKind), Inside = w.GarrisonInside(b.Id, r), Wanted = w.GarrisonWanted(b.Id, r, kind), Most = rec.Max, FromLevel = rec.FromLevel });
             }
             for (int item = 0; item < b.Stock.Length; item++)
             {

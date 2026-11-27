@@ -469,8 +469,7 @@ namespace Hollowtide.Core
             if (!LegacyBeltJoins) { int d = drawnIn >= 0 && drawnIn != outSide ? drawnIn : Opposite(outSide); BeltPieces.items[slot].DrawnInPlus1 = (byte)(d + 1); BeltPieces.items[slot].In = (byte)d; }
             SetBeltEnds(ref BeltPieces.items[slot]);
             if (bridge) bridgeAt[cell] = slot + 1; else beltAt[cell] = slot + 1;
-            for (int g = beltGaps.Count - 1; g >= 0; g--) // a tile laid over a gap fills it
-                if (Grid.CellOf((beltGaps[g].From + beltGaps[g].To) * 0.5f) == cell) beltGaps.RemoveAt(g);
+            FillBeltRuins(cell, bridge ? 1 : 0);   // a tile laid over a ruin fills it (World.BeltRuins.cs)
             LinksChanged();
             return id;
         }

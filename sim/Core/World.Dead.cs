@@ -146,14 +146,14 @@ namespace Hollowtide.Core
                 if (!BeltPieces.IsAlive(p) || BeltPieces.items[p].Hp > 0) continue;
                 ref BeltPiece piece = ref BeltPieces.items[p];
                 events.Add(CoreEvents.BeltDestroyed, piece.Id, 0, piece.Bridge ? 1 : 0, 0, new Vec2((piece.From.x + piece.To.x) * 0.5f, (piece.From.y + piece.To.y) * 0.5f));
-                beltGaps.Add(new BeltGap { From = piece.From, To = piece.To, Pos = piece.Pos, Out = piece.Out });
+                LeaveBeltRuin(piece);   // rules 142: its ruin keeps all it was (World.BeltRuins.cs)
                 FreeBeltTile(p, false, piece.Id, piece.Pos); // the items are lost
             }
             for (int p = 0; p < Splitters.High; p++)
             {
                 if (!Splitters.IsAlive(p) || Splitters.items[p].Hp > 0) continue;
                 events.Add(CoreEvents.BeltDestroyed, Splitters.items[p].Id, 1, 0, 0, Splitters.items[p].Pos);
-                FreeForkTile(p);
+                LeaveSplitterRuin(Splitters.items[p]); FreeForkTile(p);
             }
             for (int s = 0; s < Walls.High; s++)
             {

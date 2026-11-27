@@ -24,6 +24,15 @@ namespace Hollowtide.Game
                 if (apply) World.RemoveRuin(ruin.Id, events);
                 return Result.Success;
             }
+            if (World.BeltRuinOf(c.Id) is int g && g >= 0)   // rules 142: a belt ruin is cleared for half back, as a building ruin
+            {
+                var at0 = World.BeltGaps[g].Pos;
+                if (!InBuildCircle(at0)) return Result.Fail(FarWhy(at0));
+                if (!apply) return Result.Success;
+                var had = World.Pile.ToArray();
+                World.RemoveBeltRuin(g, events);
+                return new Result(true, null, PileChange(had));
+            }
             if (kind == Ids.KindStatic)
             {
                 if (!World.Nodes.TryResolve(c.Id, out int ns) || World.Nodes.items[ns].Kind < 0) return Result.Fail(Reasons.NoTarget);

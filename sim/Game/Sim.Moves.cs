@@ -100,6 +100,7 @@ namespace Hollowtide.Game
 
         Result DoRebuild(Rebuild c, bool apply)
         {
+            if (World.BeltRuinOf(c.Id) is int g && g >= 0) return DoRebuildBelt(c.Id, g, apply);
             string why = World.CheckRebuild(c.Id);
             if (why != null) return Result.Fail(why);
             World.Buildings.TryResolve(c.Id, out int rs);
@@ -128,6 +129,29 @@ namespace Hollowtide.Game
         }
 
         /// <summary>
+        /// 26 Nov, rules 142 (FTT-304): a belt tile's or splitter's ruin (World.BeltRuins.cs) is rebuilt by the building ruins' rule: where it lies,
+        /// for half what it was worth (its steps counted), refused under_attack, too_far, not_enough_*, or blocked (its tile taken); at night it rises
+        /// slowly. Paid like belt tiles, so a quarter wood a tile adds up exactly. RuinRestored: Id the new piece, Other the ruin's id.
+        /// </summary>
+        Result DoRebuildBelt(int id, int g, bool apply)
+        {
+            string? why = World.CheckBeltRuin(g);
+            if (why != null) return Result.Fail(why);
+            var r = World.BeltGaps[g];
+            var worth = World.BeltRuinWorth(r);
+            var price = PriceOf(worth, 0.5f);
+            if (!InBuildCircle(r.Pos)) return new Result(false, FarWhy(r.Pos)) { Cost = price, Pays = PaysFor(worth, 0.5f) };
+            why = World.MissingForTiles(0.5f, 0, worth);
+            if (why != null) return new Result(false, why) { Cost = price, Missing = World.MissingOf(worth, 0.5f) };
+            if (!apply) return new Result(true, null) { Cost = price, Pays = PaysFor(worth, 0.5f) };
+            World.PayTiles(0.5f, id, r.Pos, worth);
+            int made = World.RestoreBeltRuin(g);
+            World.RebuildRising(made, events);   // rules 101: at night it rises slowly
+            events.Add(CoreEvents.RuinRestored, made, r.Splitter ? 1 : 0, id, 0, r.Pos);
+            return Result.Made(made);
+        }
+
+        /// <summary>
         /// Rebuilds every ruin of the selection in turn (9 Nov). Each answers as Rebuild would: null when rebuilt, else not_a_ruin, under_attack (an
         /// enemy on it), busy, too_far or not_enough_<item>. A check adds up the prices, so a ruin the pile could not pay after the ones before it says so.
         /// </summary>
@@ -144,8 +168,9 @@ namespace Hollowtide.Game
                     if (why == null && !apply)
                     {
                         // Not applied: add this one's price to the ones before it and see whether the pile still covers them all.
+                        int bg = World.BeltRuinOf(id);
                         World.Buildings.TryResolve(id, out int rs);
-                        why = World.MissingReasonAfter(World.PriceAt(World.Buildings.items[rs].Kind, World.Buildings.items[rs].Pos), 0.5f, owed);
+                        why = World.MissingReasonAfter(bg >= 0 ? World.BeltRuinWorth(World.BeltGaps[bg]) : World.PriceAt(World.Buildings.items[rs].Kind, World.Buildings.items[rs].Pos), 0.5f, owed);
                     }
                     answers.Add(new UnitAnswer { Id = id, Reason = why });
                     if (why == null) done++;

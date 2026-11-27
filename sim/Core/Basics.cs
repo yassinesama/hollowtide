@@ -298,8 +298,8 @@ namespace Hollowtide.Core
         public const int FuseLit = 73;           // 19 Nov, rules 54: Id the enemy with a fuse, Kind its kind, Amount the fuse in seconds, Pos where it stands: it reached its target (its laugh)
         public const int Exploded = 74;          // Id the enemy, Kind its kind, Amount the blast radius in metres, Pos the blast: it blew up and is gone this tick (no body)
         public const int PileFormed = 72;        // 19 Nov, rules 51: Id the wall piece, Kind its wall kind, Other the first to climb, Amount how many press on it, Pos the spot on the piece: the pile is high enough, the next ones climb over (each raises EnemyLeapt)
-        public const int RuinCleared = 67;     // 18 Nov, rules 40: Id the ruin (the fallen piece's id), Kind its wall kind, Pos its middle: taken down
-        public const int RuinRestored = 66;      // 18 Nov, rules 40: Id the new piece, Kind its wall kind, Other the ruin's id, Pos its middle: built up again
+        public const int RuinCleared = 67;     // 18 Nov, rules 40: Id the ruin (the fallen piece's id), Kind its wall kind, Pos its middle: taken down; rules 142 a belt ruin too (Kind 0 a belt tile, 1 a splitter)
+        public const int RuinRestored = 66;      // 18 Nov, rules 40: Id the new piece, Kind its wall kind, Other the ruin's id, Pos its middle: built up again; rules 142 a belt ruin too (Kind 0 a belt tile, 1 a splitter)
         public const int TrapSprungBig = 65;     // 18 Nov: the same fields as the TrapSprung of the same tick, raised only when the one impaled is big (a kind marked big, or as wide as the trap's bigRadius)
         public const int SignalChanged = 64;     // 17 Nov: Id the signal block (a watcher), Kind 1 now on, 0 now off, Pos the block
         public const int EnemyStruck = 63;       // Id the enemy, Kind its kind, Other the building or wall it struck, Amount the damage, Pos where: every blow (17 Nov, for its strike to be drawn; a building's Hit stays once a second)

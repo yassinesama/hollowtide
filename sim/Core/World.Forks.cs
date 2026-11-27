@@ -27,7 +27,7 @@ namespace Hollowtide.Core
             if (!Splitters.slots.TryAlloc(out int slot, out int id)) throw new InvalidOperationException("too many splitters");
             Splitters.items[slot] = new Splitter { Id = id, Cell = cell, Pos = Grid.CellCentre(cell), Rotation = rotation, Crossing = NewCrossing(), Outs = new int[4], Hp = Tables.Belt.SplitterHp, MaxHp = Tables.Belt.SplitterHp,
                 Into = new int[4], Next = new int[4], Up = -1, Credit = new int[12], Weight = 1 };
-            forkAt[cell] = slot + 1;
+            forkAt[cell] = slot + 1; FillBeltRuins(cell, -1);   // rules 142: it takes the belt ruins' place on its tile
             LinksChanged();
             TurnOpenEndsInto(-1, cell % Grid.Width, cell % Grid.Width, cell / Grid.Width, cell / Grid.Width);
             return id;

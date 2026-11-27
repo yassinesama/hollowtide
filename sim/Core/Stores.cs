@@ -544,15 +544,6 @@ namespace Hollowtide.Core
         public int LastShotItem;
     }
 
-    /// <summary>A stretch of belt the enemies destroyed, waiting to be laid again.</summary>
-    public struct BeltGap
-    {
-        public Vec2 From, To;
-        /// <summary>The tile, and the side it gave by: PlaceBeltPiece(Pos, Out) lays it again.</summary>
-        public Vec2 Pos;
-        public int Out;
-    }
-
     public enum BeltNext : byte { None = 0, Piece = 1, Splitter = 2, Building = 3 }
 
     public enum OutWayKind : byte { BeltStart = 0, Fork = 2, Building = 3 }

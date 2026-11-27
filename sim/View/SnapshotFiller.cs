@@ -452,7 +452,7 @@ namespace Hollowtide.View
             // Belt gaps
             var gaps = st.BeltGaps;
             int gc = Math.Min(gaps.Count, s.GapFromX.Length);
-            for (int i = 0; i < gc; i++) { var g = gaps[i]; s.GapFromX[i] = g.From.x; s.GapFromY[i] = g.From.y; s.GapToX[i] = g.To.x; s.GapToY[i] = g.To.y; }
+            for (int i = 0; i < gc; i++) { var g = gaps[i]; s.GapFromX[i] = g.From.x; s.GapFromY[i] = g.From.y; s.GapToX[i] = g.To.x; s.GapToY[i] = g.To.y; FillBeltRuin(s, i, g); }
             s.GapCount = gc;
         }
 

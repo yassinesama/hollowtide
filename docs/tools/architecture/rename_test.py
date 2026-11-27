@@ -28,6 +28,21 @@ def test_a_kind_and_id_reference_is_not_a_stale_text():
     assert found == [], found
 
 
+COMBINER = {"Combiner": ("combiner", "Merger")}
+
+
+def test_an_icon_path_and_a_token_naming_the_id_are_not_stale_texts():
+    tutorial = '{"steps": [{"icon": "Buildings/combiner", "text": "Build a {combiner} here."}], "art": "Icons/Buildings/combiner.png"}'
+    found = health.stale_names(COMBINER, {"merger"}, {"content/tutorial.json": tutorial})
+    assert found == [], found
+
+
+def test_the_old_name_written_as_a_word_beside_a_reference_is_still_refused():
+    tutorial = '{"steps": [{"icon": "Buildings/combiner", "text": "Build a Combiner here."}]}'
+    found = health.stale_names(COMBINER, {"merger"}, {"content/tutorial.json": tutorial})
+    assert found == ['RENAME combiner is now "Merger", but content/tutorial.json still says "Combiner"'], found
+
+
 def test_a_sentence_that_keeps_the_old_name_is_still_refused():
     advice = '{"barracks": {"line": "Coal makes a Pyromancer."}}'
     found = health.stale_names(MAGE, {"mage", "mages"}, {"content/advice.json": advice})

@@ -355,11 +355,15 @@ def stale_names(old_words, current, texts):
     current: the shown names of today (lower case), texts {path: text}. Tested by rename_test.py.
     27 Nov (FTT-335): the mage could not be shown as "Mage" because its id, pyromancer, holds the old name. A quoted string that is
     exactly a renamed thing's id (its row key, "unit": "pyromancer") is a reference, not a text the player reads: it is left out.
-    The same for a kind and id reference, "unit:pyromancer" (the node ids of counters.json)."""
-    ids = {tid.lower() for tid, _ in old_words.values()}
+    The same for a kind and id reference, "unit:pyromancer" (the node ids of counters.json).
+    27 Nov (FTT-300, the third case of the kind, so one rule): the combiner's icon path "Buildings/combiner" and the tutorial token
+    "{combiner}" were refused too. An id written exactly as the id (same case) and fenced by reference marks (a quote, a colon, a slash,
+    a brace before it; a quote, a brace, a slash, a dot or a colon after it) is a reference; "Build a Combiner" is still a text."""
+    ids = sorted({tid for tid, _ in old_words.values()}, key=len, reverse=True)
+    reference = re.compile(r'(?<=["/:{])(?:' + "|".join(re.escape(i) for i in ids) + r')(?=["}/.:])') if ids else None
     found = []
     for path, text in texts.items():
-        text = re.sub(r'"(?:[A-Za-z0-9_]+:)?([A-Za-z0-9_]+)"', lambda m: '""' if m.group(1).lower() in ids else m.group(0), text)
+        text = reference.sub("", text) if reference else text
         for was, (tid, now) in old_words.items():
             if was.lower() in current:
                 continue

@@ -74,6 +74,13 @@ Mine: PlanBot.Needs.Economy.cs, PlanBot.Facts.Economy.cs, PlanBot.Economy.cs, Pl
 - A sawmill's overflow turned to towers on its other side (held 8 full game 16 to 15, planks by the dawn after night 8 430 to 322; it was turned in 7 full games and 2 towers alone games). tmp/economy-mill/mill-yields.patch.
 - 06ec31da (fight) cost 5 of 29 games beside a7b5807e and was reverted: a guard's base decides.
 
+## 27 Nov, FTT-349 and what waits
+
+- The replay resync test writes its small game at every run from the content given (BotTests.Replay.cs); the stored fixture is in retired/replay-resync-fixture. Test resync-survives-a-new-content-row.
+- Waiting on core's card fire-hit-count: then add to BotTests.ReplayNights.cs that ReachedFire is filled whenever FireDamageBy is (today both a lost night's ReachedFire and DamageTakenFire stay empty: blows on the fire raise EnemyStruck, the tally counts Hit).
+- Core's card old-save-refused: a save from before an added item row crashes in World.RollRates instead of being refused.
+- FTT-341 (training on the final build) starts only when the lead says the final build is in his game; it must add barracks and fishery to a stage in stages.json.
+
 ## 27 Nov, FTT-343: the night file
 
 - make replay FILE=<log> NIGHTS=<file> (REPLAY_NIGHTS, tools/headless/Replay.Nights.cs): night trials on at tick 0 and after each resync, one NightResult line per night (minus Survivors, NearFireAtFall; plus map, tick), the fields of fight's sample content/tests/fixtures/grade/two-gates-3-nights.nights.jsonl. Tests BotTests.ReplayNights.cs record their own abbey games (held: same hash; fire falls: same tick, only the fire and clock parts apart).

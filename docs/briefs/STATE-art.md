@@ -162,3 +162,16 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 - The pond: pond.glb, two parts (pond_frame: bank, stones, reeds; pond_water), 3 m across, centred on its origin, lying on the ground. Its size on the map is not decided yet (card fish-rows, not started): scale it to the pond's tiles.
 - item_fish: one chunky teal fish with an orange tail, nose along +z, its origin under its belly.
 - Live page: docs/design/gather-machines/live.html now shows all four buildings working; run pack_live_models.py after a model changes.
+
+## FTT-345 Pond centre (27 Nov): water all across
+- pond.glb lost its teal disc in the middle: under the game's warm light it read as a green island under the fishing hero. The pale rings stay. Four-side picture: docs/playtest/2026-11-27-pond-centre/pond_four_sides.png (made with a scratch script that imports pond.glb and shoots it like gather_headless does).
+- In his herofishing picture there was blue water outside the sandy bank; pond.glb has none there (the bank is its outer edge), so the world may draw its own water under it. Told the lead.
+
+## FTT-337 Lumber camp machine (27 Nov, in review)
+- Builder docs/art/wood-set/build_lumber_machine.py (his pick on FTT-282: it fishes trees), built through build_building_steps.py for all four steps. Export and pictures: gather_headless.py with `-- lumber_camp` (trees placed round it at the game's size, coloured green as the game tints them). Pictures: docs/playtest/2026-11-27-lumber-camp/.
+- Files in unity/Assets/Hollowtide/Art/Feel/wood-set: lumber_camp.glb, _plank, _stone, _iron (same names as before, the old .meta files kept).
+- Parts: lumber_camp_frame; lumber_camp_turn (turntable, mast and curved rod at (-0.45, 0.48, 0), turns about local y; at rest the rod points to +x with its tip over the block); its children lumber_camp_reel (rope drum, spins about local z), lumber_camp_rope (from the tip, 0.3 long straight down: scale local y to pay out, turn it to cast), lumber_camp_hook (grapple at the rope's end); lumber_camp_axe (on an upright post right of the block, at rest bitten into the trunk's foot, swings flat about local y, back 75 degrees); lumber_camp_wheel (spins about local x, OakMotion spins any _wheel already); lumber_camp_balance (about local y).
+- Careful: OakMotion's "_axe" job rocks a part about local x. Until world wires this camp with a look row, the new axe will rock the wrong way in the game; world should give it a flat swing about y (or name the job in the row).
+- The block is on the right tile's middle (game x 0.5), so the chute ends square on a belt there at the -z edge. A caught tree is the game's own tree shrunk to 1.4 m, standing on the block (foot at y 0.64) with its top in the grapple; each chop takes a log off its foot.
+- Old builder build_feel_makers.py retired (it would overwrite lumber_camp.glb and saw_table.glb with the old models).
+- Live page: the camp at the far left turns, casts, reels a tree in through the air, chops four logs onto the belt; stump left where the tree stood, it grows back. live-models.js now packs 33 models (the trees too).

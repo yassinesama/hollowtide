@@ -130,7 +130,14 @@ namespace Hollowtide.World
                 }
                 rig.Locked = false; rig.Jump(focus, 28f);
                 yield return new WaitForSecondsRealtime(1f);
+                MakerPass.StepRate = 2f * 3f;   // belt speed (under 2 m a second) times game speed x3
                 MakerPass.StepWatch(new Vector2(focus.x, focus.z), 60f);   // every thing drawn within 60 m of the busiest stretch
+                // Red then green: one drawn piece is moved a metre once, and this stretch's watch must catch it before it is trusted.
+                yield return new WaitForSecondsRealtime(0.5f);
+                MakerPass.PlantJump = 1f;
+                yield return WaitFor(() => MakerPass.StepJumps > 0, 3f);
+                Check($"stretch {windows + 1}: a planted one metre jump is caught", MakerPass.StepJumps > 0, $"{MakerPass.StepJumps} caught, {MakerPass.StepSeen} pieces seen so far");
+                MakerPass.StepWatch(new Vector2(focus.x, focus.z), 60f);
                 BeltRenderer.HiddenMost = 0;
                 int jumpsSeen = 0; windows++;
                 for (float t = 0f; t < 45f; t += Time.unscaledDeltaTime)
@@ -145,7 +152,7 @@ namespace Hollowtide.World
                     }
                     if (MakerPass.StepJumps > jumpsSeen)
                     {
-                        jumpsSeen = MakerPass.StepJumps; totalJumps++;
+                        totalJumps += MakerPass.StepJumps - jumpsSeen; jumpsSeen = MakerPass.StepJumps;
                         string place = BeltPlace(MakerPass.StepAt);
                         Debug.Log($"parade {scene}: JUMP {jumpsSeen} at ({MakerPass.StepAt.x:0.0}, {MakerPass.StepAt.z:0.0}): {place}: {MakerPass.StepWhere}");
                         if (shots < 8)
@@ -160,9 +167,11 @@ namespace Hollowtide.World
                     if (BeltRenderer.ItemsHidden > 0) { hiddenFrames++; worstHidden = Mathf.Max(worstHidden, BeltRenderer.ItemsHidden); }
                 }
                 MakerPass.StepStop();
+                Check($"stretch {windows} watched drawn pieces", MakerPass.StepSeen >= 100, $"{MakerPass.StepSeen} piece sightings in 45 s");
                 Check($"no drawn thing jumps in stretch {windows}", jumpsSeen == 0, $"{jumpsSeen} jumps, largest step {MakerPass.StepMax:0.00} m; last: {MakerPass.StepWhere}");
             }
             Send(new SetSpeed { speed = 1 }, "normal speed");
+            MakerPass.StepRate = 0f;
             Check("no belt item the rules hold is left out of the drawing (no hide spot ever holds one back)", hiddenFrames == 0, $"{hiddenFrames} frames with a hidden item, up to {worstHidden:0} at once");
             Check("the whole watch found no jump, teleport or disappearance", totalJumps == 0, $"{totalJumps} jumps over {windows} stretches, {shots} pictures in {dir}");
         }

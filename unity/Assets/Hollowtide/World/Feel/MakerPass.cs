@@ -418,6 +418,8 @@ namespace Hollowtide.World
         public const float StepLimit = 0.25f;
         public static int StepJumps; public static float StepMax; public static string StepWhere = ""; public static Vector3 StepAt;   // StepAt: where the last jump landed
         public static float PlantJump;
+        public static float StepRate;   // metres a second a piece may move on its way (belt speed times game speed); the limit of a frame is StepLimit plus this times the frame's seconds, so a fast game never raises false alarms
+        public static int StepSeen;   // pieces noted inside the region since StepWatch: proof the watch watches something
         static bool stepOn; static Vector2 stepCentre; static float stepRadius;
         static int stepFrame = -1;
         static readonly List<Vector3> stepNow = new List<Vector3>(), stepPrev = new List<Vector3>();
@@ -426,7 +428,7 @@ namespace Hollowtide.World
 
         public static void StepWatch(Vector2 centre, float radius)
         {
-            stepOn = true; stepCentre = centre; stepRadius = radius; StepJumps = 0; StepMax = 0f; StepWhere = ""; stepNow.Clear(); stepPrev.Clear(); stepNowTag.Clear(); stepPrevTag.Clear(); stepLogged = 0; stepFrame = -1;
+            stepOn = true; stepCentre = centre; stepRadius = radius; StepJumps = 0; StepSeen = 0; StepMax = 0f; StepWhere = ""; stepNow.Clear(); stepPrev.Clear(); stepNowTag.Clear(); stepPrevTag.Clear(); stepLogged = 0; stepFrame = -1;
         }
         public static void StepStop() { stepOn = false; }
 
@@ -435,6 +437,7 @@ namespace Hollowtide.World
             if (!stepOn) return;
             if (Time.frameCount != stepFrame) StepRoll();
             if (PlantJump > 0f && InStepRegion(p) && !tag.StartsWith("choreo")) { p += new Vector3(PlantJump, 0f, PlantJump); PlantJump = 0f; }   // along both ground axes: whichever way the belt runs, the piece lands off its line, clear of the next piece 0.75 m on (build 5: a half metre along it landed 0.09 m from a neighbour) }
+            if (InStepRegion(p) && !tag.StartsWith("choreo")) StepSeen++;
             stepNow.Add(p); stepNowTag.Add(tag);
         }
 
@@ -442,6 +445,7 @@ namespace Hollowtide.World
 
         static void StepRoll()
         {
+            float limit = StepLimit + StepRate * Time.unscaledDeltaTime;
             if (stepPrev.Count > 0)
                 for (int n = 0; n < stepNow.Count; n++)
                 {
@@ -450,9 +454,9 @@ namespace Hollowtide.World
                     float best = float.MaxValue; int near = -1;
                     for (int j = 0; j < stepPrev.Count; j++) { float d = (p - stepPrev[j]).magnitude; if (d < best) { best = d; near = j; } }
                     if (best < float.MaxValue) StepMax = Mathf.Max(StepMax, Mathf.Min(best, 5f));
-                    if (best >= StepLimit && stepLogged++ < 30)
+                    if (best >= limit && stepLogged++ < 30)
                         Debug.Log($"step jump: {stepNowTag[n]} at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}), {best:0.00} m from the nearest piece a frame before ({(near >= 0 ? stepPrevTag[near] : "none")}), frame {Time.frameCount}, {Time.unscaledDeltaTime * 1000f:0} ms");
-                    if (best >= StepLimit) { StepJumps++; StepAt = p; StepWhere = $"a piece at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}) has nothing within {StepLimit} m of it one frame before (nearest {best:0.00} m)"; }
+                    if (best >= limit) { StepJumps++; StepAt = p; StepWhere = $"a piece at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}) has nothing within {limit:0.00} m of it one frame before (nearest {best:0.00} m)"; }
                 }
             stepPrev.Clear(); stepPrev.AddRange(stepNow); stepNow.Clear();
             stepPrevTag.Clear(); stepPrevTag.AddRange(stepNowTag); stepNowTag.Clear();

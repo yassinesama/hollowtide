@@ -12,8 +12,6 @@ import random
 exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/wood-set/build_gather_machines.py").read(), globals())
 exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/wood-set/build_barracks.py").read(), globals())
 exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/wood-set/build_fishery.py").read(), globals())
-exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/wood-set/build_lumber_machine.py").read(), globals())
-exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/wood-set/build_mine_machine.py").read(), globals())
 
 STEPS = ("wood", "plank", "stone", "iron")
 SAWN_PARTS = {"frame": "table", "table": "slat"}         # the working parts of the plank step
@@ -225,17 +223,17 @@ def catapult_plank(name, step):
     return shapes
 
 
-STEP_BUILDS = {"lumber_camp": build_lumber_machine, "saw_table": build_sawmill, "mine": build_mine_machine, "mason": maker(oak.build_mason),
+STEP_BUILDS = {"saw_table": build_sawmill, "mason": maker(oak.build_mason),
                "forge": maker(oak.build_forge), "combiner": build_fletcher, "storehouse_rack": storehouse_step,
                "outpost": outpost_step, "tesla_tower": tesla_step, "catapult": catapult_plank, "barracks": build_barracks,
                "fishery": build_fishery}
 DECKED = ("mason", "forge")
 WIDE = {"storehouse_rack": 4.0, "saw_table": 2.0, "combiner": 2.0, "catapult": 3.0, "barracks": 3.0, **{k: 3.0 for k in DECKED}}      # metres; the rest are 2
-PLAIN = {"lumber_camp": oak.build_lumber_camp, "mine": oak.build_mine, "mason": oak.build_mason,
+PLAIN = {"mason": oak.build_mason,
          "forge": oak.build_forge, "storehouse_rack": oak.build_rack, "outpost": oak.build_outpost,
          "tesla_tower": oak.build_tesla_tower}
-DRAWN = {"catapult": ("plank",), "saw_table": STEPS, "combiner": STEPS, "barracks": STEPS, "fishery": STEPS, "lumber_camp": STEPS, "mine": STEPS}   # the steps drawn here (the sawmill, fletcher, barracks, fishing machine, lumber camp and mine: every step, from build_gather_machines.py, build_barracks.py, build_fishery.py, build_lumber_machine.py and build_mine_machine.py, 26 and 27 Nov); every other kind: plank, stone and iron
-JOINTS = {"saw_table": sawmill_joints, "combiner": fletcher_joints, "barracks": barracks_joints, "fishery": fishery_joints, "lumber_camp": lumber_joints, "mine": mine_joints}   # (pivots, children) of a kind drawn whole here
+DRAWN = {"catapult": ("plank",), "saw_table": STEPS, "combiner": STEPS, "barracks": STEPS, "fishery": STEPS}   # the steps drawn here (the sawmill, fletcher, barracks, fishing machine: every step, from build_gather_machines.py, build_barracks.py and build_fishery.py, 26 and 27 Nov); every other kind: plank, stone and iron. The lumber camp and the mine: docs/art/gatherers/build_gatherers.py (FTT-395)
+JOINTS = {"saw_table": sawmill_joints, "combiner": fletcher_joints, "barracks": barracks_joints, "fishery": fishery_joints}   # (pivots, children) of a kind drawn whole here
 COLUMNS = {}                                                       # a kind drawn with fewer steps than STEPS
 
 

@@ -4,8 +4,7 @@
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/gather_headless.py -- combiner
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/gather_headless.py -- barracks
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/gather_headless.py -- fishery
-#   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/gather_headless.py -- lumber_camp
-#   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/gather_headless.py -- mine
+# The lumber camp and the mine left this script with FTT-395 (now a scaffold over their node: docs/art/gatherers/build_gatherers.py).
 # Builds wood, plank, stone and iron from build_gather_machines.py (build_barracks.py), refuses when a step's parts or joints differ from the wood
 # model's, writes the four files where the game reads them (and the fletcher's riding props), then the pictures at the play
 # camera's pitch: the four steps side by side (day and night), close on the long side at rest and at work, and two steps
@@ -94,34 +93,6 @@ def palette_trees(obs):
                 slot.material = trunk if ("trunk" in o.name or "stump" in o.name) else leaves
 
 
-def lumber_work(objs, at_work):
-    """At work: a caught tree (the game's own pine, shrunk) standing on the block in the grapple, the axe swung back from
-    its foot, the wheels turned."""
-    if not at_work:
-        return
-    objs[KIND + "_axe"].rotation_euler.z = math.radians(AXE_BACK)       # Blender z is game y: the blade swings towards the front
-    objs[KIND + "_reel"].rotation_euler.x = math.radians(70.0)
-    objs[KIND + "_wheel"].rotation_euler.x = math.radians(40.0)
-    objs[KIND + "_balance"].rotation_euler.z = math.radians(50.0)
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=TREES + "tree_conifer.glb")
-    k = CAUGHT_TALL / 2.22
-    palette_trees(set(bpy.data.objects) - before)
-    for o in set(bpy.data.objects) - before:
-        if o.parent is None:
-            o.parent = objs[KIND + "_frame"]
-            o.location = (-BLOCK[0], -BLOCK[1], BLOCK_TOP)
-            o.scale = (k, k, k)
-
-
-def mine_work(objs, at_work):
-    """At work: the beam wound right up, the pick high over the rock, the wheels turned."""
-    if at_work:
-        objs[KIND + "_hammer"].rotation_euler.y = math.radians(HAMMER_LIFT)     # about Blender y (minus game z): lifts the pick (+x end)
-        objs[KIND + "_wheel"].rotation_euler.x = math.radians(40.0)
-        objs[KIND + "_balance"].rotation_euler.z = math.radians(50.0)
-
-
 # What differs between the machines: where the files go, the picture names, the pose at work, what rides through.
 MACHINES = {
     "saw_table": dict(
@@ -154,23 +125,6 @@ MACHINES = {
         riding=[("pond", 0.0, 2.4), ("item_fish", oak.TOP, -1.7), ("item_fish", oak.TOP, -2.5)],
         tips=None, scene_tips={}, gap=3.6, close=6.0, scene=9.0, belts=(-1.5, -2.5), tower=(-2.7, 0.0, -1.2),
         props=lambda: fish_props() + pond_props(), prop_file=lambda n: "pond" if n.startswith("pond_") else n),
-    "lumber_camp": dict(
-        files={"wood": FEEL + "lumber_camp.glb", "plank": FEEL + "lumber_camp_plank.glb", "stone": FEEL + "lumber_camp_stone.glb",
-               "iron": FEEL + "lumber_camp_iron.glb"},
-        pics=ROOT + "docs/playtest/2026-11-27-lumber-camp/", shown="lumber_camp", work=lumber_work,
-        poses=("rod over the empty block", "a caught tree on the block, the axe swung back"),
-        riding=[(OAK + "item_wood.glb", oak.TOP, -1.7), (OAK + "item_wood.glb", oak.TOP, -2.5)],
-        tips=None, scene_tips={}, sideways=False, gap=3.0, close=6.5, scene=11.0, belts=(-1.5, -2.5), belt_x=0.5, tower=(-2.8, 0.0, -2.4),
-        trees=[(TREES + "tree_conifer.glb", 3.4, 2.2, 1.4), (TREES + "tree_leafy.glb", -2.0, 3.6, 1.3), (TREES + "tree_conifer.glb", 3.8, -1.8, 1.3),
-               (TREES + "tree_stump.glb", -2.8, 1.4, 1.0), (TREES + "tree_leafy.glb", 1.2, 4.0, 1.3)],
-        opening=0.0),
-    "mine": dict(
-        files={"wood": OAK + "mine.glb", "plank": FEEL + "mine_plank.glb", "stone": OAK + "mine_stone.glb", "iron": FEEL + "mine_iron.glb"},
-        pics=ROOT + "docs/playtest/2026-11-27-mine/", shown="mine", work=mine_work,
-        poses=("the pick down on the rock, a hit", "the beam wound up, the pick high"),
-        riding=[(OAK + "item_stone.glb", oak.TOP, -1.7), (OAK + "item_stone.glb", oak.TOP, -2.5)],
-        tips=None, scene_tips={}, sideways=False, gap=3.0, close=6.0, scene=9.0, belts=(-1.5, -2.5), belt_x=0.5, tower=(-2.8, 0.0, -2.4),
-        opening=0.0),
 }
 M = MACHINES[KIND]
 FILES, PICS_DIR = M["files"], M["pics"]

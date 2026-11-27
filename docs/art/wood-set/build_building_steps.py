@@ -12,6 +12,7 @@ import random
 exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/wood-set/build_gather_machines.py").read(), globals())
 exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/wood-set/build_barracks.py").read(), globals())
 exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/wood-set/build_fishery.py").read(), globals())
+exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/wood-set/build_lumber_machine.py").read(), globals())
 
 STEPS = ("wood", "plank", "stone", "iron")
 SAWN_PARTS = {"frame": "table", "table": "slat"}         # the working parts of the plank step
@@ -161,20 +162,6 @@ def shelter(s, step, c=0.84):
     step_roof(s, -0.96, 0.96, (1.18, 0.98), (1.0, 0.5), step)
 
 
-def lumber_camp_step(name, step):
-    """A floor and the shelter; the block, the axe and the log pile stay where they are, held by stakes."""
-    shapes = oak.build_lumber_camp(name, False)
-    s = shapes[0]
-    s.v = [(x, y + 0.03, z) for x, y, z in s.v]      # on the floor
-    step_floor(s, 0.96, 0.05, step)
-    shelter(s, step)
-    colour, w = {"plank": ("table", 0.07), "stone": ("cut_stone_dark", 0.12), "iron": ("iron_dark", 0.06)}[step]
-    for x in (-0.06, 0.94):
-        for z in (-0.62, -0.28):
-            s.box((x, 0.24, z), (w, 0.38, w), colour, chamfer=0.0)
-    return shapes
-
-
 def without(owner, name, build, *args):
     """What `build` makes with one of its helpers left out (that part is drawn by the step instead)."""
     was = getattr(owner, name)
@@ -254,7 +241,7 @@ def catapult_plank(name, step):
     return shapes
 
 
-STEP_BUILDS = {"lumber_camp": lumber_camp_step, "saw_table": build_sawmill, "mine": mine_step, "mason": maker(oak.build_mason),
+STEP_BUILDS = {"lumber_camp": build_lumber_machine, "saw_table": build_sawmill, "mine": mine_step, "mason": maker(oak.build_mason),
                "forge": maker(oak.build_forge), "combiner": build_fletcher, "storehouse_rack": storehouse_step,
                "outpost": outpost_step, "tesla_tower": tesla_step, "catapult": catapult_plank, "barracks": build_barracks,
                "fishery": build_fishery}
@@ -263,8 +250,8 @@ WIDE = {"storehouse_rack": 4.0, "saw_table": 2.0, "combiner": 2.0, "catapult": 3
 PLAIN = {"lumber_camp": oak.build_lumber_camp, "mine": oak.build_mine, "mason": oak.build_mason,
          "forge": oak.build_forge, "storehouse_rack": oak.build_rack, "outpost": oak.build_outpost,
          "tesla_tower": oak.build_tesla_tower}
-DRAWN = {"catapult": ("plank",), "saw_table": STEPS, "combiner": STEPS, "barracks": STEPS, "fishery": STEPS}   # the steps drawn here (the sawmill, fletcher, barracks and fishing machine: every step, from build_gather_machines.py, build_barracks.py and build_fishery.py, 26 Nov); every other kind: plank, stone and iron
-JOINTS = {"saw_table": sawmill_joints, "combiner": fletcher_joints, "barracks": barracks_joints, "fishery": fishery_joints}   # (pivots, children) of a kind drawn whole here
+DRAWN = {"catapult": ("plank",), "saw_table": STEPS, "combiner": STEPS, "barracks": STEPS, "fishery": STEPS, "lumber_camp": STEPS}   # the steps drawn here (the sawmill, fletcher, barracks, fishing machine and lumber camp: every step, from build_gather_machines.py, build_barracks.py, build_fishery.py and build_lumber_machine.py, 26 and 27 Nov); every other kind: plank, stone and iron
+JOINTS = {"saw_table": sawmill_joints, "combiner": fletcher_joints, "barracks": barracks_joints, "fishery": fishery_joints, "lumber_camp": lumber_joints}   # (pivots, children) of a kind drawn whole here
 COLUMNS = {}                                                       # a kind drawn with fewer steps than STEPS
 
 
@@ -277,9 +264,7 @@ def building_step(kind, step):
         shapes = LEVELS[kind](STEPS.index(step) if step != "wood" else 1)[0]
     else:
         shapes = PLAIN[kind](kind, step != "wood")
-    if kind == "lumber_camp":
-        lantern(shapes[0], (-0.78, 0.8, -0.72), size=1.4)
-    elif kind == "catapult":
+    if kind == "catapult":
         low = [p for p in shapes[0].v if p[1] < 0.35]
         lantern(shapes[0], (min(p[0] for p in low) + 0.02, 0.78, min(p[2] for p in low) + 0.02), size=1.4)
     if kind == "catapult":

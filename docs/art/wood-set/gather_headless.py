@@ -1,9 +1,10 @@
 # The gather machines' and the barracks' four steps (cards sawmill-model FTT-298, fletcher-model FTT-299, barracks-model
-# FTT-309, fishing-model FTT-314), in Blender's background mode:
+# FTT-309, fishing-model FTT-314, lumber-machine-model FTT-337), in Blender's background mode:
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/gather_headless.py -- saw_table
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/gather_headless.py -- combiner
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/gather_headless.py -- barracks
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/gather_headless.py -- fishery
+#   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/gather_headless.py -- lumber_camp
 # Builds wood, plank, stone and iron from build_gather_machines.py (build_barracks.py), refuses when a step's parts or joints differ from the wood
 # model's, writes the four files where the game reads them (and the fletcher's riding props), then the pictures at the play
 # camera's pitch: the four steps side by side (day and night), close on the long side at rest and at work, and two steps
@@ -70,6 +71,48 @@ def fishery_work(objs, at_work):
         objs[KIND + "_balance"].rotation_euler.z = math.radians(50.0)
 
 
+TREES = ART + "Feel/trees/"
+
+
+def tree_material(name, rgb):
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True
+    bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Base Color"].default_value = rgb + (1.0,)
+    bsdf.inputs["Roughness"].default_value = 0.9
+    return m
+
+
+def palette_trees(obs):
+    """The game tints its trees by the season as it draws them (LeafyStamp); the files alone come out pale. Summer here:
+    green leaves, a brown trunk."""
+    leaves, trunk = tree_material("tree_leaves", (0.12, 0.3, 0.09)), tree_material("tree_trunk", (0.36, 0.2, 0.1))
+    for o in obs:
+        if o.type == "MESH":
+            for slot in o.material_slots:
+                slot.material = trunk if ("trunk" in o.name or "stump" in o.name) else leaves
+
+
+def lumber_work(objs, at_work):
+    """At work: a caught tree (the game's own pine, shrunk) standing on the block in the grapple, the axe swung back from
+    its foot, the wheels turned."""
+    if not at_work:
+        return
+    objs[KIND + "_axe"].rotation_euler.z = math.radians(AXE_BACK)       # Blender z is game y: the blade swings towards the front
+    objs[KIND + "_reel"].rotation_euler.x = math.radians(70.0)
+    objs[KIND + "_wheel"].rotation_euler.x = math.radians(40.0)
+    objs[KIND + "_balance"].rotation_euler.z = math.radians(50.0)
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=TREES + "tree_conifer.glb")
+    k = CAUGHT_TALL / 2.22
+    palette_trees(set(bpy.data.objects) - before)
+    for o in set(bpy.data.objects) - before:
+        if o.parent is None:
+            o.parent = objs[KIND + "_frame"]
+            o.location = (-BLOCK[0], -BLOCK[1], BLOCK_TOP)
+            o.scale = (k, k, k)
+
+
 # What differs between the machines: where the files go, the picture names, the pose at work, what rides through.
 MACHINES = {
     "saw_table": dict(
@@ -102,6 +145,16 @@ MACHINES = {
         riding=[("pond", 0.0, 2.4), ("item_fish", oak.TOP, -1.7), ("item_fish", oak.TOP, -2.5)],
         tips=None, scene_tips={}, gap=3.6, close=6.0, scene=9.0, belts=(-1.5, -2.5), tower=(-2.7, 0.0, -1.2),
         props=lambda: fish_props() + pond_props(), prop_file=lambda n: "pond" if n.startswith("pond_") else n),
+    "lumber_camp": dict(
+        files={"wood": FEEL + "lumber_camp.glb", "plank": FEEL + "lumber_camp_plank.glb", "stone": FEEL + "lumber_camp_stone.glb",
+               "iron": FEEL + "lumber_camp_iron.glb"},
+        pics=ROOT + "docs/playtest/2026-11-27-lumber-camp/", shown="lumber_camp", work=lumber_work,
+        poses=("rod over the empty block", "a caught tree on the block, the axe swung back"),
+        riding=[(OAK + "item_wood.glb", oak.TOP, -1.7), (OAK + "item_wood.glb", oak.TOP, -2.5)],
+        tips=None, scene_tips={}, sideways=False, gap=3.0, close=6.5, scene=11.0, belts=(-1.5, -2.5), belt_x=0.5, tower=(-2.8, 0.0, -2.4),
+        trees=[(TREES + "tree_conifer.glb", 3.4, 2.2, 1.4), (TREES + "tree_leafy.glb", -2.0, 3.6, 1.3), (TREES + "tree_conifer.glb", 3.8, -1.8, 1.3),
+               (TREES + "tree_stump.glb", -2.8, 1.4, 1.0), (TREES + "tree_leafy.glb", 1.2, 4.0, 1.3)],
+        opening=0.0),
 }
 M = MACHINES[KIND]
 FILES, PICS_DIR = M["files"], M["pics"]
@@ -173,8 +226,9 @@ def stand(step, gx, gz=0.0, at_work=False, tag=None, sideways=False, tip=None):
     return root
 
 
-def place(path, gx, gy, gz, tag):
-    """A game model file, as the game has it (or one of the fletcher's props by name), at a game spot."""
+def place(path, gx, gy, gz, tag, scale=1.0):
+    """A game model file, as the game has it (or one of the fletcher's props by name), at a game spot, scaled about its
+    origin as the game draws it (the trees)."""
     before = set(bpy.data.objects)
     if path.endswith(".glb"):
         bpy.ops.import_scene.gltf(filepath=path)
@@ -190,15 +244,21 @@ def place(path, gx, gy, gz, tag):
             o.location.x -= gx
             o.location.y -= gz
             o.location.z += gy
+            o.scale = tuple(c * scale for c in o.scale)
+    if path.startswith(TREES):
+        palette_trees(set(bpy.data.objects) - before)
 
 
 def neighbours():
     """Two belt tiles in and two out along z, what rides in, through and out, an arrow tower beside it."""
+    bx = M.get("belt_x", 0.0)             # the belt's line along z (the lumber camp's chute is on its right tile)
     for k, z in enumerate(M.get("belts", (-2.5, -1.5, 1.5, 2.5))):
-        place(OAK + "belt_straight.glb", 0.0, 0.0, z, "belt%d" % k)
+        place(OAK + "belt_straight.glb", bx, 0.0, z, "belt%d" % k)
     for k, (path, y, z) in enumerate(M["riding"]):
-        place(path, 0.0, y, z, "ride%d" % k)
+        place(path, bx, y, z, "ride%d" % k)
     place(FEEL + "arrow_tower.glb", *M.get("tower", (-2.5, 0.0, 2.6)), "tower")
+    for k, (path, x, z, scale) in enumerate(M.get("trees", ())):     # the trees round a lumber camp, at the game's size
+        place(path, x, 0.0, z, "tree%d" % k, scale)
 
 
 os.makedirs(PICS_DIR, exist_ok=True)

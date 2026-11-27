@@ -14,6 +14,10 @@ namespace Hollowtide.Headless
     /// (fixtures/replay-resync) is a small recorded game with two saved states, written by a game that was nudged off its log before each state
     /// (wood given that the log does not hold, the stand-in for his drift), on a frozen copy of the content it was played on, so a later content
     /// change does not refuse its states. HT_REPLAY_FIXTURE_WRITE=1 writes it again (then read its diff).
+    /// The frozen copy only guards against content edits: a rules change that reads a new content field or row counts more content
+    /// objects from the same files, and the states are refused as old_save (rules 132 to 144, FTT-336, test stale, not a replay fault).
+    /// Write it again then, from the committed content only (git archive HEAD content into a folder laid out as content/ beside
+    /// tools/headless/fixtures/, bot-tests --only resync --content there), so another session's unfinished content never lands in it.
     /// </summary>
     public static partial class BotTests
     {

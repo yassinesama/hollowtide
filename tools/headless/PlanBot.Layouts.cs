@@ -123,7 +123,34 @@ namespace Hollowtide.Headless
                 for (int i = 0; i < cost.Items.Length; i++) t.Price[cost.Items[i]] = t.Price.GetValueOrDefault(cost.Items[i]) + cost.Counts[i] * times;
                 if (p.What == PieceWhat.Belt) t.BeltTiles += cells.Count;
             }
+            if (t.Ok && PlanTurnsLeg(t) is (LayoutPiece leg, LayoutPiece by)) t.Refused.Add((leg, $"{Backwards} once the {Words(by.Kind)} at ({by.At.x:0.#},{by.At.y:0.#}) stands beside its start"));
             return t;
+        }
+        /// <summary>
+        /// 27 Nov (FTT-336, the abbey after FTT-285): the rules' answer on a leg is asked on today's ground, before the layout's own buildings stand,
+        /// but the rules read the buildings beside a belt's two end tiles when it is laid (World.EndSays). The iron chain's coal belt began beside its own
+        /// forge's side and was laid the other way round once the forge stood. A leg whose first tile touches one of the layout's makers (a refiner,
+        /// which takes on its sides and gives only out of one) not yet standing, other than the one straight behind it, is refused. Only makers: a
+        /// tower beside a leg's first tile is how tower lines start and the rules keep those as drawn (the layout tests).
+        /// </summary>
+        (LayoutPiece leg, LayoutPiece by)? PlanTurnsLeg(LayoutTry t)
+        {
+            var grid = sim.World.Grid;
+            var planned = t.Pieces.Where(p => p.What == PieceWhat.Building && T.FindBuilding(p.Kind) is int k && k >= 0 && T.Buildings[k].Role == BuildingRole.Refiner && !StandsAt(p))
+                .Select(p => (p, cells: new HashSet<int>(CellsOf(p)))).ToList();
+            if (planned.Count == 0) return null;
+            foreach (var leg in t.Pieces.Where(p => p.What == PieceWhat.Belt))
+            {
+                float len = Vec2.Dist(leg.At, leg.To); if (len < 0.5f) continue;
+                var behind = leg.At - (leg.To - leg.At) * (1 / len);
+                int own = grid.CellOf(leg.At), line = grid.InMap(behind) ? grid.CellOf(behind) : -1;
+                for (int s = 0; s < 4; s++)
+                {
+                    int n = sim.World.Neighbour(own, s); if (n < 0) continue;
+                    foreach (var (b, cells) in planned) if (cells.Contains(n) && !cells.Contains(line)) return (leg, b);
+                }
+            }
+            return null;
         }
         /// <summary>The order that lays a piece: a straight PlaceBelt (a single tile by PlaceBeltPiece has no way of its own, so a leg is two tiles or more), or PlaceBuilding.</summary>
         static Command OrderOf(LayoutPiece p) => p.What == PieceWhat.Building ? (Command)new PlaceBuilding(p.Kind, p.At, p.Rotation) : new PlaceBelt(new List<Vec2> { p.At, p.To });

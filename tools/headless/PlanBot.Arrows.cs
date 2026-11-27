@@ -254,7 +254,11 @@ namespace Hollowtide.Headless
                         if (1000 * j.towers.Count - Vec2.Dist(edge, j.beside) <= top) break;
                         var corners = BeltWay(edge, j.beside + j.away, new HashSet<int>(avoid.Append(grid.CellOf(j.beside))), 45, owner, e);
                         if (corners == null) { refusal = $"no way for the storehouse's belt to the line at ({j.tile.x:0.#},{j.tile.y:0.#})"; continue; }
-                        corners.Add(j.beside); var legs = LegsOf(corners); if (legs == null) { refusal = "a leg shorter than two tiles"; continue; }
+                        corners.Add(j.beside); var legs = LegsOf(corners);
+                        // 27 Nov (FTT-336): the shortest way may turn one tile out of the storehouse, a leg of one tile (on the abbey after FTT-285 every
+                        // way did); then the way whose runs are long enough to lay, as the lane asks (a first run of three, then two or more)
+                        if (legs == null && BeltWay(edge, j.beside + j.away, new HashSet<int>(avoid.Append(grid.CellOf(j.beside))), 45, owner, e, 2, null, 3) is List<Vec2> runs) { runs.Add(j.beside); legs = LegsOf(runs); }
+                        if (legs == null) { refusal = "a leg shorter than two tiles"; continue; }
                         var t = TryLayout(whole(legs), new Vec2(0, 0), 0, false, owner);
                         if (!t.Ok) { refusal = $"{t.Refused[0].piece}: {t.Refused[0].why}"; continue; }
                         if (TurnedRound(t) is LayoutPiece round) { refusal = $"{round}: the rules would lay it the other way"; continue; }

@@ -75,8 +75,26 @@
  "runner_baby": {
   "abbey": 1
  },
+ "heavy_runner": {
+  "abbey": 8
+ },
  "bone_archer_blue": {
   "abbey": 1
+ },
+ "wraith": {
+  "abbey": 12
+ },
+ "hoard_rat": {
+  "abbey": 6
+ },
+ "war_drummer": {
+  "abbey": 8
+ },
+ "scamp": {
+  "abbey": 2
+ },
+ "raider": {
+  "abbey": 5
  },
  "_notes": {
   "mire_eel": {

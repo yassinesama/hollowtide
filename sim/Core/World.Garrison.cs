@@ -73,7 +73,8 @@ namespace Hollowtide.Core
         }
 
         /// <summary>A garrison takes an item while it is still needed and its hopper has room.</summary>
-        bool GarrisonTakes(in Building b, BuildingKind k, int item) => b.Stock[item] < Math.Min(k.CapOf(item), GarrisonNeeds(b, k, item));
+        // FTT-324: its fed item while what it fed is under the soldiers wanted (World.Garrison.Fed.cs).
+        bool GarrisonTakes(in Building b, BuildingKind k, int item) => item == k.FedItem ? FedTakes(b, k) : b.Stock[item] < Math.Min(k.CapOf(item), GarrisonNeeds(b, k, item));
 
         /// <summary>The entry a garrison starts now: the first in order still missing with its items in; -1 none.</summary>
         int GarrisonPick(in Building b, BuildingKind k)

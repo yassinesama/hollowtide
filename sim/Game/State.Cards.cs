@@ -27,6 +27,8 @@ namespace Hollowtide.Game
         /// <summary>FTT-307, a garrison barracks: per entry of its list, the unit, alive, wanted and most; and the items still to come to reach the wanted counts, what it holds taken off.</summary>
         public readonly List<GarrisonLine> Garrison = new List<GarrisonLine>();
         public readonly List<ItemShort> ToCome = new List<ItemShort>();
+        /// <summary>FTT-324, a fed garrison: its fed item that came in during the window (the row's windowSeconds) and how many soldiers that feeds; -1 both when not fed.</summary>
+        public int FedCount = -1, FedSoldiers = -1;
     }
 
     /// <summary>One line of a garrison: the unit kind, how many of it are alive (out or inside), inside now (FTT-323: by day all), wanted and at most.</summary>
@@ -78,8 +80,10 @@ namespace Hollowtide.Game
         void GarrisonCard(in Building b, BuildingKind kind, BuildingCard a)
         {
             a.Garrison.Clear(); a.ToCome.Clear();
+            a.FedCount = a.FedSoldiers = -1;
             if (!kind.Garrison) return;
             var w = sim.World;
+            if (kind.FedItem >= 0) { a.FedCount = w.FedCount(b.Id); a.FedSoldiers = w.FedSoldiers(b.Id, kind); }
             for (int r = 0; r < kind.Recipes.Length; r++)
             {
                 var rec = kind.Recipes[r];

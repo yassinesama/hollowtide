@@ -223,7 +223,7 @@ namespace Hollowtide.Core
                 events.Add(CoreEvents.ItemArrived, b.Id, item, 0, 1, from);   // 17 Nov (world): a store feed says so too, Pos where it came from
                 return true;
             }
-            if (role == BuildingRole.Storehouse) PutInStore(ref b, bk, item);
+            if (role == BuildingRole.Storehouse) PutInStore(ref b, bk, item); else if (item == bk.FedItem && bk.Garrison) FedOne(b.Id, bk);   // FTT-324: eaten as it comes
             else
             {
                 b.Stock[item]++;
@@ -522,7 +522,7 @@ namespace Hollowtide.Core
                 int bs = BuildingOn(n);
                 if (bs < 0 || !Buildings.IsAlive(bs)) continue;
                 ref Building b = ref Buildings.items[bs];
-                if (Tables.Buildings[b.Kind].Role != BuildingRole.Tower || !Insert(ref b, item, events, piece.Pos)) continue;
+                if ((Tables.Buildings[b.Kind].Role != BuildingRole.Tower && item != Tables.Buildings[b.Kind].FedItem) || !Insert(ref b, item, events, piece.Pos)) continue;   // FTT-324: a fed barracks takes its fed item from beside it too
                 PopHead(ref piece);
                 BeltItems.slots.Free(it);
                 return true;

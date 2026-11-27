@@ -97,6 +97,7 @@ namespace Hollowtide.Core
             var u = Units;
             var on = soldiersOnScratch ??= new Dictionary<int, int>();
             on.Clear();
+            var over = GarrisonCall == GarrisonIn ? null : OverFed();   // FTT-324: out past their barracks' fed count, they walk back in
             if (GarrisonCall == GarrisonFight)
                 for (int s = 0; s < u.High; s++)
                     if (u.IsAlive(s) && u.focus[s] != 0 && IsSoldier(u.IdOf(s))) { on.TryGetValue(u.focus[s], out int n); on[u.focus[s]] = n + 1; }
@@ -104,7 +105,7 @@ namespace Hollowtide.Core
             {
                 if (!u.IsAlive(s) || u.hp[s] <= 0 || soldierOf == null || !soldierOf.TryGetValue(u.IdOf(s), out int home)) continue;
                 int id = u.IdOf(s);
-                if (GarrisonCall == GarrisonIn) { StepSoldierHome(s, id, home); continue; }
+                if (GarrisonCall == GarrisonIn || (over != null && over.Contains(id))) { StepSoldierHome(s, id, home); continue; }
                 var door = DoorOf(home, out var k);
                 if (GarrisonCall == GarrisonFight && StepSoldierFight(s, id, k, door, on)) continue;
                 Stroll(s, id, door, k.StrollTiles * Grid.CellSize);
@@ -220,8 +221,9 @@ namespace Hollowtide.Core
                 if (bs < 0) continue;
                 ref readonly Building b = ref Buildings.items[bs];
                 var k = Tables.Buildings[b.Kind];
+                long room = (long)FedSoldiers(kv.Key, k) - SoldiersOut(kv.Key);   // FTT-324: a fed barracks lets out only as many as its fish feeds
                 for (int r = 0; r < kv.Value.Length && r < k.Recipes.Length; r++)
-                    while (kv.Value[r] > 0 && !Units.slots.IsFull)
+                    while (kv.Value[r] > 0 && !Units.slots.IsFull && room-- > 0)
                     {
                         int id = SpawnUnit(k.Recipes[r].UnitKind, b.Rally, b.Rally);
                         if (id == 0) break;

@@ -14,6 +14,8 @@
 [0].DoorTiles = null
 [0].EmptySeconds = 0
 [0].Family = "arrows"
+[0].FedItem = -1
+[0].FedWindowSeconds = 0
 [0].FeedByItem.count = 16
 [0].FeedByItem[0].ArmorPierce = False
 [0].FeedByItem[0].Chain = 0
@@ -262,6 +264,7 @@
 [0].SecondsPerItem = 1
 [0].ShorePlacement = False
 [0].Size = 2
+[0].SoldiersPerItem = 0
 [0].StoreMax = 0
 [0].StrollTiles = 0
 [0].Switch = False
@@ -317,6 +320,8 @@
 [1].DoorTiles = null
 [1].EmptySeconds = 0
 [1].Family = "lightning"
+[1].FedItem = -1
+[1].FedWindowSeconds = 0
 [1].FeedByItem.count = 16
 [1].FeedByItem[0] = null
 [1].FeedByItem[1] = null
@@ -451,6 +456,7 @@
 [1].SecondsPerItem = 1
 [1].ShorePlacement = False
 [1].Size = 2
+[1].SoldiersPerItem = 0
 [1].StoreMax = 0
 [1].StrollTiles = 0
 [1].Switch = False
@@ -522,6 +528,8 @@
 [2].DoorTiles = null
 [2].EmptySeconds = 0
 [2].Family = "siege"
+[2].FedItem = -1
+[2].FedWindowSeconds = 0
 [2].FeedByItem.count = 16
 [2].FeedByItem[0] = null
 [2].FeedByItem[1].ArmorPierce = False
@@ -618,6 +626,7 @@
 [2].SecondsPerItem = 1
 [2].ShorePlacement = False
 [2].Size = 3
+[2].SoldiersPerItem = 0
 [2].StoreMax = 0
 [2].StrollTiles = 0
 [2].Switch = False
@@ -689,6 +698,8 @@
 [3].DoorTiles = null
 [3].EmptySeconds = 0
 [3].Family = "siege"
+[3].FedItem = -1
+[3].FedWindowSeconds = 0
 [3].FeedByItem.count = 16
 [3].FeedByItem[0].ArmorPierce = True
 [3].FeedByItem[0].Chain = 0
@@ -899,6 +910,7 @@
 [3].SecondsPerItem = 1
 [3].ShorePlacement = False
 [3].Size = 2
+[3].SoldiersPerItem = 0
 [3].StoreMax = 0
 [3].StrollTiles = 0
 [3].Switch = False
@@ -970,6 +982,8 @@
 [4].DoorTiles = null
 [4].EmptySeconds = 0
 [4].Family = "arrows"
+[4].FedItem = -1
+[4].FedWindowSeconds = 0
 [4].FeedByItem.count = 16
 [4].FeedByItem[0].ArmorPierce = False
 [4].FeedByItem[0].Chain = 0
@@ -1180,6 +1194,7 @@
 [4].SecondsPerItem = 1
 [4].ShorePlacement = False
 [4].Size = 2
+[4].SoldiersPerItem = 0
 [4].StoreMax = 0
 [4].StrollTiles = 0
 [4].Switch = False
@@ -1249,6 +1264,8 @@
 [5].DoorTiles = null
 [5].EmptySeconds = 0
 [5].Family = null
+[5].FedItem = -1
+[5].FedWindowSeconds = 0
 [5].FeedByItem.count = 16
 [5].FeedByItem[0] = null
 [5].FeedByItem[1] = null
@@ -1308,6 +1325,7 @@
 [5].SecondsPerItem = 1
 [5].ShorePlacement = False
 [5].Size = 2
+[5].SoldiersPerItem = 0
 [5].StoreMax = 0
 [5].StrollTiles = 0
 [5].Switch = False
@@ -1351,6 +1369,8 @@
 [6].DoorTiles = null
 [6].EmptySeconds = 0
 [6].Family = null
+[6].FedItem = -1
+[6].FedWindowSeconds = 0
 [6].FeedByItem.count = 16
 [6].FeedByItem[0] = null
 [6].FeedByItem[1] = null
@@ -1414,6 +1434,7 @@
 [6].SecondsPerItem = 6
 [6].ShorePlacement = False
 [6].Size = 2
+[6].SoldiersPerItem = 0
 [6].StoreMax = 0
 [6].StrollTiles = 0
 [6].Switch = False
@@ -1455,6 +1476,8 @@
 [7].DoorTiles = null
 [7].EmptySeconds = 0
 [7].Family = null
+[7].FedItem = -1
+[7].FedWindowSeconds = 0
 [7].FeedByItem.count = 16
 [7].FeedByItem[0] = null
 [7].FeedByItem[1] = null
@@ -1525,6 +1548,7 @@
 [7].SecondsPerItem = 1
 [7].ShorePlacement = False
 [7].Size = 3
+[7].SoldiersPerItem = 0
 [7].StoreMax = 0
 [7].StrollTiles = 0
 [7].Switch = False
@@ -1568,6 +1592,8 @@
 [8].DoorTiles = null
 [8].EmptySeconds = 0
 [8].Family = null
+[8].FedItem = -1
+[8].FedWindowSeconds = 0
 [8].FeedByItem.count = 16
 [8].FeedByItem[0] = null
 [8].FeedByItem[1] = null
@@ -1638,6 +1664,7 @@
 [8].SecondsPerItem = 1
 [8].ShorePlacement = False
 [8].Size = 3
+[8].SoldiersPerItem = 0
 [8].StoreMax = 0
 [8].StrollTiles = 0
 [8].Switch = False
@@ -1681,6 +1708,8 @@
 [9].DoorTiles = null
 [9].EmptySeconds = 0
 [9].Family = null
+[9].FedItem = -1
+[9].FedWindowSeconds = 0
 [9].FeedByItem.count = 16
 [9].FeedByItem[0] = null
 [9].FeedByItem[1] = null
@@ -1753,6 +1782,7 @@
 [9].SecondsPerItem = 1
 [9].ShorePlacement = False
 [9].Size = 3
+[9].SoldiersPerItem = 0
 [9].StoreMax = 0
 [9].StrollTiles = 0
 [9].Switch = False
@@ -1796,6 +1826,8 @@
 [10].DoorTiles = null
 [10].EmptySeconds = 0
 [10].Family = null
+[10].FedItem = -1
+[10].FedWindowSeconds = 0
 [10].FeedByItem.count = 16
 [10].FeedByItem[0] = null
 [10].FeedByItem[1] = null
@@ -1866,6 +1898,7 @@
 [10].SecondsPerItem = 1
 [10].ShorePlacement = False
 [10].Size = 3
+[10].SoldiersPerItem = 0
 [10].StoreMax = 0
 [10].StrollTiles = 0
 [10].Switch = False
@@ -1909,6 +1942,8 @@
 [11].DoorTiles = null
 [11].EmptySeconds = 0
 [11].Family = null
+[11].FedItem = -1
+[11].FedWindowSeconds = 0
 [11].FeedByItem.count = 16
 [11].FeedByItem[0] = null
 [11].FeedByItem[1] = null
@@ -1979,6 +2014,7 @@
 [11].SecondsPerItem = 1
 [11].ShorePlacement = False
 [11].Size = 3
+[11].SoldiersPerItem = 0
 [11].StoreMax = 0
 [11].StrollTiles = 0
 [11].Switch = False
@@ -2022,6 +2058,8 @@
 [12].DoorTiles = null
 [12].EmptySeconds = 0
 [12].Family = null
+[12].FedItem = -1
+[12].FedWindowSeconds = 0
 [12].FeedByItem.count = 16
 [12].FeedByItem[0] = null
 [12].FeedByItem[1] = null
@@ -2122,6 +2160,7 @@
 [12].SecondsPerItem = 1
 [12].ShorePlacement = False
 [12].Size = 3
+[12].SoldiersPerItem = 0
 [12].StoreMax = 0
 [12].StrollTiles = 0
 [12].Switch = False
@@ -2165,6 +2204,8 @@
 [13].DoorTiles = null
 [13].EmptySeconds = 0
 [13].Family = null
+[13].FedItem = -1
+[13].FedWindowSeconds = 0
 [13].FeedByItem.count = 16
 [13].FeedByItem[0] = null
 [13].FeedByItem[1] = null
@@ -2223,6 +2264,7 @@
 [13].SecondsPerItem = 1
 [13].ShorePlacement = False
 [13].Size = 4
+[13].SoldiersPerItem = 0
 [13].StoreMax = 0
 [13].StrollTiles = 0
 [13].Switch = False
@@ -2266,6 +2308,8 @@
 [14].DoorTiles = null
 [14].EmptySeconds = 0
 [14].Family = null
+[14].FedItem = -1
+[14].FedWindowSeconds = 0
 [14].FeedByItem.count = 16
 [14].FeedByItem[0] = null
 [14].FeedByItem[1] = null
@@ -2324,6 +2368,7 @@
 [14].SecondsPerItem = 1
 [14].ShorePlacement = False
 [14].Size = 2
+[14].SoldiersPerItem = 0
 [14].StoreMax = 0
 [14].StrollTiles = 0
 [14].Switch = False
@@ -2353,6 +2398,8 @@
 [15].DoorTiles = null
 [15].EmptySeconds = 0
 [15].Family = null
+[15].FedItem = -1
+[15].FedWindowSeconds = 0
 [15].FeedByItem.count = 16
 [15].FeedByItem[0] = null
 [15].FeedByItem[1] = null
@@ -2461,6 +2508,7 @@
 [15].SecondsPerItem = 1
 [15].ShorePlacement = False
 [15].Size = 3
+[15].SoldiersPerItem = 0
 [15].StoreMax = 0
 [15].StrollTiles = 0
 [15].Switch = False
@@ -2503,6 +2551,8 @@
 [16].DoorTiles[2] = 4
 [16].EmptySeconds = 0
 [16].Family = null
+[16].FedItem = -1
+[16].FedWindowSeconds = 0
 [16].FeedByItem.count = 16
 [16].FeedByItem[0] = null
 [16].FeedByItem[1] = null
@@ -2561,6 +2611,7 @@
 [16].SecondsPerItem = 1
 [16].ShorePlacement = False
 [16].Size = 6
+[16].SoldiersPerItem = 0
 [16].StoreMax = 0
 [16].StrollTiles = 0
 [16].Switch = False
@@ -2590,6 +2641,8 @@
 [17].DoorTiles = null
 [17].EmptySeconds = 0
 [17].Family = null
+[17].FedItem = -1
+[17].FedWindowSeconds = 0
 [17].FeedByItem.count = 16
 [17].FeedByItem[0] = null
 [17].FeedByItem[1] = null
@@ -2648,6 +2701,7 @@
 [17].SecondsPerItem = 1
 [17].ShorePlacement = False
 [17].Size = 2
+[17].SoldiersPerItem = 0
 [17].StoreMax = 0
 [17].StrollTiles = 0
 [17].Switch = False
@@ -2689,6 +2743,8 @@
 [18].DoorTiles = null
 [18].EmptySeconds = 0
 [18].Family = null
+[18].FedItem = -1
+[18].FedWindowSeconds = 0
 [18].FeedByItem.count = 16
 [18].FeedByItem[0] = null
 [18].FeedByItem[1] = null
@@ -2747,6 +2803,7 @@
 [18].SecondsPerItem = 1
 [18].ShorePlacement = False
 [18].Size = 1
+[18].SoldiersPerItem = 0
 [18].StoreMax = 0
 [18].StrollTiles = 0
 [18].Switch = False
@@ -2774,6 +2831,8 @@
 [19].DoorTiles = null
 [19].EmptySeconds = 0
 [19].Family = null
+[19].FedItem = -1
+[19].FedWindowSeconds = 0
 [19].FeedByItem.count = 16
 [19].FeedByItem[0] = null
 [19].FeedByItem[1] = null
@@ -2832,6 +2891,7 @@
 [19].SecondsPerItem = 1
 [19].ShorePlacement = False
 [19].Size = 1
+[19].SoldiersPerItem = 0
 [19].StoreMax = 0
 [19].StrollTiles = 0
 [19].Switch = False
@@ -2859,6 +2919,8 @@
 [20].DoorTiles = null
 [20].EmptySeconds = 0
 [20].Family = null
+[20].FedItem = -1
+[20].FedWindowSeconds = 0
 [20].FeedByItem.count = 16
 [20].FeedByItem[0] = null
 [20].FeedByItem[1] = null
@@ -2917,6 +2979,7 @@
 [20].SecondsPerItem = 1
 [20].ShorePlacement = False
 [20].Size = 1
+[20].SoldiersPerItem = 0
 [20].StoreMax = 0
 [20].StrollTiles = 0
 [20].Switch = False
@@ -2944,6 +3007,8 @@
 [21].DoorTiles = null
 [21].EmptySeconds = 0
 [21].Family = null
+[21].FedItem = -1
+[21].FedWindowSeconds = 0
 [21].FeedByItem.count = 16
 [21].FeedByItem[0] = null
 [21].FeedByItem[1] = null
@@ -3002,6 +3067,7 @@
 [21].SecondsPerItem = 1
 [21].ShorePlacement = False
 [21].Size = 1
+[21].SoldiersPerItem = 0
 [21].StoreMax = 0
 [21].StrollTiles = 0
 [21].Switch = False
@@ -3029,6 +3095,8 @@
 [22].DoorTiles = null
 [22].EmptySeconds = 3
 [22].Family = null
+[22].FedItem = -1
+[22].FedWindowSeconds = 0
 [22].FeedByItem.count = 16
 [22].FeedByItem[0] = null
 [22].FeedByItem[1] = null
@@ -3087,6 +3155,7 @@
 [22].SecondsPerItem = 1
 [22].ShorePlacement = False
 [22].Size = 1
+[22].SoldiersPerItem = 0
 [22].StoreMax = 0
 [22].StrollTiles = 0
 [22].Switch = False

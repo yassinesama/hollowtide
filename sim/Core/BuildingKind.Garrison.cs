@@ -13,5 +13,13 @@ namespace Hollowtide.Core
         /// </summary>
         [SaveAdded(42)] public float AlertTiles, LeashTiles, StrollTiles;
         [SaveAdded(42)] public int WarriorsPerMonster;
+
+        /// <summary>
+        /// 27 Nov, FTT-324 (World.Garrison.Fed.cs): a garrison fed by an item (row "fed": "item", "windowSeconds", "soldiersPerItem"). The
+        /// FedItem that came in during the last FedWindowSeconds, times SoldiersPerItem, is how many of its soldiers come out. FedItem -1: not fed.
+        /// </summary>
+        [SaveAdded(44)] public int FedItem = -1;
+        [SaveAdded(44)] public float FedWindowSeconds;
+        [SaveAdded(44)] public int SoldiersPerItem;
     }
 }

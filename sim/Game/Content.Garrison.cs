@@ -35,6 +35,19 @@ namespace Hollowtide.Game
                     rec.FromLevel = J.I(e, "fromLevel", 0);
                 }
             }
+            ReadFed(t, bk, where, b);
+        }
+
+        /// <summary>FTT-324: "fed": {"item": "fish", "windowSeconds": 60, "soldiersPerItem": 1} (World.Garrison.Fed.cs); absent, not fed.</summary>
+        static void ReadFed(GameTables t, GameBuildingKind bk, string where, JObject b)
+        {
+            if (b["fed"] == null) return;
+            if (!(b["fed"] is JObject fed) || !(fed["item"] is JValue name)) throw new ContentException($"{where} fed: names its \"item\"");
+            bk.FedItem = t.Items.Find((string?)name ?? "");
+            if (bk.FedItem < 0) throw new ContentException($"{where} fed: no item {name}");
+            bk.FedWindowSeconds = Need(fed, "windowSeconds", where + " fed");
+            bk.SoldiersPerItem = NeedInt(fed, "soldiersPerItem", where + " fed");
+            if (bk.FedWindowSeconds <= 0 || bk.SoldiersPerItem <= 0) throw new ContentException($"{where} fed: windowSeconds and soldiersPerItem above 0");
         }
     }
 }

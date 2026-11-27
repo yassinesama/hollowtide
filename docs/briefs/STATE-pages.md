@@ -57,3 +57,12 @@
 - content-check: audit.py step 15 calls balance_page.content_numbers() and fails if it throws or finds no pipe. Proof on a copy of the content with a fire_arrow feed and no forge recipe: pipes wood and stone_arrow only, no crash.
 - Still typed in the page: REACH (8 trees, 3 rocks, DESIGN.md), MONSTERS (filtered to the ones that exist), TOWER (arrow_tower), and the wall card reads the wood feed and the palisade and stone walls by name.
 - Not done: docs/flow.d2 has no box for the balance page (it never had one); the drawing's owner can add it.
+
+## make live-publish, 27 Nov (card live-rows-publish, FTT-356)
+
+- Landed b9268990 (content/live.json address https://hollowtide-live.pages.dev/rows.json, and map's test_live_rows.py now accepts a filled address), a4b14a05 (game/tools/live_publish.py, make live-publish, its test, flow.d2 with the live numbers path) and 76145a5c (unknown words refused, first two records in docs/live-rows-published.jsonl).
+- Cloudflare Pages project hollowtide-live made once (wrangler pages project create --force). The address is one line in content/live.json; the tool reads it from HEAD, empty refuses.
+- Order of a run: make rows.json with content/live_rows.py into tmp/live-site, a prepared line, checks (python3 -I content/audit.py, then headless check-maps on a git archive of the commit's content/ with the rows written back in), _headers, wrangler pages deploy, read the address back until the four stamps match, then published. About 70 s, the checks take 50 of them.
+- _headers sends Access-Control-Allow-Origin: * so his local web test (127.0.0.1:8769), the phone site and itch.io's frames can all read it; Cache-Control no-cache, must-revalidate; X-Robots-Tag noindex. Proven by curl with each Origin.
+- Traps: Cloudflare answers 403 to Python's default user agent (the tool sends its own); right after the very first deploy the address gave 522 for a moment. An unknown flag used to be ignored and once ran a second real publish (committed content only, so harmless); it is refused now.
+- Proof: test_live_publish.py red (tool missing, 6 errors) then 7 green; real publish of a9567a1b online, stamps and the whole file equal the made one.

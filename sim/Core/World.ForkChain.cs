@@ -303,7 +303,7 @@ namespace Hollowtide.Core
                 for (int w = 0; w < m.OutWayCount; w++)
                 {
                     int side = SideToward(m.Pos, WayPoint(m.OutWays[w]));
-                    if (side == straight) sw = w; else if (side == yellow) yw = w;
+                    if (side == straight && (side != yellow || Rules < RulesFilterSideOnly)) sw = w; else if (side == yellow) yw = w;   // FTT-378: the arrow side is never straight on
                 }
                 if (item == FilterOf(m.Id) && yw >= 0) { if (WayOpen(ref m, m.OutWays[yw], item, spacing, now)) return yw; if (Rules >= RulesFilterHolds) return -1; }   // rules 137 (his: "it should really block"): its lane full, it holds the item
                 return sw >= 0 && WayOpen(ref m, m.OutWays[sw], item, spacing, now) ? sw : -1;

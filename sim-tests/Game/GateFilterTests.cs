@@ -120,12 +120,12 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         /// <summary>Wood and arrows in from the north into a filter at (6, 4): straight on is south, its yellow arrow west (front south turned 90).</summary>
-        static (Hollowtide.Game.Sim sim, int input, int filter) Line(bool sideBelt, int rules = World.RulesNow)
+        static (Hollowtide.Game.Sim sim, int input, int filter) Line(bool sideBelt, int rules = World.RulesNow, bool straightBelt = true)
         {
             var sim = New(rules);
             int f = Place(sim, "belt_filter", T(6, 4), 90);
             int input = Belt(sim, T(6, 9), T(6, 5));
-            Belt(sim, T(6, 3), T(6, 0));                                                         // straight on: storage
+            if (straightBelt) Belt(sim, T(6, 3), T(6, 0));                                       // straight on: storage
             if (sideBelt) Belt(sim, T(5, 4), T(1, 4));                                           // the yellow arrow side: the towers
             G.Run(sim, 20 * 3);
             return (sim, input, f);
@@ -160,6 +160,76 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new SetFilter(filter, "arrow")).Ok);
             Feed(sim, input, 3, "arrow");
             Assert.Equal(3, ItemsOn(sim, T(6, 0), T(6, 3)));
+        }
+
+        /// <summary>
+        /// 27 Nov, FTT-378 (his live bug, a copper filter with no straight exit threw everything out of its side: "It's not priority, though:
+        /// filtered items go there"): the side takes ONLY the picked item. Stone and copper into a copper filter whose straight way has no belt:
+        /// copper goes aside, stone never does (it waits at the filter).
+        /// </summary>
+        [Fact]
+        public void With_no_way_straight_on_only_the_picked_item_takes_the_side_the_rest_waits()
+        {
+            var (sim, input, filter) = Line(true, straightBelt: false);
+            Assert.True(sim.Apply(new SetFilter(filter, "copper")).Ok);
+            Feed(sim, input, 3, "copper");
+            int copper = ItemsOn(sim, T(1, 4), T(5, 4));
+            Feed(sim, input, 3, "stone");
+            Feed(sim, input, 2, "copper");
+            var (copperAside, stoneAside) = Count(sim, T(1, 4), T(5, 4), "copper", "stone");
+            Assert.Equal(3, copper);                                                             // the copper went aside
+            Assert.Equal(0, stoneAside);                                                         // no stone ever takes the side
+            Assert.Equal(3, copperAside);                                                        // and the copper behind the stone waits with it
+        }
+
+        /// <summary>
+        /// FTT-378, his layout: the belt comes in opposite the yellow arrow, so straight on IS the yellow side, and it is the only way out. Copper
+        /// goes out there; stone never does, it waits at the filter.
+        /// </summary>
+        [Fact]
+        public void Fed_from_opposite_its_arrow_only_the_picked_item_leaves_by_the_arrow()
+        {
+            var sim = New();
+            int filter = Place(sim, "belt_filter", T(6, 4), 90);                                 // yellow arrow west
+            int input = Belt(sim, T(11, 4), T(7, 4));                                            // in from the east
+            Belt(sim, T(5, 4), T(1, 4));                                                         // out west, under the arrow: the only way out
+            G.Run(sim, 20 * 3);
+            Assert.True(sim.Apply(new SetFilter(filter, "copper")).Ok);
+            Feed(sim, input, 2, "copper");
+            Feed(sim, input, 2, "stone");
+            Feed(sim, input, 2, "copper");
+            var (copperOut, stoneOut) = Count(sim, T(1, 4), T(5, 4), "copper", "stone");
+            Assert.Equal(0, stoneOut);                                                           // no stone out of the side
+            Assert.Equal(2, copperOut);                                                          // the copper before the stone went; the rest waits behind it
+        }
+
+        /// <summary>FTT-378: with both ways out, copper only aside and stone only straight on.</summary>
+        [Fact]
+        public void With_both_ways_copper_only_aside_and_stone_only_straight()
+        {
+            var (sim, input, filter) = Line(true);
+            Assert.True(sim.Apply(new SetFilter(filter, "copper")).Ok);
+            for (int i = 0; i < 3; i++) { Feed(sim, input, 1, "stone"); Feed(sim, input, 1, "copper"); }
+            Assert.Equal((3, 3), (ItemsOn(sim, T(6, 0), T(6, 3)), ItemsOn(sim, T(1, 4), T(5, 4))));
+            Assert.Equal((0, 3), Count(sim, T(6, 0), T(6, 3), "copper", "stone"));
+            Assert.Equal((3, 0), Count(sim, T(1, 4), T(5, 4), "copper", "stone"));
+        }
+
+        /// <summary>Of the items on the belts between a and b, how many are of each of two kinds.</summary>
+        static (int a, int b) Count(Hollowtide.Game.Sim sim, Vec2 from, Vec2 to, string first, string second)
+        {
+            int ia = sim.State.ItemIndex(first), ib = sim.State.ItemIndex(second), na = 0, nb = 0;
+            var w = sim.World; var g = w.Grid;
+            int x0 = g.CellX(System.Math.Min(from.x, to.x)), x1 = g.CellX(System.Math.Max(from.x, to.x)), y0 = g.CellY(System.Math.Min(from.y, to.y)), y1 = g.CellY(System.Math.Max(from.y, to.y));
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int s = w.BeltOn(y * g.Width + x);
+                    if (s < 0) continue;
+                    var bi = w.BeltItems;
+                    for (int i = 0; i < bi.High; i++) if (bi.IsAlive(i) && bi.piece[i] == s) { if (bi.item[i] == ia) na++; else if (bi.item[i] == ib) nb++; }
+                }
+            return (na, nb);
         }
 
         /// <summary>

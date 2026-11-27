@@ -1,3 +1,11 @@
+# feed-the-towers-fight: state, 27 Nov, every row has a calculator role (FTT-350, card calculator-covers-all)
+
+- content/economy.py ROLES: a building row's role is the first line whose "is" words it has (kind tower, kind extractor, shape junction, speed...); role(b) is the one reader, every kind compare in economy.py and economy_time.py goes through it. coverage(rows) gives (role, missing) for buildings, walls, items (raw, made, given by a map's startPile, plus ammo and food uses) and units (sent by a garrison or ironArms); uncovered(rows) the problem lines; --self-check prints them.
+- A new building kind: add a ROLES line with what the calculator does with it; test content/tests/test_economy_coverage.py and make thing ID=<id> ("calculator" rule in things_check.py, reads the root's own content/economy.py) say NO until then.
+- Gather cap: economy_time.capped() cuts base camps and belt_camps to the camp row's maxByLevel at the night's fire level (Night.capped says what was cut); mines_cap() in pay() for the ore's node (maxByLevelOn).
+- Stores: base key store:<kind> (base_from_run counts the stores the camps' wood runs through to the towers); belt_items adds min(storeMax x count, belt camps' day cut) / night seconds, at most itemsPerSecond x count. On his two gates game: nights 2 to 4 only, so the n6, n9, n11, n12 gap is still open (FTT-342 grade).
+- items.arrow: no recipe makes it, only the range map's start pile (content question, told the lead).
+
 # feed-the-towers-fight: state, 27 Nov, calculator sizes and grades (FTT-342, card calculator-final)
 
 - content/economy_grade.py: predict (per night on his last game's base, or --base) and grade (his run plus the replay's night file). Pages docs/balance/<map>.html. Test content/tests/test_economy_grade.py, fixture content/tests/fixtures/grade/ (his 26 Nov two gates game cut at day 4; its .nights.jsonl is hand made until FTT-343).

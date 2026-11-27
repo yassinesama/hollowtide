@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Hollowtide.World
 {
     // FTT-339 (his idea of 26 Nov: no people collecting, a designed machine does it): the two proof scenes of the lumber camp and the mine. Each stands one
-    // machine beside its trees or ore on the abbey with a belt south to a storehouse, and counts the machine's moves against the rules' own produced events.
+    // machine beside its trees or ore on the abbey into its own hopper (no belt), and counts the machine's moves against the rules' own produced events.
     public sealed partial class Parade
     {
         // The node nearest the hearth that this test accepts; false when the map has none.
@@ -30,29 +30,15 @@ namespace Hollowtide.World
             yield return FishingPrepare();
             GrantPriceOf(building, "storehouse");
             if (!NodeNear(kindOk, out var node)) { Check("the map has a node for this machine", false, "none"); yield break; }
-            // Spots the rules accept: a few places round the node, then a storehouse and a belt south of it by the first way that is laid.
+            // The machine works into its own hopper (it holds ten): no belt, one move per item is all this proves. Spots round the node until the rules accept one.
             int id = -1; Vector2 at = default;
-            foreach (var off in new[] { new Vector2(2.5f, 0f), new Vector2(-2.5f, 0f), new Vector2(0f, 2.5f), new Vector2(0f, -2.5f), new Vector2(3.5f, 2f), new Vector2(-3.5f, -2f), new Vector2(2f, -3.5f), new Vector2(-2f, 3.5f) })
+            foreach (var off in new[] { new Vector2(2.5f, 0f), new Vector2(-2.5f, 0f), new Vector2(0f, 2.5f), new Vector2(0f, -2.5f), new Vector2(3.5f, 2f), new Vector2(-3.5f, -2f), new Vector2(2f, -3.5f), new Vector2(-2f, 3.5f), new Vector2(6f, 0f), new Vector2(-6f, 0f), new Vector2(0f, 6f), new Vector2(0f, -6f) })
             {
                 yield return PlaceChecked(building, node + off, (i, p) => { id = i; at = p; });
                 if (id >= 0) break;
             }
             Check($"the {building} stands by its node", id >= 0, $"id {id}");
             if (id < 0) yield break;
-            bool belted = false;
-            foreach (var off in new[] { new Vector2(0f, -9f), new Vector2(0f, -6f), new Vector2(4f, -9f), new Vector2(-4f, -9f), new Vector2(0f, -12f) })
-            {
-                int store = -1; Vector2 sat = default;
-                yield return PlaceChecked("storehouse", at + off, (i, p) => { store = i; sat = p; });
-                if (store < 0) continue;
-                var from = OutsideEdge(at, 2); var to = OutsideEdge(sat, 0); to.x = from.x;
-                string verdict = null;
-                runner.Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(from), RealSim.SnapTile(to) } }, (ok, reason) => verdict = ok ? "ok" : reason);
-                yield return WaitFor(() => verdict != null, 5f);
-                Debug.Log($"parade {scene}: belt to a storehouse at ({sat.x:0.0}, {sat.y:0.0}): {verdict}");
-                if (verdict == "ok") { belted = true; break; }
-            }
-            Check("a belt carries its items away", belted, belted ? "laid" : "no way was accepted");
             var home = WorldKit.ToWorld(at.x, at.y, 1.0f);
             WatchFrom(home);
             int made = 0;
@@ -65,7 +51,13 @@ namespace Hollowtide.World
             {
                 yield return new WaitForSeconds(1.0f);   // the rope is at the tree top
                 Time.timeScale = 0f;
-                yield return PhotoAround(dir, "1-rope-out", home, 8f);
+                var aim = home + Vector3.up * 0.8f;
+                foreach (var site in FeelHooks.Worksites)
+                {
+                    var tree = site.BuildingId == id && site.Node != 0 ? FeelHooks.Node(site.Node) : null;
+                    if (tree != null) aim = Vector3.Lerp(home, tree.position, 0.5f) + Vector3.up * 1.4f;   // between the arm and the tree it hooks; trees in front are left out
+                }
+                yield return PhotoAround(dir, "1-rope-out", aim, 9f, 40f);
                 WatchFrom(home);
                 Time.timeScale = 1f;
             }

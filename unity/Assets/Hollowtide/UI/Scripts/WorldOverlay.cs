@@ -291,12 +291,31 @@ namespace Hollowtide.UI
             if (cam == null) { End(); return; }
             bool night = s.clock.phase == UiPhase.Night;
             foreach (var b in s.buildings) BuildingLabels(s, b, night);
+            BeltRuinLabels(s);
             HealthBars(s);
             WaveTags(s);
             FloatingWords();
             LockedNodes(s);
             LockHover = 0;
             End();
+        }
+
+        // A ruined belt piece (FTT-317): the same small rubble sign a building ruin has.
+        void BeltRuinLabels(UiState s)
+        {
+            var gaps = new List<(int, float, float)>();
+            foreach (var g in s.beltGaps) { var m = (g.from + g.to) / 2f; gaps.Add((g.id, m.x, m.y)); }
+            foreach (var (_, x, y) in BeltRuinPlan.Labelled(gaps, (x, y) => IsSeen == null || IsSeen(new Vector2(x, y))))
+            {
+                if (!ToCanvas(Ghost.Ground(new Vector2(x, y), 1.2f), out var rp)) continue;
+                var rc = counters.Take();
+                rc.rect.anchoredPosition = rp;
+                rc.rect.sizeDelta = new Vector2(58, 20);
+                for (int k = 0; k < 2; k++) { rc.icons2[k].enabled = false; rc.texts2[k].enabled = false; }
+                UiIcons.Apply(rc.icon, UiIcons.Group.Buildings, "ruin", new Color(0.45f, 0.42f, 0.4f));
+                rc.text.text = "ruin";
+                rc.text.color = UiKit.TextDim;
+            }
         }
 
         // What floats over one building: its health bar, then one of a ruin sign, a coming down tag, a stuck tag, the empty alarm, ammo bars or its hopper counter.

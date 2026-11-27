@@ -149,6 +149,7 @@ namespace Hollowtide.UI
         void PickInBox(Rect r, UiState s, bool add)
         {
             if (!Game.TryPickInRect(r, boxBuildings, boxWalls, boxUnits)) ProjectInBox(r, s);
+            AddGapsInBox(r, s);
             var list = GroupPanel.From(s, Catalog, boxBuildings, boxWalls, boxUnits, IsSeen);
             // The hero comes too when the box holds him (10 Nov).
             var cam = Cam;
@@ -162,6 +163,17 @@ namespace Hollowtide.UI
             // Shift: the box adds to what was selected.
             if (add) list = OrderPlan.Merge(Selected(s, true), list);
             SetSelected(list, s, true);
+        }
+
+        // Belt ruins in the box (FTT-317): the game's pick lists buildings, walls and units, so the gaps are caught by their middles.
+        void AddGapsInBox(Rect r, UiState s)
+        {
+            var cam = Cam;
+            if (cam == null) return;
+            var gaps = new List<(int, float, float)>();
+            foreach (var g in s.beltGaps) { var m = (g.from + g.to) / 2f; gaps.Add((g.id, m.x, m.y)); }
+            foreach (int id in BeltRuinPlan.InBox(gaps, (x, y) => { var q = cam.WorldToScreenPoint(Ghost.Ground(new Vector2(x, y), 1f)); return q.z > 0 && r.Contains(new Vector2(q.x, q.y)); }))
+                if (!boxBuildings.Contains(id)) boxBuildings.Add(id);
         }
 
         // The game could not tell: the middles through our own camera, on flat ground.

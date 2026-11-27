@@ -203,6 +203,7 @@ namespace Hollowtide.UI
             foreach (var id in buildingIds)
             {
                 var b = s.buildings.Find(x => x.id == id);
+                if (b == null && s.beltGaps.Exists(x => x.id == id)) { list.Add(new GroupMember(id, GroupThing.Building, RuinTag + BeltRuinPlan.Tag, "Ruined piece")); continue; }   // FTT-317: a belt ruin rides with the building ruins
                 if (b == null || id == s.hearthfire.id || (isSeen != null && !isSeen(b.pos))) continue;
                 var row = catalog.Row(b.kind);
                 string label = row != null ? row.label : b.kind;
@@ -269,7 +270,7 @@ namespace Hollowtide.UI
                     continue;
                 }
                 var b = s.buildings.Find(x => x.id == m.id);
-                if (b == null) continue;
+                if (b == null) { AddGapCommand(list, act, m.id, s); continue; }
                 // A ruin by the game's flag or by how the box caught it: never reinforced, only rebuilt or taken down.
                 bool ruin = b.wrecked || m.type.StartsWith(RuinTag);
                 if (act == Act.Rebuild && ruin) list.Add((new Rebuild { id = b.id }, b.pos));
@@ -280,6 +281,16 @@ namespace Hollowtide.UI
             }
             if (unitIds.Count > 0 && act == Act.Call) { var c = new CallUnits(); c.ids.AddRange(unitIds); list.Add((c, unitsAt)); }
             return list;
+        }
+
+        // A belt ruin (FTT-317): Rebuild and Take down go to the rules by the gap's own id.
+        static void AddGapCommand(List<(UiCommand cmd, Vector2 at)> list, Act act, int id, UiState s)
+        {
+            var gap = s.beltGaps.Find(x => x.id == id);
+            if (gap == null) return;
+            var at = (gap.from + gap.to) / 2f;
+            if (act == Act.Rebuild) list.Add((new Rebuild { id = gap.id }, at));
+            else if (act == Act.TakeDown) list.Add((new Remove { id = gap.id }, at));
         }
 
         // From the ladder on its bar row (the catalog's steps): null when it is at the top, or its kind has no ladder.

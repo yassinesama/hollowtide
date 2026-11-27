@@ -24,21 +24,25 @@ namespace Hollowtide.World
             return found;
         }
 
-        IEnumerator GatherMachineScene(string scene, string building, System.Func<string, bool> kindOk, bool crane)
+        IEnumerator GatherMachineScene(string scene, string building, System.Func<string, bool> kindOk, bool crane, Vector2 spot, Vector2 storeSpot, Vector2 beltFrom, Vector2 beltTo)
         {
             string dir = ShotDir(scene);
             yield return FishingPrepare();
             GrantPriceOf(building, "storehouse");
             if (!NodeNear(kindOk, out var node)) { Check("the map has a node for this machine", false, "none"); yield break; }
-            // The machine works into its own hopper (it holds ten): no belt, one move per item is all this proves. Spots round the node until the rules accept one.
+            // The machine's output holds one item (row outputCap 1) and stops until a belt takes it. The spots below are the ones the rules accept on the abbey,
+            // found and run by sim-tests/Game/GatherMachineSetupTests.cs (the camp with its belt makes 37 wood in 40 s, the mine 26 ore in 80 s, no hand taking items out).
             int id = -1; Vector2 at = default;
-            foreach (var off in new[] { new Vector2(2.5f, 0f), new Vector2(-2.5f, 0f), new Vector2(0f, 2.5f), new Vector2(0f, -2.5f), new Vector2(3.5f, 2f), new Vector2(-3.5f, -2f), new Vector2(2f, -3.5f), new Vector2(-2f, 3.5f), new Vector2(6f, 0f), new Vector2(-6f, 0f), new Vector2(0f, 6f), new Vector2(0f, -6f) })
-            {
-                yield return PlaceChecked(building, node + off, (i, p) => { id = i; at = p; });
-                if (id >= 0) break;
-            }
-            Check($"the {building} stands by its node", id >= 0, $"id {id}");
+            yield return PlaceChecked(building, spot, (i, p) => { id = i; at = p; });
+            Check($"the {building} stands where the rules accept it", id >= 0, $"id {id}");
             if (id < 0) yield break;
+            int store = -1;
+            yield return PlaceChecked("storehouse", storeSpot, (i, p) => store = i);
+            string beltVerdict = null;
+            runner.Send(new PlaceBelt { points = new List<Vector2> { beltFrom, beltTo } }, (ok, reason) => beltVerdict = ok ? "ok" : reason);
+            yield return WaitFor(() => beltVerdict != null, 5f);
+            Check("its belt to the storehouse is laid", store >= 0 && beltVerdict == "ok", $"storehouse {store}, belt {beltVerdict}");
+            const int target = 8;
             var home = WorldKit.ToWorld(at.x, at.y, 1.0f);
             WatchFrom(home);
             int made = 0;
@@ -66,11 +70,11 @@ namespace Hollowtide.World
             yield return PhotoAround(dir, crane ? "2-axe-down" : "1-pick-down", home, 6f);
             WatchFrom(home);
             Time.timeScale = 1f;
-            yield return WaitFor(() => made >= 8, 240f);
+            yield return WaitFor(() => made >= target, 120f);
             yield return new WaitForSeconds(2.5f);
             FeelHooks.BuildingProduced -= count;
             int hits = MakerPass.DipsStarted - hitsBefore, pulls = MakerPass.PullsStarted - pullsBefore;
-            Check("one hit for each item the rules gathered, counted from the game's own events", made >= 8 && hits == made, $"{made} items, {hits} hits");
+            Check("one hit for each item the rules gathered, counted from the game's own events", made >= target && hits == made, $"{made} items, {hits} hits");
             if (crane) Check("one pull of the rope for each item", pulls == made, $"{made} items, {pulls} pulls");
             Check("no worker walks to the trees or rocks", WorkLayer.WorkersShown == 0, $"{WorkLayer.WorkersShown} workers drawn");
             Check("nothing jumps between frames (under a quarter tile)", MakerPass.StepJumps == 0, $"{MakerPass.StepJumps} jumps, largest step {MakerPass.StepMax:0.00} m {MakerPass.StepWhere}");
@@ -95,7 +99,7 @@ namespace Hollowtide.World
             found(-1, default);
         }
 
-        IEnumerator LumberMachineScene() => GatherMachineScene("lumbermachine", "lumber_camp", k => k == "woods", true);
-        IEnumerator MineMachineScene() => GatherMachineScene("minemachine", "mine", k => k != "woods" && k != "pond" && k != null, false);
+        IEnumerator LumberMachineScene() => GatherMachineScene("lumbermachine", "lumber_camp", k => k == "woods", true, new Vector2(-12f, -1f), new Vector2(-12f, 3f), new Vector2(-12f, 0.5f), new Vector2(-12f, 1.5f));
+        IEnumerator MineMachineScene() => GatherMachineScene("minemachine", "mine", k => k != "woods" && k != "pond" && k != null, false, new Vector2(-12.5f, -10.5f), new Vector2(-9f, -10f), new Vector2(-11.5f, -10.5f), new Vector2(-10.5f, -10f));
     }
 }

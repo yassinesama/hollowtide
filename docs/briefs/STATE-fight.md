@@ -1,3 +1,11 @@
+# feed-the-towers-fight: state, 27 Nov, waves sized from upgrades (FTT-361, card waves-fit-upgrades)
+
+- content/upgrade_plans.py: four plans a night (neither, towers, workshops, mixed), equal spending in raw items (economy.raw_cost), steps and their fire level from the rows (unlockLevel, else material: hearthfire reinforceLevel, ironUpgradeLevel). held() bisects the night's row multiplier (economy_time.Night count=) at the margin 0.9. REACH: the base per night (my assumption, no long abbey game of his in the logs).
+- Sizing: size factor 1 when every upgrade plan holds and neither falls short by a tenth; capped by audit.py WAVE_STEP_MAX 1.6 over the night before (read with ast, DECIDED_STEPS exempt): those nights are "climbing". A night an upgrade plan loses at any size is decided by its bosses (night 9): open for him, OPEN_FOR_HIM in the test.
+- The factors go by hand into content/night_rows.py SCALE (times what was there). Build in scratch, never in content/ while he plays: scratchpad build_maps.sh (copy of content, headless_tool REPO pointed at the repo), then copy abbey.json, abbey-waves-design.json, two-gates.json, designs/two-gates.map.json in to commit.
+- economy_time: refined:<refiner>@<step>:... keys, the step's rateScale speeds the recipe; Night(count=) scales rows (at least one each), never a boss; pay counts the same.
+- Open: rerun after core's FTT-369 (Fletcher Iron step becomes a second cutter); nights 9 and 12 bosses for him.
+
 # feed-the-towers-fight: state, 27 Nov, every row has a calculator role (FTT-350, card calculator-covers-all)
 
 - content/economy.py ROLES: a building row's role is the first line whose "is" words it has (kind tower, kind extractor, shape junction, speed...); role(b) is the one reader, every kind compare in economy.py and economy_time.py goes through it. coverage(rows) gives (role, missing) for buildings, walls, items (raw, made, given by a map's startPile, plus ammo and food uses) and units (sent by a garrison or ironArms); uncovered(rows) the problem lines; --self-check prints them.

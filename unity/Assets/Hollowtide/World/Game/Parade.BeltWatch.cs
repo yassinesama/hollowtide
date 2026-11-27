@@ -141,8 +141,7 @@ namespace Hollowtide.World
                 yield return WaitFor(() => MakerPass.StepJumps > 0, 3f);
                 Check($"stretch {windows + 1}: a planted one metre jump is caught", MakerPass.StepJumps > 0, $"{MakerPass.StepJumps} caught, {MakerPass.StepSeen} pieces seen so far");
                 MakerPass.StepWatch(new Vector2(focus.x, focus.z), 60f);
-                BeltRenderer.HiddenMost = 0;
-                int jumpsSeen = 0; windows++;
+                    int jumpsSeen = 0; windows++;
                 for (float t = 0f; t < 45f; t += Time.unscaledDeltaTime)
                 {
                     FrameCap.Stir();

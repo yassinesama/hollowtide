@@ -312,6 +312,8 @@ namespace Hollowtide.World
             public string Stall;     // "" working, or node_empty, waiting_for_input, output_full, frozen
             public bool Wrecked;
             public bool Rising;      // a frame still going up: no work yet. A thing coming down keeps working, so this stays false for it
+            public float HandShare, HandSeconds;   // FTT-405: how far the oldest thing the rules hold back is through its wait (0 to 1, -1 none) and the row's wait
+            public Vector2 HandTile;                     // where that thing goes onto the belt (rules ground x, y), NaN when none
         }
         public static IReadOnlyList<Worksite> Worksites => worksites;
 
@@ -542,7 +544,7 @@ namespace Hollowtide.World
             string kind = Name(sim.BuildingNames, s.BuildingKind[i]);
             if (kind != null) buildingTurn[s.BuildingId[i]] = (kind, s.BuildingRotation[i]);
             if (kind != null && worksiteKinds != null && worksiteKinds.Contains(kind))
-                worksites.Add(new Worksite { BuildingId = s.BuildingId[i], Kind = kind, Node = s.BuildingWorkNode[i], Progress = Mathf.Clamp01(s.BuildingProgress[i]), Stall = StallName(s.BuildingStall[i]), Wrecked = s.BuildingWrecked[i], Rising = s.BuildingRising[i] });
+                worksites.Add(new Worksite { BuildingId = s.BuildingId[i], Kind = kind, Node = s.BuildingWorkNode[i], Progress = Mathf.Clamp01(s.BuildingProgress[i]), Stall = StallName(s.BuildingStall[i]), Wrecked = s.BuildingWrecked[i], Rising = s.BuildingRising[i], HandShare = i < s.BuildingHandoverShare.Length ? s.BuildingHandoverShare[i] : -1f, HandSeconds = i < s.BuildingHandoverSeconds.Length ? s.BuildingHandoverSeconds[i] : 0f, HandTile = i < s.BuildingHandoverTileX.Length ? new Vector2(s.BuildingHandoverTileX[i], s.BuildingHandoverTileY[i]) : new Vector2(float.NaN, float.NaN) });
             if (kind != null && storeKinds != null && storeKinds.Contains(kind))
             {
                 if (stores.Count == storePool.Count) storePool.Add(new Store());

@@ -59,7 +59,7 @@ namespace Hollowtide.World
             public Transform Hang; public Quaternion HangRest; public float HookDrop;   // FTT-315: a part that keeps hanging straight down while its parent swings (a fishing line), and how far the hook hangs below it (row words "hangs", "hookDrop")
             public Vector3 TapAxis = Vector3.right; public float TapDelay;   // FTT-339: the axis the tapping part swings about and how long after the item it starts (row words "tapAxis", "tapDelay")
             public List<LaneTool> Lt;   // FTT-372: a laned refiner's tools in pairs (row "laneTools", MakerPass.Lanes.cs)
-            public Crane Cr; public int Node; public float PieceWait; public int HeldMax = MostHeld;   // PieceWait: seconds after the item is made before its drawn piece leaves the machine (row word "pieceSeconds", else the dip)
+            public float HandShare = -1f, HandSeconds; public Vector2 HandTile; public Crane Cr; public int Node; public float PieceWait; public int HeldMax = MostHeld;   // PieceWait: seconds after the item is made before its drawn piece leaves the machine (row word "pieceSeconds", else the dip)
             //   // FTT-339: a gather machine's crane (row words "crane"...) and the node the rules say it works now
             public Choreo Fl;   // FTT-328: a whole cycle played from the rules' progress (the row's "choreo" block), null for a maker without one
             public readonly List<Piece> Pieces = new List<Piece>();
@@ -159,6 +159,7 @@ namespace Hollowtide.World
                 seen.Add(site.BuildingId);
                 m.Stall = site.Stall ?? "";
                 m.Progress = site.Progress;
+                m.HandShare = site.HandShare; m.HandSeconds = site.HandSeconds; m.HandTile = site.HandTile;
                 m.Node = site.Node;
                 // Off the camera's ground view, or in fog: nothing kept (its pieces go back to the pool) and nothing
                 // taken in until it is back on screen (14 Nov).
@@ -359,6 +360,30 @@ namespace Hollowtide.World
             m.Spinner.localRotation = Quaternion.AngleAxis(m.SpinAngle, m.SpinAxis);
         }
 
+        // FTT-405 (his rule: no building hides a belt item): the rules hold a made item back for the row's handoverSeconds and then put it on the belt tile in front of the machine.
+        // The made thing the drawing shows rides to that tile in the same time (HandShare 0 to 1), so when the belt item appears the drawn thing is exactly there and goes.
+        static Piece OldestHeld(Maker m)
+        {
+            foreach (var p in m.Pieces) if (p.Made && p.Held) return p;
+            return null;
+        }
+
+        static Vector3 HandTileWorld(Maker m, Vector3 waits)
+        {
+            var rp = m.Root.position;
+            return new Vector3(m.HandTile.x, Ground.At(m.HandTile.x, m.HandTile.y) + (waits.y - Ground.At(rp.x, rp.z)), m.HandTile.y);
+        }
+
+        // The place the held thing has reached on its way to the belt tile: from where it waits, at the tile's height above ground (the machine's own height above its ground).
+        static bool HandAt(Maker m, Piece p, Vector3 waits, out Vector3 at, out float share)
+        {
+            at = waits; share = m.HandShare;
+            if (m.Fl != null || share < 0f || float.IsNaN(m.HandTile.x) || OldestHeld(m) != p) return false;
+            var tile = HandTileWorld(m, waits);
+            at = Vector3.Lerp(waits, tile, Mathf.Clamp01(share));
+            return true;
+        }
+
         void Place(Maker m, Piece p)
         {
             if (m.How == "rod" || m.How == "gather") { RodPlace(m, p); return; }
@@ -374,6 +399,7 @@ namespace Hollowtide.World
             // The combiner's two kinds slide together while the vise works.
             if (m.How == "joiner" && !p.Made) side *= 1f - 0.6f * Mathf.Clamp01(p.Work / WorkSeconds);
             at += across * side;
+            if (p.Made && p.Held && HandAt(m, p, at, out var handed, out _)) at = handed;
             if (p.HasEntry)
             {
                 // The offset to where the belt item went in closes at a steady walking pace (a slow frame counts as 50 ms), so a piece never moves more than a few cm a frame.
@@ -581,8 +607,6 @@ namespace Hollowtide.World
                 became.OutSpeed = (m.Half * 2f - start) / (OutSeconds + queued);
                 m.Pieces.Add(became);
                 if (watched == null && shotFolder != null && m.Kind == shotKind && shotsTaken == 2) watched = became;
-                var exitTile = m.Root.position + m.OutDir * (m.Half + 0.5f);
-                BeltRenderer.Hide(new Vector2(exitTile.x, exitTile.z), 0.75f, OutSeconds + queued);
             }
             if (m.How == "kiln")
             {
@@ -595,11 +619,10 @@ namespace Hollowtide.World
         // bug": it used to ride out on Produced even with the out belt full). The first made item waiting at the working
         // part, of that kind if one is, rides out of the front now. From the first ItemOut on, every made item waits
         // for its own (outSeen); a sim that never sends it keeps the old ride out on Produced.
-        static bool outSeen;
+        static bool outSeen = true;   // FTT-405: every sim since the handover sends ItemOut: a made thing always waits for its own (no ride out on Produced)
 
         void Out(int building, string item, Vector3 at)
         {
-            outSeen = true;
             if (!makers.TryGetValue(building, out var m) || !m.InView) return;
             Piece go = null, any = null;
             foreach (var p in m.Pieces)
@@ -612,10 +635,9 @@ namespace Hollowtide.World
             if (go == null) return;
             if (m.How == "rod" || m.How == "gather") { RodOut(m, go, at); return; }
             if (m.Fl != null) { go.LeaveAt = Time.time + LeaveSeconds; return; }   // a choreographed maker's arrow waits at the out edge, where the belt item appears: it goes a moment after, no ride and no hiding
-            go.Held = false;
-            go.OutSpeed = (m.Half * 2f - go.Along) / OutSeconds;
-            var exitTile = m.Root.position + m.OutDir * (m.Half + 0.5f);
-            BeltRenderer.Hide(new Vector2(exitTile.x, exitTile.z), 0.75f, OutSeconds);
+            // The belt item is on its tile now, where the drawn thing has just arrived: the drawn thing goes at once, nothing is hidden.
+            if (go == watched) watched = null;
+            Drop(go); m.Pieces.Remove(go);
         }
 
         // The bundle at the blade is cut once the sim's work is CutAt done (Yassine, 8 Nov: "cut in two and bam, planks
@@ -736,12 +758,7 @@ namespace Hollowtide.World
                 p.Along = Mathf.Max(p.Along, m.Half - 0.05f * cut);
                 p.MadeAt = p.Along;
                 p.Held = outSeen;   // with ItemOut, the planks wait at the blade until they really leave
-                if (!p.Held)
-                {
-                    p.OutSpeed = (m.Half * 2f - p.Along) / OutSeconds;
-                    var exitTile = m.Root.position + m.OutDir * (m.Half + 0.5f);
-                    BeltRenderer.Hide(new Vector2(exitTile.x, exitTile.z), 0.75f, OutSeconds);
-                }
+                if (!p.Held) p.OutSpeed = (m.Half * 2f - p.Along) / OutSeconds;
                 var plank = Make(made, 1f);
                 if (p.Split)
                 {

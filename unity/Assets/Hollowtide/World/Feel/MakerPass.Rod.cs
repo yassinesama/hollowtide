@@ -23,46 +23,31 @@ namespace Hollowtide.World
             FishCaught++;
         }
 
-        // The rules say a fish left: its belt item is on the belt now and runs on at belt speed. It stays hidden (by the exit tile and the next two
-        // metres) until the drawn fish has come down the chute and caught up with it, then the fish goes and the belt item shows in its place.
+        // The rules say the fish left: its belt item is on the belt tile now, where the drawn fish has just arrived (it rode there while the rules held it, RodPlace), so the drawn fish goes at once. Nothing is hidden.
         void RodOut(Maker m, Piece p, Vector3 beltAt)
         {
-            bool gather = m.How == "gather";
-            if (gather)
-            {
-                // a gather machine has no single out side the rules name: its belt is where the item went, so the piece goes that way (snapped square)
-                var d = beltAt - m.Root.position; d.y = 0f;
-                if (d.sqrMagnitude > 0.01f) p.Way = Snap(d);
-                p.SlideAt = Mathf.Max(p.Work, m.PieceWait);
-                p.Belt = beltAt; p.HasBelt = true;
-            }
-            var way = p.Way != Vector3.zero ? p.Way : m.OutDir;
-            float remaining = Mathf.Max(0f, (gather ? p.SlideAt : m.PieceWait) + SlideSeconds - p.Work) / Mathf.Max(1, FeelHooks.GameSpeed);
-            p.OutAt = Time.time;
-            p.LeaveAt = Time.time + remaining + LeaveSeconds;
-            if (remaining <= 0f) return;
-            var exitTile = m.Root.position + way * (m.Half + 0.5f);
-            // The spot follows the one belt item that left, round corners too (the fish below follows it): it holds that item, not the belt round it.
-            BeltRenderer.HideRiding(new Vector2(exitTile.x, exitTile.z), Vector2.zero, 0.2f, remaining + LeaveSeconds);
+            if (p == watched) watched = null;
+            Drop(p); m.Pieces.Remove(p);
         }
 
-        // Hidden until the hook is at the water (half the dip), then on the hook, then sliding to the out edge, then held there.
+        // Hidden until the hook is at the water (half the dip), then on the hook for the dip, then riding to the belt tile for the rest of the row's handoverSeconds (the rules' own share),
+        // so it arrives as the belt item appears. A gather machine names no out side: the tile the rules name is where it goes.
         void RodPlace(Maker m, Piece p)
         {
             float dt = Time.deltaTime * FeelHooks.GameSpeed, dip = Mathf.Max(0.1f, m.PieceWait);
             p.Work += dt;
             var way = p.Way != Vector3.zero ? p.Way : m.OutDir;
-            float travel = p.OutAt >= 0f ? 1.5f * FeelHooks.BeltSpeedScale * FeelHooks.GameSpeed * (Time.time - p.OutAt) : 0f;
-            var edge = p.HasBelt ? new Vector3(p.Belt.x, m.Root.position.y + BeltRenderer.Top, p.Belt.z) + way * travel : m.Root.position + Vector3.up * BeltRenderer.Top + way * (m.Half + travel);   // a gather piece ends where the rules put its belt item   // once it left, the belt item runs on from the edge: the fish follows it
             Vector3 at; bool show = p.Work >= dip * 0.5f;
             var hook = (m.Hang != null ? m.Hang.position : m.Root.position) + Vector3.down * m.HookDrop;
-            if (p.Work < dip) at = hook;
-            else
+            at = hook;
+            if (HandAt(m, p, hook, out var handed, out float share))
             {
-                if (p.Born < 0f) { p.Born = 1f; p.Entry = hook; }
-                float k = m.How == "gather" && p.OutAt < 0f ? 0f : Mathf.Clamp01((p.Work - (p.SlideAt >= 0f ? p.SlideAt : dip)) / SlideSeconds);   // a gather machine's piece waits at its chute until the rules say where it went
-                at = Vector3.Lerp(p.Entry, edge, k * k * (3f - 2f * k));
-                if (k >= 1f && p.LeaveAt > 0f && Time.time >= p.LeaveAt) p.Held = false;
+                // the first part of the wait is the dip on the hook, the rest is the ride
+                float elapsed = share * m.HandSeconds, k = Mathf.Clamp01((elapsed - dip) / Mathf.Max(0.05f, m.HandSeconds - dip));
+                var tile = HandTileWorld(m, hook);
+                at = Vector3.Lerp(hook, tile, k * k * (3f - 2f * k));
+                var d = tile - hook; d.y = 0f;
+                if (d.sqrMagnitude > 0.01f) way = Snap(d);
             }
             var look = FeelHooks.Item(p.Item);
             var turn = Quaternion.LookRotation(way, Vector3.up) * (look.HasValue ? look.Value.Turn : Quaternion.identity);

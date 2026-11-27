@@ -84,7 +84,6 @@ namespace Hollowtide.World
             FeelHooks.BuildingProduced += count; FeelHooks.NodeDry += emptied; FeelHooks.NodePulled += pull;
             int hitsBefore = MakerPass.HitsBy.TryGetValue(id, out int h0) ? h0 : 0, pullsBefore = MakerPass.PullsBy.TryGetValue(id, out int p0) ? p0 : 0;
             MakerPass.StepWatch(at, 4f);
-            BeltRenderer.HiddenMost = 0;
             yield return WaitFor(() => made >= 1, 90f);
             yield return WaitFor(() => MakerPass.TapNow > 0.95f, 60f);
             Time.timeScale = 0f;

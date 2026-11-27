@@ -22,14 +22,6 @@ namespace Hollowtide.World
         public const float ItemScale = 1f;   // the oak items are made at belt size (0.6 long); was 0.6 for the old ones
         public const float Top = 0.24f;
 
-        // Short-lived spots where belt items are not drawn: a maker that draws its own item leaving (the sawmill's
-        // planks sliding off the table) hides the sim's copy on the first output tile until its own reaches it.
-        // FTT-368 (his "no wood drawn after the junction near the lumber camp"): a spot can FOLLOW the one belt item that left (riding), so a corner,
-        // a junction or a game speed does not matter: it holds that item and no other. A plain spot (Hide) stays where it is.
-        sealed class Spot { public Vector2 at, centre; public float radius, until; public bool riding; }
-        static readonly List<Spot> hidden = new List<Spot>();
-        public static void Hide(Vector2 at, float radius, float seconds) => hidden.Add(new Spot { at = at, centre = at, radius = radius, until = Time.time + seconds });
-        public static void HideRiding(Vector2 at, Vector2 vel, float radius, float seconds) => hidden.Add(new Spot { at = at, centre = at, radius = 0.2f, until = Time.time + seconds, riding = true });
         readonly HashSet<int> elevatorTiles = new HashSet<int>();
         // FTT-384: the two tiles of a belt elevator are drawn by the elevator drawing (WorldGame.Elevators.cs), never as flat belt tiles; an item riding one is drawn on its plate there.
         void NoteElevatorTiles(RenderSnapshot cur)
@@ -39,39 +31,9 @@ namespace Hollowtide.World
         }
         bool OnElevator(RenderSnapshot cur, int tile) => elevatorTiles.Count > 0 && elevatorTiles.Contains(cur.BeltId[tile]);
         bool Drawable(RenderSnapshot cur, int item, int kind) => kind >= 0 && kind < batches.Count && cur.ItemRide[item] < 0f;
-        public static int ItemsHidden => hiddenFrame == Time.frameCount ? hiddenNow : 0;   // check (FTT-410): belt items a hide spot held back this frame
-        public static int HiddenMost;   // check: the most belt items hidden at once in one frame (a spot holds one)
-        static int hiddenNow, hiddenFrame = -1;
-        // Once a frame, before the items are drawn: each riding spot moves to the belt item nearest to it (within a metre), where it was last frame.
-        static void FollowSpots(RenderSnapshot cur, float alpha)
-        {
-            for (int h = hidden.Count - 1; h >= 0; h--)
-            {
-                if (Time.time > hidden[h].until) { hidden.RemoveAt(h); continue; }
-                if (!hidden[h].riding) continue;
-                float best = 1f; var at = hidden[h].centre;
-                for (int i = 0; i < cur.BeltItemCount; i++)
-                {
-                    var p = new Vector2(Mathf.Lerp(cur.ItemPrevX[i], cur.ItemX[i], alpha), Mathf.Lerp(cur.ItemPrevY[i], cur.ItemY[i], alpha));
-                    float d = (p - hidden[h].centre).magnitude;
-                    if (d < best) { best = d; at = p; }
-                }
-                hidden[h].centre = at;
-            }
-        }
-        static bool Hidden(float x, float y)
-        {
-            for (int h = hidden.Count - 1; h >= 0; h--)
-            {
-                if ((new Vector2(x, y) - hidden[h].centre).sqrMagnitude <= hidden[h].radius * hidden[h].radius)
-                {
-                    if (hiddenFrame != Time.frameCount) { hiddenFrame = Time.frameCount; hiddenNow = 0; }
-                    HiddenMost = Mathf.Max(HiddenMost, ++hiddenNow);
-                    return true;
-                }
-            }
-            return false;
-        }
+        // FTT-405 (his rule: no building hides a belt item): every belt item the rules hold and the view shows is drawn, one tally a frame to prove it. A machine's made thing rides to the belt on its own (MakerPass) while the rules hold the item back (handover).
+        public static int ItemsHidden => tallyFrame == Time.frameCount ? tallyWanted - tallyDrawn : 0;
+        static int tallyWanted, tallyDrawn, tallyFrame = -1;
 
         // Per item kind: the mesh and material to draw it with, and its size. Filled by the game layer.
         public readonly List<ItemLook> Looks = new List<ItemLook>();
@@ -286,14 +248,14 @@ namespace Hollowtide.World
             foreach (var b in batches) b.Clear();
             // Each item slides from where it was one tick ago to where it is, one tick late like the hero.
             // Never ahead of the sim: a guess slides a blocked item forward, then the next tick snaps it back.
-            if (hidden.Count > 0) FollowSpots(cur, alpha);
+            tallyFrame = Time.frameCount; tallyWanted = tallyDrawn = 0;
             for (int i = 0; i < cur.BeltItemCount; i++)
             {
                 int k = cur.ItemKind[i];
                 if (!Drawable(cur, i, k)) continue;
                 float x = Mathf.Lerp(cur.ItemPrevX[i], cur.ItemX[i], alpha), y = Mathf.Lerp(cur.ItemPrevY[i], cur.ItemY[i], alpha);
                 if (!view.Contains(new Vector2(x, y))) continue;
-                if (hidden.Count > 0 && Hidden(x, y)) continue;
+                tallyWanted++;
                 var look = Looks[k];
                 var dir = new Vector3(cur.ItemDirX[i], 0, cur.ItemDirY[i]);
                 float height = Top + look.Lift * ItemScale + ItemTilt(x, y);   // on a tilted piece it rides the slope
@@ -306,7 +268,7 @@ namespace Hollowtide.World
                 var drawnAt = WorldKit.ToWorld(x, y, height);
                 MakerPass.StepNote(drawnAt, "belt " + (ItemNames != null && k < ItemNames.Count ? ItemNames[k] : k.ToString()));   // FTT-321: the step check sees every drawn belt item
                 if (beds.Count > 0) NoteEntry(new Vector2(x, y), k, drawnAt);
-                batches[k].Add(Matrix4x4.TRS(drawnAt, rot, look.Scale * ItemScale));
+                batches[k].Add(Matrix4x4.TRS(drawnAt, rot, look.Scale * ItemScale)); tallyDrawn++;
             }
             // Items hopping off a belt into a tower beside it (17 Nov, sim 017ee9e): a short arc from the tile into the building, smaller
             // as it goes in, then gone.

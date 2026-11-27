@@ -159,5 +159,37 @@ class Calc(unittest.TestCase):
         self.assertIn("night 5 east", next(l for l in out.getvalue().splitlines() if l.startswith("nights over 1.0")))
 
 
+class SheetWaves(unittest.TestCase):
+    """The sheet's own wave words (card two-gates-harder): "nightScale" grows the night rows only, "days" swaps and adds day rows."""
+
+    SRC = {"night": 3, "byRift": {"rift_a": [{"enemy": "runner", "count": 10, "groups": 1}]}, "bosses": [],
+           "day": {"byRift": {"rift_a": [{"enemy": "runner", "count": 10, "groups": 3}, {"enemy": "bone_archer", "count": 2, "groups": 2}]}}}
+
+    def test_night_scale_grows_the_night_not_the_day(self):
+        night = map_sheet.split_night(self.SRC, {"east": 0.5}, "east", 1.2)
+        self.assertEqual(night["byRift"]["rift_east"][0]["count"], 6)                          # 10 times 0.5 times 1.2
+        self.assertEqual([r["count"] for r in night["day"]["byRift"]["rift_east"]], [5, 1])    # the day only shared, not grown
+
+    def test_days_swap_and_add_on_every_side_of_the_night(self):
+        night = map_sheet.split_night(self.SRC, {"east": 0.5, "west": 0.5}, "east")
+        got = map_sheet.with_day(night, {"swap": {"bone_archer": "bone_archer_blue"}, "add": [{"enemy": "bat", "count": 2, "groups": 2}]})
+        for rift in ("rift_east", "rift_west"):
+            self.assertEqual([r["enemy"] for r in got["day"]["byRift"][rift]], ["runner", "bone_archer_blue", "bat"])
+        self.assertEqual(night["day"]["byRift"]["rift_east"][1]["enemy"], "bone_archer")      # the night it was given is not changed
+        self.assertIs(map_sheet.with_day(night, None), night)
+
+    def test_the_two_gates_days_follow_his_words(self):
+        with open(os.path.join(CONTENT, "maps", "designs", "two-gates.sheet.json")) as f:
+            waves, _moons = map_sheet.waves_from_sheet(json.load(f))
+        for night in waves["nights"]:
+            if night["night"] < 2:
+                continue
+            day = [r for rs in night["day"]["byRift"].values() for r in rs]
+            kinds = {r["enemy"] for r in day}
+            self.assertTrue(kinds & {"bat", "carrion_kite"}, f"day {night['night']} has no flyer")
+            self.assertTrue(kinds & {"bone_archer", "bone_archer_blue"}, f"day {night['night']} has no archer")
+            self.assertNotIn("bone_archer" if night["night"] <= 4 else "bone_archer_blue", kinds, f"day {night['night']} has the wrong archer")
+
+
 if __name__ == "__main__":
     unittest.main()

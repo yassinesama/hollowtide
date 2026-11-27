@@ -244,6 +244,15 @@
   ],
   "calc": {
     "waves": "abbey",
+    "nightScale": 1.15,
+    "days": {
+      "2": {"add": [{"enemy": "bat", "count": 2, "groups": 2, "secondsApart": 0, "delaySeconds": 0}, {"enemy": "bone_archer_blue", "count": 2, "groups": 2, "secondsApart": 0, "delaySeconds": 0}]},
+      "3": {"swap": {"bone_archer": "bone_archer_blue"}, "add": [{"enemy": "bat", "count": 2, "groups": 2, "secondsApart": 0, "delaySeconds": 0}]},
+      "4": {"swap": {"bone_archer": "bone_archer_blue"}, "add": [{"enemy": "bat", "count": 3, "groups": 3, "secondsApart": 0, "delaySeconds": 0}]},
+      "5": {"add": [{"enemy": "bat", "count": 3, "groups": 3, "secondsApart": 0, "delaySeconds": 0}]},
+      "6": {"add": [{"enemy": "bat", "count": 3, "groups": 3, "secondsApart": 0, "delaySeconds": 0}]},
+      "7": {"add": [{"enemy": "bat", "count": 3, "groups": 3, "secondsApart": 0, "delaySeconds": 0}, {"enemy": "carrion_kite", "count": 1, "groups": 1, "secondsApart": 0, "delaySeconds": 0}]}
+    },
     "base": {
       "east": "arrow_tower=12,volley_tower=8,ballista_mast=5,camps=4,belt_camps=3,unloaders=1",
       "west": "arrow_tower=12,volley_tower=8,ballista_mast=5,camps=4,belt_camps=3,unloaders=1"

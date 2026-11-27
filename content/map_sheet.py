@@ -12,6 +12,8 @@ Numbers of the game (speeds, wall price, camp cap, mines per deposit) are read f
 Usage (from the repo root):
   make map-sheet-draw SHEET=content/maps/designs/two-gates.sheet.json      (writes the drawing beside the sheet, the picture in tmp/map-sheet/)
   make map-sheet-measure DESIGN="content/maps/designs/two-gates.map.json content/maps/designs/abbey-copy.map.json"
+  python3 -I content/map_sheet.py waves content/maps/designs/two-gates.sheet.json   (only the drawing's waves from the sheet's calc
+           block: its schedule, "nightScale" and "days"; then python3 -I content/safe_map.py two-gates)
 """
 import heapq
 import json
@@ -533,8 +535,9 @@ def measure(design):
 
 # ----- calc: the calculator, per night and per side -----
 
-def split_night(src, shares, boss_side):
-    """One night of a wave file shared out between the sides: every row of the night, its count times the side's share (rounded), the
+def split_night(src, shares, boss_side, night_scale=1.0):
+    """One night of a wave file shared out between the sides: every row of the night, its count times the side's share times night_scale
+    (the sheet's "nightScale", 1.0 when not written; the day rows are not scaled by it) rounded, the
     day rows the same way. A row some other row follows keeps at least one monster on each side that has a share (or the follower would
     wait for nobody). The boss rows go whole to boss_side; a row that follows a boss kind keeps following it on boss_side and loses its
     follows words on the other side (nothing there to keep pace with).
@@ -548,9 +551,10 @@ def split_night(src, shares, boss_side):
         rows = rows_of(block)
         led = {r["follows"] for r in rows if r.get("follows")}
         per_side = {side: [] for side in shares}
+        scale = night_scale if key == "byRift" else 1.0
         for r in rows:
             for side, share in shares.items():
-                count = round(r.get("count", 0) * share)
+                count = round(r.get("count", 0) * share * scale)
                 if r["enemy"] in led and r.get("count", 0) > 0:
                     count = max(1, count)
                 if count <= 0:
@@ -585,14 +589,31 @@ def schedule_of(spec):
     return {n: {k: v for k, v in sides.items() if k not in ("bossSide", "bossSides")} for n, sides in schedule.items()}, boss_side
 
 
-def side_nights(wave_nights, schedule, side, boss_side):
+def with_day(night, day_spec):
+    """The night with the sheet's own day rows for it (26 Nov, card two-gates-harder, his words: "a few flying monsters during the day to
+    bother and challenge the player; and archers poking during the day, blue archers first, then red ones"). day_spec is the sheet's
+    "days" entry for that night: "swap" {enemy: enemy} renames the day rows the wave file gave, "add" [rows] puts each row on every side
+    that has the night. A night with no entry is returned as it was."""
+    if not day_spec:
+        return night
+    sides = list(night["byRift"])
+    day = {rift: [dict(r) for r in night.get("day", {}).get("byRift", {}).get(rift, [])] for rift in sides}
+    swap = day_spec.get("swap", {})
+    for rift in sides:
+        for r in day[rift]:
+            r["enemy"] = swap.get(r["enemy"], r["enemy"])
+        day[rift] += [dict(r) for r in day_spec.get("add", [])]
+    return dict(night, day={"byRift": day})
+
+
+def side_nights(wave_nights, schedule, side, boss_side, night_scale=1.0):
     """The night rows one side of the map gets (what the calculator reads for that side): split_night's rows of that side only, the
     boss rows only when the boss is that side's (the calculator measures the crowd; the bosses are printed apart, see calc). A side not in the schedule for a night gets no row."""
     out = []
     for n in sorted(schedule):
         if not schedule[n].get(side):
             continue
-        night = split_night(wave_nights[n], schedule[n], boss_side[n])
+        night = split_night(wave_nights[n], schedule[n], boss_side[n], night_scale)
         out.append({"night": n, "byRift": {"rift_" + side: night["byRift"].get("rift_" + side, [])},
                     "bosses": []})   # the crowd only: a boss is one body no split can balance, calc prints it apart
     return out
@@ -611,7 +632,8 @@ def waves_from_sheet(sheet):
     for src in sorted(wv["nights"], key=lambda n: n["night"]):
         if src["night"] not in schedule:
             raise SystemExit(f"map sheet: night {src['night']} of {spec['waves']} is not in the sheet's schedule")
-        nights.append(split_night(src, schedule[src["night"]], boss_side[src["night"]]))
+        night = split_night(src, schedule[src["night"]], boss_side[src["night"]], float(spec.get("nightScale", 1.0)))
+        nights.append(with_day(night, spec.get("days", {}).get(str(src["night"]))))
     waves = dict(wv, nights=nights)
     if "afterLastNight" in wv:
         after = dict(wv["afterLastNight"])
@@ -645,7 +667,7 @@ def calc(sheet):
     results = {}
     results_abbey = abbey_numbers(spec, sorted(schedule))
     for side, base_text in spec["base"].items():
-        side_rows = dict(rows, map=dict(rows["map"], waves=dict(wv, nights=side_nights(wave_nights, schedule, side, boss_side))))
+        side_rows = dict(rows, map=dict(rows["map"], waves=dict(wv, nights=side_nights(wave_nights, schedule, side, boss_side, float(spec.get("nightScale", 1.0))))))
         side_ctx = dict(ctx, rows=side_rows)
         base = ET.parse_base(base_text)
         for n in sorted(schedule):
@@ -774,6 +796,16 @@ def main():
         print(f"wrote {out}")
         print(f"picture {shot}")
         args = [out] + args[1:]
+    if cmd == "waves":   # only the waves and moons of the drawing beside the sheet, the rest of it (a later riftOut, say) kept as it is
+        sheet = json.load(open(args[0]))
+        out = os.path.join(os.path.dirname(os.path.abspath(args[0])), sheet["name"] + ".map.json")
+        with open(out) as f:
+            design = json.load(f)
+        design["waves"], design["moons"] = waves_from_sheet(sheet)
+        with open(out, "w") as f:
+            json.dump(design, f, indent=0)
+        print(f"wrote the waves of {out}")
+        return
     if cmd == "calc":
         results, bosses = calc(json.load(open(args[0])))
         print_calc(results, bosses)

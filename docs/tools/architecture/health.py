@@ -345,16 +345,26 @@ def renamed():
     for table in ("enemies.json", "buildings.json", "units.json", "items.json"):
         rows = _json.loads(staged("", "content/" + table) or "{}")
         current |= {str(r.get(f, "")).strip().lower() for r in rows.values() if isinstance(r, dict) for f in ("displayName", "name", "plural")}
-    found = []
     listing = subprocess.run(["git", "-C", ROOT, "ls-files", "--cached", "content/*.json"], capture_output=True, text=True).stdout.split()
-    for path in listing:
-        text = staged("", path) or ""
+    found = stale_names(old_words, current, {path: staged("", path) or "" for path in listing})
+    return found, ("renames carried into the texts" if not found else f"{len(found)} texts keep an old name")
+
+
+def stale_names(old_words, current, texts):
+    """The lines of renamed(): every content text that still says a thing's old shown name. old_words {old word: (id, new word)},
+    current: the shown names of today (lower case), texts {path: text}. Tested by rename_test.py.
+    27 Nov (FTT-335): the mage could not be shown as "Mage" because its id, pyromancer, holds the old name. A quoted string that is
+    exactly a renamed thing's id (its row key, "unit": "pyromancer") is a reference, not a text the player reads: it is left out."""
+    ids = {tid.lower() for tid, _ in old_words.values()}
+    found = []
+    for path, text in texts.items():
+        text = re.sub(r'"([A-Za-z0-9_]+)"', lambda m: '""' if m.group(1).lower() in ids else m.group(0), text)
         for was, (tid, now) in old_words.items():
             if was.lower() in current:
                 continue
             if re.search(r"\b" + re.escape(was) + r"\b", text, re.I):
                 found.append(f"RENAME {tid} is now \"{now}\", but {path} still says \"{was}\"")
-    return found, ("renames carried into the texts" if not found else f"{len(found)} texts keep an old name")
+    return found
 
 
 def ceilings_only_fall():

@@ -512,6 +512,10 @@ tidy:
 health-why:
 	@python3 -I docs/tools/architecture/target_suite.py --tools --why
 
+# The tests of the commit gate's rename check (a renamed thing's id is not a stale text; a sentence with the old name is). Plain python.
+rename-test:
+	@python3 -I docs/tools/architecture/rename_test.py
+
 # Commits since SINCE that touched more than one owner's folders (CONTRACT.md section 1); run before a push.
 SINCE ?= 2026-11-03
 owner-check:

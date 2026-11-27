@@ -32,7 +32,8 @@ namespace Hollowtide.World
             p.LeaveAt = Time.time + remaining + LeaveSeconds;
             if (remaining <= 0f) return;
             var exitTile = m.Root.position + m.OutDir * (m.Half + 0.5f);
-            BeltRenderer.Hide(new Vector2(exitTile.x, exitTile.z), 2.5f, remaining + LeaveSeconds);
+            float reach = 1.5f + 1.5f * FeelHooks.BeltSpeedScale * Mathf.Max(1, FeelHooks.GameSpeed) * (remaining + LeaveSeconds);   // the hidden circle must hold the item for as long as the fish is on its way
+            BeltRenderer.Hide(new Vector2(exitTile.x, exitTile.z), reach, remaining + LeaveSeconds);
         }
 
         // Hidden until the hook is at the water (half the dip), then on the hook, then sliding to the out edge, then held there.

@@ -18,10 +18,10 @@ namespace Hollowtide.Sim.Tests.Game
         readonly ITestOutputHelper output;
         public BuildingMatrixTests(ITestOutputHelper output) { this.output = output; }
 
-        static Hollowtide.Game.Sim New()
+        static Hollowtide.Game.Sim New(MapData map = null)
         {
             var o = new SimOptions { IgnoreFog = true, StartLevel = 99, FireCannotGoOut = true, CrowdSpacingScale = 1f };
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, o);
+            var sim = Hollowtide.Game.Sim.Create(map ?? G.Map(), G.Content(), 1, o);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugHeroGodMode(true)).Ok);
@@ -126,6 +126,14 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = New();
             var t = sim.Content.Tables;
             var k = t.Buildings[t.FindBuilding(name)];
+            // 27 Nov, FTT-313: a gather building whose node kind the first map does not have (the fishing machine's pond is on the abbey only) is
+            // tried on the abbey, which has every node kind
+            if (k.Role == BuildingRole.Extractor && !sim.Map.Nodes.Any(n => { int nk = t.NodeKinds.Find(n.Kind); return nk >= 0 && k.Works(nk); }))
+            {
+                sim = New(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json")));
+                t = sim.Content.Tables;
+                k = t.Buildings[t.FindBuilding(name)];
+            }
             // 1. placed from an empty pile plus its price, which it takes exactly
             EmptyPile(sim);
             GivePrice(sim, k.Cost);

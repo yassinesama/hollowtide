@@ -629,7 +629,7 @@ namespace Hollowtide.View
                     for (int k = 0; k < b.Stock.Length && hn < RenderSnapshot.MaxHoppers; k++)
                         if (k != b.Ammo && b.Stock[k] > 0) { s.HopperItem[hb + hn] = k; s.HopperCount[hb + hn] = b.Stock[k]; hn++; }
                 }
-                s.HopperN[bc] = hn;
+                s.HopperN[bc] = hn; s.FillHandover(sim.World, bc, b);   // FTT-391: where a held thing goes onto the belt
                 bool tower = st.IsTower(b);
                 s.BuildingId[bc] = b.Id; s.BuildingKind[bc] = b.Kind; s.BuildingRotation[bc] = b.Rotation;
                 {

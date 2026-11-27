@@ -45,6 +45,10 @@ Int32[] BuildingFilterSide
 String[] BuildingFocus
 Boolean[] BuildingGateOpen
 Single[] BuildingHalf
+Single[] BuildingHandoverSeconds
+Single[] BuildingHandoverShare
+Single[] BuildingHandoverTileX
+Single[] BuildingHandoverTileY
 Single[] BuildingHeroBoost
 Boolean[] BuildingHeroBoosted
 Byte[] BuildingHoldFire

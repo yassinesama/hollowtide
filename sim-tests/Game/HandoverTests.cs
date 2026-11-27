@@ -124,5 +124,37 @@ namespace Hollowtide.Sim.Tests.Game
             }
             Assert.InRange(seen, 0f, 1f);
         }
+
+        [Fact]
+        public void While_a_thing_is_held_the_picture_says_how_far_its_wait_is_and_the_belt_tile_it_goes_onto()
+        {
+            var sim = New(1.0f);
+            int id = Mill(sim);
+            var w = sim.World;
+            var edge = w.BeltPieces.items[w.BeltOn(w.Grid.CellOf(G.T(11, 9)))].From;
+            var snap = new Hollowtide.Bridge.RenderSnapshot(Hollowtide.Bridge.Caps.Default(false));
+            var filler = new Hollowtide.View.SnapshotFiller(sim);
+            var buf = new EventBuffer(64);
+            bool seenHeld = false, seenFree = false;
+            for (int t = 0; t < 30 * Second && !(seenHeld && seenFree); t++)
+            {
+                w.Buildings.TryResolve(id, out int s);
+                w.Insert(ref w.Buildings.items[s], sim.State.ItemIndex("wood"), buf);
+                sim.Tick();
+                filler.Fill(snap);
+                int bc = System.Array.IndexOf(snap.BuildingId, id, 0, snap.BuildingCount);
+                Assert.True(bc >= 0);
+                Assert.Equal(1.0f, snap.BuildingHandoverSeconds[bc]);
+                if (snap.BuildingHandoverShare[bc] >= 0f)
+                {
+                    seenHeld = true;
+                    Assert.InRange(snap.BuildingHandoverShare[bc], 0f, 1f);
+                    Assert.True(Vec2.Dist(new Vec2(snap.BuildingHandoverTileX[bc], snap.BuildingHandoverTileY[bc]), edge) < 1e-3f, "the held thing's belt tile");
+                }
+                else if (seenHeld) { seenFree = true; Assert.True(float.IsNaN(snap.BuildingHandoverTileX[bc])); }
+            }
+            Assert.True(seenHeld, "nothing was ever held back");
+            Assert.True(seenFree, "the picture still shows a held thing after its wait");
+        }
     }
 }

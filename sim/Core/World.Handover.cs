@@ -60,7 +60,17 @@ namespace Hollowtide.Core
         /// <summary>How many of this item the building holds back now (made less than its handover time ago). Drops the ones whose time has come.</summary>
         int HeldBack(int id, int item)
         {
-            if (handover == null || !handover.TryGetValue(id, out var q)) return 0;
+            if (!Drain(id, out var q)) return 0;
+            int held = 0;
+            for (int i = 0; i < q.Count; i++) if (q.Item[i] == item) held++;
+            return held;
+        }
+
+        /// <summary>Drops the held things whose time has come; q what is still held. False when nothing is.</summary>
+        bool Drain(int id, out HandoverQueue q)
+        {
+            q = default;
+            if (handover == null || !handover.TryGetValue(id, out q)) return false;
             int k = 0;
             while (k < q.Count && q.Ready[k] <= Tick) k++;
             if (k > 0)
@@ -69,9 +79,7 @@ namespace Hollowtide.Core
                 q.Count -= k;
                 if (q.Count == 0) handover.Remove(id); else handover[id] = q;
             }
-            int held = 0;
-            for (int i = 0; i < q.Count; i++) if (q.Item[i] == item) held++;
-            return held;
+            return q.Count > 0;
         }
 
         /// <summary>The first item of this building's output that may leave now (none held back for it), -1 none.</summary>
@@ -82,10 +90,24 @@ namespace Hollowtide.Core
             return -1;
         }
 
+        /// <summary>
+        /// For the drawing (FTT-391, gatherers name no out side, so only the rules know): where the thing this building holds back will go onto
+        /// a belt, the edge of its next way out (a belt tile's in edge, a fork's or a building's centre), so the piece slides there while it
+        /// waits. False when it holds nothing back or has no way out.
+        /// </summary>
+        public bool HandoverTo(in Building b, out Vec2 at)
+        {
+            at = default;
+            if (!Drain(b.Id, out _) || b.OutWayCount == 0) return false;
+            var way = b.OutWays[b.OutRoundRobin % b.OutWayCount];
+            at = way.Kind == OutWayKind.BeltStart ? BeltPieces.items[way.Slot].From : way.Kind == OutWayKind.Fork ? Splitters.items[way.Slot].Pos : Buildings.items[way.Slot].Pos;
+            return true;
+        }
+
         /// <summary>For the drawing: how far the oldest held thing of this building is through its handover, 0 to 1; -1 when none is held.</summary>
         public float HandoverShare(int buildingId)
         {
-            if (handover == null || !handover.TryGetValue(buildingId, out var q) || q.Count == 0 || !Buildings.TryResolve(buildingId, out int s)) return -1f;
+            if (!Drain(buildingId, out var q) || !Buildings.TryResolve(buildingId, out int s)) return -1f;
             float secs = Tables.Buildings[Buildings.items[s].Kind].HandoverSeconds;
             if (secs <= 0f) return -1f;
             float left = (q.Ready[0] - Tick) / (float)SimTime.TicksPerSecond;

@@ -723,6 +723,7 @@ Buildings/catapult.png
 Buildings/catapult_iron.png
 Buildings/catapult_stone.png
 Buildings/combiner.png
+Buildings/combiner_iron.png
 Buildings/combiner_stone.png
 Buildings/fishery.png
 Buildings/fishery_iron.png
@@ -755,6 +756,7 @@ Buildings/pot_maker.png
 Buildings/reinforced.png
 Buildings/ruin.png
 Buildings/sawmill.png
+Buildings/sawmill_iron.png
 Buildings/sawmill_stone.png
 Buildings/splitter.png
 Buildings/stake_trap.png

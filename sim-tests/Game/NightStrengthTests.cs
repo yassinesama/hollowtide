@@ -33,8 +33,8 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(w.Enemies.TryResolve(id, out int s));
             Assert.Equal(k.Hp * strength, w.Enemies.MaxHp[s], 3);
             Assert.Equal(k.Hp * strength, w.Enemies.Hp[s], 3);
-            // Its bite on a knight standing in reach: the kind's damage times the night's strength.
-            sim.Apply(new DebugSpawnUnit("knight", new Vec2(20.5f, 20), 1));
+            // Its bite on an archer standing in reach (27 Nov, FTT-334: the knight resists physical blows now, the archer takes the whole blow): the kind's damage times the night's strength.
+            sim.Apply(new DebugSpawnUnit("archer", new Vec2(20.5f, 20), 1));
             var ev = G.Run(sim, 20 * 3);
             var bite = ev.First(e => e.Type == CoreEvents.Hit && e.Other == id);
             Assert.Equal(k.Damage * strength, bite.Amount, 3);

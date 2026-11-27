@@ -37,7 +37,7 @@ namespace Hollowtide.Sim.Tests.Game
                 {{""unit"": ""archer"", ""max"": {archers}, ""fromLevel"": 2, ""in"": {{""wood"": 15}}, ""seconds"": 15}},
                 {{""unit"": ""pyromancer"", ""max"": {mages}, ""fromLevel"": 3, ""in"": {{""coal"": 10}}, ""seconds"": 25}}]");
             var warrior = (JObject)c.Units["knight"]!.DeepClone();
-            warrior["displayName"] = "Warrior"; warrior["plural"] = "warriors"; warrior["hp"] = 120; warrior["speed"] = 6; warrior["blocks"] = false; warrior["ring"] = 1;
+            warrior.Remove("resist"); warrior["displayName"] = "Warrior"; warrior["plural"] = "warriors"; warrior["hp"] = 120; warrior["speed"] = 6; warrior["blocks"] = false; warrior["ring"] = 1;
             c.Units["warrior"] = warrior;
             foreach (var u in new[] { "archer", "pyromancer" }) c.Units[u]!["ring"] = 1;
             return c;

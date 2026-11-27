@@ -1,0 +1,31 @@
+{
+  "_about": "Proposed row for the belt elevator (his ask of 27 Nov 2026). Not in the game until he says yes on the card. Every number is a first guess for him to change. The picture docs/design/belt-elevator/elevator.png is drawn from this file and from content/ by docs/design/belt_elevator.py.",
+  "belt_elevator": {
+    "group": "hidden",
+    "displayName": "Belt elevator",
+    "what": "Carries a belt up or down a cliff on plates that never stop. Laid by itself when you drag a belt across a cliff edge.",
+    "level": 2,
+    "ring": 0,
+    "placement": "cliff",
+    "tiles": 2,
+    "cost": {"wood": 20, "plank": 10},
+    "buildSeconds": 4,
+    "hp": 120,
+    "countsAsBeltTiles": 8,
+    "maxRiseTiles": 4
+  },
+  "_fields": {
+    "group": "hidden, as the belt bridge: it has no button on the bar and no key, the belt tool lays it.",
+    "placement": "cliff: its two tiles sit one at the foot and one on top of the same cliff edge, in one straight line across it. The opposite of every other building, which may never stand astride a cliff.",
+    "cost": "once per elevator, whatever the height.",
+    "countsAsBeltTiles": "for the belt's own steps (Plank, Stone, Iron): the elevator steps up with its belt line and pays this many tiles of the belt's step price. No ladder of its own.",
+    "maxRiseTiles": "the tallest cliff one elevator climbs. The cliffs of the abbey and of two gates are 3 tiles tall."
+  },
+  "_rules": {
+    "speed": "the belt's own speed and spacing (belt row: speed, spacing, the Iron step's rateScale). The elevator is never the slow spot of a line.",
+    "ride": "the rise in tiles is added to the line's length: a thing takes rise / belt speed longer to arrive.",
+    "direction": "the direction of the belt drawn across the cliff: from the foot it goes up, from the top it goes down.",
+    "walkers": "nobody rides it: not the hero, not a soldier, not a monster. The cliff stays a cliff for walking.",
+    "damage": "hit and burnt as a belt piece of its step; its ruin and rebuild as a belt ruin."
+  }
+}

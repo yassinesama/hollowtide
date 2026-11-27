@@ -154,3 +154,11 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 - Parts: barracks_frame; barracks_door_left and _door_right (hinged at the door's sides, open outwards about y, about 100 degrees); barracks_wheel_1 and _2 (brass, on the front wall, spin about local z); barracks_bell (swings about local x, on the east wall); barracks_banner (its joint at the pole's top); barracks_shield_01 to _10, barracks_bow_01 to _10, barracks_lantern_01 to _05, each shown or hidden alone, numbered left to right as seen from the front. An empty spot shows its iron peg on a dark board.
 - gather_headless.py takes `-- barracks` (the rest pose is 7 shields, 4 bows, 2 lanterns; the work pose is doors open and everything shown). frame_of() in build_gather_machines.py learnt the z axis (wheels facing the camera).
 - Pictures: docs/playtest/2026-11-26-barracks/. At the 40 m opening camera the seven shields can be counted (barracks_opening_camera_middle.png).
+
+## FTT-314 Fishing machine model (26 Nov night, in review)
+- Builder docs/art/wood-set/build_fishery.py, built through build_building_steps.py. Export and pictures: gather_headless.py with `-- fishery` (GATHER_CULL=1 hides back faces as the game does; use it for every new model).
+- Files in unity/Assets/Hollowtide/Art/Feel/wood-set: fishery.glb, fishery_plank.glb, fishery_stone.glb, fishery_iron.glb, item_fish.glb, pond.glb (each with a new .meta).
+- Parts: fishery_frame; fishery_rod (axle along x at (0, 1.35, 0.45), built up at 28 degrees, a dip turns it 50 degrees down so the hook reaches the water); fishery_line (the rod's child at its tip; turn it back by the rod's angle so it hangs straight); fishery_reel (spins about local x, seen through a brass rimmed hole in each side wall); fishery_balance (swings about local y). The pond is on the +z side, the fish leave down a chute at the -z edge at belt height.
+- The pond: pond.glb, two parts (pond_frame: bank, stones, reeds; pond_water), 3 m across, centred on its origin, lying on the ground. Its size on the map is not decided yet (card fish-rows, not started): scale it to the pond's tiles.
+- item_fish: one chunky teal fish with an orange tail, nose along +z, its origin under its belly.
+- Live page: docs/design/gather-machines/live.html now shows all four buildings working; run pack_live_models.py after a model changes.

@@ -11008,8 +11008,10 @@ namespace Hollowtide.World
             yield return StandBuilding("storehouse", storePos, 0, (i, p) => { store = i; at = p; });
             Check($"the {item} storehouse stands", store >= 0, $"id {store}");
             if (store < 0) yield break;
-            var from = OutsideEdge(at, mouth.x > at.x ? 1 : 3);
-            from.y = mouth.y;
+            // beside it on the side facing the mouth: along the row when the mouth is mostly east or west of the store, along the column when north or south
+            bool along = Mathf.Abs(mouth.x - at.x) >= Mathf.Abs(mouth.y - at.y);
+            var from = along ? OutsideEdge(at, mouth.x > at.x ? 1 : 3) : OutsideEdge(at, mouth.y > at.y ? 0 : 2);
+            if (along) from.y = mouth.y; else from.x = mouth.x;
             Debug.Log($"parade {scene}: {item} belt from ({from.x:0.0}, {from.y:0.0}) to ({mouth.x:0.0}, {mouth.y:0.0}), store half {HalfAt(at).x:0.0} x {HalfAt(at).y:0.0}");
             Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(from), RealSim.SnapTile(mouth) } }, item + " belt");
             yield return new WaitForSeconds(1f);

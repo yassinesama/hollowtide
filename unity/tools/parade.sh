@@ -124,9 +124,9 @@ oxcharge        maps/abbey             proof  -      -
 oxopen          maps/test-flat-arena   proof  -      -
 dome            maps/test-flat-arena   proof  -      -
 bigdome         maps/test-flat-arena   proof  -      -
-garrisonday     maps/test-flat-arena   proof  -      -
-garrisondusk    maps/test-flat-arena   proof  -      -
-garrisonnight   maps/test-flat-arena   proof  -      -
+garrisonday     maps/test-flat-arena   proof  -      330   # 27 Nov (FTT-310): the scene makes 13 soldiers first, then plays its day, dusk or night
+garrisondusk    maps/test-flat-arena   proof  -      330   # 27 Nov (FTT-310): the scene makes 13 soldiers first, then plays its day, dusk or night
+garrisonnight   maps/test-flat-arena   proof  -      330   # 27 Nov (FTT-310): the scene makes 13 soldiers first, then plays its day, dusk or night
 enemyselect     maps/test-flat-arena   proof  -      -
 rockcells       maps/abbey             proof  -      -
 gap             maps/test-flat-arena   proof  -      -

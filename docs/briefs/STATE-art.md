@@ -192,3 +192,13 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 - Tower is upright, not leaning: a lean would change with H and break the stacking. The tower stands against the cliff with iron pins into the face and beams lying on the cliff top.
 - Pictures (not in git): docs/playtest/2026-11-27-elevator, a 3 tile elevator from four sides, two close-ups, the four steps. On the card.
 - Unity makes the .meta files on its next import; commit them then.
+
+## Card FTT-395 scaffold-models (27 Nov): lumber camp and mine as a scaffold over their node
+- Script: docs/art/gatherers/build_gatherers.py (headless Blender). Its header is the contract for world (FTT-367): files, part names, hinges, turns.
+- Files: Art/Feel/gatherers lumber_camp, mine (+ _plank, _stone, _iron). Art/Feel/trees tree_leafy, _b, _c, tree_conifer each + _mid, _small (same part names with the size in the file name; draw at the FULL tree's scale). Art/Feel/rocks rock_node, _mid, _small (pale, tinted by the node colour, game size, scale 1).
+- Lumber camp: 2 by 2 scaffold, origin the node. lumber_camp_axe pivot (-0.834, 0.35, -0.834) at the front left corner, resting yaw 45 so its +x points at the trunk; exported DOWN, edge in the trunk at 0.7 m for every tree size; +80 about its own z = up. Crane: _turn (0.9, 2.95, 0.9) about y; children _reel, _rope (0.45 long, stretch y), _hook. Wood leaves by a chute at (0, 0.24, -1).
+- Mine: mine_hammer (name kept) pivot (-0.9, 1.55, 0), exported level = on the full rock; -11.1 deg for the middle rock, -31.4 for the small; plus lifts.
+- Old camp and mine models, their import files and build_lumber_machine.py / build_mine_machine.py retired to retired/scaffold-gatherers; build_building_steps.py and gather_headless.py no longer build them.
+- New rule one_model in make things: a building's model files (own and steps) must be in Art/Feel once.
+- Not done: docs/design/gather-machines/pack_live_models.py still reads the retired files (the live page keeps its packed copy until someone repacks with the new paths). Unity makes the .meta files of the new files on its next import.
+- Pictures (not in git): docs/playtest/2026-11-27-scaffolds, on the card.

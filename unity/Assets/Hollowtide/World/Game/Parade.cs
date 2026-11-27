@@ -11078,6 +11078,22 @@ namespace Hollowtide.World
             yield return PhotoAround(dir, "1-arm-up", home, 7f);
         }
 
+        // FTT-328: one cycle in four close-ups of the fletcher's bed from the east, taken at the rules' own progress toward the next craft.
+        IEnumerator FletcherCycleSeries(string dir, Vector2 f, int fId)
+        {
+            // one cycle in four pictures from the east, taken at the rules' own progress toward the next arrow: the wood cut into sticks,
+            // the sticks and heads riding as rows, the press down on both, the feather wheel turning. The clock stops on each.
+            var seriesAt = WorldKit.ToWorld(f.x, f.y, 0.9f);
+            foreach (var (label, lo, hi) in new[] { ("1-cut", 0.12f, 0.2f), ("2-rows-ride", 0.34f, 0.42f), ("3-press-down", 0.6f, 0.65f), ("4-feather", 0.8f, 0.88f) })
+            {
+                yield return WaitFor(() => { float pr = ProgressOf(fId); return pr >= lo && pr <= hi; }, 60f);
+                Time.timeScale = 0f;
+                yield return PhotoOne(dir, "cycle-" + label + "-east", WorldKit.ToWorld(f.x, f.y, 0.65f), 3.2f, 270f);   // a close-up of the bed
+                WatchFrom(seriesAt);
+                Time.timeScale = 1f;
+            }
+        }
+
         // FTT-319 (26 Nov, his "sticks below, heads above, a press per arrow, the roof sign shows the arrow in work"): a fletcher fed wood from a
         // storehouse on its west and stone from one on its east makes 9 stone arrows. The press must act once for each (against the rules'
         // produced events), the stick saw and feather wheel turn only while it works, the sign shows the stone tip (and the model has the
@@ -11102,17 +11118,7 @@ namespace Hollowtide.World
             yield return FeedFrom("stone", f + new Vector2(9f, 0f), OutsideEdge(f, 1));
             Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(OutsideEdge(f, 2)), RealSim.SnapTile(OutsideEdge(f, 2, 4f)) } }, "fletcher out belt");   // so a full output never stops it (build 6)
             Send(new SetSpeed { speed = 1 }, "run");
-            // FTT-328: one cycle in four pictures from the east, taken at the rules' own progress toward the next arrow: the wood cut into sticks,
-            // the sticks and heads riding as rows, the press down on both, the feather wheel turning. The clock stops on each.
-            var seriesAt = WorldKit.ToWorld(f.x, f.y, 0.9f);
-            foreach (var (label, lo, hi) in new[] { ("1-cut", 0.12f, 0.2f), ("2-rows-ride", 0.34f, 0.42f), ("3-press-down", 0.6f, 0.65f), ("4-feather", 0.8f, 0.88f) })
-            {
-                yield return WaitFor(() => { float pr = ProgressOf(fId); return pr >= lo && pr <= hi; }, 60f);
-                Time.timeScale = 0f;
-                yield return PhotoOne(dir, "cycle-" + label + "-east", seriesAt, 7f, 270f);
-                WatchFrom(seriesAt);
-                Time.timeScale = 1f;
-            }
+            yield return FletcherCycleSeries(dir, f, fId);
             Debug.Log($"parade {scene}: at the press: sticks {MakerPass.StickPressGap:0.000} m and heads {MakerPass.HeadPressGap:0.000} m from the press place, at progress {MakerPass.PressBottomAt:0.00}");
             yield return WaitFor(() => MakerPass.ArmDepthNow > 0.27f, 90f);
             Time.timeScale = 0f;

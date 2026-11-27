@@ -476,13 +476,20 @@ namespace Hollowtide.World
             m.Pieces.Add(piece);
         }
 
+        // What a made item does to the tools: the arm comes down once for each thing the rules made (a choreographed maker plays its own press), the sign takes its tip.
+        static void NoteMade(Maker m, string item)
+        {
+            if ((m.Arm != null || m.Tap != null) && m.Fl == null) { m.DipClock = 0f; DipsStarted++; }
+            if (m.Tips != null && item != null) m.Tip = TipKey(item, m.TipEnd);
+        }
+
         // An item made: what waits at the working part goes into it, and it rides out of the front.
         void Produced(int building, string item, Vector3 at)
         {
             if (!makers.TryGetValue(building, out var m) || !m.InView) return;
-            if ((m.Arm != null || m.Tap != null) && m.Fl == null) { m.DipClock = 0f; DipsStarted++; }   // the arm comes down once for each thing the rules made
-            if (m.Tips != null && item != null) m.Tip = TipKey(item, m.TipEnd);
+            NoteMade(m, item);
             if (m.How == "saw") { Saw(m, item); return; }
+            if (m.Fl != null) { ChoreoMade(m, item); return; }
             // The leading item of each lane goes in (the one at the working part, or the next on its way),
             // the mason takes its two stones. Items still in the hopper are not shown, so fewer may go.
             room[0] = 1; room[1] = 1; room[2] = m.How == "wheel" ? 2 : 1;
@@ -555,6 +562,7 @@ namespace Hollowtide.World
             }
             go ??= any;
             if (go == null) return;
+            if (m.Fl != null) { if (go == watched) watched = null; Drop(go); m.Pieces.Remove(go); return; }   // a choreographed maker's arrow waits at the out edge, where the belt item appears: it goes at that moment, no ride and no hiding
             go.Held = false;
             go.OutSpeed = (m.Half * 2f - go.Along) / OutSeconds;
             var exitTile = m.Root.position + m.OutDir * (m.Half + 0.5f);

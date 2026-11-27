@@ -124,6 +124,13 @@ namespace Hollowtide.World
             c.LastProgress = p;
             bool spinning = going && m.Stall == "";
 
+            ChoreoTools(m, c, p, going, spinning, dt);
+            ChoreoRows(m, c, p, going);
+        }
+
+        // The moving tools of a cycle: blades, feather wheel, hammer and press, each at its stretch of the progress.
+        static void ChoreoTools(Maker m, Choreo c, float p, bool going, bool spinning, float dt)
+        {
             // the stick blades: they turn while the wood is cut
             bool cutting = spinning && p < 0.25f;
             c.BladeAngle = cutting ? Mathf.Repeat(c.BladeAngle + c.BladeRate * dt, 360f) : c.BladeAngle;
@@ -141,7 +148,11 @@ namespace Hollowtide.World
             if (m.Arm != null) m.Arm.localPosition = m.ArmRest - Vector3.up * (m.DipMetres * down);
             PressDepthNow = m.DipMetres * down; ArmDepthNow = PressDepthNow; DipDeepest = Mathf.Max(DipDeepest, PressDepthNow);
             if (going && p >= 0.55f && !c.Pressed) { c.Pressed = true; PressesStarted++; DipsStarted++; }
+        }
 
+        // The rows of sticks, heads and sticks with heads, placed from the progress.
+        static void ChoreoRows(Maker m, Choreo c, float p, bool going)
+        {
             if (!going) { Show(c.Sticks, false); Show(c.Heads, false); Show(c.Both, false); return; }
 
             float bedLift = c.BedY + 0.02f;
@@ -163,9 +174,25 @@ namespace Hollowtide.World
             }
             else
             {
-                float bothZ = Mathf.Lerp(c.PressZ, c.FeatherZ, Ease(Within(p, 0.70f, 0.85f)));
+                // to the feather wheel, then on to the out edge (the model's flow is +z after the turn), where the made arrows take their place
+                float bothZ = p < 0.85f ? Mathf.Lerp(c.PressZ, c.FeatherZ, Ease(Within(p, 0.70f, 0.85f))) : Mathf.Lerp(c.FeatherZ, m.Half, Ease(Within(p, 0.85f, 1f)));
                 PutRow(c.Both, bothZ, bedLift, c.Spread);
                 Show(c.Sticks, false); Show(c.Heads, false); Show(c.Both, true);
+            }
+        }
+
+        // The craft's arrows, side by side at the out edge in the row the sticks were in, each waiting there until the sim puts its own item on the
+        // belt (ItemOut): then it is gone and the belt item stands where it was. Nothing rides out over a hiding belt item, so nothing pops.
+        void ChoreoMade(Maker m, string item)
+        {
+            var c = m.Fl;
+            int held = 0; foreach (var p in m.Pieces) if (p.Made && p.Held) held++;
+            if (held >= c.Count * 2) return;
+            for (int i = 0; i < c.Count; i++)
+            {
+                var a = Make(item, 1f);
+                if (a == null) continue;
+                m.Pieces.Add(new Piece { A = a, Item = item, Made = true, Held = true, Along = m.Half * 2f, MadeAt = m.Half, Side = (i - (c.Count - 1) / 2f) * c.Spread });
             }
         }
 

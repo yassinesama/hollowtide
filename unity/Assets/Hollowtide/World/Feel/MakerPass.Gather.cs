@@ -10,6 +10,7 @@ namespace Hollowtide.World
     public sealed partial class MakerPass
     {
         public static readonly System.Collections.Generic.Dictionary<int, int> PullsBy = new System.Collections.Generic.Dictionary<int, int>();   // checks: crane pulls begun, by building id
+        public static Vector3 RopeDrawnEnd, RopeWantedEnd, RopeTreeTop; public static bool RopeFlying;   // checks: where the drawn rope really ends, where it should end, the tree top it casts at, and whether it is casting now
         public static int PullsStarted;   // checks: crane pulls begun, one per produced event of a gather machine that has a crane
 
         public sealed class Crane
@@ -80,9 +81,10 @@ namespace Hollowtide.World
             Vector3 end = u < 0.25f || u >= 0.7f ? hang : u < 0.45f ? Vector3.Lerp(hang, top, Ease((u - 0.25f) / 0.2f)) : Vector3.Lerp(top, hang, Ease((u - 0.45f) / 0.25f));
             var way = end - tip;
             var localWay = c.Rope.parent.InverseTransformVector(way);   // in the rope's parent's own axes, scale and mirror included
-            if (localWay.sqrMagnitude > 0.0001f) c.Rope.localRotation = Quaternion.FromToRotation(Vector3.down, localWay.normalized);
+            if (localWay.sqrMagnitude > 0.0001f) c.Rope.localRotation = Quaternion.FromToRotation(c.RopeRest * Vector3.down, localWay.normalized) * c.RopeRest;   // from the way the rope hangs at rest (its own rest turn included), to the way it must go
             c.Rope.localScale = new Vector3(c.RopeScale.x, c.RopeScale.y * localWay.magnitude / c.RopeLong, c.RopeScale.z);
             if (c.Hook != null) c.Hook.position = end + m.Root.rotation * c.HookOffset;
+            RopeDrawnEnd = c.Rope.TransformPoint(Vector3.down * c.RopeLong); RopeWantedEnd = end; RopeTreeTop = top; RopeFlying = u >= 0.25f && u < 0.7f;
             if (c.Reel != null) c.Reel.localRotation = c.ReelRest * Quaternion.AngleAxis(720f * Ease((u - 0.25f) / 0.45f), Vector3.forward);
         }
     }

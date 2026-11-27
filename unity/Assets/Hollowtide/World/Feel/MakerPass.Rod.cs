@@ -25,13 +25,22 @@ namespace Hollowtide.World
 
         // The rules say a fish left: its belt item is on the belt now and runs on at belt speed. It stays hidden (by the exit tile and the next two
         // metres) until the drawn fish has come down the chute and caught up with it, then the fish goes and the belt item shows in its place.
-        void RodOut(Maker m, Piece p)
+        void RodOut(Maker m, Piece p, Vector3 beltAt)
         {
-            float remaining = Mathf.Max(0f, m.PieceWait + SlideSeconds - p.Work) / Mathf.Max(1, FeelHooks.GameSpeed);
+            bool gather = m.How == "gather";
+            if (gather)
+            {
+                // a gather machine has no single out side the rules name: its belt is where the item went, so the piece goes that way (snapped square)
+                var d = beltAt - m.Root.position; d.y = 0f;
+                if (d.sqrMagnitude > 0.01f) p.Way = Snap(d);
+                p.SlideAt = Mathf.Max(p.Work, m.PieceWait);
+            }
+            var way = p.Way != Vector3.zero ? p.Way : m.OutDir;
+            float remaining = Mathf.Max(0f, (gather ? p.SlideAt : m.PieceWait) + SlideSeconds - p.Work) / Mathf.Max(1, FeelHooks.GameSpeed);
             p.OutAt = Time.time;
             p.LeaveAt = Time.time + remaining + LeaveSeconds;
             if (remaining <= 0f) return;
-            var exitTile = m.Root.position + m.OutDir * (m.Half + 0.5f);
+            var exitTile = m.Root.position + way * (m.Half + 0.5f);
             float reach = 1.5f + 1.5f * FeelHooks.BeltSpeedScale * Mathf.Max(1, FeelHooks.GameSpeed) * (remaining + LeaveSeconds);   // the hidden circle must hold the item for as long as the fish is on its way
             BeltRenderer.Hide(new Vector2(exitTile.x, exitTile.z), reach, remaining + LeaveSeconds);
         }
@@ -41,19 +50,20 @@ namespace Hollowtide.World
         {
             float dt = Time.deltaTime * FeelHooks.GameSpeed, dip = Mathf.Max(0.1f, m.PieceWait);
             p.Work += dt;
-            var edge = m.Root.position + Vector3.up * BeltRenderer.Top + m.OutDir * (m.Half + (p.OutAt >= 0f ? 1.5f * FeelHooks.BeltSpeedScale * FeelHooks.GameSpeed * (Time.time - p.OutAt) : 0f));   // once it left, the belt item runs on from the edge: the fish follows it
+            var way = p.Way != Vector3.zero ? p.Way : m.OutDir;
+            var edge = m.Root.position + Vector3.up * BeltRenderer.Top + way * (m.Half + (p.OutAt >= 0f ? 1.5f * FeelHooks.BeltSpeedScale * FeelHooks.GameSpeed * (Time.time - p.OutAt) : 0f));   // once it left, the belt item runs on from the edge: the fish follows it
             Vector3 at; bool show = p.Work >= dip * 0.5f;
             var hook = (m.Hang != null ? m.Hang.position : m.Root.position) + Vector3.down * m.HookDrop;
             if (p.Work < dip) at = hook;
             else
             {
                 if (p.Born < 0f) { p.Born = 1f; p.Entry = hook; }
-                float k = Mathf.Clamp01((p.Work - dip) / SlideSeconds);
+                float k = m.How == "gather" && p.OutAt < 0f ? 0f : Mathf.Clamp01((p.Work - (p.SlideAt >= 0f ? p.SlideAt : dip)) / SlideSeconds);   // a gather machine's piece waits at its chute until the rules say where it went
                 at = Vector3.Lerp(p.Entry, edge, k * k * (3f - 2f * k));
                 if (k >= 1f && p.LeaveAt > 0f && Time.time >= p.LeaveAt) p.Held = false;
             }
             var look = FeelHooks.Item(p.Item);
-            var turn = Quaternion.LookRotation(m.OutDir, Vector3.up) * (look.HasValue ? look.Value.Turn : Quaternion.identity);
+            var turn = Quaternion.LookRotation(way, Vector3.up) * (look.HasValue ? look.Value.Turn : Quaternion.identity);
             if (look.HasValue) at += Vector3.up * (p.Work < dip ? -look.Value.Size.y * 0.5f : look.Value.Lift);
             if (show) StepNote(at, "choreo " + p.Item);
             p.A.SetPositionAndRotation(at, turn);

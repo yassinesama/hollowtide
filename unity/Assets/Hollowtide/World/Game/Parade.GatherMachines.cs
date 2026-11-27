@@ -61,6 +61,9 @@ namespace Hollowtide.World
                     var tree = site.BuildingId == id && site.Node != 0 ? FeelHooks.Node(site.Node) : null;
                     if (tree != null) aim = Vector3.Lerp(home, tree.position, 0.5f) + Vector3.up * 1.4f;   // between the arm and the tree it hooks; trees in front are left out
                 }
+                float far = Vector3.Distance(MakerPass.RopeDrawnEnd, MakerPass.RopeTreeTop);
+                Debug.Log($"parade {scene}: rope drawn end {MakerPass.RopeDrawnEnd}, wanted end {MakerPass.RopeWantedEnd}, tree top {MakerPass.RopeTreeTop}, casting {MakerPass.RopeFlying}");
+                Check("the rope reaches the tree it works (its drawn end within a metre of the tree top)", MakerPass.RopeFlying && far < 1f, $"drawn end {far:0.0} m from the tree top");
                 yield return PhotoAround(dir, "1-rope-out", aim, 9f, 40f);
                 WatchFrom(home);
                 Time.timeScale = 1f;

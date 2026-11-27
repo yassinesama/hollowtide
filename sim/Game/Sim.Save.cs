@@ -152,7 +152,7 @@ namespace Hollowtide.Game
                 var so = o.Clone(); so.SavedContent = null; so.SavedMap = null;
                 savedRoots = new List<object>(Create(o.SavedMap ?? map, o.SavedContent, h.Seed, so).SnapshotExternals());
             }
-            Snapshot.ReadInto(state, sim, sim.SnapshotExternals(), savedRoots);
+            Snapshot.ReadInto(state, sim, sim.SnapshotExternals(), savedRoots); if (sim.World.SizedForOtherItems() is string otherItems) throw new SnapshotRefused(otherItems);   // FTT-352: a longer item list is not in the content check
             // A state from before 14 Nov holds its commands as objects: as text from here on.
             foreach (var (tick, cmd) in sim.played) sim.playedLines.Add(CommandLog.Line(tick, cmd));
             sim.played.Clear();

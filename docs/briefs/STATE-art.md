@@ -175,3 +175,10 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 - The block is on the right tile's middle (game x 0.5), so the chute ends square on a belt there at the -z edge. A caught tree is the game's own tree shrunk to 1.4 m, standing on the block (foot at y 0.64) with its top in the grapple; each chop takes a log off its foot.
 - Old builder build_feel_makers.py retired (it would overwrite lumber_camp.glb and saw_table.glb with the old models).
 - Live page: the camp at the far left turns, casts, reels a tree in through the air, chops four logs onto the belt; stump left where the tree stood, it grows back. live-models.js now packs 33 models (the trees too).
+
+## FTT-338 Mine machine (27 Nov, in review)
+- Builder docs/art/wood-set/build_mine_machine.py (his pick on FTT-282: the nodding pick), four steps through build_building_steps.py (old mine_step gone). Export and pictures: gather_headless.py with `-- mine`. Pictures: docs/playtest/2026-11-27-mine/.
+- Files, same names as before: wood and stone in unity/Assets/Hollowtide/Art/Models/oak (mine.glb, mine_stone.glb), plank and iron in Art/Feel/wood-set, the way the fletcher's are. Careful: Models/oak/build_oak.py still lists mine, mine_stone, combiner and combiner_stone; running it would put the old ones back.
+- Parts: mine_frame; mine_rock (the mound, its own part so the game can tint it per ore); mine_hammer (the seesaw beam with counterweight and pick, axle along z at (-0.12, 1.42, 0.12); at rest the pick bites the rock; +35 about local z lifts it, which is exactly OakMotion's "_hammer" job, up slow then down fast, so the game moves it with no new code); mine_wheel and mine_balance (the lumber camp's, same builders).
+- The old windlass, rope and bucket parts are gone, so OakMotion's bucket code has nothing to drive on the mine now.
+- Live page: the mine at the far right, one rock every 4 s into the hopper and onto the belt. The panel scrolls now (six buildings of text).

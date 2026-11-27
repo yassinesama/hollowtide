@@ -1,8 +1,9 @@
 # The gather machines' and the barracks' four steps (cards sawmill-model FTT-298, fletcher-model FTT-299, barracks-model
-# FTT-309), in Blender's background mode:
+# FTT-309, fishing-model FTT-314), in Blender's background mode:
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/gather_headless.py -- saw_table
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/gather_headless.py -- combiner
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/gather_headless.py -- barracks
+#   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/gather_headless.py -- fishery
 # Builds wood, plank, stone and iron from build_gather_machines.py (build_barracks.py), refuses when a step's parts or joints differ from the wood
 # model's, writes the four files where the game reads them (and the fletcher's riding props), then the pictures at the play
 # camera's pitch: the four steps side by side (day and night), close on the long side at rest and at work, and two steps
@@ -10,6 +11,7 @@
 # and the barracks also get one picture at the game's opening camera (40 m away).
 # GATHER_PICS_ONLY=1 skips the export. GATHER_OUT_DIR=<folder> writes the files there instead (while the build lock is held;
 # then copy each with unity/tools/with-lock.sh --no-grant cp). GATHER_SCENE_STEPS: the steps pictured between belts.
+# GATHER_CULL=1 hides the back of every face, as the game does: a face built the wrong way round shows as a hole.
 import math
 import os
 import subprocess
@@ -59,6 +61,15 @@ def barracks_work(objs, at_work):
             objs["%s_%s_%02d" % (KIND, kind, k + 1)].hide_render = True
 
 
+def fishery_work(objs, at_work):
+    """At work: the rod dipped (its tip down to the water), the line still hanging straight down, the reel and balance turned."""
+    if at_work:
+        objs[KIND + "_rod"].rotation_euler.x = math.radians(ROD_DIP)
+        objs[KIND + "_line"].rotation_euler.x = math.radians(-ROD_DIP)
+        objs[KIND + "_reel"].rotation_euler.x = math.radians(60.0)
+        objs[KIND + "_balance"].rotation_euler.z = math.radians(50.0)
+
+
 # What differs between the machines: where the files go, the picture names, the pose at work, what rides through.
 MACHINES = {
     "saw_table": dict(
@@ -84,6 +95,13 @@ MACHINES = {
         riding=[(OAK + "item_wood.glb", oak.TOP, 3.0), (OAK + "item_wood.glb", oak.TOP, 2.2)],
         tips=None, scene_tips={}, sideways=False, gap=3.8, close=6.0, scene=9.0, belts=(2.0, 3.0), tower=(-2.9, 0.0, 2.9),
         opening=0.0),
+    "fishery": dict(
+        files={"wood": FEEL + "fishery.glb", "plank": FEEL + "fishery_plank.glb", "stone": FEEL + "fishery_stone.glb",
+               "iron": FEEL + "fishery_iron.glb"},
+        pics=ROOT + "docs/playtest/2026-11-26-fishery/", shown="fishery", work=fishery_work, poses=("rod up", "rod down, a dip"),
+        riding=[("pond", 0.0, 2.4), ("item_fish", oak.TOP, -1.7), ("item_fish", oak.TOP, -2.5)],
+        tips=None, scene_tips={}, gap=3.6, close=6.0, scene=9.0, belts=(-1.5, -2.5), tower=(-2.7, 0.0, -1.2),
+        props=lambda: fish_props() + pond_props(), prop_file=lambda n: "pond" if n.startswith("pond_") else n),
 }
 M = MACHINES[KIND]
 FILES, PICS_DIR = M["files"], M["pics"]
@@ -103,7 +121,9 @@ def clear():
 
 
 def props():
-    return assemble(fletcher_props(), bpy.data.materials["oak"], {}, {}) if KIND == "combiner" else []
+    """The machine's props (what rides through it, the pond), placed as built."""
+    made = M.get("props", fletcher_props if KIND == "combiner" else list)()
+    return assemble(made, bpy.data.materials["oak"], {}, {})
 
 
 if not os.environ.get("GATHER_PICS_ONLY"):
@@ -117,12 +137,18 @@ if not os.environ.get("GATHER_PICS_ONLY"):
             raise SystemExit("%s %s: the parts or joints differ from the wood model's" % (KIND, step))
         oak.export(where(path), obs)
         clear()
-    for ob in props():
-        oak.export(where(FEEL + ob.name + ".glb"), [ob])
-        print("PROP", ob.name, "tris", tris([ob]))
+    files = {}
+    for ob in props():            # one file per prop; the pond's two parts share one
+        files.setdefault(M.get("prop_file", str)(ob.name), []).append(ob)
+    for stem, obs in files.items():
+        oak.export(where(FEEL + stem + ".glb"), obs)
+        print("PROP", stem, "tris", tris(obs), sorted(o.name for o in obs))
     clear()
 
 exec(open(W + "wood-set/steps_stage.py").read(), globals())
+if os.environ.get("GATHER_CULL"):
+    for m in bpy.data.materials:
+        m.use_backface_culling = True
 
 
 def stand(step, gx, gz=0.0, at_work=False, tag=None, sideways=False, tip=None):
@@ -154,7 +180,7 @@ def place(path, gx, gy, gz, tag):
         bpy.ops.import_scene.gltf(filepath=path)
     else:
         for o in props():
-            if o.name != path:
+            if o.name != path and not o.name.startswith(path + "_"):
                 bpy.data.objects.remove(o)
     for o in set(bpy.data.objects) - before:
         o.name = tag + "_" + o.name

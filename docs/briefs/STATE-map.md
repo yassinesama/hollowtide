@@ -102,3 +102,12 @@ Files: content/ (rows, maps and their makers). The abbey's hand-set nights live 
 - His rule (26 Nov): a monster that comes as THE boss of a night, alone, goes to 20 s; one that comes several at once, and the shield giant, keeps its life. boss_life.py reads which is which from the abbey's night rows (roles()): boss = rift ox, rift mother, bone dragon, skull colossus (10500 life each); mini = ember drake (two on nights 10 to 12), bone hound (four on night 11), shield giant (5 to 8 a night): unchanged at 1000, 2400, 600. The hound stays below the ox.
 - Gotcha: the night rows' boss hpScale multiplies the new life: rift ox x2.0 on night 12 is 21000 (40 s), skull colossus x0.8 on night 10 and 12, rift mother x1.5 on night 11. Those nights get harder; the guided games and bots were not run.
 - Gotcha: content/counters.json and counters-page.json are made from the numbers: after any life change run python3 -I content/counters.py or the content check fails "stale".
+
+## Live rows file, 27 Nov (FTT-354)
+
+- Landed 0fca42b4: content/live_rows.py makes one small file of the tuning rows from a COMMIT of content/ (git show, never the working tree). Command: python3 -I content/live_rows.py --out <file> [--commit HEAD] [--rules-tree <12 hex>]; the env REPO_DIR points it at another repository (the tests use a throwaway one under tmp/). content/live.json is {"address": ""} (empty means off), the one home of the address; audit.py fails if its shape changes.
+- The taken files are typed once at the top of live_rows.py (enemies, buildings, units, items, waves, limits, hero, seasons, tech, nodes, rings). map_waves holds only the waves value of each content/maps/*.json that has one, never a *-design.json or designs/. rules_tree is read from SimBuild.cs unless given.
+- It refuses, naming the files, when a taken file or a map with waves has uncommitted changes. A file nobody takes (words.json and the like) may be dirty.
+- Sample printed line: live rows: content 7259a793 tree e09cc7fe1e53, rules tree d67870c172df (a game built on other rules ignores the file), 155688 bytes, 11 files, 4 maps.
+- Gotcha: content/counters.json and counters-page.json had gone stale before this card; rewritten in e7bb2323 with python3 -I content/counters.py. Run it after any number change.
+- Open, owned by others: live-rows-publish (the make target and the online copy), live-rows-rules (the rules read the file), live-rows-game.

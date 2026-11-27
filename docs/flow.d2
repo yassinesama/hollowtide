@@ -181,7 +181,7 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
 
   proof: "Build and proof" {
     class: check
-    side: "Side build (pass_side.sh)\nBuilds the app into a side folder from a chosen rules\ncommit, runs the quick smoke and the proof scenes, muted;\nfails when Unity's compile fails, no new app was made,\nor a code file was saved while it built,\nor any proof scene it ran is red;\nalways adds the sinking scene: nothing drawn may go\ninto the ground or the rock (hero, tools, monsters, flyers)" {class: tool}
+    side: "Side build (pass_side.sh)\nBuilds the app into a side folder from a chosen rules\ncommit, runs the quick smoke and the proof scenes, muted;\nfirst a quick code compile without Unity, one piece per\nUnity part (screens, bridge, drawing, editor tools), so code\none part hides from another fails before Unity starts;\nfails when Unity's compile fails, no new app was made,\nor a code file was saved while it built,\nor any proof scene it ran is red;\nalways adds the sinking scene: nothing drawn may go\ninto the ground or the rock (hero, tools, monsters, flyers)" {class: tool}
     scenes: "Proof scenes (Parade)\nShort scripted runs of the real app that check and\npicture one thing each: every monster, towers, ramps, cards" {class: tool}
     swap: "Swap (swap_side.sh)\nPuts a proven build into his game folder,\nonly when his game is closed; keeps the last good one" {class: tool}
     side -> scenes -> swap

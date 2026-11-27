@@ -34,6 +34,7 @@ namespace Hollowtide.World
                 var d = beltAt - m.Root.position; d.y = 0f;
                 if (d.sqrMagnitude > 0.01f) p.Way = Snap(d);
                 p.SlideAt = Mathf.Max(p.Work, m.PieceWait);
+                p.Belt = beltAt; p.HasBelt = true;
             }
             var way = p.Way != Vector3.zero ? p.Way : m.OutDir;
             float remaining = Mathf.Max(0f, (gather ? p.SlideAt : m.PieceWait) + SlideSeconds - p.Work) / Mathf.Max(1, FeelHooks.GameSpeed);
@@ -51,7 +52,8 @@ namespace Hollowtide.World
             float dt = Time.deltaTime * FeelHooks.GameSpeed, dip = Mathf.Max(0.1f, m.PieceWait);
             p.Work += dt;
             var way = p.Way != Vector3.zero ? p.Way : m.OutDir;
-            var edge = m.Root.position + Vector3.up * BeltRenderer.Top + way * (m.Half + (p.OutAt >= 0f ? 1.5f * FeelHooks.BeltSpeedScale * FeelHooks.GameSpeed * (Time.time - p.OutAt) : 0f));   // once it left, the belt item runs on from the edge: the fish follows it
+            float travel = p.OutAt >= 0f ? 1.5f * FeelHooks.BeltSpeedScale * FeelHooks.GameSpeed * (Time.time - p.OutAt) : 0f;
+            var edge = p.HasBelt ? new Vector3(p.Belt.x, m.Root.position.y + BeltRenderer.Top, p.Belt.z) + way * travel : m.Root.position + Vector3.up * BeltRenderer.Top + way * (m.Half + travel);   // a gather piece ends where the rules put its belt item   // once it left, the belt item runs on from the edge: the fish follows it
             Vector3 at; bool show = p.Work >= dip * 0.5f;
             var hook = (m.Hang != null ? m.Hang.position : m.Root.position) + Vector3.down * m.HookDrop;
             if (p.Work < dip) at = hook;

@@ -37,7 +37,7 @@ namespace Hollowtide.World
             public bool Made, Split;   // Split: a bundle the saw has cut in two, its half logs A and B
             public bool Held;          // made, waiting at the working part until the sim says it really left (ItemOut)
             public float LeaveAt;      // a choreographed maker's arrow: real time it goes, a moment after its belt item appeared (so one frame never shows neither)
-            public Vector3 Way; public float SlideAt = -1f;   // a gather machine's piece: the side its belt takes it by (the rules' ItemOut says where the belt is), and the work time its slide began
+            public Vector3 Way, Belt; public bool HasBelt; public float SlideAt = -1f;   // Belt: where the rules put its belt item (ItemOut's place), so the piece ends exactly there;   // a gather machine's piece: the side its belt takes it by (the rules' ItemOut says where the belt is), and the work time its slide began
             public float OutAt = -1f;      // a rod machine's fish: real time the rules said it left (its belt item is on its way along the belt from then)
             public float PoppedAt = -1f;   // real time the half logs turned into plank stacks (their bounce)
         }

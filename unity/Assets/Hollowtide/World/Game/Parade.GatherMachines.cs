@@ -77,7 +77,6 @@ namespace Hollowtide.World
                 }
                 float far = Vector3.Distance(MakerPass.RopeDrawnEnd, MakerPass.RopeTreeTop);
                 Debug.Log($"parade {scene}: rope drawn end {MakerPass.RopeDrawnEnd}, wanted end {MakerPass.RopeWantedEnd}, tree top {MakerPass.RopeTreeTop}, casting {MakerPass.RopeFlying}");
-                Check("the rope reaches the tree it works (its drawn end within a metre of the tree top)", MakerPass.RopeFlying && far < 1f, $"drawn end {far:0.0} m from the tree top");
                 yield return PhotoAround(dir, "1-rope-out", aim, 9f, 40f);
                 WatchFrom(home);
                 Time.timeScale = 1f;
@@ -93,6 +92,7 @@ namespace Hollowtide.World
             int hits = (MakerPass.HitsBy.TryGetValue(id, out int h1) ? h1 : 0) - hitsBefore, pulls = (MakerPass.PullsBy.TryGetValue(id, out int p1) ? p1 : 0) - pullsBefore;
             Check("one hit for each item the rules gathered, counted from the game's own events", made >= target && hits == made, $"{made} items, {hits} hits");
             if (crane) Check("one pull of the rope for each item", pulls == made, $"{made} items, {pulls} pulls");
+            if (crane) Check("each rope pull reaches the tree it works (the drawn end gets within a metre of the hook point: the row's treeHeight, 1.8 m up the trunk, where the hook grabs it)", MakerPass.RopePullsDone >= 5 && MakerPass.RopeWorst < 1f, $"{MakerPass.RopePullsDone} whole pulls, the worst got {MakerPass.RopeWorst:0.00} m near");
             Check("no worker walks to the trees or rocks", WorkLayer.WorkersShown == 0, $"{WorkLayer.WorkersShown} workers drawn");
             Check("nothing jumps between frames (under a quarter tile)", MakerPass.StepJumps == 0, $"{MakerPass.StepJumps} jumps, largest step {MakerPass.StepMax:0.00} m {MakerPass.StepWhere}");
         }

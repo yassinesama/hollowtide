@@ -208,16 +208,16 @@ namespace Hollowtide.World
                     foreach (var (b, local) in k.More)
                     {
                         b.Clear();
-                        foreach (var (at, m) in k.Items) if (view.Contains(at)) b.Add(m * local);
+                        foreach (var (at, m) in k.Items) if (view.Contains(at) && !WorldKit.BlocksView(cam, at.x, at.y, 1f, 4f)) b.Add(m * local);   // FTT-339: a proof picture's clear view leaves out the whole prop, every part (a trunk was left standing without its crown)
                         b.Draw();
                     }
-                    foreach (var (at, _) in k.Items) if (view.Contains(at)) drawn++;
+                    foreach (var (at, _) in k.Items) if (view.Contains(at) && !WorldKit.BlocksView(cam, at.x, at.y, 1f, 4f)) drawn++;
                     continue;
                 }
                 k.Batch.Clear();
                 foreach (var (at, m) in k.Items)
                 {
-                    if (!view.Contains(at) || Covered(at.x, at.y) || WorldKit.BlocksView(cam, at.x, at.y, 1f, 2f)) continue;
+                    if (!view.Contains(at) || Covered(at.x, at.y) || WorldKit.BlocksView(cam, at.x, at.y, 1f, 4f)) continue;
                     k.Batch.Add(m); drawn++;
                 }
                 k.Batch.Draw();

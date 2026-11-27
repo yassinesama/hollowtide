@@ -11,6 +11,7 @@ namespace Hollowtide.World
     {
         public static readonly System.Collections.Generic.Dictionary<int, int> PullsBy = new System.Collections.Generic.Dictionary<int, int>();   // checks: crane pulls begun, by building id
         public static Vector3 RopeDrawnEnd, RopeWantedEnd, RopeTreeTop; public static bool RopeFlying;   // checks: where the drawn rope really ends, where it should end, the tree top it casts at, and whether it is casting now
+        public static int RopePullsDone; public static float RopeWorst;   // checks: whole pulls played, and the worst of each pull's nearest approach of the drawn rope end to its tree top, in metres
         public static int PullsStarted;   // checks: crane pulls begun, one per produced event of a gather machine that has a crane
 
         public sealed class Crane
@@ -19,7 +20,7 @@ namespace Hollowtide.World
             public Quaternion TurnRest, RopeRest, ReelRest;
             public Vector3 RopeScale, ArmLocal, HookOffset;   // the arm's way in the machine's frame, the hook's place below the rope's end (machine frame)
             public float Seconds = 2.4f, RopeLong = 0.3f, TreeHeight = 1.8f, Clock = 99f;
-            public int Node; public float Sign;   // Sign: which way a positive turn of the crane moves its arm in the world (1, or -1 on a mirrored model), found on its first pull
+            public int Node; public float Sign, Closest = 99f; public bool Counted;   // Sign: which way a positive turn of the crane moves its arm in the world (1, or -1 on a mirrored model), found on its first pull
         }
 
         static Vector3 AxisOf(string word) => word == "y" ? Vector3.up : word == "z" ? Vector3.forward : Vector3.right;
@@ -45,7 +46,7 @@ namespace Hollowtide.World
         static void GatherMade(Maker m, int building)
         {
             if (m.Cr == null) return;
-            m.Cr.Clock = 0f; m.Cr.Node = m.Node; PullsStarted++; PullsBy[building] = (PullsBy.TryGetValue(building, out int n) ? n : 0) + 1;
+            m.Cr.Clock = 0f; m.Cr.Node = m.Node; m.Cr.Closest = 99f; m.Cr.Counted = false; PullsStarted++; PullsBy[building] = (PullsBy.TryGetValue(building, out int n) ? n : 0) + 1;
         }
 
         // One pull: turn to the tree (0 to 0.25 of it), cast the rope to its top (to 0.45), reel it in with the reel turning (to 0.7), turn back (to 0.85), rest.
@@ -57,6 +58,7 @@ namespace Hollowtide.World
             var tree = c.Node != 0 ? FeelHooks.Node(c.Node) : null;
             if (u >= 1f || tree == null)
             {
+                if (!c.Counted && c.Closest < 98f) { c.Counted = true; RopePullsDone++; RopeWorst = Mathf.Max(RopeWorst, c.Closest); }
                 c.Turn.localRotation = c.TurnRest; c.Rope.localRotation = c.RopeRest; c.Rope.localScale = c.RopeScale;
                 if (c.Reel != null) c.Reel.localRotation = c.ReelRest;
                 if (c.Hook != null) c.Hook.position = c.Rope.position + Vector3.down * c.RopeLong + m.Root.rotation * c.HookOffset;
@@ -85,6 +87,7 @@ namespace Hollowtide.World
             c.Rope.localScale = new Vector3(c.RopeScale.x, c.RopeScale.y * localWay.magnitude / c.RopeLong, c.RopeScale.z);
             if (c.Hook != null) c.Hook.position = end + m.Root.rotation * c.HookOffset;
             RopeDrawnEnd = c.Rope.TransformPoint(Vector3.down * c.RopeLong); RopeWantedEnd = end; RopeTreeTop = top; RopeFlying = u >= 0.25f && u < 0.7f;
+            if (RopeFlying) c.Closest = Mathf.Min(c.Closest, Vector3.Distance(RopeDrawnEnd, top));
             if (c.Reel != null) c.Reel.localRotation = c.ReelRest * Quaternion.AngleAxis(720f * Ease((u - 0.25f) / 0.45f), Vector3.forward);
         }
     }

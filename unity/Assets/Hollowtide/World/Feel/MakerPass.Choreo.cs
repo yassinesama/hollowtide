@@ -181,6 +181,18 @@ namespace Hollowtide.World
             }
         }
 
+        // An arrow whose belt item has appeared goes a moment later.
+        void ChoreoLeave(Maker m)
+        {
+            for (int n = m.Pieces.Count - 1; n >= 0; n--)
+            {
+                var q = m.Pieces[n];
+                if (q.LeaveAt <= 0f || Time.time < q.LeaveAt) continue;
+                if (q == watched) watched = null;
+                Drop(q); m.Pieces.RemoveAt(n);
+            }
+        }
+
         // The craft's arrows, side by side at the out edge in the row the sticks were in, each waiting there until the sim puts its own item on the
         // belt (ItemOut): then it is gone and the belt item stands where it was. Nothing rides out over a hiding belt item, so nothing pops.
         void ChoreoMade(Maker m, string item)

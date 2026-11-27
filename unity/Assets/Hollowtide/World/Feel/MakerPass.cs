@@ -36,6 +36,7 @@ namespace Hollowtide.World
             public Vector3 Entry, Offset; public bool HasEntry, OffsetSet;   // where the belt item went in: the piece starts there and its offset to its place on the bed closes at EntrySpeed
             public bool Made, Split;   // Split: a bundle the saw has cut in two, its half logs A and B
             public bool Held;          // made, waiting at the working part until the sim says it really left (ItemOut)
+            public float LeaveAt;      // a choreographed maker's arrow: real time it goes, a moment after its belt item appeared (so one frame never shows neither)
             public float PoppedAt = -1f;   // real time the half logs turned into plank stacks (their bounce)
         }
 
@@ -183,6 +184,7 @@ namespace Hollowtide.World
         {
             float spot = m.Half, exit = m.Half * 2f;
             bool working = false;
+            if (m.Fl != null) ChoreoLeave(m);
             // One queue a lane: an item stops at the spot, or Spacing behind the one ahead of it in its lane.
             ahead[0] = ahead[1] = ahead[2] = float.MaxValue;
             foreach (var p in m.Pieces)
@@ -373,6 +375,7 @@ namespace Hollowtide.World
         // piece's place is noted each frame, the belt items and the pieces riding the machine alike (BeltRenderer and MakerPass.Set call
         // StepNote). A piece inside the region whose place has no piece within a quarter tile of it in the frame before is a jump: counted,
         // the largest step kept, and said where. PlantJump moves one noted piece a half metre once, to prove the check goes red.
+        const float LeaveSeconds = 0.12f;   // a waiting arrow stays this long after its belt item appears: the belt item is drawn a frame after the event
         const float EntrySpeed = 1.5f;   // metres a second a piece slides from the belt's end to its place on the bed
         public const float StepLimit = 0.25f;
         public static int StepJumps; public static float StepMax; public static string StepWhere = "";
@@ -556,13 +559,13 @@ namespace Hollowtide.World
             Piece go = null, any = null;
             foreach (var p in m.Pieces)
             {
-                if (!p.Made || !p.Held) continue;
+                if (!p.Made || !p.Held || p.LeaveAt > 0f) continue;
                 if (any == null) any = p;
                 if (p.Item == item) { go = p; break; }
             }
             go ??= any;
             if (go == null) return;
-            if (m.Fl != null) { if (go == watched) watched = null; Drop(go); m.Pieces.Remove(go); return; }   // a choreographed maker's arrow waits at the out edge, where the belt item appears: it goes at that moment, no ride and no hiding
+            if (m.Fl != null) { go.LeaveAt = Time.time + LeaveSeconds; return; }   // a choreographed maker's arrow waits at the out edge, where the belt item appears: it goes a moment after, no ride and no hiding
             go.Held = false;
             go.OutSpeed = (m.Half * 2f - go.Along) / OutSeconds;
             var exitTile = m.Root.position + m.OutDir * (m.Half + 0.5f);

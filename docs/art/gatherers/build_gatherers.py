@@ -7,9 +7,11 @@ Files (Art/Feel/gatherers), each in the four steps named as the game's steps (fi
   lumber_camp   a 2 by 2 scaffold standing over the tree on its node, the big axe its main part, a small crane on a corner
                 post with the hook. Parts:
                   lumber_camp_frame   the scaffold, the chute, the crane's post (still)
-                  lumber_camp_axe     the axe, pivot AXE_HINGE, turns about z. As exported it is DOWN, its edge in the trunk
-                                      at the cut height (the same for the three tree sizes). Plus degrees lift it (AXE_LIFT 65
-                                      is fully up); it smashes back to 0.
+                  lumber_camp_axe     the big axe, hung from the top of the front left (-x, -z) corner, pivot AXE_HINGE;
+                                      the part rests yawed AXE_YAW (45) about y so its own +x points at the trunk, and
+                                      turns about ITS OWN z. As exported it is DOWN, its edge in the trunk at CUT_Y (the
+                                      same for the three tree sizes). AXE_UP (-110) swings it out over the corner; it
+                                      smashes back in to 0.
                   lumber_camp_turn    the crane's arm, pivot TURN_AT, turns about y (at 0 the arm points +x)
                   lumber_camp_reel    child of the turn, pivot REEL_AT, spins about its own axle (z of the turn)
                   lumber_camp_rope    child of the turn, pivot ROPE_AT (the arm's tip), hangs down -y, ROPE_LONG long at
@@ -17,9 +19,11 @@ Files (Art/Feel/gatherers), each in the four steps named as the game's steps (fi
                   lumber_camp_hook    child of the turn, pivot HOOK_AT (the rope's end)
   mine          the same scaffold over the rock on its node, a big pick on a hinge. Parts:
                   mine_frame          the scaffold and the chute (still)
-                  mine_hammer         the pick (name kept so the existing tap reads it), pivot PICK_HINGE, turns about z.
-                                      Exported level, its point then on the top of the FULL rock. Down to the smaller rocks:
-                                      PICK_DOWN degrees (minus) per size, printed when the script runs. Plus degrees lift it.
+                  mine_hammer         the big pick (name kept), hung from the -x top beam, pivot PICK_HINGE, turns
+                                      about z. As exported its point is on the top of the SMALL rock. PICK_DOWN: the turn
+                                      per rock size where it meets the rock (printed when the script runs; plus = higher,
+                                      for the bigger rocks); PICK_UP (+75)
+                                      raises it over the top of the scaffold; it smashes back down.
 Things fall from the cut into the chute at the -z side and leave the footprint at (0, TOP, -1), on a belt's line.
 
 Trees and rocks in three sizes, the same foot (Art/Feel/trees, Art/Feel/rocks):
@@ -37,7 +41,7 @@ Origin of every file: the middle of the footprint (the node) at the ground; y up
 Run headless:
     /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/gatherers/build_gatherers.py
 Env: GATHERERS_EXPORT = a scratch folder (writes gatherers/, trees/, rocks/ under it); GATHERERS_PICS = pictures folder
-(default docs/playtest/2026-11-27-scaffolds); GATHERERS_SHOTS = any of "camp mine sizes steps" (default all).
+(default docs/playtest/2026-11-27-scaffolds); GATHERERS_SHOTS = any of "game camp mine sizes steps" (default all).
 """
 import math
 import os
@@ -64,22 +68,23 @@ for k, v in _keep.items():
 
 HALF2 = 1.0                     # the footprint: 2 by 2 tiles
 POST = 0.9                      # the corner posts
-TALL = 2.4                      # the scaffold's top frame
+TALL = 3.2                      # the scaffold's top frame: the axe and the pick hang from it
 LEDGER = 1.65                   # the middle ring of beams
 CUT_Y = 0.7                     # where the axe bites the trunk (game height, every tree size)
 TRUNK_FACE = 0.17               # the trunk's face at the cut, from the middle, in game metres (full tree at game scale)
-AXE_REACH = 1.18                # the hinge, from the middle along the diagonal to the front left (-x, -z) corner
-AXE_HINGE = (-AXE_REACH / math.sqrt(2), 0.35, -AXE_REACH / math.sqrt(2))
+AXE_REACH = 1.2                 # the hinge, from the middle along the diagonal to the front left (-x, -z) corner, at the top
+AXE_HINGE = (-AXE_REACH / math.sqrt(2), TALL - 0.1, -AXE_REACH / math.sqrt(2))
 AXE_YAW = 45.0                  # the axe part is turned this much about y, so its own +x points from its corner to the trunk
-AXE_LIFT = 80.0
-AXE_BLADE = (0.8, 0.42)         # the blade: long along the handle, deep from the handle to the edge
+AXE_UP = -110.0                 # about its own z: swung out over the front left corner (minus); 0 is in the trunk
+AXE_BLADE = (1.5, 0.85)         # the blade: long along the handle, deep from the handle to the edge
 TURN_AT = (POST, TALL + 0.55, POST)
 REEL_AT = (0.2, -0.12, 0.0)     # in the turn's frame
 ROPE_AT = (0.85, -0.02, 0.0)
 ROPE_LONG = 0.45
 HOOK_AT = (0.85, -0.02 - ROPE_LONG, 0.0)
-PICK_HINGE = (-0.9, 1.55, 0.0)
-PICK_LONG, PICK_SPIKE = 1.0, 0.62
+PICK_HINGE = (-0.85, TALL - 0.12, 0.0)   # on the -x top beam; the pick hangs from it and swings in x (square to the game camera)
+PICK_SPIKE = 0.85                        # the head's point, past the handle's end
+PICK_UP = 75.0                           # raised up over the top (plus); 0 is the point on the top of the full rock
 ROCKS = {"": (1.6, 1.0, 1.0), "_mid": (1.3, 0.75, 0.8), "_small": (0.95, 0.5, 0.6)}   # size: wide, tall, depth share
 TREE_SIZES = {"_mid": (0.72, 0.85), "_small": (0.45, 0.7)}                           # size: height and width factors
 GAME_TREE = {"tree_conifer": 3.8}                                                    # the game's drawn height (WorldGame.Nodes)
@@ -118,15 +123,17 @@ def scaffold(s, step, hinge_y, crane=False, corner_hinge=None):
     for x0, x1, z0, z1 in ((POST, POST, -POST, POST), (-POST, POST, POST, POST)):   # cross braces, +x and +z sides
         frame_box(s, (x0, 0.18, z0), (x1, LEDGER - 0.08, z1), "bark", 0.05)
         frame_box(s, (x0, LEDGER - 0.08, z0), (x1, 0.18, z1), "bark", 0.05)
-    if corner_hinge is None:
+    if corner_hinge is False:
+        pass
+    elif corner_hinge is None:
         frame_box(s, (-POST, hinge_y, -POST), (-POST, hinge_y, POST), "frame", 0.12)   # the bearing beam
         for z in (-0.12, 0.12):
             s.box((-POST + 0.02, hinge_y, z), (0.16, 0.2, 0.05), "iron_dark", chamfer=0.0)
     else:                                                  # two short beams from the corner's neighbours carry the pin
-        hx, hy, hz = corner_hinge
-        for a in ((-POST, hy, -0.35), (-0.35, hy, -POST)):
+        hx, hy, hz = corner_hinge                          # an iron bracket from the corner post's top
+        s.box((hx, hy, hz), (0.22, 0.26, 0.22), "iron_dark", chamfer=0.02)
+        for a in ((-POST, hy, -0.4), (-0.4, hy, -POST)):
             frame_box(s, a, (hx, hy, hz), "frame", 0.12)
-        frame_box(s, (-POST, 0.06, -POST), (hx, hy - 0.08, hz), "frame", 0.14)
     if step == "plank":                                   # a plank walk on the +z side at the ledger
         s.box((0.0, LEDGER + 0.06, POST - 0.18), (2 * POST, 0.04, 0.34), "table", chamfer=0.006)
     if step == "iron":
@@ -145,16 +152,22 @@ def chute(s):
 
 # ---------------------------------------------------------------- the axe
 
-def axe_parts():
-    """Handle end E and the downswing direction m, so that the edge's middle sits on the trunk at the cut height."""
-    sx, sy = AXE_REACH - TRUNK_FACE, CUT_Y - AXE_HINGE[1]
+def swing_parts(sx, sy, depth, plus):
+    """A tool hung at the origin whose striking end (depth past the handle's end, square to the handle) must sit on the
+    point (sx, sy): returns the handle's end E, the handle's direction h and the striking direction m. plus: the strike
+    turns the tool the plus way about z (else the minus way)."""
     m = (0.0, -1.0)
-    for _ in range(20):
-        ex, ey = sx - m[0] * AXE_BLADE[1], sy - m[1] * AXE_BLADE[1]
+    for _ in range(30):
+        ex, ey = sx - m[0] * depth, sy - m[1] * depth
         L = math.hypot(ex, ey)
         h = (ex / L, ey / L)
-        m = (h[1], -h[0])
+        m = (-h[1], h[0]) if plus else (h[1], -h[0])
     return (ex, ey), h, m
+
+
+def axe_parts():
+    """The axe hangs from the top corner: its edge's middle on the trunk at the cut height, swinging in the plus way."""
+    return swing_parts(AXE_REACH - TRUNK_FACE, CUT_Y - AXE_HINGE[1], AXE_BLADE[1], True)
 
 
 def build_axe(name):
@@ -162,15 +175,18 @@ def build_axe(name):
     handle, a heavy iron head, a broad blade whose bright edge is in the trunk."""
     s = Shape(name)
     (ex, ey), h, m = axe_parts()
-    s.cyl((0.0, 0.0, -0.12), (0.0, 0.0, 0.12), 0.07, "iron_dark", sides=8, chamfer=0.0)        # the hinge pin
-    s.cyl((-h[0] * 0.12, -h[1] * 0.12, 0.0), (ex + h[0] * 0.1, ey + h[1] * 0.1, 0.0), 0.065, "frame", sides=8, chamfer=0.01)
+    s.cyl((0.0, 0.0, -0.16), (0.0, 0.0, 0.16), 0.09, "iron_dark", sides=8, chamfer=0.0)        # the hinge pin
+    s.cyl((-h[0] * 0.15, -h[1] * 0.15, 0.0), (ex + h[0] * 0.12, ey + h[1] * 0.12, 0.0), 0.09, "frame", sides=8, chamfer=0.015)
+    for k in (0.3, 0.6):                                   # iron bands on the handle
+        bx, by = ex * k, ey * k
+        s.cyl((bx - h[0] * 0.04, by - h[1] * 0.04, 0.0), (bx + h[0] * 0.04, by + h[1] * 0.04, 0.0), 0.1, "iron_dark", sides=8, chamfer=0.0)
     lo, hi = AXE_BLADE[0] / 2, AXE_BLADE[1]
     def at(a, b):                                          # a along the handle from E, b toward the edge
         return (ex + h[0] * a + m[0] * b, ey + h[1] * a + m[1] * b)
-    s.prism([at(-0.16, -0.1), at(0.16, -0.1), at(0.16, 0.08), at(-0.16, 0.08)], -0.09, 0.09, "iron_dark")   # the eye
-    s.prism([at(-0.16, 0.08), at(0.16, 0.08), at(lo, hi - 0.05), at(-lo, hi - 0.05)], -0.045, 0.045, "iron")   # the blade
-    s.prism([at(-lo, hi - 0.05), at(lo, hi - 0.05), at(lo, hi), at(-lo, hi)], -0.025, 0.025, "silver")        # the edge
-    s.prism([at(-0.12, -0.1), at(0.12, -0.1), at(0.08, -0.26), at(-0.08, -0.26)], -0.08, 0.08, "iron_dark")    # the poll
+    s.prism([at(-0.22, -0.14), at(0.22, -0.14), at(0.22, 0.1), at(-0.22, 0.1)], -0.13, 0.13, "iron_dark")   # the eye
+    s.prism([at(-0.22, 0.1), at(0.22, 0.1), at(lo, hi - 0.07), at(-lo, hi - 0.07)], -0.07, 0.07, "iron")       # the blade
+    s.prism([at(-lo, hi - 0.07), at(lo, hi - 0.07), at(lo, hi), at(-lo, hi)], -0.04, 0.04, "silver")          # the edge
+    s.prism([at(-0.16, -0.14), at(0.16, -0.14), at(0.11, -0.36), at(-0.11, -0.36)], -0.12, 0.12, "iron_dark")  # the poll
     return s
 
 
@@ -224,28 +240,45 @@ def build_lumber_camp(name, step):
 
 # ---------------------------------------------------------------- the pick
 
+def pick_parts():
+    """The pick hangs from the -x top beam: its point on the middle of the SMALL rock's top (the lowest it ever reaches),
+    smashing down the minus way; the bigger rocks stop it earlier on the same swing."""
+    return swing_parts(-PICK_HINGE[0], ROCKS["_small"][1] - PICK_HINGE[1], PICK_SPIKE, False)
+
+
 def build_pick(name):
-    """The big pick, built about its hinge, its point resting on the top of the full rock: a long handle along +x, a
-    curved iron head across its end with the point down."""
+    """The big pick, built about its hinge, its point on the top of the small rock: a long banded handle, a heavy iron
+    head at its end, the point toward the rock and a back fluke."""
     s = Shape(name)
-    s.cyl((0.0, 0.0, -0.12), (0.0, 0.0, 0.12), 0.07, "iron_dark", sides=8, chamfer=0.0)
-    s.cyl((-0.1, 0.0, 0.0), (PICK_LONG + 0.1, 0.0, 0.0), 0.07, "frame", sides=8, chamfer=0.012)
-    s.box((PICK_LONG, 0.0, 0.0), (0.24, 0.24, 0.22), "iron_dark", chamfer=0.03)
-    s.prism([(PICK_LONG - 0.1, 0.0), (PICK_LONG + 0.1, 0.0), (PICK_LONG + 0.035, -PICK_SPIKE), (PICK_LONG - 0.015, -PICK_SPIKE)], -0.075, 0.075, "iron")
-    s.prism([(PICK_LONG - 0.1, 0.0), (PICK_LONG + 0.1, 0.0), (PICK_LONG + 0.05, 0.32), (PICK_LONG - 0.03, 0.3)], -0.065, 0.065, "iron")
-    s.prism([(PICK_LONG - 0.02, -PICK_SPIKE + 0.12), (PICK_LONG + 0.04, -PICK_SPIKE + 0.12), (PICK_LONG + 0.035, -PICK_SPIKE), (PICK_LONG - 0.015, -PICK_SPIKE)], -0.08, 0.08, "silver")
-    s.box((PICK_LONG * 0.45, 0.08, 0.0), (0.36, 0.14, 0.16), "stone_dark", chamfer=0.02)        # a weight on the handle
+    (ex, ey), h, m = pick_parts()
+    s.cyl((0.0, 0.0, -0.16), (0.0, 0.0, 0.16), 0.09, "iron_dark", sides=8, chamfer=0.0)
+    s.cyl((-h[0] * 0.15, -h[1] * 0.15, 0.0), (ex + h[0] * 0.15, ey + h[1] * 0.15, 0.0), 0.085, "frame", sides=8, chamfer=0.015)
+    for k in (0.35, 0.7):
+        s.cyl((ex * k - h[0] * 0.04, ey * k - h[1] * 0.04, 0.0), (ex * k + h[0] * 0.04, ey * k + h[1] * 0.04, 0.0), 0.1, "iron_dark", sides=8, chamfer=0.0)
+    def at(a, b):                                          # a along the handle from E, b toward the point
+        return (ex + h[0] * a + m[0] * b, ey + h[1] * a + m[1] * b)
+    P = PICK_SPIKE
+    s.prism([at(-0.2, -0.2), at(0.2, -0.2), at(0.2, 0.2), at(-0.2, 0.2)], -0.17, 0.17, "iron_dark")
+    s.prism([at(-0.17, 0.14), at(0.17, 0.14), at(0.04, P - 0.05), at(0.0, P), at(-0.04, P - 0.05)], -0.13, 0.13, "iron")
+    s.prism([at(-0.09, P - 0.24), at(0.1, P - 0.24), at(0.0, P)], -0.14, 0.14, "silver")
+    s.prism([at(-0.17, -0.14), at(0.17, -0.14), at(0.05, -0.6), at(-0.14, -0.62)], -0.11, 0.11, "iron")
     return s
 
 
-def pick_down(top):
-    """Degrees to turn the pick down (minus) so its point reaches a rock whose top is at height top."""
-    for d in range(0, 900):
-        a = -math.radians(d / 10)
-        tip_y = PICK_HINGE[1] + PICK_LONG * math.sin(a) - PICK_SPIKE * math.cos(a)
-        if tip_y <= top:
-            return -d / 10
-    return -90.0
+def pick_hit(size):
+    """Degrees about z where the pick's point first touches a rock of this size, coming down from PICK_UP (0 for the small
+    rock, plus for the bigger ones, which stop it higher). The rock is taken as a half ellipse in x and y, as wide as its middle lump."""
+    wide, tall, _ = ROCKS[size]
+    a, b = wide * 0.42, tall
+    (ex, ey), h, m = pick_parts()
+    tx, ty = ex + m[0] * PICK_SPIKE, ey + m[1] * PICK_SPIKE
+    for k in range(int(PICK_UP * 10), -900, -1):
+        t = math.radians(k / 10)
+        x = PICK_HINGE[0] + tx * math.cos(t) - ty * math.sin(t)
+        y = PICK_HINGE[1] + tx * math.sin(t) + ty * math.cos(t)
+        if y >= 0 and (x / a) ** 2 + (y / b) ** 2 <= 1.0:
+            return round(k / 10 + 0.1, 1)
+    return 0.0
 
 
 def build_mine(name, step):
@@ -255,7 +288,7 @@ def build_mine(name, step):
     return [frame, build_pick(name + "_hammer")], {name + "_hammer": PICK_HINGE}, {}
 
 
-PICK_DOWN = {k: pick_down(v[1]) for k, v in ROCKS.items()}
+PICK_DOWN = {k: pick_hit(k) for k in ROCKS}
 
 
 # ---------------------------------------------------------------- the rocks and the tree sizes
@@ -332,8 +365,8 @@ def export(root):
             out("trees", file + size, sized_tree(file, size), {}, {})
     for size in ROCKS:
         out("rocks", "rock_node" + size, build_rock("rock_node" + size, size), {}, {})
-    print("pick down per rock size (degrees, minus is down):", PICK_DOWN)
-    print("axe hinge", AXE_HINGE, "lift", AXE_LIFT, "handle end and blade", axe_parts())
+    print("pick turn where it meets each rock size (degrees, plus is higher):", PICK_DOWN)
+    print("axe hinge", AXE_HINGE, "up", AXE_UP, "handle end and blade", axe_parts())
 
 
 # ---------------------------------------------------------------- the pictures
@@ -400,13 +433,13 @@ def rock(size, x, z, colour):
 def camp(step, x, z, up=False):
     s = "" if step == "wood" else "_" + step
     shapes, piv, kids = build_lumber_camp("lumber_camp" + s, step)
-    return place(recolour(shapes, step), piv, kids, (x, 0.0, z), turn={"_axe": (1, AXE_LIFT)} if up else None)   # plus about Blender y lifts it, as plus about its z in the game
+    return place(recolour(shapes, step), piv, kids, (x, 0.0, z), turn={"_axe": (1, AXE_UP)} if up else None)   # Blender y turns as the game z does here
 
 
 def mine(step, x, z, up=False, size=""):
     s = "" if step == "wood" else "_" + step
     shapes, piv, kids = build_mine("mine" + s, step)
-    deg = 45.0 if up else PICK_DOWN[size]
+    deg = PICK_UP if up else PICK_DOWN[size]
     return place(recolour(shapes, step), piv, kids, (x, 0.0, z), turn={"_hammer": (1, deg)})
 
 
@@ -449,7 +482,22 @@ def shots(pics, which):
         game_camera(game_to_blender((0.0, 1.0, 0.0)), 15.0, 0.0)
         shoot(pics + "mine_pick_on_each_size.png")
         clear()
-    if "sizes" in which:
+    if "game" in which:                                    # both at the game camera's own distances (CameraRig: 40 at the start)
+        for pose, up in (("down", False), ("up", True)):
+            tree("tree_leafy", "", -2.5, 0.0)
+            camp("wood", -2.5, 0.0, up)
+            belt_out(-2.5, 0.0, 3)
+            rock("", 2.5, 0.0, IRON)
+            mine("wood", 2.5, 0.0, up)
+            belt_out(2.5, 0.0, 3)
+            for k, (tx, tz, f) in enumerate(((-5.5, 2.5, "tree_leafy_b"), (-5.6, 4.2, "tree_leafy_c"), (-1.0, 3.2, "tree_conifer"), (0.2, 4.6, "tree_leafy"),
+                                             (5.6, 3.0, "tree_conifer"), (-6.5, 0.8, "tree_leafy"))):
+                tree(f, "", tx, tz)
+            for dist in (30.0, 40.0):
+                game_camera(game_to_blender((0.0, 1.0, 0.0)), dist, 0.0)
+                shoot(pics + "game_%d_%s.png" % (dist, pose))
+            clear()
+
         for i, file in enumerate(TREE_KINDS):
             for j, size in enumerate(("", "_mid", "_small")):
                 tree(file, size, -4.5 + 3.0 * i + 0.9 * j - 0.9, 2.0)
@@ -484,7 +532,7 @@ def thing(kind, at):
 
 if os.environ.get("GATHERERS_EXPORT"):
     export(os.environ["GATHERERS_EXPORT"])
-_which = os.environ.get("GATHERERS_SHOTS", "camp mine sizes steps").split()
+_which = os.environ.get("GATHERERS_SHOTS", "game camp mine sizes steps").split()
 if _which and _which != ["none"]:
     _pics = os.environ.get("GATHERERS_PICS", REPO + "/docs/playtest/2026-11-27-scaffolds") + "/"
     os.makedirs(_pics, exist_ok=True)

@@ -77,7 +77,15 @@ namespace Hollowtide.World
             Check("each fish is drawn once on the hook", caught == made, $"{caught} fish on the hook, {made} made");
             Check("no fish or belt piece jumps between frames (under a quarter tile)", MakerPass.StepJumps == 0, $"{MakerPass.StepJumps} jumps, largest step {MakerPass.StepMax:0.00} m {MakerPass.StepWhere}");
             Send(new SetSpeed { speed = 1 }, "normal speed");
-            yield return PhotoAround(dir, "3-fish-on-belt", WorldKit.ToWorld(at.x, at.y - 2f, 0.6f), 6f);
+            // a fish on the belt: wait for the next one the rules make, a second and a half after it, with the clock stopped there
+            int next = made + 1;
+            FeelHooks.BuildingProduced += count;
+            yield return WaitFor(() => made >= next, 30f);
+            FeelHooks.BuildingProduced -= count;
+            yield return new WaitForSeconds(1.5f);
+            Time.timeScale = 0f;
+            yield return PhotoAround(dir, "3-fish-on-belt", WorldKit.ToWorld(at.x + 0.5f, at.y - 3.5f, 0.4f), 5f);
+            Time.timeScale = 1f;
         }
 
         // The hero walks to the pond, gathers fish with his gather clip and carries them (on his back, as every load).

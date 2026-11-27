@@ -135,7 +135,7 @@
     "woods":  {"tool": "chop", "trees": true, "colour": [0.24, 0.36, 0.16]},
     "quarry": {"colour": [0.5, 0.5, 0.48], "rock": "rock_single_D", "untinted": true},
     "iron":   {"colour": [0.48, 0.3, 0.2]},
-    "pond": {"model": "pond", "colour": [0.2, 0.42, 0.62]},
+    "pond": {"model": "pond", "modelScale": 2.0, "colour": [0.2, 0.42, 0.62]},
     "coal":   {"colour": [0.18, 0.18, 0.2]},
     "copper": {"colour": [0.7, 0.42, 0.24]},
     "lapis":  {"colour": [0.18, 0.32, 0.7]},

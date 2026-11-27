@@ -110,7 +110,8 @@ namespace Hollowtide.World
             string standing = LookTable.S(LookTable.Node(n.Kind), "model");
             if (standing != null && Oak.Has(standing))
             {
-                Oak.Make(root, standing);
+                var shown = Oak.Make(root, standing);
+                shown.transform.localScale *= LookTable.F(LookTable.Node(n.Kind), "modelScale", 1f);   // wider than the spot when the row says so (the pond: water all round the machine on it, not a sliver)
                 if (n.SimId != 0) { nodeIndex[n.SimId] = nodeLooks.Count; nodeRoots[n.SimId] = root; }
                 nodeLooks.Add(new NodeLook { SimId = n.SimId, Kind = n.Kind, Standing = true, Root = root.gameObject, Pos = root.position, Rot = Quaternion.identity });
                 return;

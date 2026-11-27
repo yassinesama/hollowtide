@@ -37,6 +37,7 @@ namespace Hollowtide.World
             public bool Made, Split;   // Split: a bundle the saw has cut in two, its half logs A and B
             public bool Held;          // made, waiting at the working part until the sim says it really left (ItemOut)
             public float LeaveAt;      // a choreographed maker's arrow: real time it goes, a moment after its belt item appeared (so one frame never shows neither)
+            public float OutAt = -1f;      // a rod machine's fish: real time the rules said it left (its belt item is on its way along the belt from then)
             public float PoppedAt = -1f;   // real time the half logs turned into plank stacks (their bounce)
         }
 
@@ -572,7 +573,8 @@ namespace Hollowtide.World
             }
             go ??= any;
             if (go == null) return;
-            if (m.Fl != null || m.How == "rod") { go.LeaveAt = Time.time + LeaveSeconds; return; }   // a choreographed maker's arrow waits at the out edge, where the belt item appears: it goes a moment after, no ride and no hiding
+            if (m.How == "rod") { RodOut(m, go); return; }
+            if (m.Fl != null) { go.LeaveAt = Time.time + LeaveSeconds; return; }   // a choreographed maker's arrow waits at the out edge, where the belt item appears: it goes a moment after, no ride and no hiding
             go.Held = false;
             go.OutSpeed = (m.Half * 2f - go.Along) / OutSeconds;
             var exitTile = m.Root.position + m.OutDir * (m.Half + 0.5f);

@@ -265,9 +265,16 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - Not covered: a group move (DoMoveGroup, World.CheckMoveGroup) was not changed and has no test over belts yet. Walls are not moved by MoveBuilding.
 - The proof picture (a storehouse moved onto a belt in a proof scene) needs shift-audit's side build.
 
+## Landed 27 Nov: FTT-318 live-tests-pin (6dbc9339, 4b9b4b57, tests only)
+
+- Fixtures.FirstMap: a frozen content (content-freeze, content-planks) brings its own maps/first.json; any other content (the live one) reads sim-tests/fixtures/first-map-before-grey-floor.json. G.Map and the sealed pass test read it, always under the key "maps/first" (read under its file name, the ring 0 patch and the save name missed it: three new reds).
+- The Dome runners red was the same map change (DomeTests reads G.Map), nothing of its own.
+- StoreJunctionTests sets the arrow tower's wood storeMax to 100 (live 30) so the twelve fit.
+- make sim-test 1586 green, make sim-on-live-content 1538 green, 0 red.
+
 ## Open
 
-- Next jobs: FTT-102, FTT-122, FTT-123, barracks-rules (released 26 Nov for FTT-288, untouched).
+- Next jobs: barracks-rules (FTT-307, the lead's next), FTT-102, FTT-122, FTT-123.
 - Tier fields for extractors and refiners: speed, hopperMax, outputCap.
 - Belt tiers: code after shift-audit's yes (docs/why/BeltTiers.md).
 - Bots and the calculator still think of the pile as one place; they still work (the total pays), but a bot never builds storehouses for stock. The lead tells their owners.

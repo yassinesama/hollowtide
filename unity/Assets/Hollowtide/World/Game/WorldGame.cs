@@ -746,6 +746,7 @@ namespace Hollowtide.World
             // Buildings
             buildings = Add<BuildingRenderer>("buildings"); Mark("belts and road"); LoadingStage = "belts and road"; LoadingFraction = 7f / BuildSlicesCount; yield return null;
             buildings.KindNames = sim.BuildingNames;
+            belts.BuildingNames = sim.BuildingNames;   // FTT-320: the belt ends at a machine's mouth tilt up to its bed
             BuildingMakers(cat);   // WorldGame.Looks.cs: every building kind's maker, from the look table
 
             // Walls: the wood fence for the palisade, the stone wall, the gate piece

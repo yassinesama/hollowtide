@@ -52,6 +52,50 @@ namespace Hollowtide.World
         const float Deck = 0.55f, DeckFlat = 0.55f, Post = 0.62f;   // how high a bridge rides, how far from the centre it stays up, where its posts stand
 
         int version = -1;
+        public IReadOnlyList<string> BuildingNames;   // set by the game layer: the kind names the rows are read by
+
+        // 26 Nov (FTT-320, his "a piece rides in and out with no hop"): a machine's bed (the look row's "bedMetres", the sawmill's and the
+        // fletcher's 0.5 m) is higher than the belt (Top). The last belt piece before its mouth is drawn tilted up to the bed, and the one
+        // after its out end tilted down from it, the pieces riding on it follow the slope. Only the tile touching the machine tilts: its far
+        // end stays on the belt's own height, so the neighbours meet.
+        struct Bed { public Vector2 Centre, Half; public float Rise; }
+        struct Tilt { public Vector2 Centre, Way; public float Back, Front; }
+        readonly List<Bed> beds = new List<Bed>();
+        readonly Dictionary<(int, int), Tilt> tilts = new Dictionary<(int, int), Tilt>();
+        public readonly List<float> TiltSlopes = new List<float>();   // checks: each tilted piece's rise over its run, the way it was drawn
+        public int TiltedPieces => tilts.Count;   // checks: the belt pieces drawn tilted to or from a machine's bed
+
+        static Vector2 SideVector(int side) => side == 0 ? Vector2.up : side == 1 ? Vector2.right : side == 2 ? Vector2.down : Vector2.left;
+
+        void FindBeds(RenderSnapshot s)
+        {
+            beds.Clear();
+            if (BuildingNames == null) return;
+            for (int b = 0; b < s.BuildingCount; b++)
+            {
+                if (s.BuildingWrecked[b] || s.BuildingKind[b] < 0 || s.BuildingKind[b] >= BuildingNames.Count) continue;
+                float bed = LookTable.F(LookTable.Building(BuildingNames[s.BuildingKind[b]]), "bedMetres", 0f);
+                if (bed <= Top) continue;
+                beds.Add(new Bed { Centre = new Vector2(s.BuildingX[b], s.BuildingY[b]), Half = WorldKit.FootHalf(s, b), Rise = bed - Top });
+            }
+        }
+
+        bool InBed(Vector2 p, out float rise)
+        {
+            rise = 0f;
+            foreach (var b in beds) if (Mathf.Abs(p.x - b.Centre.x) <= b.Half.x && Mathf.Abs(p.y - b.Centre.y) <= b.Half.y) { rise = b.Rise; return true; }
+            return false;
+        }
+
+        // The height a tilted tile adds at a point of it: nothing at its far end, the bed's rise at the end that meets the machine.
+        static float TiltLift(in Tilt t, float x, float y) => Mathf.Lerp(t.Back, t.Front, Mathf.Clamp01(((x - t.Centre.x) * t.Way.x + (y - t.Centre.y) * t.Way.y) / RenderSnapshot.TileSize + 0.5f));
+
+        float ItemTilt(float x, float y)
+        {
+            if (tilts.Count == 0) return 0f;
+            float tile = RenderSnapshot.TileSize;
+            return tilts.TryGetValue((Mathf.FloorToInt(x / tile), Mathf.FloorToInt(y / tile)), out var t) ? TiltLift(t, x, y) : 0f;
+        }
         readonly List<InstancedBatch> batches = new List<InstancedBatch>();
         readonly InstancedBatch[] frames = new InstancedBatch[Shapes], rails = new InstancedBatch[Shapes], running = new InstancedBatch[Shapes], still = new InstancedBatch[Shapes];
         readonly InstancedBatch[] greyFrames = new InstancedBatch[Shapes], greyRails = new InstancedBatch[Shapes], greyTops = new InstancedBatch[Shapes];
@@ -176,7 +220,7 @@ namespace Hollowtide.World
                 if (hidden.Count > 0 && Hidden(x, y)) continue;
                 var look = Looks[k];
                 var dir = new Vector3(cur.ItemDirX[i], 0, cur.ItemDirY[i]);
-                float height = Top + look.Lift * ItemScale;
+                float height = Top + look.Lift * ItemScale + ItemTilt(x, y);   // on a tilted piece it rides the slope
                 if (cur.ItemBridge[i])
                 {
                     float tile = RenderSnapshot.TileSize;
@@ -251,6 +295,7 @@ namespace Hollowtide.World
             startBuildings = s.BuildingVersion; startSplitters = s.SplitterVersion;
             if (placed.Length < s.BeltCount) { int n = s.BeltCount + 256; placed = new Matrix4x4[n]; shape = new byte[n]; startCap = new Matrix4x4[n]; starts = new bool[n]; }
             placedCount = s.BeltCount;
+            FindBeds(s); tilts.Clear(); TiltSlopes.Clear();
             for (int i = 0; i < s.BeltCount; i++)
             {
                 int side = s.BeltOut[i], from = s.BeltIn[i];
@@ -259,7 +304,16 @@ namespace Hollowtide.World
                 var scale = new Vector3(fit, 1f, fit);
                 // On the ground's slope (WorldKit.GroundTile, shared with ui's ghost): a belt up a ramp is one sloping line, no steps.
                 var bAt = new Vector2(s.BeltPosX[i], s.BeltPosY[i]);
-                placed[i] = WorldKit.GroundTile(bAt, side * 90f, scale);
+                var tilt = new Tilt { Centre = bAt, Way = SideVector(side) };
+                if (!s.BeltBridge[i])
+                {
+                    if (InBed(bAt + tilt.Way * RenderSnapshot.TileSize * 0.75f, out float up)) tilt.Front = up;
+                    if (InBed(bAt + SideVector(from) * RenderSnapshot.TileSize * 0.75f, out float down)) tilt.Back = down;
+                }
+                if (tilt.Back > 0f || tilt.Front > 0f) TiltSlopes.Add(0f);   // filled below, once the piece is placed
+                if (tilt.Back > 0f || tilt.Front > 0f) tilts[(Mathf.FloorToInt(bAt.x / RenderSnapshot.TileSize), Mathf.FloorToInt(bAt.y / RenderSnapshot.TileSize))] = tilt;
+                placed[i] = tilt.Back > 0f || tilt.Front > 0f ? WorldKit.GroundTile((x, y) => Ground.At(x, y) + TiltLift(tilt, x, y), bAt, side * 90f, scale) : WorldKit.GroundTile(bAt, side * 90f, scale);
+                if (TiltSlopes.Count > 0 && (tilt.Back > 0f || tilt.Front > 0f)) { var al = placed[i].GetColumn(2); TiltSlopes[TiltSlopes.Count - 1] = al.y / Mathf.Sqrt(al.x * al.x + al.z * al.z); }
                 startCap[i] = WorldKit.GroundTile(bAt, from * 90f, scale);   // the roller on the side items come in by
             }
             if (oak) FindStarts(s);

@@ -189,6 +189,7 @@ namespace Hollowtide.World
                 "beltruin" => BeltRuinScene(),
                 "sawmillcut" => SawmillCutScene(),
                 "fletcherline" => FletcherLineScene(),
+                "machinebelt" => MachineBeltScene(),
                 "gap" => GapScene(),
                 "holeopen" => HoleOpenScene(),
                 "abbeyse" => AbbeySouthEastScene(),
@@ -11051,6 +11052,36 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(2f);
             Check("a stalled fletcher stands still", Mathf.Approximately(a0, MakerPass.WheelAngleNow), $"wheel angle {a0:0.0} then {MakerPass.WheelAngleNow:0.0}");
             yield return PhotoAround(dir, "1-press-up", home, 7f);
+        }
+
+        // FTT-320 (26 Nov, his "a piece rides in and out with no hop"): a sawmill and a fletcher, each with a belt into its mouth and a belt out
+        // of its out end. The belt piece before each mouth is drawn tilted up to the bed (0.5 m, the belt is 0.24), and the one after its out end
+        // tilted down; their slope is the bed's rise over one tile. Four sides at each machine. The items ride the same slope (the same lift).
+        IEnumerator MachineBeltScene()
+        {
+            string dir = ShotDir("machinebelt");
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            ScenePrepare();
+            yield return new WaitForSeconds(0.5f);
+            var b0 = new Vector2(Mathf.Round(Cur.HearthX) - 8f, Mathf.Round(Cur.HearthY) + 14f);
+            int sawId = -1; Vector2 saw = default;
+            yield return StandBuilding("sawmill", b0 + new Vector2(8f, 0f), 270, (i, p) => { sawId = i; saw = p; });
+            int fId = -1; Vector2 f = default;
+            yield return StandBuilding("combiner", b0 + new Vector2(8f, 10f), 0, (i, p) => { fId = i; f = p; });
+            Check("both machines stand", sawId >= 0 && fId >= 0, $"sawmill {sawId}, fletcher {fId}");
+            if (sawId < 0 || fId < 0) yield break;
+            yield return FeedFrom("wood", b0, new Vector2(b0.x + 2.5f, saw.y), new Vector2(saw.x - 1.5f, saw.y));
+            Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(new Vector2(saw.x + 1.5f, saw.y)), RealSim.SnapTile(new Vector2(saw.x + 4.5f, saw.y)) } }, "sawmill out belt");
+            yield return FeedFrom("wood", f + new Vector2(-9f, 0f), new Vector2(f.x - 6.5f, f.y + 0.5f), new Vector2(f.x - 1f, f.y + 0.5f));
+            Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(new Vector2(f.x, f.y - 1.5f)), RealSim.SnapTile(new Vector2(f.x, f.y - 4.5f)) } }, "fletcher out belt");
+            yield return new WaitForSeconds(3f);
+            var belts = Object.FindFirstObjectByType<BeltRenderer>();
+            Check("belt pieces are tilted at the machines' ends", belts != null && belts.TiltedPieces >= 4, $"{(belts != null ? belts.TiltedPieces : -1)} tilted pieces (2 per machine wanted)");
+            float want = (0.5f - BeltRenderer.Top) / 0.98f;
+            bool allRight = belts != null && belts.TiltSlopes.Count > 0 && belts.TiltSlopes.TrueForAll(sl => Mathf.Abs(Mathf.Abs(sl) - want) < 0.03f);
+            Check("each tilted piece rises the bed's height over one tile", allRight, belts == null ? "no belt renderer" : $"slopes {string.Join(", ", belts.TiltSlopes.ConvertAll(sl => sl.ToString("0.00")))}, wanted about {want:0.00}");
+            yield return PhotoAround(dir, "1-sawmill-ends", WorldKit.ToWorld(saw.x, saw.y, 0.4f), 8f);
+            yield return PhotoAround(dir, "2-fletcher-ends", WorldKit.ToWorld(f.x, f.y, 0.4f), 8f);
         }
 
         IEnumerator RockCellsScene()

@@ -27,7 +27,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             var row = (JObject)c.Buildings["barracks"]!;
-            foreach (var key in new[] { "recipes", "queueMax", "outputCap", "maxPerMap" }) row.Remove(key);
+            foreach (var key in new[] { "recipes", "queueMax", "outputCap", "maxPerMap", "fed" }) row.Remove(key);   // 27 Nov, FTT-308: "fed" too, the live barracks row is fed by fish; these tests are of a garrison with no fish (FedContent adds it back)
             row["level"] = 2; row["ring"] = 1;
             row["maxByLevel"] = new JArray(0, 2, 3);
             row["hopperMax"] = 20;

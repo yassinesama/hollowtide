@@ -10,6 +10,12 @@
 - Pictures (not in git): docs/playtest/2026-11-27-refiner-line, per kind _game (play camera beside his picture), _sides (four sides, south and north square to the belt), _steps.
 - The two-lane models of FTT-396 (*_lanes.glb) are still in the folder and still what the game draws; retire them once world draws the _line ones.
 
+## Card FTT-409 junction-look (27 Nov, in review, look)
+- His picture docs/art/reference/his-mine-junction-reference-2026-11-27.png: a raised box on four corner posts, arrows on its lid (red in, blue out), the belt open under it at belt height on every side, so items ride through and never vanish.
+- docs/art/belts/junction_box.py is exec'd after build_belts.py and build_belt_blocks.py and replaces build_junction, build_overflow, gate and filt. docs/art/belts/junction_box_headless.py loads belt_steps.py (STEPS_SHOTS=none), writes the files (JB_OUT=<folder>) and the pictures (docs/playtest/2026-11-27-junction-box). Files: Art/Feel/belts/belt_junction and belt_overflow in four steps, Art/Feel/wood-set/belt_gate and belt_filter (wood only, as before).
+- Every node name is the same as before (checked by comparing the glb node lists), so world draws them with no change. Moved joints: gate _bar hinge (-0.5, 0.6, -0.56) at the south mouth, lamps (-0.38, 0.91, -0.38); filter _arrow (0, 0.93, -0.05) on the lid, _picture (0, 1.14, 0.39). Passage open from 0.24 to 0.8, posts at +-0.455.
+- belt_steps.py still holds the old build_junction for its own sheets; anyone re-running belt_steps.py with STEPS_EXPORT writes the OLD junction back into the plank, stone and iron files. Run junction_box_headless.py after it, or move the box into build_belts.py (its owner's call).
+
 ## Tools
 - docs/art/search_polypizza.py <words>: lists CC0 models on Poly Pizza (id, title, author). docs/art/fetch_polypizza.py downloads them (CC0 only) into vendor/ outside the repo. kenney.nl refuses scripted downloads (403).
 - docs/art/refiners/parts_sheet.py: free parts side by side (PARTS_FIT=1 scales each to 1 m). inspect_part.py: one model's meshes and four sides.

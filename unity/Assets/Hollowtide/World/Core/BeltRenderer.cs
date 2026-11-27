@@ -143,6 +143,7 @@ namespace Hollowtide.World
                 if (oak && starts[i]) S.caps.Add(startCap[i]);
                 if (litOn && HighlightIds.Contains(cur.BeltId[i])) lit[k].Add(Matrix4x4.Translate(Vector3.up * 0.03f) * placed[i]);
             }
+            AddRuins(cur, view);
             foreach (var st in sets)
             {
                 if (st == null) continue;
@@ -157,6 +158,7 @@ namespace Hollowtide.World
                 int t = inletTile[j];
                 if (t < cur.BeltCount && view.Contains(new Vector2(cur.BeltPosX[t], cur.BeltPosY[t])) && !cur.BeltGrey[t]) inlets.Add(inletAt[j]);
             }
+            foreach (var plank in ruinPlanks) inlets.Add(plank);
             InletsShown = inletAt.Count;
             inlets.Draw();
 
@@ -207,6 +209,41 @@ namespace Hollowtide.World
         void Hop(int kind, Vector3 from, Vector3 to) { if (hops.Count < 256) { hops.Add(new HopItem { kind = kind, from = from, to = to, start = Time.time }); HopsStarted++; } }
         void OnEnable() { FeelHooks.ItemHop += Hop; }
         void OnDisable() { FeelHooks.ItemHop -= Hop; }
+
+        // 26 Nov (FTT-316, rules 142: a destroyed belt piece or splitter stays as a ruin, the snapshot's Gap* rows): each ruin is its own piece
+        // (the shape its sides make: straight, a turn, a bridge, water; the step of the ladder it had) drawn as the grey frame of a piece
+        // under construction, squashed to under half height and tipped a little, with four loose planks on the ground. The tip and the planks come
+        // from the ruin's id, so they stay the same every frame. A splitter's ruin is a crossing of two. Gone when the rules stop listing it.
+        readonly List<Matrix4x4> ruinPlanks = new List<Matrix4x4>();
+        public static int RuinsDrawn;   // checks: ruins drawn this frame
+        void AddRuins(RenderSnapshot cur, Rect view)
+        {
+            ruinPlanks.Clear();
+            int shown = 0;
+            for (int i = 0; i < cur.GapCount; i++)
+            {
+                var mid = new Vector2((cur.GapFromX[i] + cur.GapToX[i]) * 0.5f, (cur.GapFromY[i] + cur.GapToY[i]) * 0.5f);
+                if (!view.Contains(mid) || !FogRenderer.Revealed(cur, mid.x, mid.y)) continue;
+                int tier = cur.GapTier[i], side = cur.GapOut[i], from = cur.GapIn[i];
+                var S = tier > 0 && tier < sets.Length && sets[tier] != null ? sets[tier] : sets[0];
+                int plain = from == (side + 2) % 4 ? Straight : from == (side + 1) % 4 ? FromRight : FromLeft;
+                int shapeOf = cur.GapSplitter[i] ? Straight : cur.GapBridge[i] ? Over : cur.GapWater[i] ? Water + plain : plain;
+                var rng = new System.Random(cur.GapId[i]);
+                float yaw = cur.GapSplitter[i] ? cur.GapRotation[i] : side * 90f;
+                for (int part = 0; part < (cur.GapSplitter[i] ? 2 : 1); part++)
+                {
+                    var tile = WorldKit.GroundTile(mid, yaw + part * 90f, new Vector3(fit, 1f, fit));
+                    var broken = tile * Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(rng.Next(-8, 9), 0f, rng.Next(-10, 11)), new Vector3(1f, 0.4f, 1f));
+                    if (shapeOf == Over) S.greyWood.Add(broken);
+                    S.greyFrames[shapeOf].Add(broken); S.greyRails[shapeOf].Add(broken); S.greyTops[shapeOf].Add(broken);
+                }
+                var at = WorldKit.ToWorld(mid.x, mid.y, 0f);
+                for (int p = 0; p < 4; p++)
+                    ruinPlanks.Add(Matrix4x4.TRS(at + new Vector3((float)rng.NextDouble() - 0.5f, 0.05f, (float)rng.NextDouble() - 0.5f) * 0.8f, Quaternion.Euler(0f, rng.Next(180), 0f), new Vector3(0.12f, 0.05f, 0.5f)));
+                shown++;
+            }
+            RuinsDrawn = shown;
+        }
 
         void Rebuild(RenderSnapshot s)
         {

@@ -75,6 +75,7 @@ RULE_DEFAULTS = {
     "domeCapacity": ((0,), "monster: sim/Game/Content.cs line 384"),
     "domeGatherTiles": ((0,), "monster, 0 three times the radius: sim/Game/Content.cs line 384 and 385"),
     "fromLevel": ((0,), "garrison entry, 0 any fire level: sim/Game/Content.Garrison.cs line 35"),
+    "seconds": ((1,), "refiner recipe: sim/Game/Content.cs line 1142"),
     "shotsPerSecond": ((1,), "feed: sim/Game/Content.cs line 1108"),
     "shotsPerItem": ((1,), "feed, at least 1: sim/Game/Content.cs line 1113"),
     "storeMax": ((0,), "feed, 0 a hopper: sim/Game/Content.cs line 1113"),

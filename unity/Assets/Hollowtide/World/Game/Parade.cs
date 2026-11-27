@@ -10961,6 +10961,7 @@ namespace Hollowtide.World
             return at + v * reach;
         }
 
+        // (26 Nov, build 4: the fill was 600 and the rules refused it whole, "target_full": a new storehouse holds 60, so the belt stayed empty.)
         // A storehouse of one item with a belt from the tile beside its edge to the tile beside a machine's mouth (mouth: the last belt tile, from
         // OutsideEdge), so the machine is fed the way the game feeds it. 26 Nov (build 3 reds: the belt stopped short of the sawmill, 0 planks): both
         // ends of the belt now come from the real footprints of the two buildings, the row of the mouth.
@@ -10976,7 +10977,7 @@ namespace Hollowtide.World
             Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(from), RealSim.SnapTile(mouth) } }, item + " belt");
             yield return new WaitForSeconds(1f);
             string verdict = null;
-            runner.Send(new Hollowtide.Game.DebugFillStore(store, item, 600), (ok, reason) => verdict = ok ? "ok" : reason);
+            runner.Send(new Hollowtide.Game.DebugFillStore(store, item, 60), (ok, reason) => verdict = ok ? "ok" : reason);
             yield return WaitFor(() => verdict != null, 5f);
             Debug.Log($"parade {scene}: {item} storehouse filled: {verdict}");
         }

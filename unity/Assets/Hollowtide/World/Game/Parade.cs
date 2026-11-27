@@ -16,7 +16,7 @@ namespace Hollowtide.World
     // Scenes: hero (valley: the hand table, what he holds in each state), legs (arena: the leg clip by the target's angle),
     // bodies (arena: every enemy kind's body box on its floor and its bar just over it), fire (walled ring: the fire arrow drawn
     // and held 3 s on live and baked archers), lake (frozen lake: enemies cross the ice through the gap in the fence only).
-    public sealed class Parade
+    public sealed partial class Parade
     {
         readonly SimRunner runner;
         readonly UiGameBridge ui;
@@ -181,6 +181,9 @@ namespace Hollowtide.World
                 "oxopen" => OxOpenScene(),
                 "dome" => DomeScene(),
                 "bigdome" => BigDomeScene(),
+                "garrisonday" => GarrisonDayScene(),
+                "garrisondusk" => GarrisonDuskScene(),
+                "garrisonnight" => GarrisonNightScene(),
                 "enemyselect" => EnemySelectScene(),
                 "rockcells" => RockCellsScene(),
                 "rockheights" => RockHeightsScene(),

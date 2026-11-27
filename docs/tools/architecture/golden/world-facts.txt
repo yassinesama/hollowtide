@@ -90,10 +90,11 @@ unity/Assets/Hollowtide/World/Core/LookPanel.cs: corner_shading x1, enemy_shadow
 unity/Assets/Hollowtide/World/Core/WorldKit.Shock.cs: after x1, body x1, shake x1, soot x1
 unity/Assets/Hollowtide/World/Game/BossLook.cs: attackClip x1, cart x1, file x2, fireFrom x1, glow x1, motion x2, moveClip x1, tint x1
 unity/Assets/Hollowtide/World/Game/CreatureLook.cs: baked x1, glowColour x2, glowLight x1, held x1, model x3, skinned x2, slot x1, texture x2
-unity/Assets/Hollowtide/World/Game/LookTable.cs: _likeDone x2, attack x2, baked x1, buildings x1, by x2, colour x2, deathEvent x1, enemies x1, gait x1, glow x1, hero x1, hide x1, hit x1, items x1, like x2, model x2, models x1, motion x1, nodes x1, opening x1, poses x1, prop x1, shots x1, standin x1, texture x1, tint x1, type x1, units x1, up x1, waitsLeft x1, walk x1, walls x1
+unity/Assets/Hollowtide/World/Game/LookTable.cs: _likeDone x2, attack x2, baked x1, buildings x1, by x2, colour x2, deathEvent x1, enemies x1, gait x1, glow x1, hero x1, hide x1, hit x1, items x1, like x2, model x2, models x1, motion x1, nodes x1, opening x1, poses x1, prop x1, runAbove x2, shots x1, standin x1, texture x1, tint x1, type x1, units x1, up x1, waitsLeft x1, walk x1, walls x1
 unity/Assets/Hollowtide/World/Game/PosedLook.cs: joints x1, notes x1, poses x4, present x1, strike_point x1
 unity/Assets/Hollowtide/World/Game/PosedPresenter.cs: at x1, body x1, cycle x1, down x1, dust x2, flies x2, from x2, glow x1, glowPart x1, hide x1, hidePart x1, hideWhen x1, impact x1, keys x1, layer x1, mesh x1, needsWindup x2, off x1, offset x1, on x2, part x3, parts x3, poses x1, reach x1, see x1, shake x1, shakeThere x2, smooth x1, spark x1, strike x1, up x1, wheels x1, wholeBody x1, windup x1
 unity/Assets/Hollowtide/World/Game/PropLayer.cs: tree_pine_large x1, tree_pine_medium x1, tree_pine_orange_large x1, tree_pine_orange_medium x1, tree_pine_orange_small x1, tree_pine_small x1
+unity/Assets/Hollowtide/World/Game/WorldGame.Barracks.cs: garrisonLook x1
 unity/Assets/Hollowtide/World/Game/WorldGame.Exploder.cs: laugh x1, prop x1
 unity/Assets/Hollowtide/World/Game/WorldGame.Looks.cs: attack x1, attackPose x1, by x1, crossbow x1, die x1, fenced_tent x1, fire x1, glow x1, hub x1, model x1, oak_hub x1, oak_unloader x1, saw_bench x1, scale x1, side_arrows x1, stump x1, tint x1, turn x1, unload_bench x1, walk x1, wheel_bench x1
 unity/Assets/Hollowtide/World/Game/WorldGame.Shock.cs: arcs x1, body x1, burst x1, flashColour x1, jolt x2, land x1, sparks x1, zapped x1
@@ -968,13 +969,13 @@ enemies runner: {"by": "crowd", "model": "Characters/Skeleton_Minion", "walk": "
 enemies runner_baby: {"like": "runner"}
 enemies scamp: {"like": "runner"}
 enemies skull_colossus: {"by": "boss", "motion": "procedural"}
-units archer: {"attack": "Shoot2H", "bow": true, "hide": ["Knife", "Knife_Offhand", "1H_Crossbow", "Throwable"], "model": "Characters/RogueHooded", "texture": "Characters/rogue_texture"}
-units knight: {"attack": "Chop1H", "hide": ["Rectangle_Shield", "Spike_Shield", "Badge_Shield", "1H_Sword_Offhand", "2H_Sword"], "model": "Characters/Knight", "shield": true, "texture": "Characters/knight_texture"}
-units pyromancer: {"attack": "Spellcast", "glow": [0.45, 0.12, 0.02], "handFlame": true, "hide": ["Spellbook", "Spellbook_open", "1H_Wand"], "model": "Characters/Mage", "texture": "Characters/mage_texture", "tint": [1.4, 0.5, 0.25]}
-units warrior: {"attack": "Chop1H", "hide": ["Barbarian_Round_Shield", "1H_Axe_Offhand", "2H_Axe", "Mug"], "model": "Characters/Barbarian", "texture": "Characters/barbarian_texture"}
+units archer: {"attack": "Shoot2H", "bow": true, "hide": ["Knife", "Knife_Offhand", "1H_Crossbow", "Throwable"], "model": "Characters/RogueHooded", "runAbove": 4.0, "texture": "Characters/rogue_texture"}
+units knight: {"attack": "Chop1H", "hide": ["Rectangle_Shield", "Spike_Shield", "Badge_Shield", "1H_Sword_Offhand", "2H_Sword"], "model": "Characters/Knight", "runAbove": 4.0, "shield": true, "texture": "Characters/knight_texture"}
+units pyromancer: {"attack": "Spellcast", "glow": [0.45, 0.12, 0.02], "handFlame": true, "hide": ["Spellbook", "Spellbook_open", "1H_Wand"], "model": "Characters/Mage", "runAbove": 4.0, "texture": "Characters/mage_texture", "tint": [1.4, 0.5, 0.25]}
+units warrior: {"attack": "Chop1H", "hide": ["Barbarian_Round_Shield", "1H_Axe_Offhand", "2H_Axe", "Mug"], "model": "Characters/Barbarian", "runAbove": 4.0, "texture": "Characters/barbarian_texture"}
 buildings arrow_tower: {"ammoPart": "arrow", "flash": "arrow", "hex": "building_tower_base_blue", "oak": "arrow_tower", "store": "pile", "tower": "bow", "wooden": true}
 buildings ballista_mast: {"ammoPart": "bolt", "crew": "ballista", "oak": "ballista_mast"}
-buildings barracks: {"hex": "building_barracks_blue", "oak": "barracks", "wooden": true}
+buildings barracks: {"garrisonLook": {"bell": "barracks_bell", "bellDegrees": 25, "bellRate": 2, "counts": "barracks_shield_:warrior,barracks_bow_:archer,barracks_lantern_:pyromancer", "doors": "barracks_door_left:100,barracks_door_right:-100", "openSeconds": 0.5, "wheelRate": 180, "wheels": "barracks_wheel_"}, "hex": "building_barracks_blue", "oak": "barracks", "wooden": true}
 buildings belt: {"icon": "belt"}
 buildings belt_filter: {"block": "filter"}
 buildings belt_gate: {"block": "gate"}

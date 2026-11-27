@@ -238,6 +238,7 @@ namespace Hollowtide.World
             public Color Tint = Color.white, Glow = Color.black;
             public string[] Hide = new string[0];
             public bool Bow, Shield, HandFlame, BowOnlyInUse;
+            public float RunAbove;   // "runAbove": metres a second above which it shows the run clip, not the walk (0: never; FTT-310, the garrison runs to a monster)
         }
         static readonly Dictionary<string, UnitRow> unitRows = new Dictionary<string, UnitRow>();
 
@@ -278,7 +279,7 @@ namespace Hollowtide.World
                 Model = (string)o["model"], Texture = (string)o["texture"], Attack = Clip((string)o["attack"]),
                 Tint = Colour(o["tint"], Color.white), Glow = Colour(o["glow"], Color.black),
                 Hide = o["hide"] is JArray h ? h.Select(x => (string)x).ToArray() : new string[0],
-                Bow = Flag(o, "bow"), Shield = Flag(o, "shield"), HandFlame = Flag(o, "handFlame"), BowOnlyInUse = Flag(o, "bowOnlyInUse"),
+                Bow = Flag(o, "bow"), Shield = Flag(o, "shield"), HandFlame = Flag(o, "handFlame"), BowOnlyInUse = Flag(o, "bowOnlyInUse"), RunAbove = o["runAbove"] != null ? (float)o["runAbove"] : 0f,
             };
             if (u.Model == null || u.Attack == null) { Debug.LogError($"look table: {who} needs a model and an attack clip in Looks.json {section}; it is not drawn"); return null; }
             return u;

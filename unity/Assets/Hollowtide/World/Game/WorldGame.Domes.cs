@@ -180,6 +180,7 @@ namespace Hollowtide.World
         {
             ShowEnemyRing(prev, cur, alpha);
             ShowWallGaps(cur);
+            ShowGarrisons(cur);
             DomesFromPicture(cur);
             if (domes.Count == 0) return;
             List<int> gone = null;

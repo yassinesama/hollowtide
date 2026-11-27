@@ -19,7 +19,7 @@ namespace Hollowtide.World
             public Transform Anchor, Model, Hand;
             public Animation Anim;
             public string Playing = "";
-            public float DiedAt = -1f, ShotAt = -9f, MovedAt = -9f, Sunk;
+            public float DiedAt = -1f, ShotAt = -9f, MovedAt = -9f, Sunk, Speed;   // Speed: metres a second over its last tick that moved
         }
 
         const float CorpseSeconds = 3f, SinkSeconds = 1.5f, SinkDepth = 0.8f, Blend = 0.15f;
@@ -78,7 +78,7 @@ namespace Hollowtide.World
                 if (same)
                 {
                     float dx = c.X[s] - p.X[s], dy = c.Y[s] - p.Y[s];
-                    if (dx * dx + dy * dy > MoveStep * MoveStep) u.MovedAt = t;
+                    if (dx * dx + dy * dy > MoveStep * MoveStep) { u.MovedAt = t; u.Speed = Mathf.Sqrt(dx * dx + dy * dy) / RenderSnapshot.TickSeconds; }
                     x = Mathf.Lerp(p.X[s], x, alpha); y = Mathf.Lerp(p.Y[s], y, alpha);
                     face = Mathf.LerpAngle(p.Facing[s], face, alpha);
                 }
@@ -137,6 +137,7 @@ namespace Hollowtide.World
         // fight. Attacking: its attack; else standing or walking by whether the sim moved it. An archer after a shot: shoot,
         // reload, then aim until the next one.
         public const byte Attacking = RenderSnapshot.UnitAttacking;
+        public static int RunClipsShown;   // checks: frames a unit was given the run clip
         string Clip(Unit u, byte state, float t)
         {
             if (state == Attacking)
@@ -147,7 +148,9 @@ namespace Hollowtide.World
                 if (since < shoot + reload) return Clips.Reload2H;
                 return Clips.Aim2H;
             }
-            return t - u.MovedAt < WalkHold ? Clips.WalkA : Clips.Idle;
+            if (t - u.MovedAt >= WalkHold) return Clips.Idle;
+            if (u.Look.RunAbove > 0f && u.Speed > u.Look.RunAbove) { RunClipsShown++; return Clips.RunA; }
+            return Clips.WalkA;
         }
 
         static float Length(Unit u, string clip) => u.Anim != null && u.Anim[clip] != null ? u.Anim[clip].length : 0.6f;
@@ -226,7 +229,7 @@ namespace Hollowtide.World
             {
                 anim.playAutomatically = false;
                 anim.cullingType = AnimationCullingType.AlwaysAnimate;
-                foreach (var n in new[] { Clips.Idle, Clips.WalkA, look.Attack, Clips.Aim2H })
+                foreach (var n in new[] { Clips.Idle, Clips.WalkA, Clips.RunA, look.Attack, Clips.Aim2H })
                     if (anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
                 foreach (var n in new[] { Clips.Shoot2H, Clips.Reload2H })
                     if (anim[n] != null) anim[n].wrapMode = WrapMode.ClampForever;

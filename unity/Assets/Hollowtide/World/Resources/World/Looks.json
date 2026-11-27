@@ -79,12 +79,12 @@
 
   "_units": "Our own soldiers, one row each: the pack model and its texture, a tint and glow over it, its attack clip (a name in World/Core/Clips.cs), the pack props it never shows (hide), and its traits. bow: it carries the crossbow, aims its body at its target and shoots, reloads, aims. shield: a blow on it throws a white spark. handFlame: a small flame flickers at its right hand. Before 19 Nov these were name checks typed in UnitLook.cs, BowUsers.cs, CrowdRenderer.cs and WorldGame.Events.cs. A soldier with no row is not drawn and says so in the log; there is no default body.",
   "units": {
-    "archer":     {"model": "Characters/RogueHooded", "texture": "Characters/rogue_texture", "attack": "Shoot2H", "bow": true,
+    "archer":     {"runAbove": 4.0, "model": "Characters/RogueHooded", "texture": "Characters/rogue_texture", "attack": "Shoot2H", "bow": true,
                    "hide": ["Knife", "Knife_Offhand", "1H_Crossbow", "Throwable"]},
-    "knight":     {"model": "Characters/Knight", "texture": "Characters/knight_texture", "attack": "Chop1H", "shield": true,
+    "knight":     {"runAbove": 4.0, "model": "Characters/Knight", "texture": "Characters/knight_texture", "attack": "Chop1H", "shield": true,
                    "hide": ["Rectangle_Shield", "Spike_Shield", "Badge_Shield", "1H_Sword_Offhand", "2H_Sword"]},
-    "warrior": {"model": "Characters/Barbarian", "texture": "Characters/barbarian_texture", "attack": "Chop1H", "hide": ["Barbarian_Round_Shield", "1H_Axe_Offhand", "2H_Axe", "Mug"]},
-    "pyromancer": {"model": "Characters/Mage", "texture": "Characters/mage_texture", "tint": [1.4, 0.5, 0.25], "glow": [0.45, 0.12, 0.02], "attack": "Spellcast", "handFlame": true,
+    "warrior": {"runAbove": 4.0, "model": "Characters/Barbarian", "texture": "Characters/barbarian_texture", "attack": "Chop1H", "hide": ["Barbarian_Round_Shield", "1H_Axe_Offhand", "2H_Axe", "Mug"]},
+    "pyromancer": {"runAbove": 4.0, "model": "Characters/Mage", "texture": "Characters/mage_texture", "tint": [1.4, 0.5, 0.25], "glow": [0.45, 0.12, 0.02], "attack": "Spellcast", "handFlame": true,
                    "hide": ["Spellbook", "Spellbook_open", "1H_Wand"]}
   },
 
@@ -105,7 +105,7 @@
     "pot_maker":     {"hex": "building_tavern_blue", "oak": "pot_maker", "smoke": true},
     "storehouse":    {"hex": "building_market_blue", "oak": "storehouse_open", "wooden": true, "store": "crates", "showsStock": {"shelf": "_shelf_", "sign": "_sign", "perShelf": 12, "columns": 6, "reach": 0.3},
       "halves": {"in": [0.9, 0.15, 0.15], "out": [0.15, 0.45, 1.0], "line": [1.0, 1.0, 1.0], "halfX": 0.5, "arrowZ": -0.74, "arrowLength": 0.4, "arrowWidth": 0.3, "lineFrom": -0.97, "lineTo": 0.97, "lineWidth": 0.05, "lift": 0.03, "glowAlpha": 0.35}},
-    "barracks":      {"hex": "building_barracks_blue", "oak": "barracks", "wooden": true},
+    "barracks":      {"hex": "building_barracks_blue", "oak": "barracks", "wooden": true, "garrisonLook": {"counts": "barracks_shield_:warrior,barracks_bow_:archer,barracks_lantern_:pyromancer", "doors": "barracks_door_left:100,barracks_door_right:-100", "openSeconds": 0.5, "wheels": "barracks_wheel_", "wheelRate": 180, "bell": "barracks_bell", "bellDegrees": 25, "bellRate": 2}},
     "outpost":       {"hex": "tent", "made": "fenced_tent", "oak": "outpost"},
     "lumber_camp":   {"made": "stump", "oak": "lumber_camp", "gather": "wood"},
     "mine":          {"hex": "building_mine_blue", "oak": "mine", "gather": "ore"},

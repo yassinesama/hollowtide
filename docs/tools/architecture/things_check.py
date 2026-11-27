@@ -73,7 +73,23 @@ def context():
         "classes": {v.get("class") for v in enemies.values() if v.get("class")},
         "items": {k for k, v in table("items.json").items() if isinstance(v, dict)},
         "shots": looks_all.get("shots", {}),
+        "calculator": calculator_roles(),
     }
+
+
+def calculator_roles():
+    """{(table, id): (role, missing)} from the economy calculator of THIS root's content (content/economy.py coverage), so a copy of the
+    data is checked with its own calculator and rows."""
+    import importlib.util
+    path = os.path.join(CONTENT, "economy.py")
+    if not os.path.exists(path):
+        return None
+    spec = importlib.util.spec_from_file_location("economy_of_this_root", path)
+    E = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(E)
+    rows = {n: table(n + ".json") for n in ("buildings", "items", "units", "nodes")}
+    rows["given"] = E.given_items(CONTENT)
+    return E.coverage(rows)
 
 
 def projectiles_in(v):
@@ -370,6 +386,16 @@ def shots(kind, tid, row, spec, ctx):
         return None
     missing = sorted(p for p in named if p not in ctx["shots"])
     return (not missing, "its projectiles have a look row (Looks.json shots)" if not missing else "no row in unity/Assets/Hollowtide/World/Resources/World/Looks.json \"shots\" for: " + ", ".join(missing) + " (it would draw as a plain ball)")
+
+
+@need("calculator")
+def calculator(kind, tid, row, spec, ctx):
+    """27 Nov (his words: adding one new building must make it visible to the calculator; if no prediction can be worked out from its row,
+    say what is missing): the economy calculator (content/economy.py ROLES) reads a role from the row's own words."""
+    if ctx["calculator"] is None:
+        return (False, "no content/economy.py beside the content: the calculator cannot read the row")
+    role, missing = ctx["calculator"].get((spec["table"][:-5], tid), ("", "the calculator does not read this table"))
+    return (not missing, f"the calculator reads it as: {role}" if not missing else missing)
 
 
 # ---- running them ----

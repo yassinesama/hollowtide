@@ -58,6 +58,9 @@ namespace Hollowtide.Sim.Tests.Game
                     for (int s = 0; s < w.Enemies.High; s++)
                         if (w.Enemies.IsAlive(s) && sim.Hooks.ShelterOf(w.Enemies.IdOf(s)) != 0 && Vec2.Dist(new Vec2(w.Enemies.x[s], w.Enemies.y[s]), new Vec2(w.Enemies.x[h0], w.Enemies.y[h0])) <= radius * 0.9f)   // well inside, not on the rim
                             insideBefore.Add(w.Enemies.IdOf(s));
+                // 27 Nov, FTT-327 (the giant of FTT-294, a dome 8 tiles round): one under the dome before the tick may leave it during the tick (rules
+                // 66: the holder two tiles behind it on its road) and take an arrow then, while still inside the circle; it was out of the dome, so
+                // only those under it both before and after the tick count.
                 var evs = sim.Tick().ToArray();
                 bool huskThere = w.Enemies.TryResolve(huskId, out int hs);
                 int sheltered = 0;
@@ -75,7 +78,7 @@ namespace Hollowtide.Sim.Tests.Game
                 {
                     if (ev.Type == (int)EventType.DomeUp) r.Ups++;
                     if (ev.Type == (int)EventType.DomeDown) r.Downs++;
-                    if ((ev.Type != CoreEvents.Hit && ev.Type != CoreEvents.Bounced) || ev.Other != towerId || !insideBefore.Contains(ev.Id)) continue;
+                    if ((ev.Type != CoreEvents.Hit && ev.Type != CoreEvents.Bounced) || ev.Other != towerId || !insideBefore.Contains(ev.Id) || sim.Hooks.ShelterOf(ev.Id) == 0) continue;   // FTT-327: and still under it after the tick (below)
                     if (ev.Type == CoreEvents.Bounced) r.BouncedInside++;
                     else if (ev.Amount > 0) { if (tb.Building(sim.World.Buildings.items[ts].Kind).PiercesDome) r.PiercedInside++; else r.HurtInside++; }
                 }

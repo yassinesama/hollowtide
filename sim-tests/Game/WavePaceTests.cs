@@ -157,20 +157,38 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(mine.All(r => Vec2.Dist(sc.Pos(r), at) > 3f), "and they did walk");
         }
 
-        /// <summary>Runners that keep pace with a shield husk also shelter in its dome; once they break off they rush ahead, and the dome lets them go (rules 66: never held back by a dome behind).</summary>
+        /// <summary>
+        /// Runners that keep pace with a shield husk also shelter in its dome; once they break off they rush ahead, and the dome lets them go.
+        /// 27 Nov, rules 143 (FTT-327): with the giant of FTT-294 (a dome 8 tiles round) the dome kept them: rules 66 lets one go only once the
+        /// holder is two tiles behind it on its road, and a step past the rim is refused, so under so wide a dome none ever got there and all four
+        /// walked in with the giant (0.9 m behind it after 16 s). From 143 one that broke off is out of any dome at once. Those straight behind
+        /// the giant may still queue at its back (its body, not its dome: a big walker with no dome holds them the same), so the rush is the
+        /// most any of them got ahead over the run.
+        /// </summary>
         [Fact]
         public void Broken_off_from_a_shield_husk_they_leave_its_dome_and_rush()
         {
-            var sc = Make(World.RulesNow, 0f, tankAt: 40f, setter: "shield_husk");
+            var before = BrokenOff(World.RulesRushOut - 1);
+            var now = BrokenOff(World.RulesNow);
+            output.WriteLine($"16 s in: before rules 143 {before.Sheltered} of 4 still under the dome, the most ahead {before.Most:0.0} m; now {now.Sheltered}, {now.Most:0.0} m");
+            Assert.True(before.Sheltered > 0, "before, the dome kept some of them: the test proves nothing");
+            Assert.Equal(0, now.Sheltered);
+            Assert.True(now.Most > 10f, $"out of the dome and rushing: {now.Most:0.0} m ahead at most");
+        }
+
+        (int Sheltered, float Most) BrokenOff(int rules)
+        {
+            var sc = Make(rules, 0f, tankAt: 60f, setter: "shield_husk");   // FTT-327: 60 m out (was 40), room for a rusher to get 10 m ahead of the faster giant (2.1 m/s, was 1.4) before the base
             sc.W.Enemies.TryResolve(sc.Tank, out int ts); sc.W.Enemies.hp[ts] = sc.W.Enemies.maxHp[ts] = 1e6f;
             float start = sc.ToBase(sc.Tank);
             foreach (int r in sc.Runners) sc.W.Paces(r, start - 6f);
             sc.Run(2 * Ticks);
             Assert.True(Lead(sc) <= 3f, "with the husk on the march");
-            sc.Run(14 * Ticks);
-            output.WriteLine($"16 s in: the runners lead the husk by {Lead(sc):0.0} m");
+            Assert.All(sc.Runners, r => Assert.NotEqual(0, sc.Sim.Hooks.ShelterOf(r)));
+            float most = float.MinValue;
+            for (int i = 0; i < 14 * Ticks; i++) { sc.Run(1); most = Math.Max(most, Lead(sc)); }
             Assert.All(sc.Runners, r => Assert.False(sc.W.KeepsPace(r)));
-            Assert.True(Lead(sc) > 10f, $"out of the dome and rushing: {Lead(sc):0.0} m ahead");
+            return (sc.Runners.Count(r => sc.Alive(r) && sc.Sim.Hooks.ShelterOf(r) != 0), most);
         }
 
         [Fact]

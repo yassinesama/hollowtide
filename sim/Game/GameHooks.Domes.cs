@@ -200,7 +200,7 @@ namespace Hollowtide.Game
                     var k = w.Tables.Enemies[e.kind[s]];
                     if (k.Flies || k.Ethereal || k.Stationary || (k is GameEnemyKind own && (own.Boss || own.DomeRadius > 0)) || e.homeR[s] > 0) continue;
                     int id = e.IdOf(s);
-                    if (shelterOf != null && shelterOf.ContainsKey(id)) continue;
+                    if ((shelterOf != null && shelterOf.ContainsKey(id)) || (w.Rules >= World.RulesRushOut && w.BrokeOff(id))) continue;   // rules 143: one that broke off its pace runs wild
                     int follows = followOf != null && followOf.TryGetValue(id, out int fk) ? fk : -1;
                     if ((pass == 0) != (follows >= 0)) continue;
                     int best = -1; float bestD = float.MaxValue;
@@ -288,7 +288,7 @@ namespace Hollowtide.Game
             if (w.Rules >= GameRules.RulesDomeAhead)
             {
                 int id = e.IdOf(s);
-                bool leave = w.PileRow(id) >= 0 || w.Climbing(id) || !DomeOnItsWay(w, s, hs) || (d > r * Row(w, hs).DomeKeepIn && !w.LineWalkable(k, pos, at));
+                bool leave = (w.Rules >= World.RulesRushOut && w.BrokeOff(id)) || w.PileRow(id) >= 0 || w.Climbing(id) || !DomeOnItsWay(w, s, hs) || (d > r * Row(w, hs).DomeKeepIn && !w.LineWalkable(k, pos, at));
                 if (leave)
                 {
                     shelterOf.Remove(id);

@@ -89,6 +89,17 @@ namespace Hollowtide.Core
             return false;
         }
 
-        void BreakOff(int id) { paceBreak?.Remove(id); paceWith?.Remove(id); }
+        void BreakOff(int id) { paceBreak?.Remove(id); paceWith?.Remove(id); if (Rules >= RulesRushOut) (brokeOff ??= new HashSet<int>()).Add(id); }
+
+        /// <summary>
+        /// 27 Nov, rules 143 (FTT-327; FTT-294 made the shield giant's dome 8 tiles round): one that broke off its pace runs wild, so a dome no
+        /// longer keeps it. Before, a runner under its pace setter's dome stayed in it until the holder was two tiles behind it on its road;
+        /// with a dome that wide it never got there (a step past the rim is refused) and it walked in with the giant instead of rushing.
+        /// </summary>
+        public const int RulesRushOut = 143;
+        /// <summary>Rules 143: by enemy id, those that kept pace and broke off; a dome neither takes nor keeps them.</summary>
+        [SaveAdded(43)] HashSet<int>? brokeOff;
+        /// <summary>Rules 143: this enemy kept pace with another and broke off, so it runs wild (out of any dome).</summary>
+        public bool BrokeOff(int enemyId) => brokeOff != null && brokeOff.Contains(enemyId);
     }
 }

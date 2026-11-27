@@ -41,7 +41,9 @@ namespace Hollowtide.Sim.Tests.Game
         [InlineData(GameRules.RulesDomeHolder)]
         public void Arrow_towers_alone_never_kill_a_giant_under_its_own_dome(int rules)
         {
-            var sim = Range(rules, Giants);
+            // 27 Nov, FTT-327: the giant of FTT-294 has 1800 life; four arrow towers do not kill one in a minute even with no dome (rules 89),
+            // so the "before" half proved nothing. The scene is about the dome, drawn for its old 600.
+            var sim = Range(rules, Giants, c => ((JObject)c.Enemies["shield_husk"])["hp"] = 600);
             foreach (int x in new[] { -16, -8, 0, 8 }) Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(x, 14), 2), 0)).Ok);
             int kills = Kills(sim, "shield_husk", 60);
             output.WriteLine($"rules {rules}: {kills} giants killed by arrows");

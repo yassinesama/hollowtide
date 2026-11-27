@@ -38,6 +38,18 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.StartsWith("stuck watch:", tripped.Message);
         }
 
+        /// <summary>
+        /// 27 Nov, FTT-327: the pinned case's shield giants as they were too (sim-tests/fixtures/shield-giant-before-ftt294.json). FTT-294 made
+        /// them a third as many, faster, with three times the life and a dome 8 tiles round; the eight of the pinned wave then sheltered the
+        /// stream differently and the archer was never shoved back (0 stuck on rules 132).
+        /// </summary>
+        static void PinOldGiant(ContentSet c)
+        {
+            var row = (JObject)c.Enemies["shield_husk"]!;
+            foreach (var p in JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.RepoRoot, "sim-tests", "fixtures", "shield-giant-before-ftt294.json"))).Properties())
+                if (!p.Name.StartsWith("_")) row[p.Name] = p.Value;
+        }
+
         /// <summary>The pinned night 10 wave (see above).</summary>
         static JObject PinnedNight() => JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.RepoRoot, "sim-tests", "fixtures", "night10-abbey-wave.json")));
 
@@ -55,7 +67,9 @@ namespace Hollowtide.Sim.Tests.Game
             }
             var map = MapData.FromJson(text, "abbey.json");
             map.Key = "abbey.json";
-            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.LiveContentDir), 1, new SimOptions { FireCannotGoOut = true, IgnoreFog = true, Rules = rules });
+            var content = ContentSet.FromDirectory(Fixtures.LiveContentDir);
+            if (night != null) PinOldGiant(content);
+            var sim = Hollowtide.Game.Sim.Create(map, content, 1, new SimOptions { FireCannotGoOut = true, IgnoreFog = true, Rules = rules });
             Assert.True(sim.Apply(new DebugFireImmortal(true)).Ok);
             while (sim.State.Clock.Day < 10) Assert.True(sim.Apply(new DebugSkipNight()).Ok);
             Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);

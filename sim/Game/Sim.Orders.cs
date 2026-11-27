@@ -345,6 +345,7 @@ namespace Hollowtide.Game
                     int us = -1, bs = -1;
                     bool hero = id == heroUnitId && id != 0;
                     if (why == null && hero && !HeroAlive) why = Reasons.HeroDead;
+                    else if (why == null && World.IsSoldier(id)) why = Reasons.Soldier;   // FTT-323
                     else if (why == null && u.TryResolve(id, out us) && u.hp[us] > 0 && (!u.special[us] || hero)) { if (flies && !u.hitsAir[us]) why = CannotHitAir; }
                     else if (why == null && World.Buildings.TryResolve(id, out bs) && Content.Tables.Buildings[World.Buildings.items[bs].Kind].Role == BuildingRole.Tower && !World.Buildings.items[bs].Wrecked)
                     {
@@ -389,6 +390,7 @@ namespace Hollowtide.Game
                     bool hero = to != null && id == heroUnitId && id != 0;
                     if (hero) { if (why == null && !HeroAlive) why = Reasons.HeroDead; }
                     else if (!u.TryResolve(id, out int ss) || u.hp[ss] <= 0 || u.special[ss]) why = Reasons.NoTarget;
+                    else if (World.IsSoldier(id)) why = Reasons.Soldier;   // FTT-323: a garrison soldier takes no orders
                     answers.Add(new UnitAnswer { Id = id, Reason = why });
                     if (why != null) continue;
                     taken++;

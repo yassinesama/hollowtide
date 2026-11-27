@@ -23,7 +23,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Vec2 T(int x, int y) => G.T(x, y);
 
         /// <summary>The test content with the proposed barracks: the garrison list (maxes given), no old recipes, and the warrior unit.</summary>
-        static ContentSet Content(int warriors = 10, int archers = 10, int mages = 5)
+        internal static ContentSet Content(int warriors = 10, int archers = 10, int mages = 5)
         {
             var c = G.Content();
             var row = (JObject)c.Buildings["barracks"]!;
@@ -31,6 +31,7 @@ namespace Hollowtide.Sim.Tests.Game
             row["level"] = 2; row["ring"] = 1;
             row["maxByLevel"] = new JArray(0, 2, 3);
             row["hopperMax"] = 20;
+            row["alertTiles"] = 14; row["leashTiles"] = 18; row["strollTiles"] = 4; row["warriorsPerMonster"] = 3;
             row["garrison"] = JArray.Parse($@"[
                 {{""unit"": ""warrior"", ""max"": {warriors}, ""fromLevel"": 2, ""in"": {{""wood"": 10}}, ""seconds"": 10}},
                 {{""unit"": ""archer"", ""max"": {archers}, ""fromLevel"": 2, ""in"": {{""wood"": 15}}, ""seconds"": 15}},
@@ -42,16 +43,17 @@ namespace Hollowtide.Sim.Tests.Game
             return c;
         }
 
-        static Hollowtide.Game.Sim Game(int level, ContentSet? c = null)
+        internal static Hollowtide.Game.Sim Game(int level, ContentSet? c = null)
         {
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = level };
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c ?? Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);   // no waves: a long test passes a real night, whose monsters would wreck the barracks
             foreach (var item in new[] { "wood", "plank", "block", "iron", "stone", "coal" }) sim.Apply(new DebugGive(item, 5000));
             return sim;
         }
 
-        static int Barracks(Hollowtide.Game.Sim sim, int x = 8, int y = 8)
+        internal static int Barracks(Hollowtide.Game.Sim sim, int x = 8, int y = 8)
         {
             var b = sim.Apply(new PlaceBuilding("barracks", G.Foot(x, y, 3), 0));
             Assert.True(b.Ok, b.ToString());
@@ -60,7 +62,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         /// <summary>Hands it this many of an item, as a belt would, one at a time; how many it took.</summary>
-        static int Feed(Hollowtide.Game.Sim sim, int id, string item, int count)
+        internal static int Feed(Hollowtide.Game.Sim sim, int id, string item, int count)
         {
             var w = sim.World;
             Assert.True(w.Buildings.TryResolve(id, out int s));
@@ -69,15 +71,11 @@ namespace Hollowtide.Sim.Tests.Game
             return took;
         }
 
-        static int Made(Hollowtide.Game.Sim sim, int id, string unit)
-        {
-            var w = sim.World;
-            int kind = sim.Content.Tables.FindUnit(unit), n = 0;
-            for (int s = 0; s < w.Units.High; s++) if (w.Units.IsAlive(s) && w.Units.MadeBy[s] == id && w.Units.Kind[s] == kind) n++;
-            return n;
-        }
+        /// <summary>Its soldiers of this kind alive, out on the map or inside (FTT-323: by day they are inside).</summary>
+        internal static int Made(Hollowtide.Game.Sim sim, int id, string unit) => sim.World.GarrisonAlive(id, sim.Content.Tables.FindUnit(unit));
 
-        static List<int> Soldiers(Hollowtide.Game.Sim sim, int id, string unit)
+        /// <summary>Its soldiers of this kind out on the map now.</summary>
+        internal static List<int> Soldiers(Hollowtide.Game.Sim sim, int id, string unit)
         {
             var w = sim.World;
             int kind = sim.Content.Tables.FindUnit(unit);
@@ -86,20 +84,31 @@ namespace Hollowtide.Sim.Tests.Game
             return list;
         }
 
-        static int Stock(Hollowtide.Game.Sim sim, int id, string item)
+        /// <summary>Kills one of its soldiers of this kind: at dusk, when they are out; then day again, and they walk back in.</summary>
+        internal static void KillOne(Hollowtide.Game.Sim sim, int id, string unit)
+        {
+            Assert.True(sim.Apply(new DebugSetPhase("dusk")).Ok);
+            G.Run(sim, 2);
+            Assert.True(sim.Apply(new DebugKill(Soldiers(sim, id, unit)[0])).Ok);
+            G.Run(sim, 2);
+            Assert.True(sim.Apply(new DebugSetPhase("day")).Ok);
+            G.Run(sim, 20 * 10);
+        }
+
+        internal static int Stock(Hollowtide.Game.Sim sim, int id, string item)
         {
             Assert.True(sim.World.Buildings.TryResolve(id, out int s));
             return sim.World.Buildings.Items[s].Stock[sim.State.ItemIndex(item)];
         }
 
-        static BuildingCard Card(Hollowtide.Game.Sim sim, int id)
+        internal static BuildingCard Card(Hollowtide.Game.Sim sim, int id)
         {
             var card = new BuildingCard();
             Assert.True(sim.State.FillBuildingCard(id, card));
             return card;
         }
 
-        static Result Want(Hollowtide.Game.Sim sim, int id, string unit, int count) => sim.Apply(new SetGarrisonWanted(id, unit, count));
+        internal static Result Want(Hollowtide.Game.Sim sim, int id, string unit, int count) => sim.Apply(new SetGarrisonWanted(id, unit, count));
 
         [Fact]
         public void A_barracks_makes_a_warrior_for_10_wood_in_10_s_an_archer_for_15_wood_a_mage_for_10_coal()
@@ -173,9 +182,7 @@ namespace Hollowtide.Sim.Tests.Game
             output.WriteLine("level 3: " + string.Join(", ", order));
             Assert.Equal(new[] { "warrior", "warrior", "archer", "archer", "pyromancer" }, order);
 
-            var dead = Soldiers(sim3, id3, "warrior")[0];
-            Assert.True(sim3.Apply(new DebugKill(dead)).Ok);
-            G.Run(sim3, 20);
+            KillOne(sim3, id3, "warrior");
             Assert.Equal(1, Made(sim3, id3, "warrior"));
             for (int t = 0; t < 20 * 15; t++) { if (t % 20 == 0) Feed(sim3, id3, "wood", 20); sim3.Tick(); }
             Assert.Equal(2, Made(sim3, id3, "warrior"));   // made again, the same way
@@ -226,7 +233,7 @@ namespace Hollowtide.Sim.Tests.Game
 
             Assert.True(Want(sim, id, "warrior", 1).Ok);   // fewer than alive: nobody leaves
             Assert.Equal(alive, Made(sim, id, "warrior"));
-            Assert.True(sim.Apply(new DebugKill(Soldiers(sim, id, "warrior")[0])).Ok);
+            KillOne(sim, id, "warrior");
             for (int t = 0; t < 20 * 30; t++) { if (t % 20 == 0) Feed(sim, id, "wood", 20); sim.Tick(); }
             Assert.Equal(alive - 1, Made(sim, id, "warrior"));   // and a dead one is not made again
         }

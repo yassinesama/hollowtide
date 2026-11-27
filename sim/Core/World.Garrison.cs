@@ -44,11 +44,11 @@ namespace Hollowtide.Core
             return true;
         }
 
-        /// <summary>This barracks' living soldiers of this unit kind.</summary>
+        /// <summary>This barracks' living soldiers of this unit kind, out on the map or inside (FTT-323).</summary>
         public int GarrisonAlive(int barracksId, int unitKind)
         {
-            if (soldierOf == null) return 0;
-            int n = 0;
+            int n = Buildings.TryResolve(barracksId, out int bs) && EntryOf(Tables.Buildings[Buildings.items[bs].Kind], unitKind) is int e && e >= 0 ? GarrisonInside(barracksId, e) : 0;
+            if (soldierOf == null) return n;
             for (int s = 0; s < Units.High; s++)
                 if (Units.IsAlive(s) && Units.kind[s] == unitKind && soldierOf.TryGetValue(Units.IdOf(s), out int by) && by == barracksId) n++;
             return n;
@@ -101,6 +101,7 @@ namespace Hollowtide.Core
                 foreach (int id in gone) soldierOf.Remove(id);
             }
             soldierOf[unitId] = barracksId;
+            DoorOf(barracksId, out _);   // FTT-323: its door kept, for when the barracks is gone
         }
 
         /// <summary>Whether this unit is a garrison soldier (not counted against the unit cap).</summary>

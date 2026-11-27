@@ -664,7 +664,7 @@ namespace Hollowtide.Game
         {
             phase = p;
             // The Hollow cannot stand sunlight: from dawn, every one still walking burns away within seconds.
-            World.Daylight = p == Phase.Day && Map.Endless == null;
+            World.Daylight = p == Phase.Day && Map.Endless == null; World.GarrisonCall = p == Phase.Day ? World.GarrisonIn : p == Phase.Dusk ? World.GarrisonStroll : World.GarrisonFight;   // FTT-323: in by day, out at dusk, fight at night
             World.WorkSlow = p == Phase.Night && World.Rules >= World.RulesNightWork ? Math.Max(1f, Content.Tables.NightWorkSlow) : 1f;   // rules 101
             phaseTicksLeft = PhaseTicks(p);
             events.Add((int)EventType.PhaseChanged, 0, (int)p, day, 0, Map.Hearthfire);

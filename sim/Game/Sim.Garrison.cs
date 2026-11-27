@@ -10,6 +10,8 @@ namespace Hollowtide.Game
     {
         /// <summary>A wanted count below 0 or above the most its garrison keeps of that unit.</summary>
         public const string OutsideGarrison = "outside_garrison";
+        /// <summary>27 Nov, FTT-323: an order to a garrison soldier, who takes none (it fights on its own around its barracks).</summary>
+        public const string Soldier = "garrison_soldier";
     }
 
     public sealed partial class Sim

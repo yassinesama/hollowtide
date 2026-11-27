@@ -478,7 +478,7 @@ namespace Hollowtide.Core
             StepTowers(events);
             if (Traps.Count > 0) StepTraps(events);
             Lap(2, ref t0);
-            StepUnits(events);
+            StepGarrison(); StepUnits(events);   // FTT-323: a garrison in, out, strolling or fighting by the phase first
             Lap(3, ref t0);
             Hooks.BeforeEnemies(this, events);
             if (lanes != null && lanes.Count > 0) StepLanes(events);   // 19 Nov night: the Range's lanes

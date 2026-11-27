@@ -742,7 +742,7 @@ namespace Hollowtide.Core
 
         // The blocking units as they stood at the last check, sorted by unit slot.
         int[] blockingCells, blockingIds, blockingHp, scratchCells;
-        int blockingCount;
+        internal int blockingCount;   // internal: FTT-323 GarrisonNightTests reads it
 
         /// <summary>Once a second: if a blocking unit has stopped, moved or died since the last check, the obstacles are stamped again.</summary>
         void CheckBlockingUnits()
@@ -756,7 +756,7 @@ namespace Hollowtide.Core
             bool changed = false;
             for (int s = 0; s < Units.High; s++)
             {
-                if (!Units.IsAlive(s) || Units.special[s] || !Tables.Units[Units.kind[s]].Blocks) continue;
+                if (!Units.IsAlive(s) || Units.special[s] || !Tables.Units[Units.kind[s]].Blocks || IsSoldier(Units.IdOf(s))) continue;   // FTT-323: a soldier never blocks the road
                 if (Units.state[s] == (byte)UnitState.Walking) continue;
                 int c = Grid.CellOf(Units.x[s], Units.y[s]);
                 if (n >= blockingCount || blockingCells[n] != c || blockingIds[n] != Units.IdOf(s)) changed = true;

@@ -10,7 +10,7 @@ namespace Hollowtide.Game
     /// content's counters name them: "arrow_tower+stone_arrow" (a tower and the ammo of its last shot), "unit:knight", "hero:sword", "hero:bow",
     /// "other" (a burn, a fall, anything with no shooter).
     /// </summary>
-    public sealed class NightResult
+    public sealed partial class NightResult
     {
         public int Night, Attempt;
         public bool Lost;
@@ -378,7 +378,7 @@ namespace Hollowtide.Game
                             else if (!nightLastHit.ContainsKey(ev.Id)) nightLastHit[ev.Id] = by;
                             float hp = World.Enemies.TryResolve(ev.Id, out int hs) ? World.Enemies.hp[hs] : 0f;   // gone: its overkill is not known, the hit counts whole
                             float taken = hp < 0f ? Math.Max(0f, ev.Amount + hp) : ev.Amount;   // the hit that killed it: only what it had left
-                            if (taken > 0f) { r.DamageBy.TryGetValue(by, out float had); r.DamageBy[by] = had + taken; r.DamageTotal += taken; }
+                            if (taken > 0f) { r.DamageBy.TryGetValue(by, out float had); r.DamageBy[by] = had + taken; r.DamageTotal += taken; ShareDamage(r, ev.Other, taken); }
                         }
                         else if (World.Walls.TryResolve(ev.Id, out _)) r.DamageTakenWalls += ev.Amount;
                         else if (World.Buildings.TryResolve(ev.Id, out _)) r.DamageTakenBuildings += ev.Amount;

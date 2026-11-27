@@ -75,16 +75,18 @@ namespace Hollowtide.Bridge
                 text = text.Substring(cut + 1);
                 var log = CommandLog.Read(text.Split('\n'));
                 string map = "maps/" + Path.GetFileNameWithoutExtension(log.Map ?? "");
-                if (log.Tutorial || log.Problems.Count > 0 || !content.ContainsKey(map)) { Debug.Log("save: not usable, starting new"); Clear(); return null; }
+                // FTT-355: a save is read against its own numbers (the live rows kept beside it when it was made on them)
+                var own = ContentSource.SaveContent(); string ownCommit = ContentSource.SaveContentCommit();
+                if (log.Tutorial || log.Problems.Count > 0 || !own.ContainsKey(map)) { Debug.Log("save: not usable, starting new"); Clear(); return null; }
                 // A save of another version (15 Nov, design: his live day 5 game would have been deleted by the build that moved to sim
                 // bbbebb3): a changed map, or another sim or content commit. It is kept and offered when it has a saved state, which the
                 // sim resumes under today's rules; Continue then loads that state only (never a replay on another sim), and when it does
                 // not load the save is deleted at that moment with a line saying why. Without a state it is deleted now, as before
                 // (14 Nov, Yassine: "just remove the old games once they don't match the version"). An editor run ("dev") keeps any.
                 string other = null;
-                if (MapHash(content[map]) != stamp) other = "the map changed";
-                else if (SimBuild.Commit != "dev" && (log.SimCommit != SimBuild.Commit || log.ContentCommit != SimBuild.ContentCommit))
-                    other = $"made on sim {log.SimCommit ?? "none"} content {log.ContentCommit ?? "none"}, this app is sim {SimBuild.Commit} content {SimBuild.ContentCommit}";
+                if (MapHash(own[map]) != stamp) other = "the map changed";
+                else if (SimBuild.Commit != "dev" && (log.SimCommit != SimBuild.Commit || log.ContentCommit != ownCommit))
+                    other = $"made on sim {log.SimCommit ?? "none"} content {log.ContentCommit ?? "none"}, this app is sim {SimBuild.Commit} content {ownCommit}";
                 if (other != null && !File.Exists(StatePath))
                 {
                     Debug.Log($"save: {other}, and no saved state to resume it: deleted, no Continue");
@@ -157,11 +159,14 @@ namespace Hollowtide.Bridge
         }
 
         static string StatePath => path + ".state";
+        /// <summary>FTT-355: the live rows a save was made on, kept beside it (ContentSource.Live.cs).</summary>
+        public static string LivePath => (path ?? Path.Combine(DataDir.Data, "save-2.txt")) + ".live.json";
 
         public static void Clear()
         {
             if (!Enabled || Held) return;
             ClearState();
+            ContentSource.DropSaved();   // FTT-355: its live rows go with it
             try
             {
                 if (File.Exists(path)) { File.Delete(path); DataDir.Flush(); }

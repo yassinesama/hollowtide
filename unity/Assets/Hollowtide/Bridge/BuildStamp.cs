@@ -14,9 +14,10 @@ namespace Hollowtide.Bridge
         public static string BuiltAt { get; private set; } = "editor";   // local time of the build, ISO "yyyy-MM-ddTHH:mm"
         public static string Kind { get; private set; } = ReplayStore.ExactBuild ? "full" : "quick";   // quick: Mono (make quick), full: IL2CPP (make mac)
         public static string Sim => Hollowtide.Game.SimBuild.Commit;
-        public static string Content => Hollowtide.Game.SimBuild.ContentCommit;
-        // One line for the screen: "13 Nov 23:45, quick build, sim e26fa93, content 7c6b673".
-        public static string Text => $"{Short(BuiltAt)}, {Kind} build, sim {Sim}, content {Content}";
+        // FTT-355: the numbers the game in progress runs on (the live file's commit when live rows are in use; ContentSource.Live.cs)
+        public static string Content => ContentSource.InUseCommit;
+        // One line for the screen: "13 Nov 23:45, quick build, sim e26fa93, content 7c6b673" (or "live numbers 7c6b673" on live rows).
+        public static string Text => $"{Short(BuiltAt)}, {Kind} build, sim {Sim}, {(ContentSource.LiveStamp != null ? "live numbers" : "content")} {Content}";
 
         static string Short(string at) => DateTime.TryParse(at, out var t) ? t.ToString("d MMM HH:mm") : at;
 

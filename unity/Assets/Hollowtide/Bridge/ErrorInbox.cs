@@ -70,7 +70,7 @@ namespace Hollowtide.Bridge
                 var line = new JObject
                 {
                     ["time"] = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss"),
-                    ["build"] = new JObject { ["sim"] = Hollowtide.Game.SimBuild.Commit, ["content"] = Hollowtide.Game.SimBuild.ContentCommit, ["kind"] = ReplayStore.ExactBuild ? "full" : "quick" },
+                    ["build"] = new JObject { ["sim"] = Hollowtide.Game.SimBuild.Commit, ["content"] = ContentSource.InUseCommit, ["kind"] = ReplayStore.ExactBuild ? "full" : "quick" },
                     ["who"] = Tool ? "tool" : "player",   // a tool run (smoke, parade, bot record: they pass -logFile) or his own game
                     ["run"] = RunName, ["tick"] = tick, ["doing"] = Doing ?? "",
                     ["type"] = type, ["message"] = message, ["stack"] = stack ?? "",

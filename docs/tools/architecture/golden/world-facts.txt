@@ -85,7 +85,7 @@ unity/Assets/Hollowtide/Bridge/NightTrialsView.cs: day x1, id x1, kind x1, state
 unity/Assets/Hollowtide/Bridge/RefusedLog.cs: Points x1, args x2, at x1, from x1, kind x1, reason x1, tick x1, tried x1, words x1, x x6, y x5
 unity/Assets/Hollowtide/Bridge/ReplayFile.cs: args x1, assert x1, assertions x1, cmd x2, hash x2, tick x2, words x1, x x2, y x2
 unity/Assets/Hollowtide/Bridge/Replays.cs: content x2, content_tree x1, end_tick x1, file x2, hash x1, id x3, keys x1, kind x1, label x1, last_night x2, map x2, marks x2, parts x1, personality x2, result x2, rules_tree x1, seed x2, sim x2, tick x1, ticks x2, why x2
-unity/Assets/Hollowtide/Bridge/RunLog.cs: build x1
+unity/Assets/Hollowtide/Bridge/RunLog.cs: build x1, content x1, content_tree x1, live x1
 unity/Assets/Hollowtide/World/Core/LookPanel.cs: corner_shading x1, enemy_shadows x1
 unity/Assets/Hollowtide/World/Core/WorldKit.Shock.cs: after x1, body x1, shake x1, soot x1
 unity/Assets/Hollowtide/World/Game/BossLook.cs: attackClip x1, cart x1, file x2, fireFrom x1, glow x1, motion x2, moveClip x1, tint x1

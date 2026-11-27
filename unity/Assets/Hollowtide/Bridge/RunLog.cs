@@ -86,6 +86,9 @@ namespace Hollowtide.Bridge
                 // evening): Mono rounds decimals its own way, so a headless replay of its log may drift from what he saw.
                 var header = JObject.Parse(Hollowtide.Game.CommandLog.Header(seed, name + ".json", ring, tutorial, false, guided, rules));
                 if (!ReplayStore.ExactBuild) header["build"] = "quick";
+                // FTT-355: the numbers this game really runs on (the live file's stamps when live rows are in use)
+                header["content"] = ContentSource.InUseCommit;
+                if (ContentSource.LiveStamp is { } live) { header["content_tree"] = live.Tree; header["live"] = live.Made; }
                 log.writer.WriteLine(header.ToString(Formatting.None));
                 UnityEngine.Debug.Log("run log: " + log.Path);
                 return log;

@@ -6,7 +6,7 @@ namespace Hollowtide.Bridge
     // Reads the content files. In a build they come from Bridge/Resources/Content, a copy of the
     // repo's content/ folder made by the editor script ContentCopy before every build and on every
     // editor start. The copy is generated and not in git.
-    public static class ContentSource
+    public static partial class ContentSource
     {
         /// <summary>16 Nov: a content folder on disk (same layout as content/, maps included) read in place of the built-in content,
         /// for a test that replays a game played before a content change (his pre-merge games on sim-tests/fixtures/content-planks).
@@ -31,7 +31,11 @@ namespace Hollowtide.Bridge
             catch (System.Exception) { return new Hollowtide.Game.MapRow(); }
         }
 
-        public static Dictionary<string, string> LoadAll()
+        /// <summary>The content the game in progress runs on: the live rows laid when a game took them (ContentSource.Live.cs), else the built-in content.</summary>
+        public static Dictionary<string, string> LoadAll() => inUse != null && (Folder == null || !System.IO.Directory.Exists(Folder)) ? new Dictionary<string, string>(inUse) : BuiltIn();
+
+        /// <summary>The built-in content (his folder laid over it on his Mac), never the live rows.</summary>
+        static Dictionary<string, string> BuiltIn()
         {
             var all = new Dictionary<string, string>();
             if (Folder != null && System.IO.Directory.Exists(Folder))

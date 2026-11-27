@@ -592,7 +592,7 @@ namespace Hollowtide.Bridge
             var meta = new ReplayStore.Meta
             {
                 id = id, personality = personality, dials = Personality.Named(personality)?.Scaled().Dials(), map = map, seed = seed, ring = ring,
-                tournamentNights = true, simCommit = SimBuild.Commit, contentCommit = SimBuild.ContentCommit,
+                tournamentNights = true, simCommit = SimBuild.Commit, contentCommit = ContentSource.InUseCommit,
                 reached = reached, why = why ?? "", outcome = outcome, ticks = sim.TickCount, hash = sim.Hash().ToString("x16"),
             };
             File.WriteAllText(Path.Combine(dir, "meta.json"), JObject.FromObject(meta).ToString());

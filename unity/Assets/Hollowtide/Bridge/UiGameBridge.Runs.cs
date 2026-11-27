@@ -102,6 +102,7 @@ namespace Hollowtide.Bridge
                 : guided ? GuidedMap(GuidedRunId)
                 : GameMaps.Id(mode == "tutorial" ? GameMaps.Tutorial : GameMaps.Play);
             mapFailedNow = false; MapCannotLoad = null;
+            ContentSource.ForNewGame(saved: fresh);   // FTT-355: the live rows when they arrived and the rules take them, else built-in
             try { RestartOnMap(map, null); }
             catch (Exception e) { Debug.LogError("start game failed: " + e.Message); }
             startingGame = false;
@@ -221,7 +222,7 @@ namespace Hollowtide.Bridge
         }
         // The content read once each time the menu comes up (it was read twice per Back to menu: 40 files from his folder each time).
         IReadOnlyDictionary<string, string> menuContent;
-        IReadOnlyDictionary<string, string> MenuContent => menuContent ??= ContentSource.LoadAll();
+        IReadOnlyDictionary<string, string> MenuContent => menuContent ??= ContentSource.SaveContent();   // FTT-355: the save's own numbers
         Action continueDone;
 
         // Continue: the save replays off the main thread (SaveResume) while the menu shows LoadProgress; done comes
@@ -231,6 +232,7 @@ namespace Hollowtide.Bridge
             if (Saved == null || SaveResume.Busy || continueDone != null) { done?.Invoke(); return; }
             resumeRefused = null;
             continueDone = done ?? (() => { });
+            ContentSource.ForContinue();   // FTT-355: the game goes on with the numbers it was saved with
             SaveResume.Begin(Saved, MenuContent, Application.platform == RuntimePlatform.WebGLPlayer);
         }
 
@@ -351,6 +353,7 @@ namespace Hollowtide.Bridge
 
         public void StartReplay(string id, Action done)
         {
+            ContentSource.ForReplay();   // FTT-355: a replay always runs on the built-in numbers
             if (id != null && id.StartsWith("film:")) { StartFilm(id.Substring(5), done); return; }
             filmOn = false;
             if (id != null && id.StartsWith("rec:"))

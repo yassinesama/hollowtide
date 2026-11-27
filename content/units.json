@@ -13,10 +13,10 @@
     "displayName": "Knight", "plural": "knights", "vs": {"armoured": 1.5, "swarm": 1, "sapper": 1},
     "ring": 2, "hp": 200, "speed": 6, "size": 0.9, "range": 1.5, "damage": 4, "damageKind": "physical",
     "attacksPerSecond": 1.0, "hitsAir": false, "projectile": null, "blocks": false,
-    "resist": {"pierce": 0.7}, "weakTo": {}
+    "resist": {"pierce": 0.7, "physical": 0.5}, "weakTo": {}
   },
   "pyromancer": {"projectileSpeed": 0, 
-    "displayName": "Pyromancer", "plural": "pyromancers", "vs": {"swarm": 1.5, "sapper": 1.5, "shielded": 1.5},
+    "displayName": "Mage", "plural": "mages", "vs": {"swarm": 1.5, "sapper": 1.5, "shielded": 1.5},
     "ring": 1, "hp": 80, "speed": 6, "size": 0.8, "range": 4, "damage": 2, "damageKind": "fire",
     "attacksPerSecond": 1.0, "hitsAir": false, "projectile": "flame", "blocks": false,
     "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 2, "burnSeconds": 3.0, "coneDegrees": 60,

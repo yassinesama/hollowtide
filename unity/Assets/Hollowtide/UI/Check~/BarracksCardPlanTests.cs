@@ -12,7 +12,7 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void The_first_line_says_the_fish_of_the_last_minute_and_how_many_that_feeds()
         {
-            var f = BarracksCardPlan.Fish(14, 14, 10);
+            var f = BarracksCardPlan.Fish(14, 14, 10, "fish");
             Assert.Equal("14 fish a minute: 14 can fight", f.text);
             Assert.False(f.warn);
         }
@@ -20,10 +20,10 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void The_fish_line_is_in_the_warning_colour_when_it_feeds_fewer_than_are_alive()
         {
-            var f = BarracksCardPlan.Fish(4, 4, 10);
+            var f = BarracksCardPlan.Fish(4, 4, 10, "fish");
             Assert.Equal("4 fish a minute: 4 can fight", f.text);
             Assert.True(f.warn);
-            Assert.Equal("1 fish a minute: 1 can fight", BarracksCardPlan.Fish(1, 1, 0).text);
+            Assert.Equal("1 fish a minute: 1 can fight", BarracksCardPlan.Fish(1, 1, 0, "fish").text);
         }
 
         [Fact]
@@ -78,6 +78,25 @@ namespace Hollowtide.UI.Check
             Assert.Equal(9, t.Wanted(0, l));
             Assert.Equal(8, t.Press(0, 7, l, -1).count);       // from the drawn 9, the picture having caught up
             Assert.Equal(9, t.Press(0, 8, Line("warrior", 10, 10, 10, 2), -1).count);   // another barracks: from its own drawn number
+        }
+
+        // 27 Nov, Codex review: no limit of rows typed on the screen, and the fed item's name comes from its row.
+        [Fact]
+        public void A_garrison_of_five_kinds_shows_five_lines_and_five_rows_take_presses()
+        {
+            var lines = new List<UiGarrisonLine>();
+            for (int i = 0; i < 5; i++) lines.Add(Line("unit" + i, 3, 10, 0, 1));
+            Assert.Equal(5, BarracksCardPlan.Shown(lines, 1).Count);
+            var tr = new BarracksCardPlan.PressTracker();
+            Assert.Equal(2, tr.Press(4, 7, lines[4], -1).count);
+            Assert.Equal(2, tr.Wanted(4, lines[4]));
+        }
+
+        [Fact]
+        public void A_barracks_fed_another_item_says_that_item_not_fish()
+        {
+            Assert.Equal("14 iron a minute: 14 can fight", BarracksCardPlan.Fish(14, 14, 10, "iron").text);
+            Assert.Equal("3 fish a minute: 3 can fight", BarracksCardPlan.Fish(3, 3, 1, "fish").text);
         }
 
         [Fact]

@@ -18,8 +18,8 @@ namespace Hollowtide.UI
     public static class BarracksCardPlan
     {
         // First line: the fish of the last minute and how many soldiers that feeds; the warning colour when it feeds fewer than are alive.
-        public static (string text, bool warn) Fish(int fishLastMinute, int feeds, int alive) =>
-            (fishLastMinute + " fish a minute: " + feeds + " can fight", feeds < alive);
+        public static (string text, bool warn) Fish(int fedLastMinute, int feeds, int alive, string fedItem) =>
+            (fedLastMinute + (string.IsNullOrEmpty(fedItem) ? "" : " " + fedItem) + " a minute: " + feeds + " can fight", feeds < alive);   // fedItem: the name of the item its row says it is fed
 
         // The lines the fire level allows now, in the list's order.
         public static List<UiGarrisonLine> Shown(IEnumerable<UiGarrisonLine> lines, int fireLevel)
@@ -46,13 +46,15 @@ namespace Hollowtide.UI
         // A pending number per row stands until the drawn one reaches it (Settle) or another barracks is picked.
         public class PressTracker
         {
-            readonly int[] pending = { -1, -1, -1, -1 };
+            readonly List<int> pending = new List<int>();   // one per row, as many rows as the garrison lists
             int barracks;
-            public int Wanted(int row, UiGarrisonLine l) => pending[row] >= 0 ? pending[row] : l.wanted;
-            public void Settle(int row, UiGarrisonLine l) { if (pending[row] == l.wanted) pending[row] = -1; }
+            void Room(int row) { while (pending.Count <= row) pending.Add(-1); }
+            public int Wanted(int row, UiGarrisonLine l) { Room(row); return pending[row] >= 0 ? pending[row] : l.wanted; }
+            public void Settle(int row, UiGarrisonLine l) { Room(row); if (pending[row] == l.wanted) pending[row] = -1; }
             public GarrisonOrder Press(int row, int barracksId, UiGarrisonLine l, int delta)
             {
-                if (barracksId != barracks) { barracks = barracksId; for (int i = 0; i < pending.Length; i++) pending[i] = -1; }
+                if (barracksId != barracks) { barracks = barracksId; for (int i = 0; i < pending.Count; i++) pending[i] = -1; }
+                Room(row);
                 int to = Wanted(row, l) + delta;
                 if (to < 0 || to > l.max) return null;
                 pending[row] = to;

@@ -61,7 +61,8 @@ namespace Hollowtide.UI
         // still to come per item to reach the wanted numbers. garrison false: an old barracks, none of these is read.
         public bool garrison;
         public List<UiGarrisonLine> garrisonLines = new List<UiGarrisonLine>();
-        public int fishLastMinute, fishFeeds, garrisonAlive;
+        public int fishLastMinute, fishFeeds, garrisonAlive;   // the fed count of the last minute (the item its row says it is fed: garrisonFedItem)
+        public string garrisonFedItem;
         public Dictionary<string, int> garrisonToCome = new Dictionary<string, int>();
         // How well a tower is fed, 0 to 100: shots the belt delivers against shots it could fire.
         // Negative when the sim does not say.

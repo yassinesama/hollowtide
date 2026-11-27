@@ -300,6 +300,19 @@ namespace Hollowtide.UI
             End();
         }
 
+        // The small rubble sign over a ruin, a building's or a belt piece's: one block for both.
+        void RuinSign(Vector2 at)
+        {
+            if (!ToCanvas(Ghost.Ground(at, 1.2f), out var rp)) return;
+            var rc = counters.Take();
+            rc.rect.anchoredPosition = rp;
+            rc.rect.sizeDelta = new Vector2(58, 20);
+            for (int k = 0; k < 2; k++) { rc.icons2[k].enabled = false; rc.texts2[k].enabled = false; }
+            UiIcons.Apply(rc.icon, UiIcons.Group.Buildings, "ruin", new Color(0.45f, 0.42f, 0.4f));
+            rc.text.text = "ruin";
+            rc.text.color = UiKit.TextDim;
+        }
+
         // A ruined belt piece (FTT-317): the same small rubble sign a building ruin has.
         void BeltRuinLabels(UiState s)
         {
@@ -307,14 +320,7 @@ namespace Hollowtide.UI
             foreach (var g in s.beltGaps) { var m = (g.from + g.to) / 2f; gaps.Add((g.id, m.x, m.y)); }
             foreach (var (_, x, y) in BeltRuinPlan.Labelled(gaps, (x, y) => IsSeen == null || IsSeen(new Vector2(x, y))))
             {
-                if (!ToCanvas(Ghost.Ground(new Vector2(x, y), 1.2f), out var rp)) continue;
-                var rc = counters.Take();
-                rc.rect.anchoredPosition = rp;
-                rc.rect.sizeDelta = new Vector2(58, 20);
-                for (int k = 0; k < 2; k++) { rc.icons2[k].enabled = false; rc.texts2[k].enabled = false; }
-                UiIcons.Apply(rc.icon, UiIcons.Group.Buildings, "ruin", new Color(0.45f, 0.42f, 0.4f));
-                rc.text.text = "ruin";
-                rc.text.color = UiKit.TextDim;
+                RuinSign(new Vector2(x, y));
             }
         }
 
@@ -327,14 +333,7 @@ namespace Hollowtide.UI
             if (b.wrecked)
             {
                 // A ruin: only a small rubble sign, no counter, no alarm, no health bar.
-                if (!ToCanvas(Ghost.Ground(b.pos, 1.2f), out var rp)) return;
-                var rc = counters.Take();
-                rc.rect.anchoredPosition = rp;
-                rc.rect.sizeDelta = new Vector2(58, 20);
-                for (int k = 0; k < 2; k++) { rc.icons2[k].enabled = false; rc.texts2[k].enabled = false; }
-                UiIcons.Apply(rc.icon, UiIcons.Group.Buildings, "ruin", new Color(0.45f, 0.42f, 0.4f));
-                rc.text.text = "ruin";
-                rc.text.color = UiKit.TextDim;
+                RuinSign(b.pos);
                 return;
             }
             var top = Ghost.Ground(b.pos, height + 0.4f);

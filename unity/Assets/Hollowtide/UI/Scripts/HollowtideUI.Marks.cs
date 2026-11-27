@@ -136,7 +136,7 @@ namespace Hollowtide.UI
         {
             var row = Catalog.Row(b.kind);
             var box = BuildingBox.Of(b.id, b.pos, row != null ? row.size : PlacementTool.Tile);
-            marks.Square(box.centre, box.side + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f));
+            marks.SquareLevel(box.centre, box.side + 0.6f, Ghost.FootHeight(b.pos, (row != null && row.size > 0f ? row.size : PlacementTool.Tile) / 2f), new Color(0.4f, 1f, 0.4f, 0.9f));   // FTT-374: every corner at the building's base, not down a cliff
             return row;
         }
 

@@ -35,6 +35,21 @@ namespace Hollowtide.UI
             float rise = System.Math.Abs(h1 - h0);
             return rise > StepRise && rise > System.Math.Max(apart, 1e-4f) * steepestGrade;
         }
+        // FTT-374 (his shot of 27 Nov, a tower at a cliff edge: the selection's outer corner fell down the canyon): the four sides of a selection
+        // square, each lying FLAT at the building's base height (the highest ground under its footprint, Ghost.FootHeight), never on the ground
+        // under each corner. A side is as long as the square plus its own width, so the corners close. Each piece: its middle (x, height, z in
+        // metres, z being the sim's y), its yaw in degrees and its length.
+        public static System.Collections.Generic.List<(float x, float y, float z, float yaw, float length)> LevelSquare(float cx, float cy, float side, float width, float baseHeight)
+        {
+            var list = new System.Collections.Generic.List<(float, float, float, float, float)>();
+            float h = side / 2f, len = side + width;
+            list.Add((cx, baseHeight, cy - h, 0f, len));   // the south and north sides run along x, the west and east ones along z
+            list.Add((cx, baseHeight, cy + h, 0f, len));
+            list.Add((cx - h, baseHeight, cy, 90f, len));
+            list.Add((cx + h, baseHeight, cy, 90f, len));
+            return list;
+        }
+
         public static System.Collections.Generic.List<(float from, float to)> BarPieces(float length, float width, float tile, System.Func<float, float> groundAlong = null)
         {
             var list = new System.Collections.Generic.List<(float, float)>();

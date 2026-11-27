@@ -141,6 +141,18 @@ namespace Hollowtide.UI
             Bar(c + new Vector2(h, -h), c + new Vector2(h, h), w, 0.06f, color);
         }
 
+        // FTT-374: a square outline held flat at one height (a selected building's base, FootHeight) so no corner follows the ground down a
+        // cliff; the sides come from TilePlan.LevelSquare. Pieces are plain boxes, not ground tiles.
+        public void SquareLevel(Vector2 c, float side, float baseHeight, Color color)
+        {
+            const float w = 0.12f, thick = 0.06f;
+            foreach (var p in TilePlan.LevelSquare(c.x, c.y, side, w, baseHeight))
+            {
+                if (building.Count >= Cap) return;
+                building.Add(new Piece { m = Matrix4x4.TRS(new Vector3(p.x, p.y + thick / 2f, p.z), Quaternion.Euler(0, p.yaw, 0), new Vector3(p.length, thick, w)), c = color });
+            }
+        }
+
         // A round outline on the ground: an attacked enemy (13 Nov).
         public void Ring(Vector2 c, float r, Color color)
         {

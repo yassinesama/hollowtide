@@ -128,6 +128,7 @@ lumbermachine   maps/abbey             proof  -      300   # 27 Nov (FTT-339): t
 minemachine     maps/abbey             proof  -      300   # 27 Nov (FTT-339): the mine pick nods once for each ore the rules gather, no worker walks
 fishingdip      maps/abbey             proof  -      330   # 27 Nov (FTT-315): ten fish from a fishing machine on the abbey pond, the rod dips once for each
 herofishing     maps/abbey             proof  -      200   # 27 Nov (FTT-315): the hero gathers fish at the pond and carries them
+liverows        maps/abbey             proof  -      300   # 27 Nov (FTT-355): a new game takes a live numbers file, a save keeps its own, a file for other rules is refused
 garrisonday     maps/test-flat-arena   proof  -      330   # 27 Nov (FTT-310): the scene makes 13 soldiers first, then plays its day, dusk or night
 garrisondusk    maps/test-flat-arena   proof  -      330   # 27 Nov (FTT-310): the scene makes 13 soldiers first, then plays its day, dusk or night
 garrisonnight   maps/test-flat-arena   proof  -      330   # 27 Nov (FTT-310): the scene makes 13 soldiers first, then plays its day, dusk or night
@@ -265,6 +266,8 @@ for scene in $scenes; do
   [ "$scene" = filmvideo ] && { extra+=(-filmvideo "${PARADE_FILMVIDEO:-}"); }
   # spots (22 Nov, map's grey-floor and level1-slope): PARADE_SPOTS is "name@x,y,distance;..." pictured from four sides on PARADE_MAP (abbey).
   [ "$scene" = spots ] && extra+=(-spots "${PARADE_SPOTS:-}")
+  # liverows (27 Nov, FTT-355): its three live numbers files are made fresh under tmp/liverows (good a, good b, one for other rules); the game starts on file a.
+  [ "$scene" = liverows ] && { python3 -I "$ROOT/tools/headless/liverows_proof_files.py" "$ROOT/tmp/liverows" >/dev/null && extra+=(-liverows "$ROOT/tmp/liverows/liverows-a.json"); }
   # 23 Nov 21:15 (arrowcliff "never finished" after 1 s while its own log showed 5 checks passed): the game is the copy that was NOT
   # running before this open, never simply the newest Hollowtide process, which could be the smoke's copy still closing.
   before=" $(pgrep -f 'Hollowtide[.]ap[p]/Contents/MacOS/Hollowtide' | tr '\n' ' ') "

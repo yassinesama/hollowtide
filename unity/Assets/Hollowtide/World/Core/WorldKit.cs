@@ -45,6 +45,17 @@ namespace Hollowtide.World
             if (Mathf.Abs(gx) < 1e-4f && Mathf.Abs(gz) < 1e-4f) return Quaternion.identity;
             return Quaternion.FromToRotation(Vector3.up, new Vector3(-gx, 1f, -gz).normalized);
         }
+        // 26 Nov (FTT-301, rules 143 FTT-302: a building may be 2 by 1): half the tiles a building covers along world x and along world y, in
+        // metres, from the snapshot's BuildingTilesX/Y (after its turn). A square says its half twice. Nothing reads BuildingHalf for where
+        // a building stands any more. A snapshot without the rows (an old one) falls back to the square half.
+        public static Vector2 FootHalf(Hollowtide.Bridge.RenderSnapshot s, int i)
+        {
+            if (s.BuildingTilesX != null && i < s.BuildingTilesX.Length && s.BuildingTilesX[i] > 0)
+                return new Vector2(s.BuildingTilesX[i], s.BuildingTilesY[i]) * (Hollowtide.Bridge.RenderSnapshot.TileSize * 0.5f);
+            float h = s.BuildingHalf[i] > 0f ? s.BuildingHalf[i] : Hollowtide.Bridge.RenderSnapshot.TileSize * 0.5f;
+            return new Vector2(h, h);
+        }
+
         public static Matrix4x4 GroundTile(Vector2 at, float yawDegrees, Vector3 scale, float lift = 0f) => GroundTile(Ground.At, at, yawDegrees, scale, lift);
 
         // 19 Nov (beltramp: pieces jumped 15 cm where a ramp meets flat ground, the middle's height not the ends'): the piece is set by the

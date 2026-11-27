@@ -53,7 +53,7 @@ namespace Hollowtide.World
                 marks?.Now(GroundMarks.Kind.GuideArrow, new Vector3(mid.x, top + 1.2f + 0.15f * Mathf.Sin(Time.time * 4f), mid.z), 0.7f, 1f);
                 ArrowOn = cur.TutLookAt;
                 float half = 1.5f;
-                for (int i = 0; i < cur.BuildingCount; i++) if (cur.BuildingId[i] == cur.TutLookAt) { half = cur.BuildingHalf[i]; break; }
+                for (int i = 0; i < cur.BuildingCount; i++) if (cur.BuildingId[i] == cur.TutLookAt) { half = Mathf.Max(WorldKit.FootHalf(cur, i).x, WorldKit.FootHalf(cur, i).y); break; }
                 marks?.Now(GroundMarks.Kind.GuideRing, new Vector3(mid.x, Ground.At(mid.x, mid.z) + Lift, mid.z), half * 2.4f + 0.3f * (0.55f + 0.45f * Mathf.Sin(Time.time * 4f)), 0.9f);
             }
         }

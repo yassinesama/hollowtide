@@ -70,9 +70,9 @@ namespace Hollowtide.World
                 if (!buildings.Roof(s.BuildingId[i], out var mid, out float top, out var turn)) continue;
                 if (Cycle) light = (byte)(RenderSnapshot.LightGreen + (cycled++ % 3));
 
-                float half = (s.BuildingHalf[i] > 0f ? s.BuildingHalf[i] : RenderSnapshot.TileSize / 2f) * CornerIn;
+                var foot = WorldKit.FootHalf(s, i);
                 var ground = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
-                var corner = new Vector3(ground.x, 0f, ground.z) + (right + away) * half;
+                var corner = new Vector3(ground.x, 0f, ground.z) + (right * foot.x + away * foot.y) * CornerIn;   // the corner of its own rectangle
                 var head = corner + Vector3.up * (top + Rise);
                 // The mast, ground to lantern.
                 poles.Add(Matrix4x4.TRS(corner + Vector3.up * (head.y / 2f), Quaternion.identity, new Vector3(MastThick, head.y, MastThick)));

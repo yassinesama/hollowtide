@@ -382,12 +382,13 @@ namespace Hollowtide.World
                     }
                     var root = new GameObject("building " + id).transform;
                     root.SetParent(transform, false);
-                    float halfNow = s.BuildingHalf[i] > 0f ? s.BuildingHalf[i] : RenderSnapshot.TileSize / 2f;
+                    var foot = WorldKit.FootHalf(s, i);
+                    float halfNow = Mathf.Max(foot.x, foot.y);   // the highest ground under the larger half: a 2 by 1 is not a square
                     root.position = new Vector3(s.BuildingX[i], Ground.Footprint(s.BuildingX[i], s.BuildingY[i], halfNow), s.BuildingY[i]);   // the highest ground under it (19 Nov)
                     root.rotation = Quaternion.Euler(0, s.BuildingRotation[i], 0);   // sim: 90 turns north to east, clockwise from above, as in Unity
                     string kind = KindNames != null && s.BuildingKind[i] >= 0 && s.BuildingKind[i] < KindNames.Count ? KindNames[s.BuildingKind[i]] : null;
                     GameObject model;
-                    MakingWidth = s.BuildingHalf[i] > 0f ? s.BuildingHalf[i] * 2f : RenderSnapshot.TileSize;
+                    MakingWidth = Mathf.Min(foot.x, foot.y) * 2f;   // the width across its short side (a square: its side)
                     if (wrecked && Wreck != null) model = Wreck(root);
                     else
                     {

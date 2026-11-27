@@ -259,7 +259,9 @@ namespace Hollowtide.World
         public static Transform Building(int id) => building?.Invoke(id);
         // Half a building's width in metres, its footprint is its centre plus and minus this (a 4 by 4
         // storehouse is 2, a 3 by 3 refiner 1.5, a tower 1). 0 when it is not on the map.
-        public static float BuildingHalf(int id) => buildingHalf.TryGetValue(id, out var h) ? h : 0f;
+        public static float BuildingHalf(int id) => buildingHalf.TryGetValue(id, out var h) ? h : 0f;   // the larger half (a square: its half)
+        // Half its tiles along world x and world y (FTT-301: a 2 by 1 sawmill or fletcher is not a square); zero when it is not on the map.
+        public static Vector2 BuildingFoot(int id) => buildingFoot.TryGetValue(id, out var h) ? h : Vector2.zero;
 
         // A maker's way through: flat unit vectors from its centre toward the middle of its in side and of its
         // out side, from Content.Sockets with the building's rotation (side 0 north +z, 1 east +x, 2 south -z,
@@ -364,6 +366,7 @@ namespace Hollowtide.World
         static readonly Dictionary<int, byte> stallBefore = new Dictionary<int, byte>();
         static readonly Dictionary<int, Vector3> buildingAt = new Dictionary<int, Vector3>();
         static readonly Dictionary<int, float> buildingHalf = new Dictionary<int, float>();
+        static readonly Dictionary<int, Vector2> buildingFoot = new Dictionary<int, Vector2>();
         static readonly Dictionary<int, (string kind, int rotation)> buildingTurn = new Dictionary<int, (string, int)>();
         static readonly Dictionary<(string kind, int rotation), (int inSide, int outSide)?> sidesCache = new Dictionary<(string, int), (int, int)?>();
         internal static Func<string, int, (int inSide, int outSide)?> makerSides;
@@ -456,7 +459,7 @@ namespace Hollowtide.World
             return WorldKit.ToWorld(bx, by);
         }
 
-        internal static void Reset() { enemiesKnown = false; Array.Clear(enemyAt, 0, enemyAt.Length); stallBefore.Clear(); buildingAt.Clear(); buildingHalf.Clear(); buildingTurn.Clear(); sidesCache.Clear(); towerAmmo.Clear(); ammoFraction.Clear(); towerDry.Clear(); working.Clear(); Season = null; worksites.Clear(); stores.Clear(); burning.Clear(); pileByName.Clear(); PileTotal = 0; NodesDrawnByFeel.Clear(); }
+        internal static void Reset() { enemiesKnown = false; Array.Clear(enemyAt, 0, enemyAt.Length); stallBefore.Clear(); buildingAt.Clear(); buildingHalf.Clear(); buildingFoot.Clear(); buildingTurn.Clear(); sidesCache.Clear(); towerAmmo.Clear(); ammoFraction.Clear(); towerDry.Clear(); working.Clear(); Season = null; worksites.Clear(); stores.Clear(); burning.Clear(); pileByName.Clear(); PileTotal = 0; NodesDrawnByFeel.Clear(); }
 
         // Called by WorldGame once per frame.
         internal static void Raise(RenderSnapshot s, IReadOnlyList<WorldEvent> events, ISimSource sim)
@@ -499,7 +502,7 @@ namespace Hollowtide.World
         {
             towerReload.Clear(); towerTarget.Clear();
             buildingAt.Clear(); ammoFraction.Clear(); working.Clear();   // only what stands now (TowerIds, BuildingIds)
-            buildingHalf.Clear();
+            buildingHalf.Clear(); buildingFoot.Clear();
             buildingTurn.Clear();
             BeltSpeedScale = s.BeltSpeedScale;
             worksites.Clear();
@@ -529,7 +532,8 @@ namespace Hollowtide.World
         static void NoteBuilding(RenderSnapshot s, ISimSource sim, int i)
         {
             buildingAt[s.BuildingId[i]] = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
-            buildingHalf[s.BuildingId[i]] = s.BuildingHalf[i];
+            var foot = WorldKit.FootHalf(s, i);
+            buildingHalf[s.BuildingId[i]] = Mathf.Max(foot.x, foot.y); buildingFoot[s.BuildingId[i]] = foot;
             string kind = Name(sim.BuildingNames, s.BuildingKind[i]);
             if (kind != null) buildingTurn[s.BuildingId[i]] = (kind, s.BuildingRotation[i]);
             if (kind != null && worksiteKinds != null && worksiteKinds.Contains(kind))

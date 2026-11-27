@@ -248,7 +248,7 @@ namespace Hollowtide.World
         void Cover(RenderSnapshot s)
         {
             System.Array.Clear(covered, 0, covered.Length);
-            for (int i = 0; i < s.BuildingCount; i++) Mark(s.BuildingX[i], s.BuildingY[i], (s.BuildingHalf[i] > 0f ? s.BuildingHalf[i] : 1f) + 0.3f);
+            for (int i = 0; i < s.BuildingCount; i++) Mark(s.BuildingX[i], s.BuildingY[i], Mathf.Max(WorldKit.FootHalf(s, i).x, WorldKit.FootHalf(s, i).y) + 0.3f);
             for (int i = 0; i < s.BeltCount; i++) Line(s.BeltFromX[i], s.BeltFromY[i], s.BeltToX[i], s.BeltToY[i], 0.6f);
             for (int i = 0; i < s.WallCount; i++) Line(s.WallFromX[i], s.WallFromY[i], s.WallToX[i], s.WallToY[i], 0.7f);
         }

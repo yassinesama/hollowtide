@@ -89,17 +89,17 @@ namespace Hollowtide.World
             float tile = RenderSnapshot.TileSize;
             var taken = new HashSet<Vector2Int>();
             Vector2Int CellAt(float x, float y) => new Vector2Int(Mathf.FloorToInt(x / tile), Mathf.FloorToInt(y / tile));
-            void Take(float x, float y, float half)
+            void Take(float x, float y, float half) => TakeRect(x, y, half <= 0f ? tile / 2f : half, half <= 0f ? tile / 2f : half);
+            void TakeRect(float x, float y, float halfX, float halfY)
             {
-                if (half <= 0f) half = tile / 2f;
-                var lo = CellAt(x - half + 0.05f, y - half + 0.05f);
-                var hi = CellAt(x + half - 0.05f, y + half - 0.05f);
+                var lo = CellAt(x - halfX + 0.05f, y - halfY + 0.05f);
+                var hi = CellAt(x + halfX - 0.05f, y + halfY - 0.05f);
                 for (int cx = lo.x; cx <= hi.x; cx++)
                     for (int cy = lo.y; cy <= hi.y; cy++)
                         taken.Add(new Vector2Int(cx, cy));
             }
             for (int b = 0; b < s.BeltCount; b++) Take(s.BeltPosX[b], s.BeltPosY[b], 0f);
-            for (int b = 0; b < s.BuildingCount; b++) Take(s.BuildingX[b], s.BuildingY[b], s.BuildingHalf[b]);
+            for (int b = 0; b < s.BuildingCount; b++) { var foot = WorldKit.FootHalf(s, b); TakeRect(s.BuildingX[b], s.BuildingY[b], foot.x, foot.y); }
             for (int b = 0; b < s.SplitterCount; b++) Take(s.SplitterX[b], s.SplitterY[b], 0f);
             Take(s.HearthX, s.HearthY, 0f);
             var sides = new[] { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };   // 0 north, 1 east, 2 south, 3 west

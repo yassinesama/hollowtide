@@ -30,6 +30,8 @@ namespace Hollowtide.UI
         public static readonly (float r, float g, float b, float a) Belt = (0.35f, 0.95f, 0.35f, 0.45f);
         public static readonly (float r, float g, float b, float a) Refused = (1f, 0.2f, 0.15f, 0.5f);
         public static readonly (float r, float g, float b, float a) Bridge = (0.8f, 0.5f, 0.1f, 0.9f);
+        // FTT-384 (elevator-ghost): the tile of an elevator across a cliff, steel blue: not a belt's green, not a refusal's red, not a bridge's amber.
+        public static readonly (float r, float g, float b, float a) Elevator = (0.35f, 0.6f, 0.95f, 0.8f);
     }
 
     public static class GhostArrows

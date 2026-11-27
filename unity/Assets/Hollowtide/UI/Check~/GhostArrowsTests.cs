@@ -187,6 +187,14 @@ namespace Hollowtide.UI.Check
         static float Apart((float r, float g, float b, float a) x, (float r, float g, float b, float a) y) => Math.Abs(x.r - y.r) + Math.Abs(x.g - y.g) + Math.Abs(x.b - y.b);
 
         [Fact]
+        public void An_elevator_tile_is_neither_the_red_nor_the_green_of_a_belt_nor_the_bridge_colour()
+        {
+            Assert.True(Apart(GhostTint.Elevator, GhostTint.Belt) > 0.5f);
+            Assert.True(Apart(GhostTint.Elevator, GhostTint.Refused) > 0.4f);
+            Assert.True(Apart(GhostTint.Elevator, GhostTint.Bridge) > 0.4f);
+        }
+
+        [Fact]
         public void A_bridge_tile_is_neither_the_red_nor_the_green_of_a_belt()
         {
             Assert.True(Apart(GhostTint.Bridge, GhostTint.Belt) > 0.5f);

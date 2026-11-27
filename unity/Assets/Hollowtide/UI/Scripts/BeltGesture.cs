@@ -14,8 +14,9 @@ namespace Hollowtide.UI
         public List<((float x, float y) pos, string status)> tiles = new List<((float x, float y) pos, string status)>();
         public List<(float x, float y)> laid;
         public (float x, float y)? at;   // a refusal's one tile when the per tile list names none (the tree, cliff or building met)
-        // "bridge" (over water) and "join" (the end tile, onto a belt or a building) lay fine, like "new" and "replace".
-        public static bool Refused(string status) => status != null && status != "new" && status != "replace" && status != "bridge" && status != "join";
+        // "bridge" (over water), "join" (the end tile, onto a belt or a building) and "elevator" (rules 147, across a cliff edge) lay fine,
+        // like "new" and "replace". The one rule: UiLineTile.Blocked asks this.
+        public static bool Refused(string status) => status != null && status != "new" && status != "replace" && status != "bridge" && status != "join" && status != "elevator";
     }
 
     // A building's input or output: the belt tile just outside it, its side (0 north, 1 east, 2 south, 3 west), already fed.

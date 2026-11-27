@@ -262,6 +262,11 @@ namespace Hollowtide.UI
                     if (t.Blocked) { MarkTile(t.pos); if (redTile == null && (cut == null || i != cut.Value.laid)) redTile = t; }
                     // 16 Nov, Yassine: a new line takes over every belt tile it is drawn over, in its own direction; lines never
                     // join by themselves. Each tile taken over gets the gold tint and a small dark corner mark before he lets go.
+                    else if (t.status == "elevator")   // FTT-384: the tile of an elevator across a cliff, drawn as one (its own colour), never red
+                    {
+                        var at = Ghost.Ground(t.pos, 0.3f);
+                        ghost.Over.Box(at, new Vector3(Tile * 0.9f, 0.3f, Tile * 0.9f), 0f, ElevatorGhost);
+                    }
                     else if (t.status == "replace")
                     {
                         replacing++;

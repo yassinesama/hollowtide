@@ -115,6 +115,7 @@ namespace Hollowtide.UI
         Color YesGhost => BeltKind != null ? WaterGhost : GreenGhost;
         static readonly Color RedGhost = Tint(GhostTint.Refused);
         static readonly Color BridgeGhost = Tint(GhostTint.Bridge);
+        static readonly Color ElevatorGhost = Tint(GhostTint.Elevator);
         static readonly Color PlainGhost = new Color(0.95f, 0.95f, 0.85f, 0.4f);
         static readonly Color PendingGhost = new Color(1f, 0.85f, 0.3f, 0.35f);
 

@@ -100,6 +100,26 @@ def xbrace(s, a, b, c, d, colour="frame", t=0.055):
     s.cyl((m[0], m[1] - 0.04, m[2]), (m[0], m[1] + 0.04, m[2]), t * 1.25, "rope", sides=6, chamfer=0.0)
 
 
+# The four steps (the game reads file, file_plank, file_stone, file_iron): the BUILDING takes the step's material
+# (belt_steps.py FRAME maps, plus the deck slats); the GOODS (logs, the stump, stones, a bucket) and the tools stay as
+# they are, so the stone step is still a lumber camp full of wood.
+SLATS = {"wood": {}, "plank": {"slat": "plank"}, "stone": {"slat": "cut_stone"}, "iron": {"slat": "iron"}}
+
+
+def stepped(shape, step):
+    """Give the building's own shape the step's colours."""
+    m = {**FRAME[step], **SLATS[step]}
+    shape.colour = [m.get(c, c) for c in shape.colour]
+    return shape
+
+
+def with_goods(s, g, step):
+    """The building's shape in the step's colours with its goods (kept as they are) merged in."""
+    stepped(s, step)
+    s.merge(g, (0.0, 0.0, 0.0))
+    return s
+
+
 def log(s, a, b, r=LOG_R, colour="bark"):
     s.cyl(a, b, r, colour, sides=8, chamfer=0.02, cap_colour="cut")
 
@@ -207,8 +227,9 @@ def tool_frame(axle, target, depth):
 
 # ---------------------------------------------------------------- the lumber camp
 
-def build_camp_frame(name):
+def build_camp_frame(name, step="wood"):
     s = Shape(name + "_frame")
+    g = Shape(name + "_goods")                             # what stays wood at every step
     x0, x1, z0, z1 = CRATE
     crate(s, x0, x1, z0, z1, DECK)
     for k in range(6):                                     # the deck's planks
@@ -219,7 +240,7 @@ def build_camp_frame(name):
         for k in range(n):
             x = (k - (n - 1) / 2) * LOG_R * 2.05
             y = DECK + 0.03 + LOG_R + row * LOG_R * 1.75
-            log(s, (x, y, z0 + 0.12), (x, y, z1 - 0.1))
+            log(g, (x, y, z0 + 0.12), (x, y, z1 - 0.1))
     for x in (-0.5, 0.5):                                  # the stakes that hold the pile, roped across
         for z in (z0 + 0.15, z1 - 0.15):
             s.box((x, DECK + 0.33, z), (0.07, 0.6, 0.07), "frame", chamfer=0.012)
@@ -231,15 +252,15 @@ def build_camp_frame(name):
     s.beam((0.85, DECK + 0.02, 0.5), (1.0, 0.0, 0.5), 0.05, "frame")
     # the chopping stump, roots and a pale cut top, chips round it
     sx, sz = STUMP
-    s.cyl((sx, 0.0, sz), (sx, STUMP_TOP, sz), 0.27, "bark", sides=10, chamfer=0.03, cap_colour="cut")
+    g.cyl((sx, 0.0, sz), (sx, STUMP_TOP, sz), 0.27, "bark", sides=10, chamfer=0.03, cap_colour="cut")
     for k in range(5):
         a = 2 * math.pi * k / 5 + 0.3
-        s.beam((sx + 0.2 * math.cos(a), 0.12, sz + 0.2 * math.sin(a)), (sx + 0.42 * math.cos(a), 0.0, sz + 0.42 * math.sin(a)), 0.08, "bark")
-    s.cyl((sx, STUMP_TOP - 0.1, sz), (sx, STUMP_TOP - 0.05, sz), 0.285, "iron_dark", sides=10, chamfer=0.0)   # an iron hoop
+        g.beam((sx + 0.2 * math.cos(a), 0.12, sz + 0.2 * math.sin(a)), (sx + 0.42 * math.cos(a), 0.0, sz + 0.42 * math.sin(a)), 0.08, "bark")
+    g.cyl((sx, STUMP_TOP - 0.1, sz), (sx, STUMP_TOP - 0.05, sz), 0.285, "iron_dark", sides=10, chamfer=0.0)   # an iron hoop
     rng = random.Random(3)
     for k in range(7):
         a, d = rng.uniform(0, 6.28), rng.uniform(0.35, 0.6)
-        s.box((sx + d * math.cos(a), 0.015, sz + d * math.sin(a)), (0.08, 0.025, 0.04), "cut", chamfer=0.005, turn=a)
+        g.box((sx + d * math.cos(a), 0.015, sz + d * math.sin(a)), (0.08, 0.025, 0.04), "cut", chamfer=0.005, turn=a)
     stand(s, AXE_AXLE)
     # the chute from the stump to the belt: a plank trough on legs
     a, b = (SLIDE_FROM[0], SLIDE_FROM[1] - 0.1, SLIDE_FROM[2]), (SLIDE_TO[0], SLIDE_TO[1] - 0.1, SLIDE_TO[2])
@@ -252,12 +273,12 @@ def build_camp_frame(name):
     s.beam((a[0], 0.0, a[2]), a, 0.05, "frame")
     # small things: a coil of rope, a bucket, a saw hung on the crate, wood chips
     s.cyl((-0.65, DECK + 0.03, 0.6), (-0.65, DECK + 0.1, 0.6), 0.15, "rope", sides=10, chamfer=0.02)
-    s.lathe((0.3, 0.0, -0.75), (0.3, 0.3, -0.75), [(0, 0.12), (1, 0.15)], "table", sides=8, smooth=False)
-    s.cyl((0.3, 0.2, -0.75), (0.3, 0.24, -0.75), 0.15, "iron_dark", sides=8, chamfer=0.0)
+    g.lathe((0.3, 0.0, -0.75), (0.3, 0.3, -0.75), [(0, 0.12), (1, 0.15)], "table", sides=8, smooth=False)
+    g.cyl((0.3, 0.2, -0.75), (0.3, 0.24, -0.75), 0.15, "iron_dark", sides=8, chamfer=0.0)
     s.prism([(-0.3, 0.3), (0.3, 0.3), (0.3, 0.42), (-0.3, 0.38)], -0.2, -0.19, "iron")   # the saw blade on the front
     s.box((-0.36, 0.36, -0.195), (0.12, 0.08, 0.03), "frame", chamfer=0.005)
     mast(s, TURN_AT, TURN_AT[1])
-    return s
+    return with_goods(s, g, step)
 
 
 def build_camp_parts(name):
@@ -287,13 +308,21 @@ def build_camp_parts(name):
     return [axe, chop, slide, roll], d
 
 
-def build_lumber_camp(name="lumber_camp"):
-    frame = build_camp_frame(name)
+def build_lumber_camp(name="lumber_camp", step="wood"):
+    frame = build_camp_frame(name, step)
     parts, d = build_camp_parts(name)
     piv = {name + "_axe": AXE_AXLE, name + "_chop": CHOP_AT, name + "_slide": SLIDE_FROM, name + "_roll": ROLL_AT}
     cp, kids = crane_pivots(name, TURN_AT)
     piv.update(cp)
-    return [frame] + parts + crane_parts(name), piv, kids
+    return [frame] + parts + crane(name, step), piv, kids
+
+
+def crane(name, step):
+    """The crane's parts, its boom and drum in the step's colours (the rope and hook as they are)."""
+    shapes = crane_parts(name)
+    for sh in shapes[:2]:
+        stepped(sh, step)
+    return shapes
 
 
 # ---------------------------------------------------------------- the mine
@@ -305,8 +334,9 @@ def stones(s, cx, cz, wide, deep, y, n, rng, size=0.11):
         s.lump((x, y + rng.uniform(0.0, 0.08), z), size * rng.uniform(0.8, 1.25), (1.0, 0.8, 1.0), rng.choice(("cut_stone", "cut_stone_dark", "stone")), rng)
 
 
-def build_mine_frame(name):
+def build_mine_frame(name, step="wood"):
     s = Shape(name + "_frame")
+    g = Shape(name + "_goods")                             # what stays as it is at every step
     rng = random.Random(11)
     crate(s, -0.85, 0.1, 0.05, 0.85, 0.72)                 # the store crate at the back, heaped with stones
     stones(s, -0.375, 0.45, 0.85, 0.7, 0.72, 12, rng, 0.12)
@@ -329,17 +359,17 @@ def build_mine_frame(name):
     # small things: a shovel, a lantern post, a bucket, scattered stones
     s.beam((-0.8, 0.0, -0.2), (-0.62, 1.0, -0.05), 0.035, "frame")
     s.prism([(0.0, 0.0), (0.18, 0.0), (0.16, 0.24), (0.02, 0.24)], -0.84, -0.8, "iron")
-    s.lathe((-0.7, 0.0, -0.75), (-0.7, 0.3, -0.75), [(0, 0.12), (1, 0.15)], "table", sides=8, smooth=False)
-    s.cyl((-0.7, 0.22, -0.75), (-0.7, 0.26, -0.75), 0.15, "iron_dark", sides=8, chamfer=0.0)
+    g.lathe((-0.7, 0.0, -0.75), (-0.7, 0.3, -0.75), [(0, 0.12), (1, 0.15)], "table", sides=8, smooth=False)
+    g.cyl((-0.7, 0.22, -0.75), (-0.7, 0.26, -0.75), 0.15, "iron_dark", sides=8, chamfer=0.0)
     stones(s, -0.7, -0.75, 0.2, 0.2, 0.28, 3, rng, 0.06)
     for k in range(6):
         a, d = rng.uniform(0, 6.28), rng.uniform(0.25, 0.45)
         s.lump((ax + d * math.cos(a), 0.03, az + d * math.sin(a)), 0.045, (1.0, 0.7, 1.0), "cut_stone_dark", rng)
     mast(s, W_TURN_AT, W_TURN_AT[1])
-    return s
+    return with_goods(s, g, step)
 
 
-def build_mine_parts(name):
+def build_mine_parts(name, step="wood"):
     pick = Shape(name + "_hammer")                         # about its axle; 0 is DOWN, the point on the chunk
     d, n, L = tool_frame(PICK_AXLE, (CHUNK_AT[0], CHUNK_AT[1] + 0.14), 0.62)
     n = (-n[0], -n[1])                                     # the point is drawn along -n below
@@ -375,23 +405,25 @@ def build_mine_parts(name):
     for z in (0.025, deep - 0.025):
         b.box((0.0, high - 0.03, z), (w + 0.02, 0.06, 0.07), "frame", chamfer=0.01)
     b.beam((0.0, high + 0.25, deep / 2), (0.0, high, deep - 0.02), 0.03, "frame")        # a handle to tip it by
+    stepped(b, step)                                       # the bin is the building's; its stones are not mapped
     stones(b, 0.0, deep / 2, w - 0.1, deep - 0.1, high - 0.05, 8, rng, 0.1)
     return [pick, chunk, ore, b]
 
 
-def build_mine(name="mine"):
-    frame = build_mine_frame(name)
-    parts = build_mine_parts(name)
+def build_mine(name="mine", step="wood"):
+    frame = build_mine_frame(name, step)
+    parts = build_mine_parts(name, step)
     piv = {name + "_hammer": PICK_AXLE, name + "_chunk": CHUNK_AT, name + "_ore": ORE_FROM, name + "_bin": BIN_HINGE}
     cp, kids = crane_pivots(name, W_TURN_AT)
     piv.update(cp)
-    return [frame] + parts + crane_parts(name), piv, kids
+    return [frame] + parts + crane(name, step), piv, kids
 
 
 # ---------------------------------------------------------------- pictures and export
 
-def show(shapes, piv, kids, at, step="wood", turn=None):
-    return place(recolour(shapes, step), piv, kids, at, step, turn=turn)
+def show(shapes, piv, kids, at, turn=None):
+    """Stand a built model at game point at (its colours are already the step's)."""
+    return place(shapes, piv, kids, at, turn=turn)
 
 
 def numbers():
@@ -426,17 +458,29 @@ def pictures(pics):
         game_camera(game_to_blender((0.4, 1.0, 0.0)), 30.0, 0.0)
         shoot(pics + "mine_%s_game_30.png" % pose)
         clear()
+    for i, step in enumerate(STEPS):                       # the four steps side by side, camps behind, mines in front
+        x = -4.8 + 3.2 * i
+        tree("tree_conifer", "", x - 2.0, 2.4)
+        show(*build_lumber_camp("lumber_camp", step), (x, 0.0, 2.4), turn={"_turn": (2, 180.0)})
+        rock("", x + 1.6, -1.6, (1.0, 1.0, 1.0))
+        show(*build_mine("mine", step), (x - 0.4, 0.0, -1.6))
+        label(step, x, -3.4)
+    game_camera(game_to_blender((0.0, 1.0, 0.4)), 17.0, 0.0)
+    shoot(pics + "steps.png")
+    clear()
 
 
 numbers()
 if os.environ.get("RICH_EXPORT"):
     root = os.environ["RICH_EXPORT"]
     os.makedirs(root, exist_ok=True)
-    for base, build in (("lumber_camp", build_lumber_camp), ("mine", build_mine)):
-        shapes, piv, kids = build(base)
-        obs = assemble(shapes, MAT, piv, kids)
-        oak.export(os.path.join(root, base + ".glb"), obs)
-        print(base, "tris", tris(obs), "parts", " ".join(sorted(o.name for o in obs)))
-        for o in obs:
-            bpy.data.objects.remove(o)
+    for step in STEPS:                                     # file, file_plank, file_stone, file_iron
+        sfx = "" if step == "wood" else "_" + step
+        for base, build in (("lumber_camp", build_lumber_camp), ("mine", build_mine)):
+            shapes, piv, kids = build(base + sfx, step)
+            obs = assemble(shapes, MAT, piv, kids)
+            oak.export(os.path.join(root, base + sfx + ".glb"), obs)
+            print(base + sfx, "tris", tris(obs), "parts", " ".join(sorted(o.name for o in obs)))
+            for o in obs:
+                bpy.data.objects.remove(o)
 pictures(os.environ.get("RICH_PICS", REPO + "/docs/art/gatherers/pics-rich2") + "/")

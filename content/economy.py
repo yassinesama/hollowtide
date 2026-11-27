@@ -124,20 +124,137 @@ def need(row, key, where):
     return row[key]
 
 
+# ----- roles: what the calculator does with each row, read from the row's own words -----
+
+# His words, 27 Nov: adding one new building to our list must make it visible to the calculator; if no prediction can be worked out from
+# its row, a test fails saying what is missing. A building row's role is the first line here whose "is" words the row has (a word with a
+# value: that value; True: the word is there), never its name. "needs" are the words the calculator reads for that role. A new kind of
+# building is a new line here, with what the calculator does with it (test_economy_coverage.py fails until it has one).
+ROLES = [
+    # (role, is, needs, what the calculator does with it)
+    ("tower", {"kind": "tower"}, ["feeds", "range"], "shoots: damage per item eaten, the nights' kill and deliver answers"),
+    ("trap", {"kind": "trap"}, ["damage", "charges"], "seen, not counted yet (LEFT_OUT: traps)"),
+    ("gatherer", {"kind": "extractor"}, ["nodeKinds", "fewNodes"], "pumps items from map nodes; maxByLevel caps how many at a fire level"),
+    ("refiner", {"kind": "refiner"}, ["recipes"], "turns items into others at its recipes' pace (refined_rates)"),
+    ("store", {"kind": "storehouse"}, ["storeMax", "itemsPerSecond"], "keeps the day's stock (storeMax) and gives it out on a belt by night"),
+    ("unloader", {"kind": "unloader"}, ["itemsPerSecond"], "puts items from the pile on the tower belt"),
+    ("barracks", {"kind": "barracks"}, ["garrison"], "sends soldiers (garrison), fed by its fed item"),
+    ("fire", {"kind": "hearthfire"}, ["levels"], "the goal: its level sets the gather limits and the garrison"),
+    ("lookout", {"kind": "outpost"}, ["seesRiftWithin"], "sight only: adds no number"),
+    ("belt piece", {"shape": "junction"}, [], "hands items on to the belts beside it (fed_by_belts follows it)"),
+    ("belt", {"speed": True}, ["spacing"], "carries items: speed / spacing items a second a lane"),
+    ("watcher", {"watcher": True}, [], "a signal only: adds no number"),
+]
+WALL_ROLE = ("wall", ["hp"], "holds monsters at its edge (wall_hold)")
+
+
+def role(b):
+    """The calculator's role of a building row (ROLES), None when no line knows it."""
+    if not isinstance(b, dict):
+        return None
+    for name, is_, _needs, _what in ROLES:
+        if all((w in b) if v is True else b.get(w) == v for w, v in is_.items()):
+            return name
+    return None
+
+
+def _role_words():
+    return "; ".join(" and ".join(f"{w} {v}" if v is not True else w for w, v in is_.items()) + f" ({name})" for name, is_, _n, _w in ROLES)
+
+
+def coverage(rows):
+    """{(table, id): (role, missing)} for every building, wall, item and unit row: its role ("" when none) and what is missing, one plain line
+    naming the word ("" when nothing is)."""
+    B = {k: b for k, b in rows["buildings"].items() if isinstance(b, dict) and k != "walls" and not k.startswith("_") and not b.get("retired")}
+    out = {}
+    for tid, b in B.items():
+        r = role(b)
+        if r is None:
+            out[("buildings", tid)] = ("", f"no calculator role: its kind {b.get('kind')!r} and its words match none of: {_role_words()} "
+                                           f"(add a line to ROLES in content/economy.py)")
+            continue
+        needs = next(n for name, _i, n, _w in ROLES if name == r)
+        miss = [w for w in needs if w not in b]
+        out[("buildings", tid)] = (r, f"{r} but its row has no {', '.join(miss)}" if miss else "")
+    for tid, w in rows["buildings"].get("walls", {}).items():
+        if isinstance(w, dict) and not tid.startswith("_"):
+            miss = [x for x in WALL_ROLE[1] if x not in w]
+            out[("walls", tid)] = (WALL_ROLE[0], f"wall but its row has no {', '.join(miss)}" if miss else "")
+    gathered = {rows["nodes"].get(nk, {}).get("item") for b in B.values() if role(b) == "gatherer" for nk in b.get("nodeKinds", [])}
+    made = {i for b in B.values() if role(b) == "refiner" for r in b.get("recipes", []) for i in r.get("out", {})}
+    ammo = {i for b in B.values() if role(b) == "tower" for i in b.get("feeds", {})}
+    food = {(b.get("fed") or {}).get("item") for b in B.values() if role(b) == "barracks"}
+    for tid, it in rows["items"].items():
+        if not isinstance(it, dict) or tid.startswith("_") or it.get("retired"):
+            continue
+        uses = [u for u, s in (("ammo", ammo), ("food", food)) if tid in s]
+        if it.get("junk"):
+            out[("items", tid)] = ("junk", "")
+        elif it.get("raw"):
+            out[("items", tid)] = (", ".join(["raw"] + uses), "" if tid in gathered else
+                                   f"raw, but no gatherer pumps it: no node row of nodes.json gives {tid} under a gatherer's nodeKinds")
+        elif tid in made:
+            out[("items", tid)] = (", ".join(["made"] + uses), "")
+        elif tid in rows.get("given", {}):   # only a map's start pile has it: the calculator counts it as given, never made
+            out[("items", tid)] = (", ".join([f"given by {', '.join(rows['given'][tid])}"] + uses), "")
+        else:
+            out[("items", tid)] = (", ".join(["made"] + uses), f"not raw, but no refiner recipe makes it (no recipe has {tid} in its out) "
+                                   f"and no map's startPile gives it")
+    sent = set()
+    for b in B.values():
+        if role(b) == "barracks":
+            sent |= {g.get("unit") for g in b.get("garrison", [])}
+            sent.add((b.get("ironArms") or {}).get("unit"))
+    for tid, u in rows["units"].items():
+        if isinstance(u, dict) and not tid.startswith("_") and not u.get("retired"):
+            out[("units", tid)] = ("soldier", "" if tid in sent else "no barracks sends it: no garrison unit or ironArms unit names it")
+    return out
+
+
+def uncovered(rows):
+    """One line per row the calculator cannot use, naming the row and the missing word ([] when every row is known)."""
+    return [f"{t}.{tid}: {miss}" for (t, tid), (_r, miss) in coverage(rows).items() if miss]
+
+
+def given_items(folder):
+    """{item: [map names]} of the items some map's startPile gives (sim/Game/MapData.cs line 237), for an item no recipe makes."""
+    out = {}
+    maps = os.path.join(folder, "maps")
+    for f in sorted(os.listdir(maps)) if os.path.isdir(maps) else []:
+        if f.endswith(".json"):
+            with open(os.path.join(maps, f)) as fh:
+                pile = json.load(fh).get("startPile") or {}
+            for it, n in pile.items():
+                if n:
+                    out.setdefault(it, []).append(f[:-5])
+    return out
+
+
+def gather_cap(b, fire_level):
+    """How many of this gatherer may stand at this fire level: its maxByLevel at the level (past the list's end its last), None when the
+    row has no cap: sim/Game/Sim.Bills.cs line 77 to 89 (rules 109)."""
+    caps = b.get("maxByLevel")
+    if not caps:
+        return None
+    return caps[min(max(1, fire_level), len(caps)) - 1]
+
+
 def load_rows(folder, map_name):
     def j(name):
         with open(os.path.join(folder, name)) as f:
             return json.load(f)
     rows = {n: j(n + ".json") for n in ("buildings", "enemies", "items", "nodes", "seasons", "limits", "tech", "waves", "units", "hero")}
     rows["map"] = j(os.path.join("maps", map_name + ".json"))
+    rows["given"] = given_items(folder)
     return rows
 
 
 def self_check(folder, map_name):
-    """--self-check, two checks; prints one line per problem, returns how many.
+    """--self-check, three checks; prints one line per problem, returns how many.
     1. Every row field read in economy.py and economy_time.py with a number default uses the rules' own default (RULE_DEFAULTS).
     2. A row changed in a copy of the content moves the tables with no edit here: the mine's node secondsPerItem halved, so what one mine
-       digs a second doubles in the stone tables (S4)."""
+       digs a second doubles in the stone tables (S4).
+    3. Every row has a calculator role (coverage)."""
     import ast
     import shutil
     import subprocess
@@ -159,10 +276,13 @@ def self_check(folder, map_name):
                 print(f"content/{f} line {node.lineno}: \"{key.value}\" read with default {dflt.value}, not the rules' default "
                       f"({RULE_DEFAULTS[key.value][0] if key.value in RULE_DEFAULTS else 'none: the field is needed'})")
     rows = load_rows(folder, map_name)
+    for line in uncovered(rows):   # 3. every building, wall, item and unit row has a role the calculator uses (ROLES)
+        bad += 1
+        print(line)
     mname, mine = next(iter(mine_rows(rows).items()))
     nk = mine["nodeKinds"][0]
     ore = rows["nodes"][nk]["item"]
-    feed = next((it for t in rows["buildings"].values() if isinstance(t, dict) and t.get("kind") == "tower" and not t.get("retired")
+    feed = next((it for t in rows["buildings"].values() if isinstance(t, dict) and role(t) == "tower" and not t.get("retired")
                  for it in t.get("feeds", {}) if ore in (raw_cost(rows, it) or {}) and it != ore), None)
     if feed is None:
         print(f"no tower feed is made of {ore}: the row change check has nothing to read")
@@ -223,7 +343,7 @@ def raw_cost(rows, item, seen=()):
     if item in seen:
         return None
     for b in rows["buildings"].values():
-        if not isinstance(b, dict) or b.get("kind") != "refiner" or b.get("retired"):
+        if not isinstance(b, dict) or role(b) != "refiner" or b.get("retired"):
             continue
         for rec in b.get("recipes", []):
             out = rec.get("out", {})
@@ -256,7 +376,7 @@ def towers(rows, tech, tiers):
     """Every tower and feed with the numbers a shot really has (tier and tech applied)."""
     out = []
     for name, t in rows["buildings"].items():
-        if not isinstance(t, dict) or t.get("kind") != "tower" or t.get("retired"):
+        if not isinstance(t, dict) or role(t) != "tower" or t.get("retired"):
             continue
         tier = tiers.get(name, 0)
         tr = t.get("tiers", [])[tier - 1] if tier > 0 else {}
@@ -454,7 +574,7 @@ def extractors(rows):
     paces by its trees and keeps its own speed), 0 a mine (sim/Core/World.Belts.cs line 34, sim/Game/State.cs line 622)."""
     out = {}
     for name, b in rows["buildings"].items():
-        if isinstance(b, dict) and b.get("kind") == "extractor" and not b.get("retired"):
+        if isinstance(b, dict) and role(b) == "gatherer" and not b.get("retired"):
             need(b, "fewNodes", "buildings.json " + name)
             out[name] = b
     return out
@@ -502,7 +622,7 @@ def unloader_rate(rows, count):
     """Items a second each unloader puts out (buildings.json itemsPerSecond, needed: sim/Game/Content.cs line 776). None needed for 0."""
     if not count:
         return 0.0
-    name, unl = next(((k, b) for k, b in rows["buildings"].items() if isinstance(b, dict) and b.get("kind") == "unloader"), (None, None))
+    name, unl = next(((k, b) for k, b in rows["buildings"].items() if isinstance(b, dict) and role(b) == "unloader"), (None, None))
     if unl is None:
         raise SystemExit("the base has unloaders but buildings.json has no row of kind unloader")
     return float(need(unl, "itemsPerSecond", "buildings.json " + name))
@@ -912,7 +1032,7 @@ def maker_level(rows, item):
     if rows["items"].get(item, {}).get("raw"):
         return 0
     for b in rows["buildings"].values():
-        if isinstance(b, dict) and b.get("kind") == "refiner" and not b.get("retired"):
+        if isinstance(b, dict) and role(b) == "refiner" and not b.get("retired"):
             if any(item in r.get("out", {}) for r in b.get("recipes", [])):
                 return b.get("level", 1)
     return 99

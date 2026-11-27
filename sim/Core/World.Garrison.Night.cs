@@ -45,7 +45,7 @@ namespace Hollowtide.Core
         static int EntryOf(BuildingKind k, int unitKind)
         {
             for (int r = 0; r < k.Recipes.Length; r++) if (k.Recipes[r].UnitKind == unitKind) return r;
-            return -1;
+            return k.ArmsUnit >= 0 && unitKind == k.ArmsUnit ? k.ArmsEntry : -1;   // FTT-330: the better unit is one of the entry it arms
         }
 
         /// <summary>The barracks' slot when it stands and is not wrecked, else -1.</summary>
@@ -67,7 +67,7 @@ namespace Hollowtide.Core
             {
                 List<int>? lost = null;
                 foreach (var kv in garrisonInside) if (StandingBarracks(kv.Key) < 0) (lost ??= new List<int>()).Add(kv.Key);
-                if (lost != null) foreach (int id in lost) garrisonInside.Remove(id);
+                if (lost != null) foreach (int id in lost) { garrisonInside.Remove(id); armedInside?.Remove(id); }
             }
             if (soldierOf == null || soldierOf.Count == 0) return;
             List<int>? orphans = null;
@@ -130,6 +130,7 @@ namespace Hollowtide.Core
                     garrisonInside ??= new Dictionary<int, int[]>();
                     if (!garrisonInside.TryGetValue(home, out var n)) garrisonInside[home] = n = new int[k.Recipes.Length];
                     n[entry]++;
+                    ArmedIn(home, k, u.kind[s]);   // FTT-330
                 }
                 Leave(s, id);
                 return;
@@ -225,7 +226,7 @@ namespace Hollowtide.Core
                 for (int r = 0; r < kv.Value.Length && r < k.Recipes.Length; r++)
                     while (kv.Value[r] > 0 && !Units.slots.IsFull && room-- > 0)
                     {
-                        int id = SpawnUnit(k.Recipes[r].UnitKind, b.Rally, b.Rally);
+                        int id = SpawnUnit(ArmedOut(kv.Key, k, r), b.Rally, b.Rally);   // FTT-330: the better ones come out as they went in
                         if (id == 0) break;
                         Units.TryResolve(id, out int us);
                         Units.madeBy[us] = b.Id;

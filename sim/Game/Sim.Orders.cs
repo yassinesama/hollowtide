@@ -238,7 +238,7 @@ namespace Hollowtide.Game
                 bool kindTakes = role switch
                 {
                     BuildingRole.Tower => Content.Tables.Buildings[b.Kind].FeedByItem[it] != null,
-                    BuildingRole.Refiner or BuildingRole.Barracks => RecipesUse(b.Kind, it) || it == Content.Tables.Buildings[b.Kind].FedItem,   // FTT-324: a fed garrison's item
+                    BuildingRole.Refiner or BuildingRole.Barracks => RecipesUse(b.Kind, it) || Content.Tables.Buildings[b.Kind].GarrisonUses(it),   // FTT-324, FTT-330: a garrison's fed item and arms
                     BuildingRole.Storehouse => World.StoreTakesKind(b, it),   // FTT-124: a second kind is the wrong item, not "full"
                     BuildingRole.Sink => World.Accepts(b, it),
                     _ => false,
@@ -297,7 +297,7 @@ namespace Hollowtide.Game
             int level = Content.Tables.ItemLevel[item];
             if (k.Role == BuildingRole.Refiner || k.Role == BuildingRole.Barracks)
             {
-                if (item != k.FedItem) level = int.MaxValue;   // FTT-324: a fed garrison's item opens at its own level
+                if (!k.GarrisonUses(item)) level = int.MaxValue;   // FTT-324, FTT-330: a garrison's fed item and arms open at their own level
                 foreach (var r in k.Recipes)
                 {
                     if (!r.Uses(item)) continue;

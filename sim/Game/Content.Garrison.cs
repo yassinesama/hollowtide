@@ -36,6 +36,29 @@ namespace Hollowtide.Game
                 }
             }
             ReadFed(t, bk, where, b);
+            ReadArms(t, bk, where, b);
+        }
+
+        /// <summary>FTT-330: "ironArms": {"unit": "knight", "instead": "warrior", "extra": {"iron": 2}} (World.Garrison.Arms.cs); absent, no arms.</summary>
+        static void ReadArms(GameTables t, GameBuildingKind bk, string where, JObject b)
+        {
+            if (b["ironArms"] == null) return;
+            where += " ironArms";
+            if (!(b["ironArms"] is JObject arms) || !(arms["unit"] is JValue unit) || !(arms["instead"] is JValue instead) || !(arms["extra"] is JObject extra) || extra.Count == 0)
+                throw new ContentException($"{where}: names its \"unit\", the entry it arms \"instead\", and its \"extra\" items");
+            bk.ArmsUnit = t.FindUnit((string?)unit ?? "");
+            int of = t.FindUnit((string?)instead ?? "");
+            for (int r = 0; r < bk.Recipes.Length; r++) if (of >= 0 && bk.Recipes[r].UnitKind == of) bk.ArmsEntry = r;
+            if (bk.ArmsUnit < 0 || bk.ArmsEntry < 0) { bk.ArmsUnit = bk.ArmsEntry = -1; return; }   // a unit or entry of a later ring: no arms yet
+            bk.ArmsIn = new int[extra.Count]; bk.ArmsInCount = new int[extra.Count];
+            int i = 0;
+            foreach (var p in extra.Properties())
+            {
+                bk.ArmsIn[i] = t.Items.Find(p.Name);
+                bk.ArmsInCount[i] = (int)p.Value;
+                if (bk.ArmsIn[i] < 0 || bk.ArmsInCount[i] <= 0) throw new ContentException($"{where}: no item {p.Name}, or a count not above 0");
+                i++;
+            }
         }
 
         /// <summary>FTT-324: "fed": {"item": "fish", "windowSeconds": 60, "soldiersPerItem": 1} (World.Garrison.Fed.cs); absent, not fed.</summary>

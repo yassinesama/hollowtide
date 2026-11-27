@@ -135,11 +135,11 @@ namespace Hollowtide.Core
                 float angle = made * 2.3999632f, radius = made == 0 ? 0f : 0.8f + 0.3f * (made / 6);
                 var spot = new Vec2(b.Rally.x + DetMath.Cos(angle) * radius, b.Rally.y + DetMath.Sin(angle) * radius);
                 if (!Grid.InMap(spot) || Grid.Solid(Grid.CellOf(spot), lakesFrozen)) spot = b.Rally;
-                int id = SpawnUnit(cur.UnitKind, b.Pos, spot);
+                int id = SpawnUnit(ArmsFor(b, k, cur.UnitKind), b.Pos, spot);   // FTT-330: the better unit when its arms are in (World.Garrison.Arms.cs)
                 if (id == 0) return;
                 Units.TryResolve(id, out int us);
-                Units.madeBy[us] = b.Id; if (k.Garrison) MarkSoldier(id, b.Id);
-                events.Add(CoreEvents.UnitMade, id, cur.UnitKind, b.Id, 0, b.Pos);
+                Units.madeBy[us] = b.Id; if (k.Garrison) { MarkSoldier(id, b.Id); TakeArms(ref b, k, Units.kind[us]); }
+                events.Add(CoreEvents.UnitMade, id, Units.kind[us], b.Id, 0, b.Pos);
             }
             else
             {

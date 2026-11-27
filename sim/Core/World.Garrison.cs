@@ -45,12 +45,15 @@ namespace Hollowtide.Core
         }
 
         /// <summary>This barracks' living soldiers of this unit kind, out on the map or inside (FTT-323).</summary>
+        // FTT-330: the better unit of an armed entry counts as one of it (EntryOf).
         public int GarrisonAlive(int barracksId, int unitKind)
         {
-            int n = Buildings.TryResolve(barracksId, out int bs) && EntryOf(Tables.Buildings[Buildings.items[bs].Kind], unitKind) is int e && e >= 0 ? GarrisonInside(barracksId, e) : 0;
+            var k = Buildings.TryResolve(barracksId, out int bs) ? Tables.Buildings[Buildings.items[bs].Kind] : null;
+            int e = k != null ? EntryOf(k, unitKind) : -1;
+            int n = e >= 0 ? GarrisonInside(barracksId, e) : 0;
             if (soldierOf == null) return n;
             for (int s = 0; s < Units.High; s++)
-                if (Units.IsAlive(s) && Units.kind[s] == unitKind && soldierOf.TryGetValue(Units.IdOf(s), out int by) && by == barracksId) n++;
+                if (Units.IsAlive(s) && (Units.kind[s] == unitKind || (e >= 0 && EntryOf(k!, Units.kind[s]) == e)) && soldierOf.TryGetValue(Units.IdOf(s), out int by) && by == barracksId) n++;
             return n;
         }
 
@@ -69,7 +72,7 @@ namespace Hollowtide.Core
             for (int r = 0; r < k.Recipes.Length; r++)
                 for (int i = 0; i < k.Recipes[r].In.Length; i++)
                     if (k.Recipes[r].In[i] == item) n += GarrisonMissing(b, k, r) * k.Recipes[r].InCount[i];
-            return n;
+            return n + ArmsNeeds(b, k, item);   // FTT-330: and the arms of the soldiers still to make
         }
 
         /// <summary>A garrison takes an item while it is still needed and its hopper has room.</summary>

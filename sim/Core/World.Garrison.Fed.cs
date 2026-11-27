@@ -80,7 +80,7 @@ namespace Hollowtide.Core
                 for (int r = 0; r < k.Recipes.Length; r++)
                     for (int s = 0; s < Units.High; s++)
                     {
-                        if (!Units.IsAlive(s) || Units.hp[s] <= 0 || Units.kind[s] != k.Recipes[r].UnitKind || !soldierOf.TryGetValue(Units.IdOf(s), out int home) || home != id) continue;
+                        if (!Units.IsAlive(s) || Units.hp[s] <= 0 || EntryOf(k, Units.kind[s]) != r || !soldierOf.TryGetValue(Units.IdOf(s), out int home) || home != id) continue;
                         if (keep > 0) keep--; else over.Add(Units.IdOf(s));
                     }
             }

@@ -169,6 +169,7 @@ namespace Hollowtide.Headless
             var t = sim.Content.Tables; var w = sim.World;
             var notes = new List<string>();
             void Do(Command c, string what) { var r = sim.Apply(c); if (!r.Ok) notes.Add($"{what}: {r}"); }
+            if (Environment.GetEnvironmentVariable("STYLE_NO_TOWERS") == "1") L["towers"] = new JArray();   // FTT-333: soldiers alone, the walls as he built them
             var towerIds = BuildLayout(sim, L, notes);
             foreach (var g in towerIds.GroupBy(x => x.kind))
                 if (FocusOf.TryGetValue(g.Key, out var rule)) Do(new SetFocus(g.Select(x => x.id).ToList(), rule), "focus " + g.Key);
@@ -184,6 +185,11 @@ namespace Hollowtide.Headless
             int hero = -1;
             for (int s = 0; s < w.Units.High; s++) if (w.Units.IsAlive(s) && t.Units[w.Units.Kind[s]].Name == "hero") hero = w.Units.IdOf(s);
             if (hero > 0) Do(new DebugHeroGuard(guard, 6f, "ranged"), "hero guard");   // sim 4fd386b5: by the towers with his bow, archers first, back within 6 m
+            // 27 Nov, FTT-333 (card barracks-balance): STYLE_BARRACKS=max|<n> lays that many barracks (as many as the fire's level allows for
+            // max) and rolls the day on until their garrisons are made; STYLE_FISH=<fish a minute in all, default 40: four fishing machines on
+            // the pond at 10 a minute> comes in through the barracks' door as a belt would bring it; STYLE_NO_TOWERS=1 lays the base with no tower.
+            var barracksIds = Environment.GetEnvironmentVariable("STYLE_BARRACKS") is string bsel && bsel.Length > 0 ? LayBarracks(sim, bsel, notes) : new List<int>();
+            if (barracksIds.Count > 0) Console.WriteLine(PreRoll(sim, barracksIds));
             var wr = sim.Apply(new SetNightWave(sim.State.Clock.Day, File.ReadAllText(waveFile)));
             if (!wr.Ok) { Console.WriteLine("wave refused: " + wr); return 1; }
 
@@ -193,6 +199,7 @@ namespace Hollowtide.Headless
                               (notes.Count > 0 ? ": " + string.Join("; ", notes.GroupBy(x => x).Select(g => $"{g.Key} x{g.Count()}")) : ""));
             Do(new NightTrials(true), "night trials (the lost night's margin)");
             Do(new DebugSetPhase("night"), "night");
+            if (Environment.GetEnvironmentVariable("STYLE_BARRACKS") != null) { Do(new NightTrials(false), "tally off"); Do(new NightTrials(true), "tally on, counted from the night's start (FTT-333: the soldiers' share)"); }   // switched on mid night, the tally begins now
             if (Environment.GetEnvironmentVariable("STYLE_DEBUG") != null)
                 for (int tk = 0; tk < 20 * 40; tk++) { sim.Tick(); if (tk % 400 == 399) foreach (var (id, kind, _) in towerIds) { w.Buildings.TryResolve(id, out int s); var x = w.Buildings.Items[s]; Console.WriteLine($"  {kind} {id} at {x.Pos.x},{x.Pos.y} m{x.Material} rising {x.Rising} wrecked {x.Wrecked} ammo {x.Ammo} stock {x.StockTotal} hold {x.HoldFire} idle {x.Idle} light {x.LightReason} focus {x.FocusFirst}"); } }
             var fire = sim.State.Hearthfire.Pos;
@@ -224,9 +231,11 @@ namespace Hollowtide.Headless
                 filmWriter = new Hollowtide.View.FilmWriter(Path.Combine(filmDir, filmId + ".film"), meta, files, mapView);
                 filler.Fill(snap); filmWriter.Frame(sim.TickCount, snap);
             }
+            float fishOwed = 0f;
             for (int tk = 1; tk <= 600 * 20; tk++)
             {
                 var tickEvents = sim.Tick();
+                if (barracksIds.Count > 0) FeedBarracks(sim, barracksIds, tk, ref fishOwed);
                 if (filmWriter != null) { filmWriter.Events(tickEvents); if (sim.TickCount % 4 == 0) { filler!.Fill(snap!); filmWriter.Frame(sim.TickCount, snap!); } }
                 foreach (var e in tickEvents)
                 {
@@ -274,6 +283,16 @@ namespace Hollowtide.Headless
             string res = lost ? "FIRE OUT" : end > 0 ? "dawn" : "cut at 600 s";
             Console.WriteLine($"result: {res}; fire lowest {fireMin:0} of {sim.State.Hearthfire.MaxHp:0}; walls lost {wallsLost} of {walls0}; towers {towers0} then {Towers(sim)}; " +
                               $"enemies left {left} ({leftHp:0} life)" + (lost ? $"; near the fire when it fell: {near}" : ""));
+            // the night's counts close when it ends (dawn or a defeat): a few more ticks if the loop left a tick early
+            if (Environment.GetEnvironmentVariable("STYLE_BARRACKS") != null) for (int more = 0; more < 20 * 120 && sim.State.NightResult == null; more++) sim.Tick();
+            if (Environment.GetEnvironmentVariable("STYLE_BARRACKS") != null && sim.State.NightResult is NightResult night)   // also with 0 barracks: the baseline night
+            {
+                float all = night.DamageBySoldiers + night.DamageByTowers + night.DamageByHero;
+                Console.WriteLine($"balance: life taken off by soldiers {night.DamageBySoldiers:0}, towers {night.DamageByTowers:0}, hero {night.DamageByHero:0}" +
+                                  (all > 0 ? $"; soldiers' share {100 * night.DamageBySoldiers / all:0}% of those three" : "") +
+                                  $"; fire {sim.State.Hearthfire.Hp:0} of {sim.State.Hearthfire.MaxHp:0} at the end; {Garrison(sim, barracksIds)}");
+            }
+            else if (Environment.GetEnvironmentVariable("STYLE_BARRACKS") != null) Console.WriteLine($"balance: the night's counts did not close (phase {sim.State.Clock.Phase}, day {sim.State.Clock.Day})");
             { float hp = 0, max = 0, low = 1f; int hurt = 0; for (int q = 0; q < w.Walls.High; q++) if (w.Walls.IsAlive(q)) { var x = w.Walls.Items[q]; hp += x.Hp; max += x.MaxHp; if (x.Hp < x.MaxHp) hurt++; low = Math.Min(low, x.Hp / Math.Max(1f, x.MaxHp)); }
               Console.WriteLine($"walls: {(max > 0 ? 100 * hp / max : 0):0}% life left in all, {hurt} pieces hurt, the weakest at {100 * low:0}%"); }   // 19 Nov: how hurt the wall ends
             Console.WriteLine($"archers: open {openShots} shots by {shotOpen.Count} ({openDmg:0} damage); under a dome {domedShots} shots by {shotDomed.Count} ({domedDmg:0} damage); died {archersDied}, {diedUnshot} before any shot");
@@ -304,6 +323,87 @@ namespace Hollowtide.Headless
             }
             Console.WriteLine("stuck: " + (w.Stuck.Count == 0 ? "none" : string.Join("; ", w.Stuck.Select(x => $"tick {x.Tick} {t.Enemies[x.Kind].Name} {x.EnemyId} at ({x.Pos.x:0.#},{x.Pos.y:0.#})"))));
             return 0;
+        }
+
+        /// <summary>FTT-333: lays barracks round the fire, as many as asked ("max": as many as the fire's level allows), each the first free spot that passes the rules' own check.</summary>
+        static List<int> LayBarracks(Hollowtide.Game.Sim sim, string how, List<string> notes)
+        {
+            int want = how == "max" ? 99 : int.Parse(how);
+            var ids = new List<int>();
+            foreach (var item in new[] { "wood", "plank", "block", "coal" }) sim.Apply(new DebugGive(item, 3000));
+            var fire = sim.State.Hearthfire.Pos;
+            float r0 = float.Parse(Environment.GetEnvironmentVariable("STYLE_BARRACKS_R") ?? "8", System.Globalization.CultureInfo.InvariantCulture);   // how far from the fire the first ring of spots lies: the player puts them where the fight is
+            for (float r = r0; r <= r0 + 16f && ids.Count < want; r += 2f)
+                for (int a = 0; a < 24 && ids.Count < want; a++)
+                {
+                    double ang = a * Math.PI / 12;
+                    var at = sim.SnapBuilding(new Vec2(fire.x + (float)Math.Cos(ang) * r, fire.y + (float)Math.Sin(ang) * r), 3);
+                    if (!sim.Check(new PlaceBuilding("barracks", at, 0)).Ok) continue;
+                    var res = sim.Apply(new PlaceBuilding("barracks", at, 0));
+                    if (res.Ok) ids.Add(res.Id);
+                }
+            if (ids.Count < want && how != "max") notes.Add($"barracks: asked {want}, the rules gave room for {ids.Count}");
+            return ids;
+        }
+
+        /// <summary>FTT-333: wood and coal into each hopper as a belt would, then the clock on until every garrison is made (the day's length is the limit).</summary>
+        static string PreRoll(Hollowtide.Game.Sim sim, List<int> ids)
+        {
+            var t = sim.Content.Tables;
+            int ticks = 0;
+            for (; ticks < 170 * 20; ticks++)
+            {
+                if (ticks % 20 == 0) foreach (var id in ids) foreach (var item in new[] { "wood", "coal" }) while (Feed(sim, id, item)) { }
+                sim.Tick();
+                if (ticks % 20 == 0 && sim.State.Clock.Phase != Phase.Day) break;
+                if (ticks % 100 == 99 && ids.All(id => Full(sim, id))) break;
+            }
+            return $"barracks: {ids.Count} laid, rolled {ticks / 20} s of day; {Garrison(sim, ids)}";
+        }
+
+        static bool Full(Hollowtide.Game.Sim sim, int id)
+        {
+            var t = sim.Content.Tables; var w = sim.World;
+            w.Buildings.TryResolve(id, out int s);
+            var k = t.Buildings[w.Buildings.Items[s].Kind];
+            for (int r = 0; r < k.Recipes.Length; r++) if (k.Recipes[r].Max > 0 && k.Recipes[r].FromLevel <= sim.State.Hearthfire.Level && w.GarrisonAlive(id, k.Recipes[r].UnitKind) < k.Recipes[r].Max) return false;
+            return true;
+        }
+
+        static bool Feed(Hollowtide.Game.Sim sim, int id, string item)
+        {
+            var w = sim.World;
+            if (!w.Buildings.TryResolve(id, out int s)) return false;
+            int it = sim.Content.Tables.Items.Find(item);
+            return it >= 0 && w.Insert(ref w.Buildings.items[s], it, new EventBuffer(8));
+        }
+
+        /// <summary>Each second the hoppers are topped up with wood and coal; the fish come in at the STYLE_FISH rate (in all, spread over the barracks).</summary>
+        static void FeedBarracks(Hollowtide.Game.Sim sim, List<int> ids, int tk, ref float fishOwed)
+        {
+            if (tk % 20 == 0) foreach (var id in ids) foreach (var item in new[] { "wood", "coal" }) while (Feed(sim, id, item)) { }
+            float perMinute = float.Parse(Environment.GetEnvironmentVariable("STYLE_FISH") ?? "40", System.Globalization.CultureInfo.InvariantCulture);
+            fishOwed += perMinute / (60f * 20f);
+            while (fishOwed >= 1f)
+            {
+                fishOwed -= 1f;
+                var id = ids[tk % ids.Count];
+                Feed(sim, id, "fish");
+            }
+        }
+
+        /// <summary>The soldiers made, per kind, over every barracks laid.</summary>
+        static string Garrison(Hollowtide.Game.Sim sim, List<int> ids)
+        {
+            var t = sim.Content.Tables; var w = sim.World;
+            var by = new List<string>();
+            foreach (var unit in new[] { "warrior", "archer", "pyromancer" })
+            {
+                int k = t.FindUnit(unit);
+                if (k < 0) continue;
+                by.Add($"{unit} {ids.Sum(id => w.GarrisonAlive(id, k))}");
+            }
+            return $"soldiers alive in {ids.Count} barracks: " + string.Join(", ", by);
         }
 
         static string Near(Hollowtide.Game.Sim sim, Vec2 at, float radius)

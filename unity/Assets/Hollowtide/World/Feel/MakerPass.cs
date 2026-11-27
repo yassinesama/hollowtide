@@ -46,6 +46,8 @@ namespace Hollowtide.World
             public string How;   // how it works its item, the maker word of its look row: saw, wheel, smith, kiln, joiner
             public float Half, SpinAngle, NextDust, OutQueue, Progress;   // Progress: the sim's, 0 to 1 toward the next item
             public Vector3 InDir, OutDir, SpinAxis;
+            public Transform Arm, Balance; public Transform[] Wheels; public Vector3 ArmRest;   // the tool words of the look row (FTT-301): the arm that dips once per item made, wheels and a balance that move while it works
+            public float DipClock = 99f, DipMetres, DipSeconds = 0.4f, ToolAngle;
             public readonly List<Piece> Pieces = new List<Piece>();
         }
 
@@ -135,6 +137,7 @@ namespace Hollowtide.World
                     // evening). The mason's wheel turns about local x. Both rest unturned in their file, and OakMotion
                     // has already turned them this frame, so their rest is not read back from the object.
                     m.SpinAxis = m.How == "saw" ? Thinnest(m.Spinner, Vector3.forward) : Vector3.right;
+                    ToolParts(m, site.Kind);
                     makers[site.BuildingId] = m;
                 }
                 seen.Add(site.BuildingId);
@@ -191,6 +194,7 @@ namespace Hollowtide.World
             if (m.How == "saw") Cut(m, spot);
             foreach (var p in m.Pieces) Place(m, p);
             Spin(m, working, dt);
+            ToolMotion(m, working, dt);
             if (working && m.How == "wheel" && Time.time >= m.NextDust)
             {
                 m.NextDust = Time.time + DustEvery / Mathf.Max(1, FeelHooks.GameSpeed);
@@ -220,6 +224,42 @@ namespace Hollowtide.World
             if (mf == null || mf.sharedMesh == null) return fallback;
             var s = mf.sharedMesh.bounds.size;
             return s.x <= s.y && s.x <= s.z ? Vector3.right : s.y <= s.z ? Vector3.up : Vector3.forward;
+        }
+
+        // FTT-301 (his "the machine moves at the rhythm at which it produces, one hit for each thing produced"): the tool words of a look row,
+        // "dips" (the part that comes down), "dipMetres", "dipSeconds", "turns" (a name start: its wheels numbered from 1) and "swings" (a
+        // balance). Nothing here knows a kind: a row that says them gets the motion. The dip is started by the rules' produced event only.
+        public static int DipsStarted;   // checks: arm dips begun, one per produced event of a maker that has an arm
+        public static float DipDeepest;  // checks: the deepest the arm was seen down, in metres
+        public static float ArmDepthNow, WheelAngleNow;  // checks: how far down the last arm is this frame, and the last wheel's angle
+        static void ToolParts(Maker m, string kind)
+        {
+            string dips = FeelKinds.Word(kind, "dips"), turns = FeelKinds.Word(kind, "turns"), swings = FeelKinds.Word(kind, "swings");
+            if (dips != null) { m.Arm = Oak.Find(m.Root, dips); if (m.Arm != null) m.ArmRest = m.Arm.localPosition; }
+            var row = LookTable.Building(kind);
+            m.DipMetres = LookTable.F(row, "dipMetres", 0.3f); m.DipSeconds = Mathf.Max(0.1f, LookTable.F(row, "dipSeconds", 0.4f));
+            if (swings != null) m.Balance = Oak.Find(m.Root, swings);
+            if (turns == null) return;
+            var found = new List<Transform>();
+            for (int n = 1; n < 9; n++) { var w = Oak.Find(m.Root, turns + n); if (w == null) break; found.Add(w); }
+            m.Wheels = found.ToArray();
+        }
+
+        static void ToolMotion(Maker m, bool working, float dt)
+        {
+            m.DipClock += dt;
+            if (m.Arm != null)
+            {
+                float down = Mathf.Sin(Mathf.PI * Mathf.Clamp01(m.DipClock / m.DipSeconds));   // up, down, up again in DipSeconds
+                m.Arm.localPosition = m.ArmRest - Vector3.up * (m.DipMetres * down);
+                DipDeepest = Mathf.Max(DipDeepest, m.DipMetres * down);
+                ArmDepthNow = m.DipMetres * down;
+            }
+            if (m.Wheels == null && m.Balance == null) return;
+            if (working) m.ToolAngle += 92f * dt;   // only while it works: a stalled machine stands still
+            WheelAngleNow = m.ToolAngle;
+            for (int n = 0; m.Wheels != null && n < m.Wheels.Length; n++) m.Wheels[n].localRotation = Quaternion.AngleAxis((n == 1 ? -1f : 1f) * m.ToolAngle, Vector3.right);
+            if (m.Balance != null) m.Balance.localRotation = Quaternion.AngleAxis(63f * Mathf.Sin(m.ToolAngle * Mathf.Deg2Rad * 2f * 1.2f / 1.6f), Vector3.up);
         }
 
         void Spin(Maker m, bool working, float dt)
@@ -328,6 +368,7 @@ namespace Hollowtide.World
         void Produced(int building, string item, Vector3 at)
         {
             if (!makers.TryGetValue(building, out var m) || !m.InView) return;
+            if (m.Arm != null) { m.DipClock = 0f; DipsStarted++; }   // the arm comes down once for each thing the rules made
             if (m.How == "saw") { Saw(m, item); return; }
             // The leading item of each lane goes in (the one at the working part, or the next on its way),
             // the mason takes its two stones. Items still in the hopper are not shown, so fewer may go.

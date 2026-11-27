@@ -187,6 +187,7 @@ namespace Hollowtide.World
                 "yellowring" => YellowRingScene(),
                 "wallgap" => WallGapScene(),
                 "beltruin" => BeltRuinScene(),
+                "sawmillcut" => SawmillCutScene(),
                 "gap" => GapScene(),
                 "holeopen" => HoleOpenScene(),
                 "abbeyse" => AbbeySouthEastScene(),
@@ -10923,6 +10924,52 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(3f);
             Check("rebuilt in one go: no ruin left and the belt is whole", Cur.GapCount == 0 && BeltRenderer.RuinsDrawn == 0 && Cur.BeltCount >= piecesBefore, $"rules {Cur.GapCount} ruins, drawn {BeltRenderer.RuinsDrawn}, pieces {Cur.BeltCount} of {piecesBefore}");
             yield return PhotoAround(dir, "2-rebuilt", mid, 14f);
+        }
+
+        // FTT-301 (26 Nov, his "the machine moves at the rhythm at which it produces, one hit for each thing produced"): a sawmill fed from its
+        // hopper makes 10 planks (then its full output stops it). The arm must come down once for each, counted against the rules' own produced
+        // events; the wheels turn only while it works and stand still once it stalls. Four sides, the arm up and the arm down.
+        IEnumerator SawmillCutScene()
+        {
+            string dir = ShotDir("sawmillcut");
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugBuildRadius { tiles = 40f }, "radius");
+            GrantPriceOf("sawmill");
+            foreach (var it in new[] { "wood", "plank", "stone", "block" }) Send(new DebugGive { item = it, count = 800 }, it);
+            yield return new WaitForSeconds(0.5f);
+            var at = new Vector2(Mathf.Round(Cur.HearthX) + 6f, Mathf.Round(Cur.HearthY) + 12f);
+            Send(new PlaceBuilding { kind = "sawmill", pos = at, byPlayer = true }, "sawmill");
+            yield return new WaitForSeconds(4f);
+            int id = -1; int kindNo = -1;
+            for (int i = 0; i < Cur.BuildingCount; i++) if (Vector2.Distance(new Vector2(Cur.BuildingX[i], Cur.BuildingY[i]), at) < 2f) { id = Cur.BuildingId[i]; kindNo = Cur.BuildingKind[i]; }
+            Check("the sawmill stands", id >= 0, $"id {id}");
+            if (id < 0) yield break;
+            int made = 0;
+            System.Action<int, string, Vector3> count = (b, item, p) => { if (b == id) made++; };
+            FeelHooks.BuildingProduced += count;
+            int dipsBefore = MakerPass.DipsStarted; MakerPass.DipDeepest = 0f;
+            Send(new DebugFillHoppers(), "fill");
+            Send(new SetSpeed { speed = 1 }, "run");
+            // The arm is photographed at the bottom of one dip: the clock stops on that very frame (the pause by speed comes late).
+            yield return WaitFor(() => MakerPass.ArmDepthNow > 0.3f, 60f);
+            Time.timeScale = 0f;
+            var home = WorldKit.ToWorld(at.x, at.y, 0.8f);
+            yield return PhotoAround(dir, "2-arm-down", home, 7f);
+            Time.timeScale = 1f;
+            yield return WaitFor(() => made >= 10, 120f);
+            yield return new WaitForSeconds(2f);
+            FeelHooks.BuildingProduced -= count;
+            int dips = MakerPass.DipsStarted - dipsBefore;
+            Check("the arm came down once for each thing made", made >= 10 && dips == made, $"{made} planks made by the rules, {dips} dips, the arm went down {MakerPass.DipDeepest:0.00} m");
+            Check("the arm goes down about as far as its row says", MakerPass.DipDeepest > 0.28f, $"deepest {MakerPass.DipDeepest:0.00} m of 0.33");
+            float a0 = MakerPass.WheelAngleNow;
+            yield return new WaitForSeconds(2f);
+            Check("a stalled sawmill stands still", Mathf.Approximately(a0, MakerPass.WheelAngleNow), $"wheel angle {a0:0.0} then {MakerPass.WheelAngleNow:0.0}");
+            yield return PhotoAround(dir, "1-arm-up", home, 7f);
         }
 
         IEnumerator RockCellsScene()

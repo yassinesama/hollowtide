@@ -951,7 +951,7 @@ buildings mine: {"gather": "ore", "hex": "building_mine_blue", "oak": "mine"}
 buildings outpost: {"hex": "tent", "made": "fenced_tent", "oak": "outpost"}
 buildings point_maker: {"iconBadge": "item_stone_point"}
 buildings pot_maker: {"hex": "building_tavern_blue", "oak": "pot_maker", "smoke": true}
-buildings sawmill: {"made": "saw_bench", "maker": "saw", "oak": "saw_table"}
+buildings sawmill: {"dipMetres": 0.33, "dipSeconds": 0.4, "dips": "saw_table_arm", "made": "saw_bench", "maker": "saw", "oak": "saw_table", "swings": "saw_table_balance", "turns": "saw_table_wheel_"}
 buildings stake_trap: {"oak": "stake_trap", "trap": true}
 buildings stick_maker: {"iconBadge": "item_stick"}
 buildings storehouse: {"halves": {"arrowLength": 0.4, "arrowWidth": 0.3, "arrowZ": -0.74, "glowAlpha": 0.35, "halfX": 0.5, "in": [0.9, 0.15, 0.15], "lift": 0.03, "line": [1.0, 1.0, 1.0], "lineFrom": -0.97, "lineTo": 0.97, "lineWidth": 0.05, "out": [0.15, 0.45, 1.0]}, "hex": "building_market_blue", "oak": "storehouse_open", "showsStock": {"columns": 6, "perShelf": 12, "reach": 0.3, "shelf": "_shelf_", "sign": "_sign"}, "store": "crates", "wooden": true}

@@ -108,7 +108,7 @@
     "outpost":       {"hex": "tent", "made": "fenced_tent", "oak": "outpost"},
     "lumber_camp":   {"made": "stump", "oak": "lumber_camp", "gather": "wood"},
     "mine":          {"hex": "building_mine_blue", "oak": "mine", "gather": "ore"},
-    "sawmill":       {"made": "saw_bench", "oak": "saw_table", "maker": "saw"},
+    "sawmill":       {"made": "saw_bench", "oak": "saw_table", "maker": "saw", "dips": "saw_table_arm", "dipMetres": 0.33, "dipSeconds": 0.4, "turns": "saw_table_wheel_", "swings": "saw_table_balance"},
     "mason":         {"made": "wheel_bench", "oak": "mason", "maker": "wheel"},
     "unloader":      {"made": "unload_bench", "oak": "unloader_hall", "oakMade": "oak_unloader", "unloads": true},
     "hearthfire":    {"made": "fire", "plain": true, "fire": true, "tiles": 2, "model": "hearthfire"},

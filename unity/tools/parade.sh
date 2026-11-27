@@ -91,6 +91,7 @@ rockslabs       maps/abbey             proof  front  120   # 26 Nov (FTT-291): l
 yellowring      maps/abbey             proof  front  120   # 26 Nov (FTT-295): the aura ring shows only when asked for, always thin
 wallgap         maps/test-flat-arena   proof  -      150   # 26 Nov (FTT-292): red marks on the holes of a wall line, none once built over
 beltruin        maps/test-flat-arena   proof  -      150   # 26 Nov (FTT-316): destroyed belt pieces drawn as ruins in their shapes, then rebuilt
+sawmillcut      maps/test-flat-arena   proof  -      240   # 26 Nov (FTT-301): the sawmill's arm dips once per plank the rules make
 forms           maps/abbey             proof  front  200
 rampcheck       maps/abbey             proof  front  300
 rampall         maps/abbey             -      -      -

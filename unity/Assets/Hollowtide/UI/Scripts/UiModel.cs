@@ -859,6 +859,7 @@ namespace Hollowtide.UI
         string BuildTime => null;
         string BuildKind => null;
         string SimCommit => null;
+        bool LiveNumbers => false;   // the game runs on the online numbers file (bridge, FTT-355), not the ones built in
         string ContentCommit => null;   // world, 13 Nov: the content commit, shown beside the sim's
         // The leaderboard's store (21 Nov, docs/why/RunBoard.md): the game's file today, a hosted one later. Null: no board.
         IRunBoard RunBoard => null;

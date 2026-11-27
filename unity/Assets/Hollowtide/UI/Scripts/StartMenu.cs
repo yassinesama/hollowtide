@@ -510,7 +510,7 @@ namespace Hollowtide.UI
         {
             var g = Game?.Invoke();
             versionLine.text = VersionPlan.Menu(g?.BuildTime, g?.BuildKind);
-            versionSim.text = VersionPlan.Sim(g?.SimCommit, g?.ContentCommit);
+            versionSim.text = VersionPlan.Sim(g?.SimCommit, g?.ContentCommit, g?.LiveNumbers ?? false);
             RefreshContinue(g);
             Arrange();
             var maps = g != null ? g.TestMaps : null;

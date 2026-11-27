@@ -13,6 +13,14 @@ namespace Hollowtide.UI.Check
             Assert.Equal("sim e26fa93", VersionPlan.Sim("e26fa93"));
         }
 
+        // 27 Nov, FTT-355: a game on the online numbers says so.
+        [Fact]
+        public void The_line_says_live_numbers_when_the_game_runs_on_the_online_file()
+        {
+            Assert.Equal("sim e26fa93 · live numbers 4b1c2d0", VersionPlan.Sim("e26fa93", "4b1c2d0", true));
+            Assert.Equal("sim e26fa93 · content 4b1c2d0", VersionPlan.Sim("e26fa93", "4b1c2d0", false));
+        }
+
         [Fact]
         public void The_strip_stamp_is_short()
         {

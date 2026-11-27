@@ -28,10 +28,10 @@ namespace Hollowtide.UI
         }
 
         // Small under it: "sim e26fa93 · content 4b1c2d0", empty when neither is known.
-        public static string Sim(string simCommit, string contentCommit = null)
+        public static string Sim(string simCommit, string contentCommit = null, bool live = false)
         {
             string s = string.IsNullOrEmpty(simCommit) ? "" : "sim " + simCommit;
-            if (!string.IsNullOrEmpty(contentCommit)) s += (s.Length > 0 ? " · " : "") + "content " + contentCommit;
+            if (!string.IsNullOrEmpty(contentCommit)) s += (s.Length > 0 ? " · " : "") + (live ? "live numbers " : "content ") + contentCommit;
             return s;
         }
 

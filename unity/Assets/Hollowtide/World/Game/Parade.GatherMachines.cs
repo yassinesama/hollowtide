@@ -36,6 +36,20 @@ namespace Hollowtide.World
             yield return PlaceChecked(building, spot, (i, p) => { id = i; at = p; });
             Check($"the {building} stands where the rules accept it", id >= 0, $"id {id}");
             if (id < 0) yield break;
+            // What is tall on this machine, and one picture of it standing still before any move (the clock stopped at once).
+            Time.timeScale = 0f;
+            var machine = FeelHooks.Building(id);
+            if (machine != null)
+                foreach (var r in machine.GetComponentsInChildren<Renderer>(true))
+                {
+                    var size = r.bounds.size;
+                    if (Mathf.Max(size.x, Mathf.Max(size.y, size.z)) <= 4f) continue;
+                    string chain = r.name; for (var up = r.transform.parent; up != null && up != machine.parent; up = up.parent) chain = up.name + "/" + chain;
+                    Debug.Log($"parade {scene}: TALL part {chain}: size {size.x:0.0} x {size.y:0.0} x {size.z:0.0} m, centre {r.bounds.center}, local turn {r.transform.localEulerAngles}, local scale {r.transform.localScale}");
+                }
+            Debug.Log($"parade {scene}: the machine root {machine?.name}, scale {machine?.localScale}, children {machine?.childCount}");
+            yield return PhotoAround(dir, "0-at-rest", WorldKit.ToWorld(at.x, at.y, 1.0f), 8f, 35f);
+            Time.timeScale = 1f;
             int store = -1;
             yield return PlaceChecked("storehouse", storeSpot, (i, p) => store = i);
             string beltVerdict = null;
@@ -53,7 +67,7 @@ namespace Hollowtide.World
             yield return WaitFor(() => made >= 1, 90f);
             if (crane)
             {
-                yield return new WaitForSeconds(1.0f);   // the rope is at the tree top
+                yield return WaitFor(() => MakerPass.RopeFlying, 20f);   // the rope is casting now
                 Time.timeScale = 0f;
                 var aim = home + Vector3.up * 0.8f;
                 foreach (var site in FeelHooks.Worksites)

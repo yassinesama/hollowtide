@@ -34,7 +34,7 @@ namespace Hollowtide.Core
             {
                 if (!Nodes.IsAlive(s)) continue;
                 ref readonly Node n = ref Nodes.items[s];
-                if (n.Kind < 0 || !k.Works(n.Kind) || Math.Abs(n.Pos.x - pos.x) > foot.x || Math.Abs(n.Pos.y - pos.y) > foot.y) continue;
+                if (n.Kind < 0 || !k.Works(n.Kind) || !Reaches(k, pos, foot, n.Pos)) continue;   // FTT-408: on top, or within its reach beside it
                 if (n.OccupiedBy != 0 && !Lifted(n.OccupiedBy)) { held = true; BlockedAt = n.Pos; continue; }
                 float d = Vec2.DistSq(n.Pos, pos);
                 if (d < best) { best = d; nodeSlot = s; }
@@ -67,6 +67,7 @@ namespace Hollowtide.Core
         /// </summary>
         void PullNode(ref Building b, BuildingKind k, EventBuffer events)
         {
+            if (OnNodeNow(k) && b.NodeSlot >= 0 && Nodes.IsAlive(b.NodeSlot) && NextInReach(ref b, k)) return;   // FTT-408: a bare node, another full one within reach
             if (!OnNodeNow(k) || k.PullRadius <= 0 || b.NodeSlot < 0 || !Nodes.IsAlive(b.NodeSlot)) return;
             ref readonly Node old = ref Nodes.items[b.NodeSlot];
             if (old.Remaining >= 1f || Unlimited(old.Kind)) return;

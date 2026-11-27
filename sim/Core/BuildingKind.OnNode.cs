@@ -10,5 +10,7 @@ namespace Hollowtide.Core
         /// </summary>
         [SaveAdded(47)] public bool OnNode;
         [SaveAdded(47)] public float PullRadius;
+        /// <summary>27 Nov, rules 151 (FTT-408): the row's "nodeReachTiles", how many tiles beyond a side of its footprint (straight out, no diagonal) it may work a node; 0 on top only.</summary>
+        [SaveAdded(52)] public int NodeReach;
     }
 }

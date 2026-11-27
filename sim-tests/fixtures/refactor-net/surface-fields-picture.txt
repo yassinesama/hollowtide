@@ -97,6 +97,8 @@ Int32[] BuildingUnloaderItem
 Int32 BuildingVersion
 Boolean[] BuildingWatchesBelt
 Int32[] BuildingWorkNode
+Single[] BuildingWorksX
+Single[] BuildingWorksY
 Boolean[] BuildingWrecked
 Single[] BuildingX
 Single[] BuildingY

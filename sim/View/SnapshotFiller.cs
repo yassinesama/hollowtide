@@ -631,7 +631,7 @@ namespace Hollowtide.View
                 }
                 s.HopperN[bc] = hn; s.FillHandover(sim.World, bc, b);   // FTT-391: where a held thing goes onto the belt
                 bool tower = st.IsTower(b);
-                s.BuildingId[bc] = b.Id; s.BuildingKind[bc] = b.Kind; s.BuildingRotation[bc] = b.Rotation;
+                s.BuildingId[bc] = b.Id; s.BuildingKind[bc] = b.Kind; s.BuildingRotation[bc] = b.Rotation; s.FillWorks(sim.World, bc, b);   // FTT-408: the node it works
                 {
                     var bk = st.BuildingKindOf(b);
                     s.BuildingReach[bc] = tower ? sim.World.TowerReach(b)

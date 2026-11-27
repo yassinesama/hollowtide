@@ -254,6 +254,7 @@
 [0].Name = "arrow_tower"
 [0].NoLight = False
 [0].NodeKinds = null
+[0].NodeReach = 0
 [0].OnNode = False
 [0].OnePort = False
 [0].OutSides = -1
@@ -457,6 +458,7 @@
 [1].Name = "tesla_tower"
 [1].NoLight = False
 [1].NodeKinds = null
+[1].NodeReach = 0
 [1].OnNode = False
 [1].OnePort = False
 [1].OutSides = -1
@@ -638,6 +640,7 @@
 [2].Name = "catapult"
 [2].NoLight = False
 [2].NodeKinds = null
+[2].NodeReach = 0
 [2].OnNode = False
 [2].OnePort = False
 [2].OutSides = -1
@@ -933,6 +936,7 @@
 [3].Name = "ballista_mast"
 [3].NoLight = False
 [3].NodeKinds = null
+[3].NodeReach = 0
 [3].OnNode = False
 [3].OnePort = False
 [3].OutSides = -1
@@ -1228,6 +1232,7 @@
 [4].Name = "volley_tower"
 [4].NoLight = False
 [4].NodeKinds = null
+[4].NodeReach = 0
 [4].OnNode = False
 [4].OnePort = False
 [4].OutSides = -1
@@ -1370,6 +1375,7 @@
 [5].NoLight = False
 [5].NodeKinds.count = 1
 [5].NodeKinds[0] = 0
+[5].NodeReach = 0
 [5].OnNode = False
 [5].OnePort = False
 [5].OutSides = -1
@@ -1490,6 +1496,7 @@
 [6].NodeKinds[2] = 3
 [6].NodeKinds[3] = 4
 [6].NodeKinds[4] = 5
+[6].NodeReach = 0
 [6].OnNode = False
 [6].OnePort = False
 [6].OutSides = -1
@@ -1603,6 +1610,7 @@
 [7].Name = "sawmill"
 [7].NoLight = False
 [7].NodeKinds = null
+[7].NodeReach = 0
 [7].OnNode = False
 [7].OnePort = False
 [7].OutSides = 4
@@ -1730,6 +1738,7 @@
 [8].Name = "mason"
 [8].NoLight = False
 [8].NodeKinds = null
+[8].NodeReach = 0
 [8].OnNode = False
 [8].OnePort = False
 [8].OutSides = 4
@@ -1857,6 +1866,7 @@
 [9].Name = "forge"
 [9].NoLight = False
 [9].NodeKinds = null
+[9].NodeReach = 0
 [9].OnNode = False
 [9].OnePort = False
 [9].OutSides = 4
@@ -1986,6 +1996,7 @@
 [10].Name = "stick_maker"
 [10].NoLight = False
 [10].NodeKinds = null
+[10].NodeReach = 0
 [10].OnNode = False
 [10].OnePort = False
 [10].OutSides = 4
@@ -2113,6 +2124,7 @@
 [11].Name = "point_maker"
 [11].NoLight = False
 [11].NodeKinds = null
+[11].NodeReach = 0
 [11].OnNode = False
 [11].OnePort = False
 [11].OutSides = 4
@@ -2240,6 +2252,7 @@
 [12].Name = "combiner"
 [12].NoLight = False
 [12].NodeKinds = null
+[12].NodeReach = 0
 [12].OnNode = False
 [12].OnePort = False
 [12].OutSides = 4
@@ -2397,6 +2410,7 @@
 [13].Name = "storehouse"
 [13].NoLight = False
 [13].NodeKinds = null
+[13].NodeReach = 0
 [13].OnNode = False
 [13].OnePort = False
 [13].OutSides = -1
@@ -2512,6 +2526,7 @@
 [14].Name = "unloader"
 [14].NoLight = False
 [14].NodeKinds = null
+[14].NodeReach = 0
 [14].OnNode = False
 [14].OnePort = False
 [14].OutSides = -1
@@ -2629,6 +2644,7 @@
 [15].Name = "barracks"
 [15].NoLight = False
 [15].NodeKinds = null
+[15].NodeReach = 0
 [15].OnNode = False
 [15].OnePort = False
 [15].OutSides = -1
@@ -2777,6 +2793,7 @@
 [16].Name = "hearthfire"
 [16].NoLight = False
 [16].NodeKinds = null
+[16].NodeReach = 0
 [16].OnNode = False
 [16].OnePort = False
 [16].OutSides = -1
@@ -2878,6 +2895,7 @@
 [17].Name = "outpost"
 [17].NoLight = True
 [17].NodeKinds = null
+[17].NodeReach = 0
 [17].OnNode = False
 [17].OnePort = False
 [17].OutSides = -1
@@ -2991,6 +3009,7 @@
 [18].Name = "belt_junction"
 [18].NoLight = False
 [18].NodeKinds = null
+[18].NodeReach = 0
 [18].OnNode = False
 [18].OnePort = False
 [18].OutSides = -1
@@ -3090,6 +3109,7 @@
 [19].Name = "belt_overflow"
 [19].NoLight = False
 [19].NodeKinds = null
+[19].NodeReach = 0
 [19].OnNode = False
 [19].OnePort = False
 [19].OutSides = -1
@@ -3189,6 +3209,7 @@
 [20].Name = "belt_gate"
 [20].NoLight = False
 [20].NodeKinds = null
+[20].NodeReach = 0
 [20].OnNode = False
 [20].OnePort = False
 [20].OutSides = -1
@@ -3288,6 +3309,7 @@
 [21].Name = "belt_filter"
 [21].NoLight = False
 [21].NodeKinds = null
+[21].NodeReach = 0
 [21].OnNode = False
 [21].OnePort = False
 [21].OutSides = -1
@@ -3387,6 +3409,7 @@
 [22].Name = "watcher"
 [22].NoLight = False
 [22].NodeKinds = null
+[22].NodeReach = 0
 [22].OnNode = False
 [22].OnePort = False
 [22].OutSides = -1

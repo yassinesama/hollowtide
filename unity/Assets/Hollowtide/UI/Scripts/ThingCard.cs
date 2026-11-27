@@ -329,7 +329,7 @@ namespace Hollowtide.UI
         }
 
         // A belt tile (26 Nov, FTT-251, his ask: the belt card in the same design as the building cards): its step of the belt row's
-        // ladder, what that step gives, then Upgrade (this tile), Whole run and Take down, with their prices as the other cards show
+        // ladder, what that step gives, then Upgrade (the whole selected run, all or nothing, FTT-290) and Take down, with their prices as the other cards show
         // them. The buttons' states and prices come from the selection panel, which keeps working behind the card.
         public void ShowBelt(UiBelt t, BarRow row)
         {

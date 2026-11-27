@@ -40,12 +40,12 @@ namespace Hollowtide.UI
             return "Burns for " + Num(current.burnScale * 100f) + "% as long";
         }
 
-        // The upgrade button's words for the next step: one tile, or the whole run it belongs to. Null at the top (no button).
-        public static string Button(UiStep next, bool run)
+        // The step buttons the card shows (FTT-290: all or nothing): one, Upgrade to <next step>, which steps the whole selected run. None at the top.
+        public static List<string> StepButtons(UiStep next)
         {
-            if (next == null) return null;
-            string name = string.IsNullOrEmpty(next.name) ? "" : next.name;
-            return run ? "Whole run" + (name.Length > 0 ? " to " + name : "") : LadderPlan.Label(next);
+            var list = new List<string>();
+            if (next != null) list.Add(LadderPlan.Label(next));
+            return list;
         }
 
         // The card's rows from the bottom (26 Nov, FTT-251, his shot: "Burns" printed over the title). Buttons at 10 (28 high), the step

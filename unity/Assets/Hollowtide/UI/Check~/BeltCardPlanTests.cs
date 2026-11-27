@@ -84,16 +84,16 @@ namespace Hollowtide.UI.Check
             Assert.Equal("Never burns", BeltCardPlan.Burn(iron));
         }
 
+        // FTT-290 (his words: "no point upgrading just some, we upgrade them all or nothing"): the card has ONE step button, Upgrade, and it
+        // steps the whole selected run; the one-tile button and the Whole run button are gone. It vanishes at the top of the ladder.
         [Fact]
-        public void The_buttons_name_the_next_step_for_one_tile_and_for_the_whole_run_and_vanish_at_the_top()
+        public void The_card_has_one_upgrade_button_for_the_whole_selected_run_and_none_at_the_top()
         {
             var l = Ladder();
-            Assert.Equal("Upgrade to Plank", BeltCardPlan.Button(BeltCardPlan.Next(l, 0), false));
-            Assert.Equal("Whole run to Plank", BeltCardPlan.Button(BeltCardPlan.Next(l, 0), true));
-            Assert.Equal("Upgrade to Iron", BeltCardPlan.Button(BeltCardPlan.Next(l, 2), false));
-            Assert.Null(BeltCardPlan.Next(l, 3));
-            Assert.Null(BeltCardPlan.Button(BeltCardPlan.Next(l, 3), false));
-            Assert.Null(BeltCardPlan.Button(null, true));
+            Assert.Equal(new[] { "Upgrade to Plank" }, BeltCardPlan.StepButtons(BeltCardPlan.Next(l, 0)));
+            Assert.Equal(new[] { "Upgrade to Iron" }, BeltCardPlan.StepButtons(BeltCardPlan.Next(l, 2)));
+            Assert.Empty(BeltCardPlan.StepButtons(BeltCardPlan.Next(l, 3)));
+            Assert.Empty(BeltCardPlan.StepButtons(null));
         }
 
         [Fact]

@@ -238,6 +238,7 @@ namespace Hollowtide.UI
                 var uw = Game.State.walls.Find(x => x.id == id);
                 var up = GroupPanel.ReinforceCommand(uw);
                 if (up != null) { Send(up, (uw.from + uw.to) / 2f); return; }
+                if (Game.State.belts.Exists(x => x.id == id)) { var bt = Game.State.belts.Find(x => x.id == id); Send(new UpgradeBeltRun { id = id }, (bt.from + bt.to) / 2f); return; }   // FTT-290: a belt tile upgrades its whole run
                 var ub = Game.State.buildings.Find(x => x.id == id);
                 Send(new UpgradeBuilding { id = id }, ub != null ? ub.pos : (Vector2?)null);
             };

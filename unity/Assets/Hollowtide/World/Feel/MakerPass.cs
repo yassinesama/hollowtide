@@ -17,7 +17,7 @@ namespace Hollowtide.World
     //   combiner: the two kinds wait side by side at the vise and slide together; out comes the arrow.
     // Times come only from the sim's arrived and made events and run on game time. Built once world calls
     // Show every frame after OakMotion (this sets the blade's and the wheel's turn over their spin).
-    public sealed class MakerPass
+    public sealed partial class MakerPass
     {
         const float Spacing = 0.7f, AtSpot = 0.35f, OutSeconds = 0.3f, Lane = 0.16f;
         const float FastSpin = 1400f, IdleSpin = 60f, WheelFast = 600f, DustEvery = 0.3f, WorkSeconds = 2f, DomeReach = 0.6f;
@@ -53,6 +53,7 @@ namespace Hollowtide.World
             public Transform Tap; public Quaternion TapRest; public float TapDegrees;   // a part that swings down and back once per item made (a hammer): row words "taps", "tapDegrees"
             public Transform[] Spins; public float[] SpinRates, SpinAngles;             // parts that turn only while it works: row word "spins" ("part:degrees a second, ...")
             public Transform[] Tips; public string TipEnd; public string Tip;           // arrow tips: one shown, the one the last made item names (row words "tips", "tipEnd")
+            public Choreo Fl;   // FTT-328: a whole cycle played from the rules' progress (the row's "choreo" block), null for a maker without one
             public readonly List<Piece> Pieces = new List<Piece>();
         }
 
@@ -200,7 +201,8 @@ namespace Hollowtide.World
             if (m.How == "saw") Cut(m, spot);
             foreach (var p in m.Pieces) Place(m, p);
             Spin(m, working, dt);
-            ToolMotion(m, working || (m.Progress > 0.001f && m.Stall == ""), dt);   // working: a piece at the spot, or the rules' own progress toward the next item (a hopper fed maker has no piece)
+            ToolMotion(m, working || (m.Progress > 0.001f && m.Stall == ""), dt);
+            if (m.Fl != null) ChoreoMotion(m, dt);   // working: a piece at the spot, or the rules' own progress toward the next item (a hopper fed maker has no piece)
             if (working && m.How == "wheel" && Time.time >= m.NextDust)
             {
                 m.NextDust = Time.time + DustEvery / Mathf.Max(1, FeelHooks.GameSpeed);
@@ -259,6 +261,7 @@ namespace Hollowtide.World
                 foreach (var t in m.Root.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith(tips)) all.Add(t);
                 m.Tips = all.ToArray();
             }
+            ChoreoParts(m, kind);
             if (turns == null) return;
             var found = new List<Transform>();
             for (int n = 1; n < 9; n++) { var w = Oak.Find(m.Root, turns + n); if (w == null) break; found.Add(w); }
@@ -292,14 +295,14 @@ namespace Hollowtide.World
         static void ToolMotion(Maker m, bool working, float dt)
         {
             m.DipClock += dt;
-            if (m.Arm != null)
+            if (m.Arm != null && m.Fl == null)
             {
                 float down = Mathf.Sin(Mathf.PI * Mathf.Clamp01((m.DipClock - m.DipDelay) / m.DipSeconds));   // up, down, up again in DipSeconds
                 m.Arm.localPosition = m.ArmRest - Vector3.up * (m.DipMetres * down);
                 DipDeepest = Mathf.Max(DipDeepest, m.DipMetres * down);
                 ArmDepthNow = m.DipMetres * down;
             }
-            if (m.Tap != null) m.Tap.localRotation = m.TapRest * Quaternion.AngleAxis(m.TapDegrees * Mathf.Sin(Mathf.PI * Mathf.Clamp01(m.DipClock / m.DipSeconds)), Vector3.right);
+            if (m.Tap != null && m.Fl == null) m.Tap.localRotation = m.TapRest * Quaternion.AngleAxis(m.TapDegrees * Mathf.Sin(Mathf.PI * Mathf.Clamp01(m.DipClock / m.DipSeconds)), Vector3.right);
             if (m.Spins != null) for (int n = 0; n < m.Spins.Length; n++) { if (working) m.SpinAngles[n] = Mathf.Repeat(m.SpinAngles[n] + m.SpinRates[n] * dt, 360f); m.Spins[n].localRotation = Quaternion.AngleAxis(m.SpinAngles[n], Vector3.right); }
             ToolTip(m);
             if (m.Wheels == null && m.Balance == null) return;
@@ -455,6 +458,7 @@ namespace Hollowtide.World
         void Arrived(int building, string item, Vector3 at)
         {
             if (!makers.TryGetValue(building, out var m) || !m.InView) return;
+            if (m.Fl != null) return;   // a choreographed maker shows its own sticks and heads, not the items as they come in
             // A jammed maker (its output has nowhere to go) shows what it already has and takes no more.
             if (m.Stall == "output_full") return;
             float side = SideOf(m.How, item);
@@ -476,7 +480,7 @@ namespace Hollowtide.World
         void Produced(int building, string item, Vector3 at)
         {
             if (!makers.TryGetValue(building, out var m) || !m.InView) return;
-            if (m.Arm != null || m.Tap != null) { m.DipClock = 0f; DipsStarted++; }   // the arm comes down once for each thing the rules made
+            if ((m.Arm != null || m.Tap != null) && m.Fl == null) { m.DipClock = 0f; DipsStarted++; }   // the arm comes down once for each thing the rules made
             if (m.Tips != null && item != null) m.Tip = TipKey(item, m.TipEnd);
             if (m.How == "saw") { Saw(m, item); return; }
             // The leading item of each lane goes in (the one at the working part, or the next on its way),
@@ -508,7 +512,7 @@ namespace Hollowtide.World
             {
                 // The sim says when it really leaves (ItemOut): until then it waits at the working part, so a maker
                 // whose out belt is full shows its item stuck there instead of one riding out that never arrives.
-                var held = new Piece { A = look, Item = item, Made = true, Held = true, Along = m.Half, MadeAt = m.Half };
+                var held = new Piece { A = look, Item = item, Made = true, Held = true, Along = Mathf.Clamp(m.Half + FeatherAlong(m), 0f, m.Half * 2f - 0.1f), MadeAt = m.Half };
                 m.Pieces.Add(held);
                 if (watched == null && shotFolder != null && m.Kind == shotKind && shotsTaken == 2) watched = held;
             }

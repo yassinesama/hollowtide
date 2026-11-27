@@ -10946,6 +10946,24 @@ namespace Hollowtide.World
             found(id, at);
         }
 
+        // The rules' progress toward the next item of a building, by id (0 to 1).
+        float ProgressOf(int id)
+        {
+            for (int i = 0; i < Cur.BuildingCount; i++) if (Cur.BuildingId[i] == id) return Cur.BuildingProgress[i];
+            return 0f;
+        }
+
+        // One picture of a spot from one side (yaw: 0 stands south of it looking north, 270 east), as PhotoAround takes four.
+        IEnumerator PhotoOne(string dir, string name, Vector3 at, float distance, float yaw)
+        {
+            var rig = WorldGame.Current != null ? WorldGame.Current.Rig : null;
+            if (rig == null) yield break;
+            rig.Locked = false; rig.Yaw = yaw; rig.Jump(at, distance);
+            for (int f = 0; f < 4; f++) { FrameCap.Stir(); yield return null; }
+            Photo(System.IO.Path.Combine(dir, name + ".png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+        }
+
         // The rules' stall reason of a building, by id (what the snapshot says: 0 none).
         string StallOf(int id)
         {
@@ -11084,6 +11102,18 @@ namespace Hollowtide.World
             yield return FeedFrom("stone", f + new Vector2(9f, 0f), OutsideEdge(f, 1));
             Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(OutsideEdge(f, 2)), RealSim.SnapTile(OutsideEdge(f, 2, 4f)) } }, "fletcher out belt");   // so a full output never stops it (build 6)
             Send(new SetSpeed { speed = 1 }, "run");
+            // FTT-328: one cycle in four pictures from the east, taken at the rules' own progress toward the next arrow: the wood cut into sticks,
+            // the sticks and heads riding as rows, the press down on both, the feather wheel turning. The clock stops on each.
+            var seriesAt = WorldKit.ToWorld(f.x, f.y, 0.9f);
+            foreach (var (label, lo, hi) in new[] { ("1-cut", 0.12f, 0.2f), ("2-rows-ride", 0.34f, 0.42f), ("3-press-down", 0.6f, 0.65f), ("4-feather", 0.8f, 0.88f) })
+            {
+                yield return WaitFor(() => { float pr = ProgressOf(fId); return pr >= lo && pr <= hi; }, 60f);
+                Time.timeScale = 0f;
+                yield return PhotoOne(dir, "cycle-" + label + "-east", seriesAt, 7f, 270f);
+                WatchFrom(seriesAt);
+                Time.timeScale = 1f;
+            }
+            Debug.Log($"parade {scene}: at the press: sticks {MakerPass.StickPressGap:0.000} m and heads {MakerPass.HeadPressGap:0.000} m from the press place, at progress {MakerPass.PressBottomAt:0.00}");
             yield return WaitFor(() => MakerPass.ArmDepthNow > 0.27f, 90f);
             Time.timeScale = 0f;
             var home = WorldKit.ToWorld(f.x, f.y, 0.9f);
@@ -11105,7 +11135,9 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(2f);
             FeelHooks.BuildingProduced -= count;
             int dips = MakerPass.DipsStarted - dipsBefore;
-            Check("the press acted once for each arrow made", made >= 9 && dips == made, $"{made} arrows made by the rules, {dips} presses");
+            int batch = Mathf.Max(1, MakerPass.BatchShown);
+            Check("the press acted once for each craft (a craft makes a batch of arrows, read from the rules' recipe)", made >= 9 && dips >= made / batch && dips <= made / batch + 1, $"{made} arrows made by the rules, {batch} to a craft, {dips} presses");
+            Check("sticks and heads reach the press spot together, at the press", MakerPass.StickPressGap >= 0f && MakerPass.StickPressGap < 0.03f && MakerPass.HeadPressGap < 0.03f, $"sticks {MakerPass.StickPressGap:0.000} m and heads {MakerPass.HeadPressGap:0.000} m from the press place at progress {MakerPass.PressBottomAt:0.00}");
             Check("the sign shows the stone tip", MakerPass.TipNow == "stone", $"tip shown '{MakerPass.TipNow}'");
             foreach (var mineral in new[] { "stone", "iron", "fire", "stun" })
                 Check($"the model has the {mineral} tip and the item name picks it", MakerPass.TipKeys.Split(',').Contains(mineral) && MakerPass.TipKey(mineral + "_arrow", "_arrow") == mineral, $"tips {MakerPass.TipKeys}");

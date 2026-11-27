@@ -102,6 +102,13 @@ Mine: PlanBot.Needs.Economy.cs, PlanBot.Facts.Economy.cs, PlanBot.Economy.cs, Pl
 - Measured with his case (6 hoard rats, a storehouse with 40 wood beside the barracks, no tower): doing nothing 525 blows and bites on our buildings; with the bot 6 of 6 killed by soldiers, none. With the uncommitted 10x soldier damage in the shared folder the rats die in one blow and the walk-lost measure reads 0, so that measure has its own test (20 runners).
 - No stage in stages.json allows barracks or fishery yet: FTT-341 must add them.
 
+## 27 Nov, FTT-389 and FTT-375: sizes from the rows, the web fetch
+
+- The bots read a building's ground and sides only through tools/headless/PlanBot.Foot.cs (Half, HalfAlong, RowShift, TakesOnSide, GivesOnSide, AgainstFace, FootCells), which asks the rules (World.FootHalf, InSidesOf, OutSidesOf). A row's "tiles" is its width, "depth" its length front to back, a turn swaps them. A belt row meets a face of even tiles half a tile off its middle (RowShift). Never write Size / 2 for a building again; pass the rotation to CheckBuilding, PlacementBlockers and SnapBuilding(p, kind, rot).
+- Test need:planks a-sawmill-of-another-size changes the sawmill row (2x3, 4x2, 3x2, 1x3) in a copy of content and asks for planks; 4x2 was red on the old code. FTT-369 (two lanes) and FTT-371 (on the resource) should need no bot edit for size; extractors still ring their rock by Size (MineHeads) and camps snap by their row.
+- Not mine and untouched: CodexBot.cs, CodexPlan.cs, StyleBase.cs, NecroNight.cs still snap by Size.
+- FTT-375: the live rows fetch sends no request header (Cloudflare Pages refuses the browser's CORS pre-check); guard test BotTests.LiveFetch.cs (the gate's copy has no unity folder: it says so and passes). The browser line waits for the first web build he asks for.
+
 ## Open
 
 - Winter: the pile holds wood, planks and blocks at nightfall 8 (about 1,000 to 1,300, 400 to 600 and 450 to 530), the lines count 274 to 308 wood a minute given (the summer row; about 135 by the season) against 411 to 520 used. The unloader gives 60 a minute by its row, a belt carries about 200 by its rows (2.5 m a second, 0.75 m apart); while running it waits on a full belt in 18 to 25 percent of samples and reaches about 13 to 14 towers that use about 220.

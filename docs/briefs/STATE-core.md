@@ -294,10 +294,17 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - Gotcha: after a red proof, restoring files with mv keeps their old date and the build reuses the red code; touch them.
 - No Unity lines to repoint: screens may read GarrisonLine.Inside. A soldier made by day shows UnitMade and goes in at once.
 
+## Landed 27 Nov: FTT-327 shield giant tests on live content, rules 143 (66f3eb38, save generation 43)
+
+- The four rules tests built on the old giant (before FTT-294: 600 life, 1.4 m/s, dome 3.2 tiles for 10): three were stale and are pinned (DomeHolderTests pins 600 life; DomeTests counts only those under the dome before and after the tick; NightTenCrowdTests' pinned case also pins the old giant, sim-tests/fixtures/shield-giant-before-ftt294.json). One was the game: with a dome 8 round, runners that broke off their pace never left it (rules 66 frees one only two tiles ahead of the holder, a step past the rim is refused).
+- Rules 143, World.RulesRushOut (sim/Core/World.Pace.cs): BreakOff marks the enemy (brokeOff, saved); a dome neither keeps nor takes one that broke off (GameHooks.Domes.cs, DomesTakeNewcomers and DomeWalk). WavePaceTests.Broken_off is the before and after pair.
+
 ## Open
 
 - Next jobs: FTT-324 barracks-fish, FTT-102, FTT-122, FTT-123.
-- NightTenCrowdTests.Before_rules_133 was red in the 27 Nov full run: it reads the live content, which map was editing (abbey.json, buildings.json uncommitted). Not garrison code (no garrison row live); recheck once map commits.
+- Live content gate at 66f3eb38: one red not mine, BuildingMatrixTests "fishery: cannot be placed (no spot)", an uncommitted fishery row in content/buildings.json.
+- Domes, a content question (not rules): domeBesideTiles 2 on a dome 8 tiles round lets one more than 2 tiles ahead of the giant leave its dome while still inside the circle, so arrows hit it there. Raising domeBesideTiles on the row widens what the dome keeps.
+- Crowd: runners straight behind a big walker queue at its back and do not go round it (with or without a dome).
 - Tier fields for extractors and refiners: speed, hopperMax, outputCap.
 - Belt tiers: code after shift-audit's yes (docs/why/BeltTiers.md).
 - Bots and the calculator still think of the pile as one place; they still work (the total pays), but a bot never builds storehouses for stock. The lead tells their owners.

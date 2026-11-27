@@ -111,3 +111,13 @@ Files: content/ (rows, maps and their makers). The abbey's hand-set nights live 
 - Sample printed line: live rows: content 7259a793 tree e09cc7fe1e53, rules tree d67870c172df (a game built on other rules ignores the file), 155688 bytes, 11 files, 4 maps.
 - Gotcha: content/counters.json and counters-page.json had gone stale before this card; rewritten in e7bb2323 with python3 -I content/counters.py. Run it after any number change.
 - Open, owned by others: live-rows-publish (the make target and the online copy), live-rows-rules (the rules read the file), live-rows-game.
+
+## Refiner rows, 27 Nov (FTT-300)
+
+The sawmill and the Fletcher (id still combiner) are 2 by 1: row words tiles 2, depth 1. The Combiner is shown as Fletcher in its row, the tutorial lines and the Sharp saws line (tech.json); ids and file paths keep combiner. Both rows have steps Plank (1.15, 15 wood and 10 planks, life 1.25), Stone (1.3, 8 blocks, 1.6), Iron (1.5, 12 iron, 2.0); recipes, seconds and build price are as before. The Fletcher's bar letter is O (CONTRACT.md bar keys line). Commits 4cedf05e, ccafdc55, a3c3d182.
+
+- A step only moves the calculator when the maker is the bottleneck (refined:combiner:count=<rateScale>, wood=6, stone=8 on base W): night 8 deliver 0.69, 0.64, 0.59, 0.52 for Plain, Plank, Stone, Iron.
+- The rename gate refuses the old name as a word in texts but lets ids, {id} and Folder/id through.
+- A new step needs its icon: make icons, Unity grant, shift-audit runs it.
+- All 26 bar letters are taken: a new building gets none (add it to NoLetter in BarKeyTests.cs) and is reached by its group number.
+- Open: waves-fit-upgrades (fight) resizes waves for the steps.

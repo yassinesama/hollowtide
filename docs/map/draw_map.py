@@ -24,6 +24,7 @@ NODE_COLOURS = {
     "coal": "#222222",
     "copper": "#c2703d",
     "silver": "#d9dde3",
+    "pond": "#3b82c4",
 }
 
 NODE_WORDS = {
@@ -33,6 +34,7 @@ NODE_WORDS = {
     "coal": "coal seam (coal)",
     "copper": "copper seam (copper)",
     "silver": "silver vein (silver)",
+    "pond": "pond (fish)",
 }
 
 

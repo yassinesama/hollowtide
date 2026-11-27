@@ -808,14 +808,14 @@ def t_files_over_max():
     """Hand written files over their max (big_files.py: code and tests 500 lines, Python 600, tables 40 KB; FTT-416)."""
     import big_files
     n, _, examples = big_files.measure(big_files.tracked(ROOT), big_files.exceptions())
-    return n, examples[:6]
+    return n, examples   # all of them, biggest first: the commit gate names the ones in the files it stages
 
 
 def t_size_over_max():
     """How far the files over their max go past it: a file over today is held at its size (warns until the jam is sent)."""
     import big_files
     _, total, examples = big_files.measure(big_files.tracked(ROOT), big_files.exceptions())
-    return total, examples[:6]
+    return total, examples
 
 
 def t_bad_big_file_lines():

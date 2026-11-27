@@ -70,7 +70,7 @@ def head_counts(tools, tree="HEAD", checks=None):
 
 
 def structure(tools=True, of_head=False, of_index=False):
-    problems, red, total, unmeasured, reds = [], 0, 0, [], []
+    problems, red, total, unmeasured, reds, staged = [], 0, 0, [], [], []
     if os.environ.get("HEALTH_TREE"):
         rows = target_suite.measure(tools=tools)
     elif of_index:
@@ -98,14 +98,16 @@ def structure(tools=True, of_head=False, of_index=False):
         if goal is not None and count > goal:
             red += 1
             reds.append(f"{tid} {count} for {goal}" + (f" in {examples[0]}" if examples else ""))
+        # The examples in a file this commit stages come first (FTT-415: a new big file was named after the biggest old one).
+        mine = [e for e in examples if e.split(":")[0] in staged]
         if top is not None and count > top and target_suite.warns_only(when):
             # FTT-416: a file held at its size grew. A warning until the jam is sent, so no urgent fix is refused; refused from 2 Dec.
-            print(f"WARN   {tid} {name}: {top} -> {count}  ({examples[0] if examples else ''}): move a topic out before adding", file=sys.stderr)
+            print(f"WARN   {tid} {name}: {top} -> {count}  ({'; '.join(mine[:3]) or (examples[0] if examples else '')}): move a topic out of it before adding", file=sys.stderr)
         elif top is not None and count > top:
             # The ones not there at the last pushed commit (21 Nov: T4 rose on HeroLook's constructor, and the line named
             # StepMerges, the hardest function, which nobody had touched); the first example when that cannot be told.
             new = [e for e in examples if key_of(e) not in before.get(tid, set())] if tid in before else []
-            where = "new: " + "; ".join(new[:3]) if new else (examples[0] if examples else "")
+            where = "in this commit: " + "; ".join(mine[:3]) if mine else "new: " + "; ".join(new[:3]) if new else (examples[0] if examples else "")
             problems.append(f"ROSE   {tid} {name}: {top} -> {count}  ({where})")
     if unmeasured:
         problems.append(f"TOOLS  not measured: {', '.join(unmeasured)} (needs npx and lizard)")

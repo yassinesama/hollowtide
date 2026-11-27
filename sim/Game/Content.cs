@@ -717,7 +717,7 @@ namespace Hollowtide.Game
                 foreach (var x in nkArr) { int nk = t.NodeKinds.Find((string)x); if (nk >= 0) kinds.Add(nk); }
                 bk.NodeKinds = kinds.ToArray();
             }
-            ReadRole(g, t, bk, name, b, kind, itemAllowed); CheckTierStock(bk, name); ReadIntercepts(t, bk, name, b); ReadGarrison(t, bk, name, b); ReadOnNode(bk, b); ReadLanes(bk, name, b);   // rules 134; FTT-307; FTT-371; FTT-369
+            ReadRole(g, t, bk, name, b, kind, itemAllowed); CheckTierStock(bk, name); ReadIntercepts(t, bk, name, b); ReadGarrison(t, bk, name, b); ReadOnNode(bk, b); ReadLanes(bk, name, b); ReadHandover(bk, b);   // rules 134; FTT-307; FTT-371; FTT-369
             // DESIGN.md, 8 Nov, "Makers take in at the back and give out at the front": "in" and "out" list side names at rotation 0.
             if (b["in"] != null) bk.InSides = SideBits(b["in"], name, "in");
             bk.MaxPerMap = J.I(b, "maxPerMap", 0);

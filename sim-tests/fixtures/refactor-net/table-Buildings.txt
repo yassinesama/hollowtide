@@ -231,6 +231,7 @@
 [0].FewNodes = 0
 [0].FrontSide = 4
 [0].Garrison = False
+[0].HandoverSeconds = 0
 [0].HitsAir = True
 [0].HitsGround = True
 [0].HitsWaterOnly = False
@@ -431,6 +432,7 @@
 [1].FewNodes = 0
 [1].FrontSide = 4
 [1].Garrison = False
+[1].HandoverSeconds = 0
 [1].HitsAir = True
 [1].HitsGround = True
 [1].HitsWaterOnly = False
@@ -609,6 +611,7 @@
 [2].FewNodes = 0
 [2].FrontSide = 4
 [2].Garrison = False
+[2].HandoverSeconds = 0
 [2].HitsAir = False
 [2].HitsGround = True
 [2].HitsWaterOnly = False
@@ -901,6 +904,7 @@
 [3].FewNodes = 0
 [3].FrontSide = 4
 [3].Garrison = False
+[3].HandoverSeconds = 0
 [3].HitsAir = True
 [3].HitsGround = True
 [3].HitsWaterOnly = False
@@ -1193,6 +1197,7 @@
 [4].FewNodes = 0
 [4].FrontSide = 4
 [4].Garrison = False
+[4].HandoverSeconds = 0
 [4].HitsAir = False
 [4].HitsGround = True
 [4].HitsWaterOnly = False
@@ -1331,6 +1336,7 @@
 [5].FewNodes = 3
 [5].FrontSide = 4
 [5].Garrison = False
+[5].HandoverSeconds = 0
 [5].HitsAir = False
 [5].HitsGround = True
 [5].HitsWaterOnly = False
@@ -1444,6 +1450,7 @@
 [6].FewNodes = 0
 [6].FrontSide = 4
 [6].Garrison = False
+[6].HandoverSeconds = 0
 [6].HitsAir = False
 [6].HitsGround = True
 [6].HitsWaterOnly = False
@@ -1559,6 +1566,7 @@
 [7].FewNodes = 0
 [7].FrontSide = 4
 [7].Garrison = False
+[7].HandoverSeconds = 0
 [7].HitsAir = False
 [7].HitsGround = True
 [7].HitsWaterOnly = False
@@ -1683,6 +1691,7 @@
 [8].FewNodes = 0
 [8].FrontSide = 4
 [8].Garrison = False
+[8].HandoverSeconds = 0
 [8].HitsAir = False
 [8].HitsGround = True
 [8].HitsWaterOnly = False
@@ -1807,6 +1816,7 @@
 [9].FewNodes = 0
 [9].FrontSide = 4
 [9].Garrison = False
+[9].HandoverSeconds = 0
 [9].HitsAir = False
 [9].HitsGround = True
 [9].HitsWaterOnly = False
@@ -1933,6 +1943,7 @@
 [10].FewNodes = 0
 [10].FrontSide = 4
 [10].Garrison = False
+[10].HandoverSeconds = 0
 [10].HitsAir = False
 [10].HitsGround = True
 [10].HitsWaterOnly = False
@@ -2057,6 +2068,7 @@
 [11].FewNodes = 0
 [11].FrontSide = 4
 [11].Garrison = False
+[11].HandoverSeconds = 0
 [11].HitsAir = False
 [11].HitsGround = True
 [11].HitsWaterOnly = False
@@ -2181,6 +2193,7 @@
 [12].FewNodes = 0
 [12].FrontSide = 4
 [12].Garrison = False
+[12].HandoverSeconds = 0
 [12].HitsAir = False
 [12].HitsGround = True
 [12].HitsWaterOnly = False
@@ -2335,6 +2348,7 @@
 [13].FewNodes = 0
 [13].FrontSide = 4
 [13].Garrison = False
+[13].HandoverSeconds = 0
 [13].HitsAir = False
 [13].HitsGround = True
 [13].HitsWaterOnly = False
@@ -2447,6 +2461,7 @@
 [14].FewNodes = 0
 [14].FrontSide = 4
 [14].Garrison = False
+[14].HandoverSeconds = 0
 [14].HitsAir = False
 [14].HitsGround = True
 [14].HitsWaterOnly = False
@@ -2545,6 +2560,7 @@
 [15].FewNodes = 0
 [15].FrontSide = 4
 [15].Garrison = False
+[15].HandoverSeconds = 0
 [15].HitsAir = False
 [15].HitsGround = True
 [15].HitsWaterOnly = False
@@ -2706,6 +2722,7 @@
 [16].FewNodes = 0
 [16].FrontSide = 4
 [16].Garrison = False
+[16].HandoverSeconds = 0
 [16].HitsAir = False
 [16].HitsGround = True
 [16].HitsWaterOnly = False
@@ -2804,6 +2821,7 @@
 [17].FewNodes = 0
 [17].FrontSide = 4
 [17].Garrison = False
+[17].HandoverSeconds = 0
 [17].HitsAir = False
 [17].HitsGround = True
 [17].HitsWaterOnly = False
@@ -2914,6 +2932,7 @@
 [18].FewNodes = 0
 [18].FrontSide = 4
 [18].Garrison = False
+[18].HandoverSeconds = 0
 [18].HitsAir = False
 [18].HitsGround = True
 [18].HitsWaterOnly = False
@@ -3010,6 +3029,7 @@
 [19].FewNodes = 0
 [19].FrontSide = 4
 [19].Garrison = False
+[19].HandoverSeconds = 0
 [19].HitsAir = False
 [19].HitsGround = True
 [19].HitsWaterOnly = False
@@ -3106,6 +3126,7 @@
 [20].FewNodes = 0
 [20].FrontSide = 4
 [20].Garrison = False
+[20].HandoverSeconds = 0
 [20].HitsAir = False
 [20].HitsGround = True
 [20].HitsWaterOnly = False
@@ -3202,6 +3223,7 @@
 [21].FewNodes = 0
 [21].FrontSide = 4
 [21].Garrison = False
+[21].HandoverSeconds = 0
 [21].HitsAir = False
 [21].HitsGround = True
 [21].HitsWaterOnly = False
@@ -3298,6 +3320,7 @@
 [22].FewNodes = 0
 [22].FrontSide = 4
 [22].Garrison = False
+[22].HandoverSeconds = 0
 [22].HitsAir = False
 [22].HitsGround = True
 [22].HitsWaterOnly = False

@@ -465,7 +465,7 @@ namespace Hollowtide.Core
             Lap(0, ref t0);
 
             StepSpawner(events);
-            StepProduction(events);
+            int madeFrom = events.Count; StepProduction(events); HoldMade(events, madeFrom);   // rules 149: what was made waits its handover time (World.Handover.cs)
             StepBelts(events);
             Lap(1, ref t0);
 

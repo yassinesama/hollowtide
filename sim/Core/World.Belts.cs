@@ -253,7 +253,7 @@ namespace Hollowtide.Core
                     // 13 Nov (ui's seed 7, tower 2 starved for 3 minutes): a touching junction pulls the item itself (StepMerges, after this). Its turn
                     // used to be skipped for the next belt, so beside other belts it got nothing until they all filled. On its turn the item waits for it.
                     if (IntoJunction(way)) break;
-                    bool two = WayIsLaneTwo(b, way); int item = two ? LaneTwoFirst(b) : FirstStocked(b.Out);   // rules 148: each lane gives on its own exit
+                    bool two = WayIsLaneTwo(b, way); int item = two ? LaneTwoFirst(b) : FirstGiveable(b);   // rules 148: each lane gives on its own exit
                     if (item < 0 || !GiveOut(way, item, spacing, b.Pos, events)) continue;
                     if (two) TakeLaneTwoOut(b, item); else { b.Out[item]--;
                     b.OutTotal--; }

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Hollowtide.World.Editor (World/Editor/Hollowtide.World.Editor.asmdef): the icon maker and the scene tools. It sees only
+       what World, Bridge and UI make public: an internal there is refused here, as Unity refuses it. -->
+  <Import Project="../Unity.props" />
+  <PropertyGroup>
+    <AssemblyName>Hollowtide.World.Editor</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SimLib/SimLib.csproj" />
+    <ProjectReference Include="../UI/UI.csproj" />
+    <ProjectReference Include="../Bridge/Bridge.csproj" />
+    <ProjectReference Include="../World/World.csproj" />
+    <Compile Include="$(Assets)World/Editor/IconRender.cs" />
+    <Compile Include="$(Assets)World/Editor/MainScene.cs" />
+    <Compile Include="$(Assets)World/Editor/HeightCheck.cs" />
+  </ItemGroup>
+</Project>

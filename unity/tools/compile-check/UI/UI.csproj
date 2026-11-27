@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Hollowtide.UI (UI/Hollowtide.UI.asmdef): the screens, which see only their own interface. -->
+  <Import Project="../Unity.props" />
+  <PropertyGroup>
+    <AssemblyName>Hollowtide.UI</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Assets)UI/Scripts/**/*.cs" />
+  </ItemGroup>
+</Project>

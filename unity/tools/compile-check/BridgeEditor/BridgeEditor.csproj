@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Hollowtide.Bridge.Editor (Bridge/Editor/Hollowtide.Bridge.Editor.asmdef): the content copy and the bridge checks. -->
+  <Import Project="../Unity.props" />
+  <PropertyGroup>
+    <AssemblyName>Hollowtide.Bridge.Editor</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SimLib/SimLib.csproj" />
+    <ProjectReference Include="../UI/UI.csproj" />
+    <ProjectReference Include="../Bridge/Bridge.csproj" />
+    <Compile Include="$(Assets)Bridge/Editor/*.cs" />
+  </ItemGroup>
+</Project>

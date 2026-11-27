@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Hollowtide.World (World/Hollowtide.World.asmdef): the drawing; references the bridge, the sim and the UI. -->
+  <Import Project="../Unity.props" />
+  <PropertyGroup>
+    <AssemblyName>Hollowtide.World</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SimLib/SimLib.csproj" />
+    <ProjectReference Include="../UI/UI.csproj" />
+    <ProjectReference Include="../Bridge/Bridge.csproj" />
+    <Compile Include="$(Assets)World/**/*.cs" Exclude="$(Assets)World/Editor/**" />
+  </ItemGroup>
+</Project>

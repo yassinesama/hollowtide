@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Hollowtide.Bridge (Bridge/Hollowtide.Bridge.asmdef): references the sim and the UI. -->
+  <Import Project="../Unity.props" />
+  <PropertyGroup>
+    <AssemblyName>Hollowtide.Bridge</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SimLib/SimLib.csproj" />
+    <ProjectReference Include="../UI/UI.csproj" />
+    <Compile Include="$(Assets)Bridge/**/*.cs" Exclude="$(Assets)Bridge/Sim/**;$(Assets)Bridge/Editor/**" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,29 @@
+<Project>
+  <!-- 27 Nov (FTT-332): what every piece of the compile check shares. The check is split into one project per Unity assembly
+       (UI, Bridge, World, World.Editor, Bridge.Editor), each referencing only what its .asmdef references, so it refuses what
+       Unity refuses: build 11 stopped in Unity on WorldGame.OakItem, an internal of Hollowtide.World used from Hollowtide.World.Editor,
+       while the old single project compiled it happily. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <NoWarn>$(NoWarn);CS0649;CS0414;CS0169;CS0618;CS0219;CS0162;CS0067;CS0168;MSB3277;NU1701</NoWarn>
+    <DefineConstants>$(DefineConstants);UNITY_2021_1_OR_NEWER;UNITY_6000_0_OR_NEWER;UNITY_STANDALONE_OSX;UNITY_STANDALONE</DefineConstants>
+    <Repo>$(MSBuildThisFileDirectory)../../../</Repo>
+    <Assets>$(Repo)unity/Assets/Hollowtide/</Assets>
+    <Scripts>$(Repo)unity/Library/ScriptAssemblies/</Scripts>
+    <Engine>/Applications/Unity/Hub/Editor/6000.3.24f1/Unity.app/Contents/Resources/Scripting/Managed/UnityEngine/</Engine>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(Engine)UnityEngine*.dll" />
+    <Reference Include="$(Engine)UnityEditor*.dll" />
+    <Reference Include="$(Scripts)Unity.RenderPipelines.Universal.Runtime.dll" />
+    <Reference Include="$(Scripts)Unity.RenderPipelines.Core.Runtime.dll" />
+    <Reference Include="$(Scripts)Unity.TextMeshPro.dll" />
+    <Reference Include="$(Scripts)UnityEngine.UI.dll" />
+    <Reference Include="$(Scripts)glTFast.dll" />
+    <Reference Include="$(Repo)unity/Library/PackageCache/com.unity.nuget.newtonsoft-json*/Runtime/Newtonsoft.Json.dll" />
+  </ItemGroup>
+</Project>

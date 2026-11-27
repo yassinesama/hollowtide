@@ -17,7 +17,7 @@ namespace Hollowtide.Bridge
             if (c == null || c.Garrison.Count == 0) return false;
             foreach (var g in c.Garrison)
             {
-                lines.Add(new UiGarrisonLine { unit = NameOf(unitNames, g.Unit), wanted = g.Wanted, max = g.Most, here = g.Alive, fromLevel = g.FromLevel });
+                lines.Add(new UiGarrisonLine { unit = NameOf(unitNames, g.Unit), wanted = g.Wanted, max = g.Most, here = g.Inside, fromLevel = g.FromLevel });
                 alive += g.Alive;
             }
             foreach (var m in c.ToCome) { var n = NameOf(itemNames, m.Item); if (n != null) toCome[n] = m.Short; }

@@ -24,9 +24,20 @@ namespace Hollowtide.UI.Check
             Assert.True(garrison);
             Assert.Equal(2, lines.Count);
             Assert.Equal("warrior", lines[0].unit); Assert.Equal(7, lines[0].wanted); Assert.Equal(10, lines[0].max); Assert.Equal(5, lines[0].here); Assert.Equal(1, lines[0].fromLevel);
-            Assert.Equal("archer", lines[1].unit); Assert.Equal(4, lines[1].wanted); Assert.Equal(6, lines[1].max); Assert.Equal(2, lines[1].here); Assert.Equal(2, lines[1].fromLevel);
+            Assert.Equal("archer", lines[1].unit); Assert.Equal(4, lines[1].wanted); Assert.Equal(6, lines[1].max); Assert.Equal(1, lines[1].here); Assert.Equal(2, lines[1].fromLevel);
             Assert.Equal(9, toCome["coal"]);
             Assert.Equal(14, fish); Assert.Equal(14, feeds); Assert.Equal(7, alive);
+        }
+
+        [Fact]
+        public void Here_counts_the_soldiers_inside_not_all_the_living_ones()
+        {
+            var c = new Hollowtide.Game.BuildingCard { Id = 7 };
+            c.Garrison.Add(new GarrisonLine { Unit = 1, Alive = 3, Inside = 1, Wanted = 3, Most = 5, FromLevel = 1 });
+            var lines = new List<UiGarrisonLine>(); var toCome = new Dictionary<string, int>();
+            GarrisonFill.Fill(c, Units, Items, lines, toCome, out int fish, out int feeds, out int alive);
+            Assert.Equal(1, lines[0].here);
+            Assert.Equal(3, alive);
         }
 
         [Fact]

@@ -1,3 +1,14 @@
+# feed-the-towers-bots: state, 27 Nov (after FTT-336)
+
+## 27 Nov: bots-tests-red (FTT-336), four red tests green
+
+- Red on HEAD 76b69560: economy iron-arrows-reach-a-tower, workshop-arrows-not-into-the-fire, iron-chain-to-the-pile, replay resync-ends-on-his-last-state. The other names on the card (cover, fire, layout waits-for-the-pile, unloader) were green on every run here.
+- The three economy ones broke on the abbey of 9bbf4fb7 (FTT-285, no grey rock floor): found by running today's code on older content copies (git archive of content at a commit, bot-tests --content there). Bot wrong in both:
+  - the workshop's belt out of its storehouse: the shortest way now turned one tile out of the storehouse (a one tile leg, refused) on every try. WayOutOf asks BeltWay again with runs long enough to lay (minRun 2, first run 3, as the lane does) when the plain way gives a short leg (PlanBot.Arrows.cs).
+  - the iron chain's coal belt began beside its own planned forge; TryLayout asks the rules on today's ground, before the forge stands, so the rules turned it round once it did and the plan dropped. TryLayout now refuses a leg whose first tile touches one of its own planned refiners other than the one straight behind (PlanTurnsLeg, PlanBot.Layouts.cs). Towers are left out on purpose: tower lines start beside one and the layout tests keep them.
+- Replay: test stale. Rules 132 to 144 read new content fields, so the same frozen files count more content objects and the saves were refused (old_save). Fixture written again from the COMMITTED content only (the shared content folder held map's unfinished barracks edits): git archive HEAD content into a folder with content/ beside tools/headless/fixtures/, HT_REPLAY_FIXTURE_WRITE=1 bot-tests --only resync --content there, then copy the fixture back. Same three orders at the same ticks; how is now in the BotTests.Replay.cs header.
+- Not guarded: no bots-guard run (the card said no training run; a guard is 96 games). Both changes only act where the old plan failed, but they can change full games. Ask the lead before the next guard.
+
 # feed-the-towers-bots: state, 26 Nov (after FTT-199)
 
 The session that writes the economy part of the bot's body for the concept learner: the economy needs' scripts and facts, their arithmetic, their fault tests. Design (shift-game-design) orders, the learner reads facts and needs. Method: docs/bot-method.md. Code: tools/headless.

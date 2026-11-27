@@ -101,6 +101,8 @@ namespace Hollowtide.UI
             ["no_room"] = "No room for a belt: they touch",   // sim 9bf7d39
             ["already_linked"] = "Already connected here: nothing to lay",   // sim a08df40; the join pulses green (13 Nov)
             ["too_far_from_road"] = "That tower reaches neither the monsters' road nor a wall: build it closer to where they walk",   // 19 Nov, sim 2f27839e
+            ["outside_garrison"] = "A barracks keeps from none up to its most of each soldier: pick a number in that range",   // 27 Nov, sim FTT-307 (SetGarrisonWanted)
+            ["garrison_soldier"] = "A garrison soldier takes no orders: it fights on its own around its barracks",   // 27 Nov, sim FTT-323
             ["not_endless_ammo"] = "Ammo is picked like this only on the Range",   // 19 Nov, sim 33b4812a (SetTowerAmmo)
             ["not_its_ammo"] = "This tower does not fire that",
             ["not_a_tower"] = "Only a tower can be upgraded",   // 19 Nov, sim; since the one upgrade order (20 Nov) only SetTowerAmmo gives it

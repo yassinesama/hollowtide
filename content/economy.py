@@ -92,6 +92,7 @@ RULE_DEFAULTS = {
     "maxAttackersPerEdge": ((0,), "wall, 0 no limit: sim/Game/Content.cs line 634"),
     "bowDamage": ((10,), "hero: sim/Game/Content.cs line 551"),
     "bowShotsPerSecond": ((1,), "hero: sim/Game/Content.cs line 551"),
+    "stackMax": ((10,), "hero: sim/Game/Content.cs line 549"),
     "speed": ((3,), "monster: sim/Game/Content.cs line 358"),
     "armor": ((0,), "monster: sim/Game/Content.cs line 359"),
     "towers": ((1,), "a monster's takes: sim/Core/Tables.cs line 245"),

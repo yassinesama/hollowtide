@@ -97,9 +97,12 @@ def tower_keys(rows, base):
     return out
 
 
-def belt_items(rows, base, per_camp, wood):
-    """{item: items a second} the tower belt brings: the camps on it (wood), and each unloader its picked item."""
+def belt_items(rows, base, per_camp, wood, seconds=None):
+    """{item: items a second} the tower belt brings: the camps on it (wood), and each unloader its picked item. With seconds (the night's
+    length), the hero's hand loads into towers (base key hand_loads) too: each up to his stack (hero.json stackMax) of wood, over the night."""
     out = {wood: base.get("belt_camps", base.get("camps", 0)) * per_camp}
+    if seconds and base.get("hand_loads"):
+        out[wood] += base["hand_loads"] * rows["hero"].get("stackMax", 10) / seconds
     for rk, made in refined_rates(rows, base, per_camp, wood).items():
         for it, v in made.items():
             out[it] = out.get(it, 0) + v
@@ -602,7 +605,7 @@ class Night:
         self.base = base
         mw = ctx["made"][n]
         per_camp = mw["night"] / ctx["cal"].night_seconds(n) / mw["camps"] if mw["camps"] else 0
-        supply = belt_items(rows, base, per_camp, ctx["wood"])
+        supply = belt_items(rows, base, per_camp, ctx["wood"], (ctx.get("his_night") or {}).get(n) or ctx["cal"].night_seconds(n))
         lanes = base.get("lanes", 0)
         lane = E.belt_lane(rows, ctx["tech"], ctx["cal"].season(n))
         raw = sum(supply.values())
@@ -776,6 +779,8 @@ def base_from_run(path, rows, perf=None, states=None):
                 refused.add((r["tick"], r.get("kind")))
             elif r.get("from") == "sim" and r.get("tried") in ("UpgradeBuilding", "SetUnloaderItem"):
                 refused.add((r["tick"], r["args"]["Id"]))
+            elif r.get("from") == "sim" and r.get("tried") == "HeroUnload":
+                refused.add((r["tick"], r["args"].get("TargetId")))
     kept = []
     for i, c in enumerate(cmds):
         if c["cmd"] == "RetryNight":
@@ -876,6 +881,12 @@ def base_from_run(path, rows, perf=None, states=None):
             elif b.get("kind") == "extractor":   # any other gatherer (the fishing machine): by its name and step, for garrison()
                 key = f"{k}@{step}" if step else k
                 base[key] = base.get(key, 0) + 1
+        # The hero's loads into a tower during this night (HeroUnload orders the rules took): each hands over up to his stack.
+        loads = sum(1 for c in kept if c["cmd"] == "HeroUnload" and tick <= c["tick"] < dawn.get(n + 1, 10 ** 9)
+                    and (c["tick"], c["args"].get("TargetId")) not in refused and c["args"].get("TargetId") in ids
+                    and rows["buildings"].get(ids[c["args"]["TargetId"]][0], {}).get("kind") == "tower")
+        if loads:
+            base["hand_loads"] = loads
         base.setdefault("belt_camps", 0)
         out[n] = base
     grows = sorted(c["tick"] for c in kept if c["cmd"] == "GrowHearthfire")

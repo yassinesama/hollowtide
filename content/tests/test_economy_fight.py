@@ -1,6 +1,7 @@
 """The calculator counts the hero, splash and walls (card FTT-342; the lead, 27 Nov: "he held every night on two gates, so it is still too
 gloomy"). His two gates game of 26 Nov, cut at the dawn of day 4 (content/tests/fixtures/grade): he walled the east road before night 1 and
-the west before night 2 (wooden walls, 600 life a piece), had 3 to 11 towers with volley towers among them, and fought with the hero. He
+the west before night 2 (wooden walls, 600 life a piece), had 3 to 11 towers with volley towers among them, fought with the hero and
+carried wood into his towers by hand on night 1. He
 held nights 1 to 3; without these three the calculator had nights 1 and 2 over the limit (kill 1.41 and 1.87).
 
 Run: python3 -I content/tests/test_economy_fight.py
@@ -37,6 +38,15 @@ class Fight(unittest.TestCase):
     def test_his_walls_stand_on_the_roads_he_walled(self):
         self.assertEqual(sorted(self.nights[1].walls), ["rift_east"])
         self.assertEqual(sorted(self.nights[2].walls), ["rift_east", "rift_west"])
+
+    def test_the_hero_carries_wood_into_his_towers_on_night_1(self):
+        # six HeroUnload orders into towers during night 1, one refused (the tower was still rising): five loads of up to his stack
+        nt = self.nights[1]
+        self.assertEqual(nt.base.get("hand_loads"), 5)
+        stack = self.rows["hero"].get("stackMax", 10)
+        night = self.ctx["his_night"].get(1) or self.ctx["cal"].night_seconds(1)
+        self.assertAlmostEqual(nt.supply.get(self.ctx["wood"], 0), 5 * stack / night + nt.base["belt_camps"] * nt.per_camp)
+        self.assertLess(nt.deliver_share(), 0.5)
 
     def test_the_nights_he_held_are_under_the_limit(self):
         for n, nt in self.nights.items():

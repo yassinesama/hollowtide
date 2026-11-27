@@ -24,6 +24,19 @@ namespace Hollowtide.World
             return found;
         }
 
+        // The side of a machine whose ground is flat for 5 tiles (within 0.3 m of the machine's own ground): south first, then east, west, north. Zero when no side is flat.
+        static Vector2 FlatSide(Vector2 at)
+        {
+            float h0 = Ground.At(at.x, at.y);
+            foreach (var d in new[] { new Vector2(0f, -1f), new Vector2(1f, 0f), new Vector2(-1f, 0f), new Vector2(0f, 1f) })
+            {
+                bool flat = true;
+                for (int k = 1; k <= 6 && flat; k++) { var q = at + d * k; flat = Mathf.Abs(Ground.At(q.x, q.y) - h0) < 0.3f; }
+                if (flat) return d;
+            }
+            return Vector2.zero;
+        }
+
         // FTT-367 (his words 27 Nov: the camp and the mine stand ON their resource, the tool smashes that resource, once it is empty the hook pulls the closest full one onto the spot): the
         // scene tries the nodes of this kind nearest the hearth until the machine stands on one, lays a storehouse and a belt on the side of the chute (south), and counts the machine's moves
         // against the rules' own events: wood made = axe hits, trees emptied (NodeDry by this machine) = trees pulled (NodePulled) = hook pulls. Pictures (four sides each): at rest, the axe
@@ -42,6 +55,7 @@ namespace Hollowtide.World
             for (int t = 0; t < Mathf.Min(candidates.Count, 40) && id < 0; t++)
             {
                 if ((candidates[t] - hearth).magnitude < 7f) continue;   // not on the fire's own ground
+                if (FlatSide(candidates[t]) == Vector2.zero) continue;   // its belt needs a flat side
                 yield return PlaceChecked(building, candidates[t], (i, p) => { id = i; at = p; });
             }
             Check($"the {building} stands on a node of its kind", id >= 0, $"id {id}");
@@ -52,9 +66,12 @@ namespace Hollowtide.World
             yield return PhotoAround(dir, "0-at-rest", WorldKit.ToWorld(at.x, at.y, 1.0f), 8f, 35f);
             Time.timeScale = 1f;
             int store = -1;
-            yield return PlaceChecked("storehouse", at + new Vector2(0f, -5f), (i, p) => store = i);
+            var side = FlatSide(at);
+            Check("the machine has a flat side for its belt (5 tiles, no cliff)", side != Vector2.zero, $"side {side}");
+            if (side == Vector2.zero) yield break;
+            yield return PlaceChecked("storehouse", at + side * 5f, (i, p) => store = i);
             string beltVerdict = null;
-            runner.Send(new PlaceBelt { points = new List<Vector2> { at + new Vector2(0f, -1.6f), at + new Vector2(0f, -3.4f) } }, (ok, reason) => beltVerdict = ok ? "ok" : reason);
+            runner.Send(new PlaceBelt { points = new List<Vector2> { at + side * 1.6f, at + side * 3.4f } }, (ok, reason) => beltVerdict = ok ? "ok" : reason);
             yield return WaitFor(() => beltVerdict != null, 5f);
             Check("its belt to the storehouse is laid", store >= 0 && beltVerdict == "ok", $"storehouse {store}, belt {beltVerdict}");
             if (speed != 1) Send(new SetSpeed { speed = speed }, $"game speed x{speed}");
@@ -96,7 +113,7 @@ namespace Hollowtide.World
             }
             yield return WaitFor(() => made >= 8, 120f);
             Time.timeScale = 0f;
-            yield return PhotoAround(dir, "5-wood-on-belt", WorldKit.ToWorld(at.x, at.y - 2.5f, 0.4f), 5f, 40f);
+            yield return PhotoAround(dir, "5-wood-on-belt", WorldKit.ToWorld(at.x + side.x * 2.5f, at.y + side.y * 2.5f, 0.4f), 5f, 40f);
             WatchFrom(home);
             Time.timeScale = 1f;
             yield return new WaitForSeconds(2.5f);

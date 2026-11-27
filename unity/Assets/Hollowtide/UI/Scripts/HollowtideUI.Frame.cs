@@ -256,7 +256,7 @@ namespace Hollowtide.UI
                 Placement.WallLooks.MakeBuilding = MakeBuildingLook;
                 Placement.Update(input, ground, Game);
                 cursorText = Placement.CursorText; cursorColor = Placement.CursorColor;
-                if (Placement.ShowsArrows && !string.IsNullOrEmpty(cursorText)) cursorText += "\n" + PlacementTool.ArrowKey;
+                if (Placement.ShowsArrows && !string.IsNullOrEmpty(cursorText)) cursorText += "\n" + PlacementTool.ArrowKey(Placement.PlacingFilter);
             }
             else if (!ended) { Placement.IdleFrame(Game); WorldClicks(input, ground, s, ref cursorText); }
             if (ended && Placement.Active) Placement.Cancel();

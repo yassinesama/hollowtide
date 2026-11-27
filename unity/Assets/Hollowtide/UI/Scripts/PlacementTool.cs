@@ -1119,7 +1119,8 @@ namespace Hollowtide.UI
         // those (where a trap's stakes point, the tile a watcher looks at) is a pale grey, never yellow.
         public static readonly Color NeutralMark = new Color(0.86f, 0.86f, 0.88f, 0.95f);
         // The little key under the cursor words while a ghost shows arrows.
-        public static string ArrowKey => "<color=#" + ColorUtility.ToHtmlStringRGB(InColor) + ">→</color> In   <color=#" + ColorUtility.ToHtmlStringRGB(OutColor) + ">→</color> Out   <color=#" + ColorUtility.ToHtmlStringRGB(FrontGold) + ">→</color> Priority";
+        public static string ArrowKey(bool isFilter) => "<color=#" + ColorUtility.ToHtmlStringRGB(InColor) + ">→</color> In   <color=#" + ColorUtility.ToHtmlStringRGB(OutColor) + ">→</color> Out   <color=#" + ColorUtility.ToHtmlStringRGB(FrontGold) + ">→</color> " + ArrowKeyWords.Yellow(isFilter);
+        public bool PlacingFilter => Row != null && Row.Traits.filter;
         public bool ShowsArrows => Active && Row != null && (GhostArrows.HasAxis(Row.inSides, Row.outSides) || Row.mode == PlaceMode.Junction || Row.mode == PlaceMode.Belt);
         static readonly Color DimArrow = new Color(0.78f, 0.78f, 0.8f, 0.55f);
 

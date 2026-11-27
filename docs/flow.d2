@@ -222,7 +222,7 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
     advice: "Advice (eval)\nthe best chooser against lane on the test seeds:\nwhen each concept ran and which weighs most" {class: tool}
     films: "Films (films)\nits best and worst test game, filmed\nby the bots' film writer" {class: tool}
     rules: "His balance rules (Rules.cs, make balance-rules)\nIn: balance-rules.json, his words with what to measure and the range\nOut: one line per rule, in range or not, played on copies of the content;\nreport only (out/balance-rules.txt)" {class: tool}
-    reward: "Reward (reward.json, read by Games.Reward)\nIn: each night of a game, and a look at the game as each night starts\n(goods left in the pile, ammo kept, walls on the weakest road, ruins)\nOut: points by term: nights held, the fire, towers fed and kept,\nmonsters let in, the boss's life taken; retired terms kept with their reason" {class: tool}
+    reward: "Reward (reward.json, read by Games.Reward)\nIn: each night of a game, and a look at the game as each night starts\n(goods left in the pile, ammo kept, walls on the weakest road, ruins)\nOut: points by term: nights held, the fire, towers fed and kept,\nmonsters let in, the boss's life taken, soldiers holding monsters up\nand killing raiders, fish and gear spent; retired terms kept with their reason;\nreward-test checks the garrison terms on made up nights" {class: tool}
     reward -> learn: "points of each game"
     learn -> chooser: "weights"
     chooser -> rules: "rules that need the brain"

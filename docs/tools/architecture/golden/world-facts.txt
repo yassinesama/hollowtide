@@ -891,6 +891,7 @@ Units/hero.png
 Units/hero_sword.png
 Units/knight.png
 Units/pyromancer.png
+Units/warrior.png
 unknown.png
 
 ## Pose tables (game copy): poses per file

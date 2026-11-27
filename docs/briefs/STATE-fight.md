@@ -4,7 +4,8 @@
 - economy_time.arrivals now returns (second, kind, life, holder, id): holder is the dome an arrival shelters under; hurts() and domed() are the readers. garrison(rows, base, fire) gives the soldiers out as feed like dicts (by "units").
 - base_from_run follows his belts (fed_by_belts in economy_time.py): junctions, stores with storeMax, refiners (base keys refined:<refiner>:count and :<item>, rates in refined_rates). Test content/tests/test_economy_belts.py.
 - Hero, splash, walls: hero_shooter, targets and bunches, walled and wall_hold in economy_time.py; arrivals carry the rift as their 6th field; base_from_run returns his walls per night as its 7th value. Test content/tests/test_economy_fight.py.
-- Next: when bots land FTT-343, make replay FILE=<his game> NIGHTS=<file>, replace the fixture's night file by the real one, grade both maps and put the pages on the card.
+- Hand loads: base key hand_loads (HeroUnload into a tower during the night), belt_items adds stackMax wood each over the night.
+- After his next full games on the final build: make grade RUN=<game>.jsonl per map, put the pages on the card. His past games (uncommitted content) cannot be graded.
 
 # feed-the-towers-fight: state, 27 Nov, shield giants keep apart (FTT-325, card shield-giant-spread)
 

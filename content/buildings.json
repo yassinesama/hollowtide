@@ -121,7 +121,7 @@
   "barracks": {"repairShare": 0.5, "group": "towers", "key": "U",
     "displayName": "Barracks", "what": "Feed it wood and it keeps a garrison: warriors, then archers, then fire mages. By day they wait inside, at night they run out and fight monsters near it. Fish keeps them out: one soldier per fish that came in during the last minute.",
     "kind": "barracks", "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 5, "cost": {"wood": 90, "plank": 10}, "hp": 400, "tiles": 3, "hopperMax": 20,
-    "maxByLevel": [0, 2, 3], "alertTiles": 14, "leashTiles": 18, "strollTiles": 4, "warriorsPerMonster": 3,
+    "maxByLevel": [0, 2, 3], "alertTiles": 30, "leashTiles": 36, "strollTiles": 4, "warriorsPerMonster": 3,
     "garrison": [
       {"unit": "warrior",    "max": 10, "fromLevel": 2, "in": {"wood": 10}, "seconds": 10},
       {"unit": "archer",     "max": 10, "fromLevel": 2, "in": {"wood": 15}, "seconds": 15},

@@ -87,7 +87,7 @@ namespace Hollowtide.World
             crowd?.Raised(slot, at.x, at.z);
             creatures?.Raised(slot, at);
         }
-        void OnDestroy() { FeelHooks.EnemyRaised -= RaisedFromCorpse; UnhookPortrait(); }
+        void OnDestroy() { FeelHooks.EnemyRaised -= RaisedFromCorpse; FeelHooks.NodePulled -= OnNodePulled; UnhookPortrait(); }
 
         // The rift that attacks tonight: the sim's chosen one when it says (RiftChosen), else any rift with a wave
         // written for tonight (boss nights open both, so both glow).

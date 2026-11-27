@@ -94,6 +94,16 @@ namespace Hollowtide.World
         }
 
         // A named node anywhere under root, or null.
+        // FTT-367: a part by its row word, in any step of the model: "lumber_camp_axe" is found as lumber_camp_axe, lumber_camp_plank_axe, lumber_camp_stone_axe (the four steps of a model each carry their own file name in front of the same part word).
+        public static Transform FindPart(Transform root, string word)
+        {
+            var exact = Find(root, word);
+            if (exact != null || root == null) return exact;
+            int cut = word.LastIndexOf('_');
+            string model = word.Substring(0, System.Math.Max(0, cut)), end = word.Substring(cut + 1);
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith(model) && t.name.EndsWith("_" + end)) return t;
+            return null;
+        }
         public static Transform Find(Transform root, string name)
         {
             if (root == null) return null;

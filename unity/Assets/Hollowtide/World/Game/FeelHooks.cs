@@ -74,6 +74,8 @@ namespace Hollowtide.World
         public static event Action<string, int, Vector3, Vector3> PileSpent;
         // A node ran out. (node id, item, node position, who emptied it: a drill's id or the hero's)
         public static event Action<int, string, Vector3, int> NodeDry;
+        // FTT-367 (rules 146, event NodePulled): a gatherer with no tree left pulled the closest full one onto its spot. (node id, gatherer id, where the tree stood, its new spot in the world); both handlers get the old place from here, since the drawing moves the tree's own place in the same event.
+        public static event Action<int, int, Vector3, Vector3> NodePulled;
         // A hit that did no damage (immune or armoured): the tink, the husk's block. (target id,
         // projectile kind, where)
         public static event Action<int, string, Vector3> Bounced;
@@ -290,6 +292,8 @@ namespace Hollowtide.World
 
         // How much of a node is left, 0 to 1, and its kind ("woods", "stone", an ore). 0 and null when
         // the node is not on the map.
+        // FTT-367: which of the three sizes a node is drawn in now: 0 full (above 75 %), 1 middle, 2 small (under 25 %).
+        public static int NodeSize(int simNodeId) => nodeSize != null ? nodeSize(simNodeId) : 0;
         public static float NodeLeft(int simNodeId) => nodeLeft != null ? nodeLeft(simNodeId) : 0f;
         public static string NodeKind(int simNodeId) => nodeKind?.Invoke(simNodeId);
 
@@ -353,6 +357,8 @@ namespace Hollowtide.World
 
         // Filled by WorldGame.
         internal static Func<int, float> nodeLeft;
+        internal static Func<int, int> nodeSize;
+        internal static Func<int, Vector3> nodePos;   // where the drawing keeps a node now (a pulled tree moves)
         internal static Func<int, string> nodeKind;
         internal static HashSet<string> worksiteKinds, storeKinds;
         internal static Func<int, float> towerRoof;
@@ -617,6 +623,9 @@ namespace Hollowtide.World
                 break;
             case EventTypes.HeroStackFull:
                 HeroStackFull?.Invoke(Name(sim.ItemNames, e.Kind));
+                break;
+            case Hollowtide.Core.World.EventNodePulled:
+                NodePulled?.Invoke(e.Id, e.Other, nodePos != null ? nodePos(e.Id) : at, at);
                 break;
             case EventTypes.NodeDry:
                 NodeDry?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), at, e.Other);

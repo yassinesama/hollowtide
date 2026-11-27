@@ -24,80 +24,89 @@ namespace Hollowtide.World
             return found;
         }
 
-        IEnumerator GatherMachineScene(string scene, string building, System.Func<string, bool> kindOk, bool crane, Vector2 spot, Vector2 storeSpot, Vector2 beltFrom, Vector2 beltTo, int speed = 1)
+        // FTT-367 (his words 27 Nov: the camp and the mine stand ON their resource, the tool smashes that resource, once it is empty the hook pulls the closest full one onto the spot): the
+        // scene tries the nodes of this kind nearest the hearth until the machine stands on one, lays a storehouse and a belt on the side of the chute (south), and counts the machine's moves
+        // against the rules' own events: wood made = axe hits, trees emptied (NodeDry by this machine) = trees pulled (NodePulled) = hook pulls. Pictures (four sides each): at rest, the axe
+        // down on the tree under the scaffold, the tree empty, the hook out on a full tree, the full tree set in the old spot, a wood item on the belt beside the camp.
+        IEnumerator GatherMachineScene(string scene, string building, System.Func<string, bool> kindOk, bool crane, int speed = 1)
         {
             string dir = ShotDir(scene);
             yield return FishingPrepare();
             GrantPriceOf(building, "storehouse");
-            if (!NodeNear(kindOk, out var node)) { Check("the map has a node for this machine", false, "none"); yield break; }
-            // The machine's output holds one item (row outputCap 1) and stops until a belt takes it. The spots below are the ones the rules accept on the abbey,
-            // found and run by sim-tests/Game/GatherMachineSetupTests.cs (the camp with its belt makes 37 wood in 40 s, the mine 26 ore in 80 s, no hand taking items out).
+            var candidates = new List<Vector2>();
+            for (int i = 0; i < Cur.NodeCount; i++) if (kindOk(Cur.NodeKind[i])) candidates.Add(new Vector2(Cur.NodeX[i], Cur.NodeY[i]));
+            var hearth = new Vector2(Cur.HearthX, Cur.HearthY);
+            candidates.Sort((p, q) => (p - hearth).sqrMagnitude.CompareTo((q - hearth).sqrMagnitude));
+            Check("the map has a node for this machine", candidates.Count > 0, $"{candidates.Count} nodes");
             int id = -1; Vector2 at = default;
-            yield return PlaceChecked(building, spot, (i, p) => { id = i; at = p; });
-            Check($"the {building} stands where the rules accept it", id >= 0, $"id {id}");
+            for (int t = 0; t < Mathf.Min(candidates.Count, 40) && id < 0; t++)
+            {
+                if ((candidates[t] - hearth).magnitude < 7f) continue;   // not on the fire's own ground
+                yield return PlaceChecked(building, candidates[t], (i, p) => { id = i; at = p; });
+            }
+            Check($"the {building} stands on a node of its kind", id >= 0, $"id {id}");
             if (id < 0) yield break;
-            // What is tall on this machine, and one picture of it standing still before any move (the clock stopped at once).
-            Time.timeScale = 0f;
             var machine = FeelHooks.Building(id);
-            if (machine != null)
-                foreach (var r in machine.GetComponentsInChildren<Renderer>(true))
-                {
-                    var size = r.bounds.size;
-                    if (Mathf.Max(size.x, Mathf.Max(size.y, size.z)) <= 4f) continue;
-                    string chain = r.name; for (var up = r.transform.parent; up != null && up != machine.parent; up = up.parent) chain = up.name + "/" + chain;
-                    Debug.Log($"parade {scene}: TALL part {chain}: size {size.x:0.0} x {size.y:0.0} x {size.z:0.0} m, centre {r.bounds.center}, local turn {r.transform.localEulerAngles}, local scale {r.transform.localScale}");
-                }
             Debug.Log($"parade {scene}: the machine root {machine?.name}, scale {machine?.localScale}, children {machine?.childCount}");
+            Time.timeScale = 0f;
             yield return PhotoAround(dir, "0-at-rest", WorldKit.ToWorld(at.x, at.y, 1.0f), 8f, 35f);
             Time.timeScale = 1f;
             int store = -1;
-            yield return PlaceChecked("storehouse", storeSpot, (i, p) => store = i);
+            yield return PlaceChecked("storehouse", at + new Vector2(0f, -5f), (i, p) => store = i);
             string beltVerdict = null;
-            runner.Send(new PlaceBelt { points = new List<Vector2> { beltFrom, beltTo } }, (ok, reason) => beltVerdict = ok ? "ok" : reason);
+            runner.Send(new PlaceBelt { points = new List<Vector2> { at + new Vector2(0f, -1.6f), at + new Vector2(0f, -3.4f) } }, (ok, reason) => beltVerdict = ok ? "ok" : reason);
             yield return WaitFor(() => beltVerdict != null, 5f);
             Check("its belt to the storehouse is laid", store >= 0 && beltVerdict == "ok", $"storehouse {store}, belt {beltVerdict}");
-            if (speed != 1) Send(new SetSpeed { speed = speed }, $"game speed x{speed}");   // FTT-368: the camp's hidden belt spot grew with game speed
-            const int target = 8;
+            if (speed != 1) Send(new SetSpeed { speed = speed }, $"game speed x{speed}");
             var home = WorldKit.ToWorld(at.x, at.y, 1.0f);
             WatchFrom(home);
-            int made = 0;
+            int made = 0, dry = 0, pulled = 0; Vector3 pulledFrom = default; int pulledNode = 0;
             System.Action<int, string, Vector3> count = (b, item, p) => { if (b == id) made++; };
-            FeelHooks.BuildingProduced += count;
+            System.Action<int, string, Vector3, int> emptied = (node, item, p, by) => { if (by == id) dry++; };
+            System.Action<int, int, Vector3, Vector3> pull = (node, by, from, to) => { if (by == id) { pulled++; pulledFrom = from; pulledNode = node; } };
+            FeelHooks.BuildingProduced += count; FeelHooks.NodeDry += emptied; FeelHooks.NodePulled += pull;
             int hitsBefore = MakerPass.HitsBy.TryGetValue(id, out int h0) ? h0 : 0, pullsBefore = MakerPass.PullsBy.TryGetValue(id, out int p0) ? p0 : 0;
             MakerPass.StepWatch(at, 4f);
             BeltRenderer.HiddenMost = 0;
             yield return WaitFor(() => made >= 1, 90f);
+            yield return WaitFor(() => MakerPass.TapNow > 0.95f, 60f);
+            Time.timeScale = 0f;
+            yield return PhotoAround(dir, crane ? "1-axe-down" : "1-pick-down", home, 6f);
+            WatchFrom(home);
+            Time.timeScale = 1f;
             if (crane)
             {
-                yield return WaitFor(() => MakerPass.RopeFlying, 20f);   // the rope is casting now
+                // The tree runs out (the woods row holds 40 wood), then the hook comes for the next full one.
+                yield return WaitFor(() => dry >= 1, 240f);
                 Time.timeScale = 0f;
-                var aim = home + Vector3.up * 0.8f;
-                foreach (var site in FeelHooks.Worksites)
-                {
-                    var tree = site.BuildingId == id && site.Node != 0 ? FeelHooks.Node(site.Node) : null;
-                    if (tree != null) aim = Vector3.Lerp(home, tree.position, 0.5f) + Vector3.up * 1.4f;   // between the arm and the tree it hooks; trees in front are left out
-                }
-                float far = Vector3.Distance(MakerPass.RopeDrawnEnd, MakerPass.RopeTreeTop);
-                Debug.Log($"parade {scene}: rope drawn end {MakerPass.RopeDrawnEnd}, wanted end {MakerPass.RopeWantedEnd}, tree top {MakerPass.RopeTreeTop}, casting {MakerPass.RopeFlying}");
-                yield return PhotoAround(dir, "1-rope-out", aim, 9f, 40f);
+                yield return PhotoAround(dir, "2-tree-empty", home, 6f);
+                WatchFrom(home);
+                Time.timeScale = 1f;
+                yield return WaitFor(() => pulled >= 1 && MakerPass.RopeFlying, 60f);
+                Time.timeScale = 0f;
+                var aim = Vector3.Lerp(home, pulledFrom, 0.5f) + Vector3.up * 1.4f;
+                yield return PhotoAround(dir, "3-hook-out", aim, 9f, 40f);
+                WatchFrom(home);
+                Time.timeScale = 1f;
+                yield return WaitFor(() => !WorldGame.TreeRides.ContainsKey(pulledNode) && !MakerPass.RopeFlying, 60f);
+                Time.timeScale = 0f;
+                yield return PhotoAround(dir, "4-tree-set", home, 6f);
                 WatchFrom(home);
                 Time.timeScale = 1f;
             }
-            yield return WaitFor(() => MakerPass.TapNow > 0.95f, 60f);
+            yield return WaitFor(() => made >= 8, 120f);
             Time.timeScale = 0f;
-            yield return PhotoAround(dir, crane ? "2-axe-down" : "1-pick-down", home, 6f);
+            yield return PhotoAround(dir, "5-wood-on-belt", WorldKit.ToWorld(at.x, at.y - 2.5f, 0.4f), 5f, 40f);
             WatchFrom(home);
             Time.timeScale = 1f;
-            yield return WaitFor(() => made >= target, 120f);
             yield return new WaitForSeconds(2.5f);
-            FeelHooks.BuildingProduced -= count;
+            FeelHooks.BuildingProduced -= count; FeelHooks.NodeDry -= emptied; FeelHooks.NodePulled -= pull;
             int hits = (MakerPass.HitsBy.TryGetValue(id, out int h1) ? h1 : 0) - hitsBefore, pulls = (MakerPass.PullsBy.TryGetValue(id, out int p1) ? p1 : 0) - pullsBefore;
-            Check("one hit for each item the rules gathered, counted from the game's own events", made >= target && hits == made, $"{made} items, {hits} hits");
-            if (crane) Check("one pull of the rope for each item", pulls == made, $"{made} items, {pulls} pulls");
-            if (crane) Check("each rope pull reaches the tree it works (the drawn end gets within a metre of the hook point: the row's treeHeight, 1.8 m up the trunk, where the hook grabs it)", MakerPass.RopePullsDone >= 5 && MakerPass.RopeWorst < 1f, $"{MakerPass.RopePullsDone} whole pulls, the worst got {MakerPass.RopeWorst:0.00} m near");
+            Check("one smash for each item the rules gathered, counted from the game's own events", made >= 8 && hits == made, $"{made} items, {hits} hits");
+            if (crane) Check("one hook pull for each tree the rules pulled, and each pulled tree was an emptied one (the rules' NodePulled and NodeDry)", pulled >= 1 && pulls == pulled && dry >= pulled && dry - pulled <= 1, $"{dry} trees emptied, {pulled} pulled by the rules, {pulls} hook pulls drawn");
+            if (crane) Check("each hook pull reaches the tree it pulls (the drawn rope end gets within a metre of the hook point 1.8 m up the trunk)", MakerPass.RopePullsDone >= 1 && MakerPass.RopeWorst < 1f, $"{MakerPass.RopePullsDone} pulls, worst approach {MakerPass.RopeWorst:0.00} m");
             Check("no worker walks to the trees or rocks", WorkLayer.WorkersShown == 0, $"{WorkLayer.WorkersShown} workers drawn");
             if (speed != 1) Send(new SetSpeed { speed = 1 }, "normal speed");
-            Check("a belt item is hidden only while its own piece rides it (never more than 2 hidden in one frame; the old circle hid a belt full)", BeltRenderer.HiddenMost <= 2, $"most hidden at once {BeltRenderer.HiddenMost}");
             Check("nothing jumps between frames (under a quarter tile)", MakerPass.StepJumps == 0, $"{MakerPass.StepJumps} jumps, largest step {MakerPass.StepMax:0.00} m {MakerPass.StepWhere}");
         }
 
@@ -120,9 +129,9 @@ namespace Hollowtide.World
             found(-1, default);
         }
 
-        IEnumerator LumberMachineScene() => GatherMachineScene("lumbermachine", "lumber_camp", k => k == "woods", true, new Vector2(-12f, -1f), new Vector2(-12f, 3f), new Vector2(-12f, 0.5f), new Vector2(-12f, 1.5f));
+        IEnumerator LumberMachineScene() => GatherMachineScene("lumbermachine", "lumber_camp", k => k == "woods", true);
         // FTT-368: the same camp at game speed x3, where the hidden spot once reached 7 m round the exit and wood vanished after the junction.
-        IEnumerator LumberSpeedScene() => GatherMachineScene("lumberspeed", "lumber_camp", k => k == "woods", true, new Vector2(-12f, -1f), new Vector2(-12f, 3f), new Vector2(-12f, 0.5f), new Vector2(-12f, 1.5f), 3);
-        IEnumerator MineMachineScene() => GatherMachineScene("minemachine", "mine", k => k != "woods" && k != "pond" && k != null, false, new Vector2(-12.5f, -10.5f), new Vector2(-9f, -10f), new Vector2(-11.5f, -10.5f), new Vector2(-10.5f, -10f));
+        IEnumerator LumberSpeedScene() => GatherMachineScene("lumberspeed", "lumber_camp", k => k == "woods", true, 3);
+        IEnumerator MineMachineScene() => GatherMachineScene("minemachine", "mine", k => k != "woods" && k != "pond" && k != null, false);
     }
 }

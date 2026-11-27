@@ -11,7 +11,10 @@ namespace Hollowtide.World
     public sealed class LeafyStamp
     {
         sealed class Shape { public readonly List<(InstancedBatch b, Matrix4x4 local)> Trunk = new List<(InstancedBatch, Matrix4x4)>(); public readonly List<(InstancedBatch[] by, Matrix4x4 local)> Clumps = new List<(InstancedBatch[], Matrix4x4)>(); }
-        readonly List<Shape> shapes = new List<Shape>();
+        // FTT-367: by size, 0 full, 1 middle ("_mid"), 2 small ("_small"): art's three sizes of each tree, all drawn at the FULL tree's scale so the small one does not grow back.
+        readonly List<Shape>[] bySize = { new List<Shape>(), new List<Shape>(), new List<Shape>() };
+        List<Shape> shapes => bySize[0];
+        public bool HasSizes => bySize[1].Count > 0 && bySize[2].Count > 0;
         readonly List<(InstancedBatch b, Matrix4x4 local)> patch = new List<(InstancedBatch, Matrix4x4)>();
         public static readonly Color Green = new Color(0.30f, 0.68f, 0.20f), Yellow = new Color(0.95f, 0.82f, 0.30f), Orange = new Color(0.98f, 0.52f, 0.16f);
         public bool Ready => shapes.Count > 0;
@@ -19,6 +22,17 @@ namespace Hollowtide.World
         // 23 Nov), so drawn plain they came out white; they take the summer green, all year (pines keep them). The tiers are open sheets whose
         // undersides the toon outline drew black (the 19:58 pictures): drawn from both sides, no outline.
         public static ModelStamp Pine(float height) => new ModelStamp("tree_conifer", Oak.Picture("oak_palette"), Color.white, height, true).Colour("_leaves", Green).BothSides("_leaves");
+        // FTT-367: the pine in art's middle and small sizes, at the full pine's scale (a size art has not made: null, the caller draws the full one smaller).
+        public static ModelStamp PineSized(float height, int size)
+        {
+            if (size == 0) return Pine(height);
+            string name = size == 1 ? "tree_conifer_mid" : "tree_conifer_small";
+            if (!Oak.Has(name) || !Oak.Has("tree_conifer")) return null;
+            float Tall(string file) { var temp = new GameObject("pine size"); var go = Oak.Make(temp.transform, file); float y = WorldKit.Bounds(go.transform).size.y; Object.Destroy(temp); return y; }
+            float full = Tall("tree_conifer"), part = Tall(name);
+            if (full < 0.01f || part < 0.01f) return null;
+            return new ModelStamp(name, Oak.Picture("oak_palette"), Color.white, height * part / full, true).Colour("_leaves", Green).BothSides("_leaves");
+        }
         public int ClumpsTurned, ClumpsFallen, TreesAdded;   // last frame: the seasons scene and the autumn rustle (sound's "near": "trees")
 
         public LeafyStamp(float height)
@@ -27,23 +41,28 @@ namespace Hollowtide.World
             foreach (var file in new[] { "tree_leafy", "tree_leafy_b", "tree_leafy_c" })
             {
                 if (!Oak.Has(file)) continue;
-                var temp = new GameObject("leafy stamp");
-                var go = Oak.Make(temp.transform, file);
-                var b = WorldKit.Bounds(go.transform);
-                float s = b.size.y > 0.01f ? height / b.size.y : 1f;
-                go.transform.localScale = Vector3.one * s;
-                var toRoot = temp.transform.worldToLocalMatrix;
-                var sh = new Shape();
-                foreach (var mf in go.GetComponentsInChildren<MeshFilter>())
+                float scale = 1f;
+                for (int size = 0; size < 3; size++)
                 {
-                    var r = mf.GetComponent<MeshRenderer>(); if (mf.sharedMesh == null || r == null) continue;
-                    var local = toRoot * mf.transform.localToWorldMatrix;
-                    if (mf.name.Contains("_clump_"))
-                        sh.Clumps.Add((new[] { new InstancedBatch(mf.sharedMesh, leafMats[0], true), new InstancedBatch(mf.sharedMesh, leafMats[1], true), new InstancedBatch(mf.sharedMesh, leafMats[2], true) }, local));
-                    else { var tm = new Material(r.sharedMaterial) { enableInstancing = true }; trunkMats.Add(tm); sh.Trunk.Add((new InstancedBatch(mf.sharedMesh, tm, true), local)); }
+                    string name = size == 0 ? file : file + (size == 1 ? "_mid" : "_small");
+                    if (!Oak.Has(name)) continue;
+                    var temp = new GameObject("leafy stamp");
+                    var go = Oak.Make(temp.transform, name);
+                    if (size == 0) { var b = WorldKit.Bounds(go.transform); scale = b.size.y > 0.01f ? height / b.size.y : 1f; }
+                    go.transform.localScale = Vector3.one * scale;
+                    var toRoot = temp.transform.worldToLocalMatrix;
+                    var sh = new Shape();
+                    foreach (var mf in go.GetComponentsInChildren<MeshFilter>())
+                    {
+                        var r = mf.GetComponent<MeshRenderer>(); if (mf.sharedMesh == null || r == null) continue;
+                        var local = toRoot * mf.transform.localToWorldMatrix;
+                        if (mf.name.Contains("_clump_"))
+                            sh.Clumps.Add((new[] { new InstancedBatch(mf.sharedMesh, leafMats[0], true), new InstancedBatch(mf.sharedMesh, leafMats[1], true), new InstancedBatch(mf.sharedMesh, leafMats[2], true) }, local));
+                        else { var tm = new Material(r.sharedMaterial) { enableInstancing = true }; trunkMats.Add(tm); sh.Trunk.Add((new InstancedBatch(mf.sharedMesh, tm, true), local)); }
+                    }
+                    Object.Destroy(temp);
+                    if (sh.Clumps.Count > 0) bySize[size].Add(sh);
                 }
-                Object.Destroy(temp);
-                if (sh.Clumps.Count > 0) shapes.Add(sh);
             }
             if (Oak.Has("tree_leaves_ground"))
             {
@@ -73,15 +92,16 @@ namespace Hollowtide.World
         public void Clear()
         {
             ClumpsTurned = ClumpsFallen = TreesAdded = 0;
-            foreach (var sh in shapes) { foreach (var t in sh.Trunk) t.b.Clear(); foreach (var c in sh.Clumps) foreach (var b in c.by) b.Clear(); }
+            foreach (var list in bySize) foreach (var sh in list) { foreach (var t in sh.Trunk) t.b.Clear(); foreach (var c in sh.Clumps) foreach (var b in c.by) b.Clear(); }
             foreach (var p in patch) p.b.Clear();
         }
 
         // One tree: at its place and turn (size in `at`), autumn progress p (or winter: bare).
-        public void Add(in Matrix4x4 at, int seed, float p, bool autumn, bool winter)
+        public void Add(in Matrix4x4 at, int seed, float p, bool autumn, bool winter, int size = 0)
         {
             TreesAdded++;
-            var sh = shapes[(int)(Hash(seed, 7) * shapes.Count) % shapes.Count];
+            var of = bySize[size].Count == shapes.Count ? bySize[size] : shapes;   // a size art has not made yet is drawn as the full tree
+            var sh = of[(int)(Hash(seed, 7) * shapes.Count) % shapes.Count];
             foreach (var t in sh.Trunk) t.b.Add(at * t.local);
             float start = Hash(seed, 1) * 0.55f;
             float turned = autumn ? Mathf.Pow(Mathf.Clamp01((p - start) / Mathf.Max(0.01f, 0.85f - start)), 1.4f) : winter ? 1f : 0f;
@@ -104,7 +124,7 @@ namespace Hollowtide.World
 
         public void Draw()
         {
-            foreach (var sh in shapes) { foreach (var t in sh.Trunk) t.b.Draw(); foreach (var c in sh.Clumps) foreach (var b in c.by) b.Draw(); }
+            foreach (var list in bySize) foreach (var sh in list) { foreach (var t in sh.Trunk) t.b.Draw(); foreach (var c in sh.Clumps) foreach (var b in c.by) b.Draw(); }
             foreach (var pt in patch) pt.b.Draw();
         }
     }

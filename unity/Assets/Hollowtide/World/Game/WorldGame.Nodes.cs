@@ -8,6 +8,25 @@ namespace Hollowtide.World
     // The trees, rocks and ore of the map: their colours and models, which ones the player knows, and how each is shown. (Moved as they are out of WorldGame.cs, 20 Nov.)
     public sealed partial class WorldGame
     {
+        // FTT-367: a tree the camp's hook is pulling to the camp's spot, by node id: where it is drawn now and until when (a hook that never comes, a camp out of view, lets it go).
+        public struct Ride { public Vector3 Pos; public float Until; }
+        public static readonly Dictionary<int, Ride> TreeRides = new Dictionary<int, Ride>();
+        static readonly bool newRunRides = PerRun(w => TreeRides.Clear());
+        void OnNodePulled(int node, int building, Vector3 from, Vector3 to)
+        {
+            if (!nodeIndex.TryGetValue(node, out var at)) return;
+            nodeLooks[at].Pos = to; nodeLooks[at].Root.transform.position = to;
+            TreeRides[node] = new Ride { Pos = from, Until = Time.time + 4f };   // stays where it stood until the hook takes it
+        }
+        // FTT-367: what feel asks of the nodes: where one is drawn now, which of the three sizes, and the pull event.
+        void HookNodes()
+        {
+            FeelHooks.nodePos = id => nodeIndex.TryGetValue(id, out var i) ? nodeLooks[i].Pos : Vector3.zero;
+            FeelHooks.nodeSize = id => nodeIndex.TryGetValue(id, out var i) ? (nodeLooks[i].Share > 0.75f ? 0 : nodeLooks[i].Share > 0.25f ? 1 : 2) : 0;
+            FeelHooks.NodePulled += OnNodePulled;
+        }
+        void ExpireRides() { if (TreeRides.Count == 0) return; List<int> gone = null; foreach (var kv in TreeRides) if (kv.Value.Until < Time.time) (gone ??= new List<int>()).Add(kv.Key); if (gone != null) foreach (int k in gone) TreeRides.Remove(k); }
+
         public static Color Hex(string h, Color fallback) => h != null && ColorUtility.TryParseHtmlString(h, out var c) ? c : fallback;
 
         // A node kind's colour, its trees and its boulder are words on its "nodes" row in Looks.json (21 Nov: they were typed here by kind).
@@ -27,15 +46,23 @@ namespace Hollowtide.World
         // One boulder stamp per rock kind, made at 1 m and scaled per node: grey for stone, the
         // ore's own colour for the rest.
         readonly Dictionary<string, ModelStamp> boulderStamps = new Dictionary<string, ModelStamp>();
-        ModelStamp BoulderStamp(string kind)
+        ModelStamp BoulderStamp(string kind, int size = -1)
         {
-            if (boulderStamps.TryGetValue(kind, out var st)) return st;
+            string key = size < 0 ? kind : kind + "#" + size;
+            if (boulderStamps.TryGetValue(key, out var st)) return st;
             var tint = LookTable.NodeIs(kind, "untinted") ? Color.white : Color.Lerp(NodeColor(kind), Color.white, 0.25f) * 1.4f;
-            st = new ModelStamp("World/Hex/" + (LookTable.S(LookTable.Node(kind), "rock") ?? "rock_single_E"), hexTex, tint, 1f);
-            boulderStamps[kind] = st;
+            if (size >= 0)
+            {
+                // FTT-367: art's one rock in three sizes (full, middle, small), modelled at game size: drawn at scale 1, its tint the ore's.
+                string file = size == 0 ? "rock_node" : size == 1 ? "rock_node_mid" : "rock_node_small";
+                var temp = new GameObject("rock size"); var go = Oak.Make(temp.transform, file); float tall = WorldKit.Bounds(go.transform).size.y; Object.Destroy(temp);
+                st = new ModelStamp(file, Oak.Picture("oak_palette"), tint, Mathf.Max(0.05f, tall), true);
+            }
+            else st = new ModelStamp("World/Hex/" + (LookTable.S(LookTable.Node(kind), "rock") ?? "rock_single_E"), hexTex, tint, 1f);
+            boulderStamps[key] = st;
             return st;
         }
-        sealed class NodeLook { public int SimId; public bool Woods, Boulder, Standing, Dead; public string Kind; public Vector3 Pos; public Quaternion Rot; public float Scale = 1f; public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1, Row = -1, Round; public float Left = 1f; }
+        sealed class NodeLook { public int SimId; public bool Woods, Boulder, Standing, Dead; public string Kind; public Vector3 Pos; public Quaternion Rot; public float Scale = 1f; public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1, Row = -1, Round; public float Left = 1f, Share = 1f; }
         readonly List<NodeLook> nodeLooks = new List<NodeLook>();
         readonly Dictionary<int, Transform> nodeRoots = new Dictionary<int, Transform>();
         // A node's sim id to its place in nodeLooks. Its row in the snapshot is look.Row.
@@ -83,7 +110,8 @@ namespace Hollowtide.World
             return false;
         }
         ModelStamp deadTreeStamp;
-        ModelStamp feelPine, feelPineLit, feelStump;
+        ModelStamp feelStump;
+        readonly ModelStamp[] feelPines = new ModelStamp[3], feelPinesLit = new ModelStamp[3];   // FTT-367: the pine in its three sizes, plain and lit; a size art has not made is the full pine drawn smaller
         float leafNowP; bool leafNowAutumn, leafNowWinter;
         LeafyStamp leafyLit;
         // A gatherable tree is a pine (feel's conifer) or leafy: the map's "tree" per node when it names any, else
@@ -131,6 +159,13 @@ namespace Hollowtide.World
         void StampBoulder(NodeLook look, float left, Rect view)
         {
             if (!view.Contains(new Vector2(look.Pos.x, look.Pos.z))) return;
+            if (Oak.Has("rock_node") && Oak.Has("rock_node_mid") && Oak.Has("rock_node_small"))
+            {
+                // FTT-367 (his words: three sizes, full to 75 %, 75 to 25 %, under 25 %): the rules' share left picks one of art's three rocks; spent is the small one flattened.
+                int rockSize = left <= 0f ? 2 : look.Share > 0.75f ? 0 : look.Share > 0.25f ? 1 : 2;
+                BoulderStamp(look.Kind, rockSize).Add(Matrix4x4.TRS(look.Pos, look.Rot, left <= 0f ? new Vector3(0.6f, 0.3f, 0.6f) : Vector3.one));
+                return;
+            }
             var stamp = BoulderStamp(look.Kind);
             // Scaled by the stone left, smoothly (Yassine): full is the whole boulder, it shrinks
             // and flattens as it is mined, and grows back as it regrows; spent: a small stone.
@@ -143,13 +178,14 @@ namespace Hollowtide.World
         void StampTree(NodeLook look, RenderSnapshot s, int want, Rect view, bool feelTrees, bool blink, bool leafyOn, float leafP, bool leafAutumn)
         {
             if (!view.Contains(new Vector2(look.Pos.x, look.Pos.z))) return;
-            if (WorldKit.BlocksView(rig != null ? rig.Cam : null, look.Pos.x, look.Pos.z, 1.5f * look.Scale, 4f * look.Scale)) return;   // a proof picture's clear view
+            var pos = TreeRides.TryGetValue(look.SimId, out var ride) ? ride.Pos : look.Pos;   // FTT-367: a tree the hook is pulling is drawn where the hook has it
+            if (WorldKit.BlocksView(rig != null ? rig.Cam : null, pos.x, pos.z, 1.5f * look.Scale, 4f * look.Scale)) return;   // a proof picture's clear view
             TreesWalked++;
             if (Hollowtide.Bridge.WorkReach.Reaches(look.Pos.x, look.Pos.z, s.NodeRadius[look.Row])) { ReachedTrees++; if (look.Dead) ReachedDead++; if (want == 0) ReachedSpent++; }
             if (look.Dead && want > 0 && Oak.Has("prop_dead_tree"))
             {
                 deadTreeStamp ??= new ModelStamp("prop_dead_tree", Oak.Picture("oak_palette"), Color.white, 3.2f, true);
-                deadTreeStamp.Add(Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale));
+                deadTreeStamp.Add(Matrix4x4.TRS(pos, look.Rot, Vector3.one * look.Scale));
             }
             else if (feelTrees)
             {
@@ -158,19 +194,21 @@ namespace Hollowtide.World
                 // from the node id, about two leafy for one pine. Smaller as it is cut; a stump when spent.
                 bool lit = blink && want > 0 && Hollowtide.Bridge.WorkReach.Reaches(look.Pos.x, look.Pos.z, s.NodeRadius[look.Row]);
                 if (lit) TreesBlinking++;
-                var at = Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale * (want == 3 ? 1f : want == 2 ? 0.78f : want == 1 ? 0.55f : 1f));
+                int size = want == 0 ? 0 : 3 - want;   // 0 full, 1 middle, 2 small
+                bool pine = IsPine(look.SimId), made = pine ? feelPines[size] != null : leafy.HasSizes;   // art's own model of this size exists
+                var at = Matrix4x4.TRS(pos, look.Rot, Vector3.one * look.Scale * (made || want == 3 || want == 0 ? 1f : want == 2 ? 0.78f : 0.55f));
                 if (want == 0) feelStump.Add(at);
-                else if (IsPine(look.SimId)) (lit ? feelPineLit : feelPine).Add(at);
-                else (lit ? leafyLit : leafy).Add(at, look.SimId, leafP, leafAutumn, s.Winter);
+                else if (pine) { var set = lit ? feelPinesLit : feelPines; (set[made ? size : 0] ?? feelPines[0]).Add(at); }
+                else (lit ? leafyLit : leafy).Add(at, look.SimId, leafP, leafAutumn, s.Winter, made ? size : 0);
             }
             else if (blink && want > 0 && Hollowtide.Bridge.WorkReach.Reaches(look.Pos.x, look.Pos.z, s.NodeRadius[look.Row]))
             {
-                litStamps[3 - want].Add(Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale));
+                litStamps[3 - want].Add(Matrix4x4.TRS(pos, look.Rot, Vector3.one * look.Scale));
                 TreesBlinking++;
             }
             else if (leafyOn && want > 0 && (look.SimId * 2654435761u) % 2 == 0)
-                leafy.Add(Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale * (want == 3 ? 1f : want == 2 ? 0.78f : 0.55f)), look.SimId, leafP, leafAutumn, s.Winter);
-            else treeStamps[want == 0 ? 3 : 3 - want].Add(Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale));
+                leafy.Add(Matrix4x4.TRS(pos, look.Rot, Vector3.one * look.Scale * (want == 3 ? 1f : want == 2 ? 0.78f : 0.55f)), look.SimId, leafP, leafAutumn, s.Winter);
+            else treeStamps[want == 0 ? 3 : 3 - want].Add(Matrix4x4.TRS(pos, look.Rot, Vector3.one * look.Scale));
         }
 
         // The old kit's trees, one stamp per look: big tree, smaller, sapling, stump. Drawn plain, and again lit for the blink.
@@ -185,6 +223,7 @@ namespace Hollowtide.World
         void ShowNodes(RenderSnapshot s)
         {
             SyncNodes(s);
+            ExpireRides();
             int n = nodeLooks.Count;
             // Trees: drawn instanced, one stamp per look (big tree, smaller, sapling, stump).
             if (treeStamps == null)
@@ -204,14 +243,15 @@ namespace Hollowtide.World
             if (feelTrees)
             {
                 var pal = Oak.Picture("oak_palette");
-                feelPine ??= LeafyStamp.Pine(3.8f);
-                feelPineLit ??= LeafyStamp.Pine(3.8f);
+                for (int z = 0; z < 3; z++) { feelPines[z] ??= LeafyStamp.PineSized(3.8f, z); feelPinesLit[z] ??= LeafyStamp.PineSized(3.8f, z); }
                 feelStump ??= new ModelStamp("tree_stump", pal, Color.white, 0.6f, true);
                 leafyLit ??= new LeafyStamp(3.4f);
-                feelPine.Clear(); feelPineLit.Clear(); feelStump.Clear(); leafyLit.Clear();
+                for (int z = 0; z < 3; z++) { feelPines[z]?.Clear(); feelPinesLit[z]?.Clear(); }
+                feelStump.Clear(); leafyLit.Clear();
                 float pulseF = 0.5f - 0.5f * Mathf.Cos(Time.unscaledTime * Mathf.PI * 2f);
                 float k = Mathf.Lerp(1f, BlinkBright, pulseF);
-                feelPineLit.Tint(Color.white * k); leafyLit.Brighten(k);
+                for (int z = 0; z < 3; z++) feelPinesLit[z]?.Tint(Color.white * k);
+                leafyLit.Brighten(k);
             }
             // Trees a held lumber camp would reach blink slowly, about once a second (12 Nov, Yassine after guided-wood: the
             // one small gold square was lost among the trees). The same trees drawn by a second set of stamps whose colour
@@ -233,7 +273,9 @@ namespace Hollowtide.World
                 if (look.Row < 0 || look.Row >= s.NodeCount) continue;
                 float left = s.NodeLeft[look.Row];
                 look.Left = left;
-                int want = left <= 0f ? 0 : left > 2f / 3f ? 3 : left > 1f / 3f ? 2 : 1;
+                // FTT-367 (his words: full to 75 %, 75 to 25 %, under 25 %): the three sizes come from the rules' own share left (NodeShare), spent is a stump.
+                float share = s.NodeShare[look.Row]; look.Share = share;
+                int want = left <= 0f ? 0 : share > 0.75f ? 3 : share > 0.25f ? 2 : 1;
                 if (feelDraws && FeelHooks.NodesDrawnByFeel.Contains(look.SimId)) continue;
                 if (look.Boulder)
                 {
@@ -254,7 +296,7 @@ namespace Hollowtide.World
             }
             foreach (var st in treeStamps) st.Draw();
             if (leafyOn) leafy.Draw();
-            if (feelTrees) { feelPine.Draw(); feelPineLit.Draw(); feelStump.Draw(); leafyLit.Draw(); }
+            if (feelTrees) { for (int z = 0; z < 3; z++) { feelPines[z]?.Draw(); feelPinesLit[z]?.Draw(); } feelStump.Draw(); leafyLit.Draw(); }
             if (blink) foreach (var st in litStamps) st.Draw();
             if (deadTreeStamp != null) { deadTreeStamp.Draw(); deadTreeStamp.Clear(); }
             foreach (var st in boulderStamps.Values) { st.Draw(); st.Clear(); }

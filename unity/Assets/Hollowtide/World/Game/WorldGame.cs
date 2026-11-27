@@ -824,6 +824,7 @@ namespace Hollowtide.World
             FeelHooks.RaiseHeroMade(hero.Model); Mark("lights, night, hero"); LoadingStage = "lights, night, hero"; LoadingFraction = 13f / BuildSlicesCount; yield return null;
             FeelHooks.building = id => buildings.Find(id);
             FeelHooks.node = id => nodeRoots.TryGetValue(id, out var t) ? t : null;
+            HookNodes();
             FeelHooks.nodeLeft = id => nodeIndex.TryGetValue(id, out var i) ? nodeLooks[i].Left : 0f;
             FeelHooks.nodeKind = id => nodeIndex.TryGetValue(id, out var i) ? nodeLooks[i].Kind : null;
             FeelHooks.Marks = marks;

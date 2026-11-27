@@ -53,7 +53,7 @@ namespace Hollowtide.World
             public Transform Arm, Balance; public Transform[] Wheels; public Vector3 ArmRest;   // the tool words of the look row (FTT-301): the arm that dips once per item made, wheels and a balance that move while it works
             public float Bed;   // the bed's height in metres (the row's bedMetres), 0 when the machine has none
             public float DipClock = 99f, DipMetres, DipSeconds = 0.4f, DipDelay, ToolAngle;
-            public Transform Tap; public Quaternion TapRest; public float TapDegrees;   // a part that swings down and back once per item made (a hammer): row words "taps", "tapDegrees"
+            public Transform Tap; public Quaternion TapRest; public float TapDegrees, TapUp; public float[] TapDown;   // FTT-367: TapUp (row "tapUp") a tool that waits raised that many degrees and smashes down at each item, to its bottom turn for the size of what it hits (row "tapDown": "full,mid,small");    // a part that swings down and back once per item made (a hammer): row words "taps", "tapDegrees"
             public Transform[] Spins; public float[] SpinRates, SpinAngles;             // parts that turn only while it works: row word "spins" ("part:degrees a second, ...")
             public Transform[] Tips; public string TipEnd; public string Tip;           // arrow tips: one shown, the one the last made item names (row words "tips", "tipEnd")
             public Transform Hang; public Quaternion HangRest; public float HookDrop;   // FTT-315: a part that keeps hanging straight down while its parent swings (a fishing line), and how far the hook hangs below it (row words "hangs", "hookDrop")
@@ -104,6 +104,7 @@ namespace Hollowtide.World
             WarmUp();
             FeelHooks.BeltItemArrived += Arrived;
             FeelHooks.BuildingProduced += Produced;
+            FeelHooks.NodePulled += Pulled;
             FeelHooks.BuildingItemOut += Out;
             live = this;
         }
@@ -114,6 +115,7 @@ namespace Hollowtide.World
         {
             FeelHooks.BeltItemArrived -= Arrived;
             FeelHooks.BuildingProduced -= Produced;
+            FeelHooks.NodePulled -= Pulled;
             FeelHooks.BuildingItemOut -= Out;
             Clear();
             if (live == this) live = null;
@@ -252,6 +254,14 @@ namespace Hollowtide.World
         public static string TipKey(string item, string end) => item != null && end != null && item.EndsWith(end) ? item.Substring(0, item.Length - end.Length) : item;
         public static float TapNow;   // checks: how far down the last swinging part is this frame, 0 up to 1 at the bottom of its swing
         public static float ArmDepthNow, WheelAngleNow;  // checks: how far down the last arm is this frame, and the last wheel's angle
+        static float[] TapDownOf(string word)
+        {
+            if (word == null) return null;
+            var bits = word.Split(','); var list = new float[bits.Length];
+            for (int i = 0; i < bits.Length; i++) float.TryParse(bits[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out list[i]);
+            return list;
+        }
+
         static void ToolParts(Maker m, string kind)
         {
             string dips = FeelKinds.Word(kind, "dips"), turns = FeelKinds.Word(kind, "turns"), swings = FeelKinds.Word(kind, "swings");
@@ -261,7 +271,7 @@ namespace Hollowtide.World
             if (swings != null) m.Balance = Oak.Find(m.Root, swings);
             m.DipDelay = LookTable.F(row, "dipDelay", 0f); m.Bed = LookTable.F(row, "bedMetres", 0f);
             string taps = FeelKinds.Word(kind, "taps");
-            if (taps != null) { m.Tap = Oak.Find(m.Root, taps); if (m.Tap != null) { m.TapRest = m.Tap.localRotation; m.TapDegrees = LookTable.F(row, "tapDegrees", -35f); m.TapDelay = LookTable.F(row, "tapDelay", 0f); m.TapAxis = AxisOf(FeelKinds.Word(kind, "tapAxis")); } }
+            if (taps != null) { m.Tap = Oak.FindPart(m.Root, taps); if (m.Tap != null) { m.TapRest = m.Tap.localRotation; m.TapDegrees = LookTable.F(row, "tapDegrees", -35f); m.TapDelay = LookTable.F(row, "tapDelay", 0f); m.TapAxis = AxisOf(FeelKinds.Word(kind, "tapAxis")); m.TapUp = LookTable.F(row, "tapUp", 0f); m.TapDown = TapDownOf(LookTable.S(row, "tapDown")); } }
             CraneParts(m, kind);
             string hangs = FeelKinds.Word(kind, "hangs");
             if (hangs != null) { m.Hang = Oak.Find(m.Root, hangs); if (m.Hang != null) m.HangRest = Quaternion.Inverse(m.Root.rotation) * m.Hang.rotation; m.HookDrop = LookTable.F(row, "hookDrop", 0.6f); }
@@ -317,7 +327,16 @@ namespace Hollowtide.World
                 DipDeepest = Mathf.Max(DipDeepest, m.DipMetres * down);
                 ArmDepthNow = m.DipMetres * down;
             }
-            if (m.Tap != null && m.Fl == null) { TapNow = Mathf.Sin(Mathf.PI * Mathf.Clamp01((m.DipClock - m.TapDelay) / m.DipSeconds)); m.Tap.localRotation = m.TapRest * Quaternion.AngleAxis(m.TapDegrees * TapNow, m.TapAxis); }
+            if (m.Tap != null && m.Fl == null && m.TapUp != 0f)
+            {
+                // FTT-367 (his words: the tool goes up, smashes down, goes up again, one smash for each thing the rules gather): raised at rest, down fast, back up slowly.
+                float u = Mathf.Clamp01((m.DipClock - m.TapDelay) / m.DipSeconds), shape = u < 0.3f ? Ease(u / 0.3f) : 1f - Ease((u - 0.3f) / 0.7f);
+                int size = FeelHooks.NodeSize(m.Node);
+                float bottom = m.TapDown != null && size < m.TapDown.Length ? m.TapDown[size] : 0f;
+                TapNow = shape;
+                m.Tap.localRotation = m.TapRest * Quaternion.AngleAxis(Mathf.Lerp(m.TapUp, bottom, shape), m.TapAxis);
+            }
+            else if (m.Tap != null && m.Fl == null) { TapNow = Mathf.Sin(Mathf.PI * Mathf.Clamp01((m.DipClock - m.TapDelay) / m.DipSeconds)); m.Tap.localRotation = m.TapRest * Quaternion.AngleAxis(m.TapDegrees * TapNow, m.TapAxis); }
             if (m.Cr != null) CraneMotion(m, dt);
             if (m.Hang != null) m.Hang.rotation = m.Root.rotation * m.HangRest;   // the line swings with the rod and stays hanging straight down
             if (m.Spins != null) for (int n = 0; n < m.Spins.Length; n++) { if (working) m.SpinAngles[n] = Mathf.Repeat(m.SpinAngles[n] + m.SpinRates[n] * dt, 360f); m.Spins[n].localRotation = Quaternion.AngleAxis(m.SpinAngles[n], Vector3.right); }
@@ -511,7 +530,7 @@ namespace Hollowtide.World
             if (m.How == "saw") { Saw(m, item); return; }
             if (m.Fl != null) { ChoreoMade(m, item); return; }
             if (m.How == "rod") { RodMade(m, item); return; }
-            if (m.How == "gather") { GatherMade(m, building); RodMade(m, item); return; }
+            if (m.How == "gather") { RodMade(m, item); return; }
             // The leading item of each lane goes in (the one at the working part, or the next on its way),
             // the mason takes its two stones. Items still in the hopper are not shown, so fewer may go.
             room[0] = 1; room[1] = 1; room[2] = m.How == "wheel" ? 2 : 1;

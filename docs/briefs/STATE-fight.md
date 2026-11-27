@@ -1,3 +1,9 @@
+# feed-the-towers-fight: state, 27 Nov, calculator sizes and grades (FTT-342, card calculator-final)
+
+- content/economy_grade.py: predict (per night on his last game's base, or --base) and grade (his run plus the replay's night file). Pages docs/balance/<map>.html. Test content/tests/test_economy_grade.py, fixture content/tests/fixtures/grade/ (his 26 Nov two gates game cut at day 4; its .nights.jsonl is hand made until FTT-343).
+- economy_time.arrivals now returns (second, kind, life, holder, id): holder is the dome an arrival shelters under; hurts() and domed() are the readers. garrison(rows, base, fire) gives the soldiers out as feed like dicts (by "units").
+- Next: when bots land FTT-343, make replay FILE=<his game> NIGHTS=<file>, replace the fixture's night file by the real one, grade both maps and put the pages on the card.
+
 # feed-the-towers-fight: state, 27 Nov, shield giants keep apart (FTT-325, card shield-giant-spread)
 
 - Rules 144, row word keepApartTiles (EnemyKind.KeepApart, save generation 45), World.Pace.cs KeepsApart, called beside PaceHolds in World.Combat.cs EnemyFightsOrWalks. The shield giant has 12. Commits a3459c86 (rules, test, goldens), 490603e0 (row).

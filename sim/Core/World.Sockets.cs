@@ -53,7 +53,7 @@ namespace Hollowtide.Core
         public static int InSidesFor(BuildingKind k, int rules = RulesNow)
         {
             if (k.Role == BuildingRole.Merge) return Sides.All;
-            if (rules >= RulesMakerSides && k.Role == BuildingRole.Refiner && k.OutSides > 0) return Sides.All & ~k.OutSides;
+            if (rules >= RulesRefinerLanes && k.Lanes > 1 && k.OutSides > 0) return Sides.Rotate(k.OutSides, 180); if (rules >= RulesMakerSides && k.Role == BuildingRole.Refiner && k.OutSides > 0) return Sides.All & ~k.OutSides;   // rules 148: a laned row takes at its back only, one lane per tile
             if (k.InSides >= 0) return k.InSides;
             switch (k.Role)
             {

@@ -49,7 +49,7 @@ namespace Hollowtide.Core
                         }
                     case BuildingRole.Refiner:
                     case BuildingRole.Barracks:
-                        StepRecipe(ref b, k, events);
+                        StepRecipe(ref b, k, events); StepLaneTwo(ref b, k, events);   // rules 148: the second cutter, when lane two is open
                         break;
                     default:
                         StepGivers(ref b, k, dt);   // the unloader, and from rules 123 a store with its own stock
@@ -211,7 +211,7 @@ namespace Hollowtide.Core
         /// <summary>The same, from a place (17 Nov, world: the belt tile it left, so the hop into a tower can be drawn).</summary>
         public bool Insert(ref Building b, int item, EventBuffer events, Vec2 from)
         {
-            if (!Accepts(b, item)) return false;
+            if (LaneTwoTakes(ref b, item, events, from) is bool lane2) return lane2; if (!Accepts(b, item)) return false;   // rules 148: an item for lane two goes to its own stock
             b.ArrivedTick = Tick;
             var bk = Tables.Buildings[b.Kind];
             var role = bk.Role;
@@ -245,18 +245,18 @@ namespace Hollowtide.Core
             {
                 if (!Working(s)) continue;
                 ref Building b = ref Buildings.items[s];
-                if (b.OutTotal == 0) continue;
-                for (int tries = 0; tries < b.OutWayCount && b.OutTotal > 0; tries++)
+                if (b.OutTotal == 0 && !LaneTwoHolds(b)) continue;
+                for (int tries = 0; tries < b.OutWayCount && (b.OutTotal > 0 || LaneTwoHolds(b)); tries++)
                 {
                     var way = b.OutWays[b.OutRoundRobin % b.OutWayCount];
                     b.OutRoundRobin++;
                     // 13 Nov (ui's seed 7, tower 2 starved for 3 minutes): a touching junction pulls the item itself (StepMerges, after this). Its turn
                     // used to be skipped for the next belt, so beside other belts it got nothing until they all filled. On its turn the item waits for it.
                     if (IntoJunction(way)) break;
-                    int item = FirstStocked(b.Out);
+                    bool two = WayIsLaneTwo(b, way); int item = two ? LaneTwoFirst(b) : FirstStocked(b.Out);   // rules 148: each lane gives on its own exit
                     if (item < 0 || !GiveOut(way, item, spacing, b.Pos, events)) continue;
-                    b.Out[item]--;
-                    b.OutTotal--;
+                    if (two) TakeLaneTwoOut(b, item); else { b.Out[item]--;
+                    b.OutTotal--; }
                     // 10 Nov: the out hop plays when the item really leaves, never for one still inside.
                     int to = way.Kind == OutWayKind.BeltStart ? BeltPieces.IdOf(way.Slot) : way.Kind == OutWayKind.Fork ? Splitters.IdOf(way.Slot) : Buildings.IdOf(way.Slot);
                     var at = way.Kind == OutWayKind.BeltStart ? BeltPieces.items[way.Slot].From : way.Kind == OutWayKind.Fork ? Splitters.items[way.Slot].Pos : Buildings.items[way.Slot].Pos;

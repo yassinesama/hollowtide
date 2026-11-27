@@ -71,6 +71,7 @@ namespace Hollowtide.Game
 
         /// <summary>Playing the generic plan: at night the hero fights at the core, with any units called to him.</summary>
         bool genericPlan;
+        bool onNodes;   // FTT-397: camps and mines stand on their node (rules 146)
         int calledOnDay;
 
         /// <param name="keepBuildCircle">12 Nov, the newcomer bot: leave the build circle as a player has it (no DebugBuildRadius), so a screen driven bot that asks this one for a step plays under the player's rules.</param>
@@ -94,40 +95,44 @@ namespace Hollowtide.Game
             if (!keepBuildCircle) sim.Apply(new DebugBuildRadius(0)); // a bot has no hand on the map: it places from anywhere, but what it places takes its time. A command, so a save of it replays.
             if (!buildPlan) return;
             // The first map has its own tuned layout; any other map (a generated one) gets one found from the map itself.
-            if (generic || sim.Map.Key != "maps/first" || GatherersOnNodes()) { genericPlan = true; BuildGenericPlan(); return; } // generic: the difficulty bench plays every map alike
+            onNodes = GatherersOnNodes();   // FTT-397: from rules 146 the hand layout puts each camp and mine on its node (OnNodeAt)
+            if (generic || sim.Map.Key != "maps/first") { genericPlan = true; BuildGenericPlan(); return; } // generic: the difficulty bench plays every map alike
             // A tile is a metre (DESIGN.md, 7 Nov night). Belt points and one tile pieces stand on tile centres (halves), 2 by 2 and 4 by 4
             // buildings on tile corners (whole numbers), 3 by 3 ones on tile centres; walls run along tile edges. A camp or mine gives on
             // any side a belt leads away from.
+            var woodCamp = OnNodeAt("woods", V(-7, 9), 0, out var shift);
             G("wood",                                                                      // a storehouse costs 80 now: the first wood goes straight into the core
-                new PlaceBuilding(ExtractorFor("woods"), V(-7, 9), 0),                       // tiles -8..-7 by 8..9, the north west trees above it
-                new PlaceBelt(L(V(-7.5f, 7.5f), V(-7.5f, 3.5f), V(-2.5f, 3.5f), V(-2.5f, 2.5f))));   // into the core's north side, its door 0 (18 Nov: doors only)
+                woodCamp,                                                                  // tiles -8..-7 by 8..9, the north west trees above it
+                new PlaceBelt(Shifted(shift, V(-7.5f, 7.5f), V(-7.5f, 3.5f), V(-2.5f, 3.5f), V(-2.5f, 2.5f))));   // into the core's north side, its door 0 (18 Nov: doors only)
             // Planks before the arrows (19 Nov night: content's material ladder prices the junction in a plank), and so the core can grow and the forge and the block towers come.
+            var plankCamp = OnNodeAt("woods", V(1, 15), 0, out shift);
             if (Sawmills)
                 G("planks",                                                                // a camp on the light wood north of the core, its sawmill touching it
-                    new PlaceBuilding(ExtractorFor("woods"), V(1, 15), 0),                   // tiles 0..1 by 14..15
-                    new PlaceBuilding("sawmill", V(0.5f, 12.5f), 0),                       // 3 by 3 on tiles -1..1 by 11..13, under the camp
-                    new PlaceBelt(L(V(0.5f, 10.5f), V(0.5f, 3.5f), V(1.5f, 3.5f), V(1.5f, 2.5f))));                     // into the core's north side, over the arrow belt
+                    plankCamp,                                                             // tiles 0..1 by 14..15
+                    new PlaceBuilding("sawmill", V(0.5f, 12.5f) + shift, 0),               // under the camp, moved with it
+                    new PlaceBelt(Shifted(shift, V(0.5f, 10.5f), V(0.5f, 3.5f), V(1.5f, 3.5f), V(1.5f, 2.5f))));     // into the core's north side, over the arrow belt
             else
                 G("planks",                                                                // one wood (15 Nov): the same camp straight into the core
-                    new PlaceBuilding(ExtractorFor("woods"), V(1, 15), 0),
-                    new PlaceBelt(L(V(0.5f, 13.5f), V(0.5f, 3.5f), V(1.5f, 3.5f), V(1.5f, 2.5f))));
+                    plankCamp,
+                    new PlaceBelt(Shifted(shift, V(0.5f, 13.5f), V(0.5f, 3.5f), V(1.5f, 3.5f), V(1.5f, 2.5f))));
+            var arrowCamp = OnNodeAt("woods", V(9, 11), 0, out shift);
             G("arrows",
-                new PlaceBuilding(ExtractorFor("woods"), V(9, 11), 0),                      // tiles 8..9 by 10..11
-                new PlaceBelt(L(V(8.5f, 9.5f), V(8.5f, 6.5f))),
+                arrowCamp,                                                                 // tiles 8..9 by 10..11
+                new PlaceBelt(Shifted(shift, V(8.5f, 9.5f), V(8.5f, 6.5f))),
                 new PlaceBuilding(CommandLog.Junction, V(8.5f, 5.5f), 0),                  // the arrow tower eats wood: one camp, a junction, two towers
                 new PlaceBuilding("arrow_tower", V(-3, -1), 0),                            // beside the core's west side; before its belt: an end with no taker ahead turns into it
                 new PlaceBelt(L(V(7.5f, 5.5f), V(-3.5f, 5.5f), V(-3.5f, 0.5f))),
                 new PlaceBuilding("arrow_tower", V(11, 1), 0),                             // tiles 10..11 by 0..1
                 new PlaceBelt(L(V(9.5f, 5.5f), V(10.5f, 5.5f), V(10.5f, 2.5f))));
             G("stone",                                                                     // a mine on the rocks by the west lane, into the core's west side
-                new PlaceBuilding(ExtractorFor("quarry"), V(-13, 3), 270),
-                new PlaceBelt(L(V(-12.5f, 2.5f), V(-3.5f, 2.5f), V(-3.5f, 1.5f), V(-2.5f, 1.5f))));   // the west side's door 4
+                OnNodeAt("quarry", V(-13, 3), 270, out shift),
+                new PlaceBelt(Shifted(shift, V(-12.5f, 2.5f), V(-3.5f, 2.5f), V(-3.5f, 1.5f), V(-2.5f, 1.5f))));   // the west side's door 4
             G("blocks",                                                                    // a mine on the east rocks, its mason touching it
-                new PlaceBuilding(ExtractorFor("quarry"), V(13, -3), 0),                    // tiles 12..13 by -4..-3
-                new PlaceBuilding("mason", V(10.5f, -3.5f), 90),                           // 3 by 3 on tiles 9..11 by -5..-3, turned: in east from the mine, out west
-                new PlaceBelt(L(V(8.5f, -3.5f), V(2.5f, -3.5f), V(2.5f, -1.5f))));        // into the core's east side
+                OnNodeAt("quarry", V(13, -3), 0, out shift),                               // tiles 12..13 by -4..-3
+                new PlaceBuilding("mason", V(10.5f, -3.5f) + shift, 90),                   // 3 by 3 on tiles 9..11 by -5..-3, turned: in east from the mine, out west; moved with it
+                new PlaceBelt(Shifted(shift, V(8.5f, -3.5f), V(2.5f, -3.5f), V(2.5f, -1.5f))));        // into the core's east side
             var walls = new List<Command>();
-            foreach (var d in new[] { V(-7, 9), V(9, 11) })
+            foreach (var d in new[] { woodCamp.Pos, arrowCamp.Pos })
             {
                 // North, west and east sides of the 2 by 2 camp, a tile out; the south stays open for the belt.
                 walls.Add(new PlaceWall(d + V(-3, 3), d + V(3, 3), "palisade"));
@@ -137,7 +142,7 @@ namespace Hollowtide.Game
             G("palisades", walls.ToArray());
             groups[groups.Count - 1].MinWood = 100;
             G("coal",                                                                      // the forge burns coal: the coal comes before the iron
-                new PlaceBuilding(ExtractorFor("coal"), V(-15, 13), 0),
+                OnNodeAt("coal", V(-15, 13), 0, out _),
                 new PlaceBelt(L(V(-15.5f, 11.5f), V(-15.5f, 6.5f))),
                 new PlaceBuilding(CommandLog.Junction, V(-15.5f, 5.5f), 0),
                 new PlaceBelt(L(V(-16.5f, 5.5f), V(-16.5f, -14.5f), V(-4.5f, -14.5f))),  // down the west side, under the south west trees, to the junction under the forge
@@ -148,13 +153,13 @@ namespace Hollowtide.Game
             G("iron",
                 new PlaceBuilding("forge", V(-3.5f, -12.5f), 180),                         // 3 by 3 on tiles -5..-3 by -14..-12, in south, out north
                 new PlaceBuilding(CommandLog.Junction, V(-3.5f, -14.5f), 0),
-                new PlaceBuilding(ExtractorFor("iron"), V(-3, -17), 180),
+                OnNodeAt("iron", V(-3, -17), 180, out _),
                 new PlaceBelt(L(V(-3.5f, -15.5f), V(-3.5f, -14.5f))));
             // The iron goes up into the core's south side, west of the trees south of it.
             groups[groups.Count - 1].Steps.Add(new PlanStep { Command = new PlaceBelt(L(V(-3.5f, -10.5f), V(0.5f, -10.5f), V(0.5f, -2.5f))) });
             G("frost",
                 new PlaceBuilding("frost_tower", V(19, 1), 0),
-                new PlaceBuilding(ExtractorFor("lapis"), V(19, 7), 0),
+                OnNodeAt("lapis", V(19, 7), 0, out _),
                 new PlaceBelt(L(V(18.5f, 5.5f), V(18.5f, 2.5f))));
             G("flame",                                                                     // both lanes, fed by hand from the pile
                 new PlaceBuilding("flame_tower", V(-11, -3), 0),                           // tiles -12..-11 by -4..-3
@@ -168,6 +173,43 @@ namespace Hollowtide.Game
             int nk = t.NodeKinds.Find(nodeKind);
             foreach (var b in t.Buildings) if (b.Role == BuildingRole.Extractor && b.NodeKinds != null && b.Works(nk)) return b.Name;
             return "drill";
+        }
+
+        /// <summary>
+        /// FTT-397: the gatherer of a node kind at its typed spot; from rules 146 (onNode) moved the least so the nearest free node of that
+        /// kind lies under its footprint. shift says how far it moved, for the pieces that touch it (a sawmill, a mason, its belt's start).
+        /// </summary>
+        PlaceBuilding OnNodeAt(string nodeKind, Vec2 at, int rotation, out Vec2 shift)
+        {
+            string kind = ExtractorFor(nodeKind);
+            shift = V(0, 0);
+            if (!onNodes) return new PlaceBuilding(kind, at, rotation);
+            var st = sim.State;
+            int best = -1; float bestD = float.MaxValue;
+            for (int s = 0; s < st.Nodes.High; s++)
+            {
+                if (!st.Nodes.IsAlive(s) || usedNodes.Contains(s) || st.NodeKindName(st.Nodes.Items[s].Kind) != nodeKind) continue;
+                float d = Vec2.DistSq(st.Nodes.Items[s].Pos, at);
+                if (d < bestD) { bestD = d; best = s; }
+            }
+            if (best < 0) return new PlaceBuilding(kind, at, rotation);
+            usedNodes.Add(best);
+            var n = st.Nodes.Items[best].Pos;
+            var h = sim.World.FootHalf(sim.Content.Tables.FindBuilding(kind), rotation);
+            var p = V(Math.Clamp(at.x, n.x - h.x, n.x + h.x), Math.Clamp(at.y, n.y - h.y, n.y + h.y));
+            shift = p - at;
+            return new PlaceBuilding(kind, p, rotation);
+        }
+
+        /// <summary>FTT-397: a belt from a gatherer that moved by shift: it starts where its start moved to, then joins the typed path (a corner when the move was both ways).</summary>
+        static List<Vec2> Shifted(Vec2 shift, params Vec2[] path)
+        {
+            var l = L(path);
+            if (shift.x == 0 && shift.y == 0) return l;
+            var start = path[0] + shift;
+            if (start.x != path[0].x && start.y != path[0].y) l.Insert(0, V(start.x, path[0].y));
+            l.Insert(0, start);
+            return l;
         }
 
         bool IsExtractor(string kind) { int k = sim.Content.Tables.FindBuilding(kind); return k >= 0 && sim.Content.Tables.Buildings[k].Role == BuildingRole.Extractor; }

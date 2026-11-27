@@ -192,12 +192,28 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_bot_class_in_the_game_assembly_plays_a_day_at_ring_zero()
         {
-            // FTT-371: the first map's hand layout puts its camps beside the trees; from rules 146 the bot plays its generic plan there (slower to start)
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { MaxRing = 0, Rules = World.RulesOnNode - 1 });
+            // FTT-397: today's rules with the live rows' onNode (the frozen content predates it): a camp or mine stands on its node, and the
+            // first map's hand layout reads the nodes and puts each on one, not the slower generic plan
+            var c = G.Content();
+            c.Buildings["lumber_camp"]!["onNode"] = true;
+            c.Buildings["lumber_camp"]!["pullTiles"] = 8;
+            c.Buildings["mine"]!["onNode"] = true;
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), c, 1, new SimOptions { MaxRing = 0 });
+            Assert.True(sim.World.OnNodeNow(sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding("lumber_camp")]));
             var bot = new Bot(sim, bossLane: true, feedByHand: true);
             for (int i = 0; i < 20 * 180; i++) { bot.Step(); sim.Tick(); }   // 19 Nov night: a sawmill first now (the junction costs a plank)
             Assert.True(bot.Log.Any(l => l.Contains("arrow_tower")), string.Join(" | ", bot.Log));
             Assert.True(sim.State.Buildings.Count >= 5, $"{sim.State.Buildings.Count} buildings: " + string.Join(" | ", bot.Log.TakeLast(12)));
+            int gatherers = 0;   // every camp and mine it built stands on a node it holds
+            for (int s = 0; s < sim.State.Buildings.High; s++)
+            {
+                if (!sim.State.Buildings.IsAlive(s)) continue;
+                var b = sim.State.Buildings.Items[s];
+                if (sim.Content.Tables.Buildings[b.Kind].Role != BuildingRole.Extractor) continue;
+                gatherers++;
+                Assert.True(b.NodeSlot >= 0 && sim.State.Nodes.Items[b.NodeSlot].OccupiedBy == b.Id, $"{sim.Content.Tables.Buildings[b.Kind].Name} at {b.Pos} holds no node");
+            }
+            Assert.True(gatherers >= 2, $"{gatherers} gatherers: " + string.Join(" | ", bot.Log));
         }
     }
 

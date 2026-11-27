@@ -1171,6 +1171,7 @@ namespace Hollowtide.Game
                 case "card":
                     if ((arg == "pause" && c is SetPaused) || (arg == "reinforce" && c is UpgradeBuilding) || (arg == "target" && c is SetTargetRule)) return true;
                     if (arg == "makegate" && c is MakeGate) return true;   // 19 Nov night: the card's Make gate button (ui's token)
+                    if (arg == "repair" && c is RepairBuilding) return true;   // the repair step's card:repair: a hurt tower or building is mended by R like a wall (a78a0a2a wrote the token, nothing ever let the command through)
                     if (arg == "turn" && c is MoveBuilding mt && TurnsInPlace(mt, null)) return true;   // 19 Nov night: the card's turn (rules 78)
                     break;
             }

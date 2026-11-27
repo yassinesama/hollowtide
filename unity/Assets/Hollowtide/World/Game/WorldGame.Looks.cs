@@ -172,7 +172,7 @@ namespace Hollowtide.World
         }
         static Material NoSnowItem(Material m) { if (m != null && m.HasProperty("_NoSnow")) m.SetFloat("_NoSnow", 1f); return m; }
 
-        static BeltRenderer.ItemLook? OakItem(string name, Color c)
+        internal static BeltRenderer.ItemLook? OakItem(string name, Color c)   // internal: the icon maker draws an item from the same model the belts do (FTT-329)
         {
             // 18 Nov (design): arrows ride as a tied packet lying flat, feel's item_<name>_bundle when it is in the art table.
             string file = "item_" + name;

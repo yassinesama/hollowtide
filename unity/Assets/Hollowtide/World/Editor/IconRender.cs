@@ -706,7 +706,9 @@ namespace Hollowtide.World.Editor
             string path = LookTable.S(row, "model");
             if (path != null && !LookTable.Is(row, "iconPlain"))
                 return WorldKit.Model(r, path, LookTable.Is(row, "kitTexture") ? tex : null, LookTable.ItemTint(item, c), LookTable.F(row, "iconSize", 1.2f));
-            var look = WorldGame.ItemLook(item, c, null, true);
+            // The model the belts draw (item_<id> in the art table) before the plain shape: an item with a model never gets the fallback disc (FTT-329:
+            // the fish came out a blue disc though item_fish was in the art table).
+            var look = WorldGame.OakItem(item, c) ?? WorldGame.ItemLook(item, c, null, true);
             if (row?["iconStack"] is JArray stack)
             {
                 var pieces = new (Vector3 at, float turn)[stack.Count];

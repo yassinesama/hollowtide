@@ -328,8 +328,9 @@ HOLD_CAMP_GROVE = (8.5, -7.5)  # a camp on its middle tree, its belt to the towe
 HOLD_NIGHTS = [(1, 2, 40, 20), (2, 4, 40, 20), (3, 4, 40, 15), (4, 4, 80, 15), (5, 5, 80, 15), (6, 6, 80, 15)]
 # The second wave (8 Nov evening, from night 5 since 11 Nov): the new enemies come with the runners.
 # (enemy, count) a night, one group each, after the runners.
-HOLD_EXTRAS = {5: [("bone_archer", 8), ("mire_eel", 8), ("carrion_kite", 6), ("drowned", 6), ("shield_husk", 4)],
-               6: [("bone_archer", 10), ("mire_eel", 10), ("carrion_kite", 8), ("drowned", 8), ("shield_husk", 6)]}
+# 26 Nov (FTT-294, his "add fewer of them but way more tanky"): the shield giant has three times its life, so a third as many (4 and 6 were).
+HOLD_EXTRAS = {5: [("bone_archer", 8), ("mire_eel", 8), ("carrion_kite", 6), ("drowned", 6), ("shield_husk", 1)],
+               6: [("bone_archer", 10), ("mire_eel", 10), ("carrion_kite", 8), ("drowned", 8), ("shield_husk", 2)]}
 # Twelve nights, four seasons of three (8 Nov night, the whole game on one map): past night 6 every row is about a quarter
 # bigger each night, the golem (ring 3) comes from night 7, and five bosses come out of the one rift. Every enemy is also
 # 6 percent stronger each night (nightlyStrength, the sim scales hp and damage by it to the power of night minus 1).

@@ -317,7 +317,7 @@
   ],
   "measured": true,
   "computed": true,
-  "how": "Ballista mast with iron arrow: 760 a hit against 600 hp, 1 hit, 2.4 s each, 1 ammo a kill | Pyromancer: 9 a hit against 600 hp, 67 hits, 44.4 s each",
+  "how": "Ballista mast with iron arrow: 760 a hit against 1800 hp, 3 hits, 7.1 s each, 3 ammo a kill | Pyromancer: 9 a hit against 1800 hp, 200 hits, 133.3 s each",
   "needsSim": [
    "ballista_mast+iron_arrow",
    "ballista_mast+stone_arrow",

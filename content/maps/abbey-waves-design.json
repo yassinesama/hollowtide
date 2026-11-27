@@ -650,7 +650,7 @@
     },
     {
      "enemy": "shield_husk",
-     "count": 5,
+     "count": 2,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 20
@@ -806,7 +806,7 @@
     },
     {
      "enemy": "shield_husk",
-     "count": 6,
+     "count": 2,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 20
@@ -1003,7 +1003,7 @@
     },
     {
      "enemy": "shield_husk",
-     "count": 5,
+     "count": 2,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 20
@@ -1177,7 +1177,7 @@
     },
     {
      "enemy": "shield_husk",
-     "count": 8,
+     "count": 3,
      "groups": 1,
      "delaySeconds": 55,
      "secondsApart": 0
@@ -1242,7 +1242,7 @@
     },
     {
      "enemy": "shield_husk",
-     "count": 4,
+     "count": 1,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 40
@@ -1406,7 +1406,7 @@
     },
     {
      "enemy": "shield_husk",
-     "count": 8,
+     "count": 3,
      "groups": 1,
      "delaySeconds": 55,
      "secondsApart": 0
@@ -1483,7 +1483,7 @@
     },
     {
      "enemy": "shield_husk",
-     "count": 4,
+     "count": 1,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 40
@@ -1630,7 +1630,7 @@
     },
     {
      "enemy": "shield_husk",
-     "count": 8,
+     "count": 3,
      "groups": 1,
      "delaySeconds": 55,
      "secondsApart": 0
@@ -1707,7 +1707,7 @@
     },
     {
      "enemy": "shield_husk",
-     "count": 5,
+     "count": 2,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 40

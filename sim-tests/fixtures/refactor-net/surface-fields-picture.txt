@@ -363,4 +363,9 @@ Single[] WallToX
 Single[] WallToY
 Int32 WallVersion
 Single WaveMultiplier
+Boolean[] BuildingBellRinging (property)
+Boolean[] BuildingDoorOpen (property)
+Int32[] BuildingGarrisonInside (property)
+Int32[] BuildingGarrisonUnit (property)
+Int32[] UnitBarracks (property)
 Boolean Winter (property)

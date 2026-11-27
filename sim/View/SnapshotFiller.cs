@@ -142,7 +142,7 @@ namespace Hollowtide.View
             FillWalls(s);
             FillTraps(s);
             s.HeroPullingLever = sim.State.PullingLever;
-            FillBuildings(s);
+            FillBuildings(s); FillGarrison(s);   // FTT-331, SnapshotFiller.Garrison.cs: after the buildings and units it reads
             FillSites(s);
             FillFog(s);
             FillCards(s);

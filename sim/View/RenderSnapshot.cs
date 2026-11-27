@@ -439,7 +439,7 @@ namespace Hollowtide.Bridge
             BuildingAmmoItem = new int[caps.Buildings * MaxAmmo]; BuildingAmmoShots = new int[caps.Buildings * MaxAmmo]; BuildingAmmoMaxShots = new int[caps.Buildings * MaxAmmo];
             BuildingMaxHp = new float[caps.Buildings]; BuildingRallyX = new float[caps.Buildings]; BuildingRallyY = new float[caps.Buildings]; BuildingRule = new byte[caps.Buildings];
             BuildingX = new float[caps.Buildings]; BuildingY = new float[caps.Buildings]; BuildingHalf = new float[caps.Buildings]; BuildingReach = new float[caps.Buildings];
-            BuildingHp01 = new float[caps.Buildings]; BuildingProgress = new float[caps.Buildings];
+            BuildingHp01 = new float[caps.Buildings]; BuildingProgress = new float[caps.Buildings]; MakeGarrison(caps);   // FTT-331, RenderSnapshot.Garrison.cs
         }
     }
 

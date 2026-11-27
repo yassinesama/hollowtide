@@ -91,6 +91,7 @@ Hollowtide.Bridge.RenderSnapshot.MaxBurningWalls = 4096
 Hollowtide.Bridge.RenderSnapshot.MaxChecklist = 6
 Hollowtide.Bridge.RenderSnapshot.MaxCorpses = 256
 Hollowtide.Bridge.RenderSnapshot.MaxDoors = 64
+Hollowtide.Bridge.RenderSnapshot.MaxGarrison = 4
 Hollowtide.Bridge.RenderSnapshot.MaxHoppers = 4
 Hollowtide.Bridge.RenderSnapshot.MaxNightGroups = 8
 Hollowtide.Bridge.RenderSnapshot.MaxRuins = 1024

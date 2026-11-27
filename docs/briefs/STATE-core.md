@@ -272,9 +272,18 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - StoreJunctionTests sets the arrow tower's wood storeMax to 100 (live 30) so the twelve fit.
 - make sim-test 1586 green, make sim-on-live-content 1538 green, 0 red.
 
+## Landed 27 Nov: FTT-307 barracks garrison, slice 1 (6725b5cd, no rules level, save generation 41)
+
+- A barracks row with "garrison": [{unit, max, fromLevel, in, seconds}] (World.Garrison.cs): each entry is a unit recipe (Recipe.Max, Recipe.FromLevel; BuildingKind.Garrison). It makes the first entry in order with alive below wanted, open at the fire's level (World.UnlockLevel), items in. A dead soldier is made again. It takes an item only while still needed, up to its hopper. Soldiers (World.soldierOf, unit id to barracks id) do not count in OrdinaryUnitCount.
+- Wanted counts: World.garrisonWanted (barracks id to a count per entry; absent: the most). Order SetGarrisonWanted(BarracksId, Unit, Count), refused outside 0 to max with "outside_garrison".
+- Picture: BuildingCard.Garrison (Unit, Alive, Wanted, Most per entry) and BuildingCard.ToCome (items still to come, the hopper taken off).
+- Barracks per fire level: the row's maxByLevel [0, 2, 3]; no new code.
+- A row without "garrison" keeps the old recipes in turns. Live content has no garrison row yet: content writes it with the warrior unit row (proposal.json).
+- Next: FTT-323 barracks-night (inside by day, dusk stroll, night alert and leash, wreck, night figures), then FTT-324 barracks-fish.
+
 ## Open
 
-- Next jobs: barracks-rules (FTT-307, the lead's next), FTT-102, FTT-122, FTT-123.
+- Next jobs: FTT-323 barracks-night, FTT-324 barracks-fish, FTT-102, FTT-122, FTT-123.
 - Tier fields for extractors and refiners: speed, hopperMax, outputCap.
 - Belt tiers: code after shift-audit's yes (docs/why/BeltTiers.md).
 - Bots and the calculator still think of the pile as one place; they still work (the total pays), but a bot never builds storehouses for stock. The lead tells their owners.

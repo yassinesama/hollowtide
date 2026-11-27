@@ -18,11 +18,11 @@ import bpy
 ROOT = "/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/"
 W = ROOT + "docs/art/"
 ART = ROOT + "unity/Assets/Hollowtide/Art/"
-KINDS = (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []) or ["sawmill"]
+KINDS = (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []) or ["sawmill", "mason", "forge", "combiner"]
 ITEMS = ART + "Models/oak/"
 BELT = ART + "Feel/belts/belt_straight.glb"
 LINE_PICS = os.environ.get("LINE_PICS") or ROOT + "docs/playtest/2026-11-27-refiner-line/"
-REFERENCE = {"sawmill": W + "reference/his-sawmill-reference-a-2026-11-27.png"}
+REFERENCE = W + "reference/his-sawmill-reference-a-2026-11-27.png"     # his picture every kind is held against
 bpy.ops.wm.read_factory_settings(use_empty=True)
 NO_BUILD = True
 for f in ("build_wood_set.py", "soft_glow.py", "build_towers.py", "build_levels.py", "build_missiles.py", "build_arrow_tower.py",
@@ -34,7 +34,10 @@ oak.material("oak", palette)
 oak.material("oak_tread", slats)
 
 # what rides: (item, z); before the blade, under it, after it
-RIDING = {"sawmill": [("item_wood", 1.55), ("item_wood", 0.75), ("item_wood", 0.08), ("item_plank", -0.7), ("item_plank", -1.5)]}
+RIDING = {"sawmill": [("item_wood", 1.55), ("item_wood", 0.75), ("item_wood", 0.08), ("item_plank", -0.7), ("item_plank", -1.5)],
+          "mason": [("item_stone", 1.55), ("item_stone", 0.75), ("item_stone", 0.1), ("item_block", -0.45), ("item_block", -1.5)],
+          "forge": [("item_iron_ore", 1.55), ("item_coal", 0.78), ("item_iron_ore", 0.25), ("item_iron", -0.32), ("item_iron", -1.5)],
+          "combiner": [("item_wood", 1.55), ("item_stone", 0.78), ("item_wood", 0.18), ("item_stone_arrow", -0.38), ("item_stone_arrow", -1.5)]}
 
 
 def pose(kind, objs):
@@ -48,6 +51,21 @@ def pose(kind, objs):
         s.location.x -= SLAB_MOVE[0] * 0.45                              # Blender x is game -x
         s.location.y -= SLAB_MOVE[2] * 0.45
         s.location.z += SLAB_MOVE[1] * 0.45
+    elif kind == "mason":                # the stamp down on the stone, the rocker following (game z is Blender -y)
+        objs[f + "_stamp"].location.z -= STAMP_TRAVEL
+        objs[f + "_rocker"].rotation_euler.y = -math.radians(ROCK_DOWN)
+        objs[f + "_grind"].rotation_euler.z = math.radians(20.0)
+    elif kind == "forge":                # the hammer down on the iron, the bellows lifted
+        objs[f + "_hammer"].rotation_euler.y = -math.radians(HAMMER_DOWN)
+        objs[f + "_cam"].rotation_euler.y = -math.radians(25.0)
+        objs[f + "_bellows"].rotation_euler.y = -math.radians(BELLOWS_UP)
+    elif kind == "combiner":             # the press down on the shaft, the handle and the feather wheel turned
+        objs[f + "_press"].location.z -= PRESS_TRAVEL
+        objs[f + "_handle"].rotation_euler.z = math.radians(50.0)
+        objs[f + "_feather"].rotation_euler.x = math.radians(25.0)
+        for o in objs.values():
+            if "_tip_" in o.name and not o.name.endswith("_tip_stone"):
+                o.hide_render = True
 
 
 def make(kind, step):
@@ -146,7 +164,7 @@ for kind in KINDS:
     camera(5.2, 0.55, PITCH_46, -20.0)
     q = LINE_PICS + "%s_game_cam.png" % kind
     shoot(q)
-    subprocess.run(["python3", W + "ballista/strip.py", LINE_PICS + "%s_game.png" % kind, q, REFERENCE[kind]], check=True)
+    subprocess.run(["python3", W + "ballista/strip.py", LINE_PICS + "%s_game.png" % kind, q, REFERENCE], check=True)
     os.remove(q)
     # the four steps side by side
     clear()

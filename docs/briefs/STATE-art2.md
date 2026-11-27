@@ -1,15 +1,22 @@
 # STATE-art2 (feed-the-towers-art2), 27 Nov 2026
 
-## Card FTT-396 refiner-lane-models (27 Nov, in review, look)
-- The sawmill, mason, forge and arrow maker remade as 2 tiles wide and 1 deep, one belt lane per tile. Each lane IS a straight belt through the building: band at 0.24, 0.8 wide, the belt's own side beams (0.4 to 0.49 off the lane's middle, top 0.285), so a straight belt behind and in front meets it with no step and no gap. The lane's band is its own part and scrolls.
-- Builder: docs/art/refiners/build_refiners.py. Its header is the contract for world (FTT-372): coordinates, lanes, item path, part names, joints, which way each tool moves. Export and pictures: docs/art/refiners/refiners_headless.py (`-- sawmill mason forge combiner`, REFINERS_OUT to write elsewhere, REFINERS_PICS_ONLY=1 for pictures only).
-- Files: unity/Assets/Hollowtide/Art/Feel/refiners/<kind>_lanes.glb, _plank, _stone, _iron, for sawmill, mason, forge, combiner (16 files). New names on purpose: combiner.glb, mason.glb and forge.glb already exist in Models/oak, and the art table finds models by name. Unity makes the folder and file .meta files on its next import; commit them then. Nothing draws them yet: world's look rows still point at the old models (FTT-372).
-- No turn: the in side is the back (+z, north), the out side the front (-z, south), as content's "in"/"out". Lane 1 at x -0.5, lane 2 at x +0.5. Lane 2's tools are there in every step; world keeps every _2 part still below the iron step.
-- Item path per lane, level at y 0.24: in at z +0.5, worked at the kind's WORK points (sawmill blade z 0; mason stamp z 0; forge fire z 0.22 then hammer z -0.2; arrow maker press z 0.12 then feather wheel z -0.3), out at z -0.5.
-- Moving parts (N = 1 or 2): every kind has _tread_N and _wheel_N (spins about local x). Sawmill _arm_N slides down local y by 0.47, _blade_N its child spins about x. Mason _stamp_N slides down 0.36. Forge _fire_N glows (still), _hammer_N swings about local x by 38 degrees to hit, _smoke an empty at the chimney top. Arrow maker _press_N slides down 0.3, _feather_N spins about x, _tip_<stone|iron|fire|stun>_N show the one the lane makes.
-- Pictures (not in git): docs/playtest/2026-11-27-refiner-lanes. Per kind: _steps (four steps), _wood_sides and _iron_sides (south, east, north, west; south and north square to the belts), _path (the item in, worked, out).
+## Card FTT-402 refiner-rich-look (27 Nov, in review, look)
+- His rule (through the lead): a refiner is ONE belt wide; only one entry tile and one exit tile connect, straight across; everything else is decoration and must not read as belt. Ballista quality (oak kit, many details, moving parts that show the work), his sawmill pictures as the reference (docs/art/reference/his-sawmill-reference-a and -b).
+- Footprint fixed with the lead, map and world: 1 tile across the belt, 2 along it; x -0.5..0.5, z -1..1; in at (0, 0.24, 1) north, out at (0, 0.24, -1) south. The band, beams and height are a straight belt's, so the belts north and south meet it flush. The side yard (west) and the pulley or cam (east) hang over the sides as look only.
+- Builder: docs/art/refiners/build_line.py. Its header is the contract (footprint, path, parts, MOVES per kind with each moving part's motion). Export and pictures: docs/art/refiners/line_headless.py (`-- sawmill mason forge combiner`, LINE_OUT=<folder> required for the export, LINE_PICS_ONLY=1 for pictures only).
+- Files: unity/Assets/Hollowtide/Art/Feel/refiners/<kind>_line.glb, _plank, _stone, _iron (16 files, kind = sawmill, mason, forge, combiner). Unity makes the .meta files on its next import; commit them then (FTT-402 first). Nothing draws them yet: world's look rows still point at the two-lane _lanes models (FTT-372 must move to the _line files and the 1 by 2 footprint; map and content must agree on the footprint).
+- Every kind shares cabin(): a west wall (log, stone, brick or plank), an open east side on posts so the work is seen, two framed belt mouths (posts, lintel, brass arrow), a plank roof whose colours tell the kinds apart (sawmill wood, mason slate, forge clay, arrow maker straw) in the wood and plank steps. Stone footing from the stone step, iron straps on the iron step.
+- Moving parts: sawmill _blade, _carriage, _slab, _pulley, _dust; mason _stamp, _rocker, _grind, _chips; forge _fire, _hammer, _cam, _bellows, _smoke, _sparks; arrow maker _press, _handle (child of the press), _feather, _tip_<stone|iron|fire|stun>. Every kind has _frame and _tread (2 m band, V 0 to 2).
+- Pictures (not in git): docs/playtest/2026-11-27-refiner-line, per kind _game (play camera beside his picture), _sides (four sides, south and north square to the belt), _steps.
+- The two-lane models of FTT-396 (*_lanes.glb) are still in the folder and still what the game draws; retire them once world draws the _line ones.
+
+## Tools
+- docs/art/search_polypizza.py <words>: lists CC0 models on Poly Pizza (id, title, author). docs/art/fetch_polypizza.py downloads them (CC0 only) into vendor/ outside the repo. kenney.nl refuses scripted downloads (403).
+- docs/art/refiners/parts_sheet.py: free parts side by side (PARTS_FIT=1 scales each to 1 m). inspect_part.py: one model's meshes and four sides.
+- The free sheds, fences and logs from Poly Pizza did not match the oak look; the lines are all oak kit.
 
 ## Gotchas
-- build_levels.py (loaded by every wood-set headless script) sets a global PICS; a script that names its own pictures folder PICS gets it overwritten. Mine is REFINER_PICS.
-- In the pictures, a turn about game x is a turn about Blender -x: the forge hammer comes down with +HAMMER_DOWN in Blender.
-- The four steps differ only by the case (posts, rails, walls, sleepers) and the forge's bricks; the lanes stay wood belt bands in every step, as the belts' own steps are a separate choice of the player.
+- build_levels.py (loaded by every wood-set headless script) sets a global PICS; name a pictures folder something else.
+- In the pictures, a turn about game z is a turn about Blender -y (the forge hammer and the mason rocker use -angle on rotation_euler.y), a turn about game x is about Blender -x.
+- An item is at most 0.42 tall (top 0.66) and 0.25 to each side of the line: every tool rests above 0.66 and side tools stay outside 0.25.
+- The Blender MCP (live Blender) was not running; everything here runs headless with Blender -b.

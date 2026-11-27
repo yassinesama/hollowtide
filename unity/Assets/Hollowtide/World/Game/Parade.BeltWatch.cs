@@ -105,6 +105,9 @@ namespace Hollowtide.World
             }
         }
 
+        // The rules' own step test: true when one item moved more than 0.6 m in one rules tick.
+        static bool RulesJumped(float dx, float dy) => dx * dx + dy * dy > 0.36f;
+
         IEnumerator BeltWatchScene()
         {
             // parade limit: 400
@@ -115,7 +118,7 @@ namespace Hollowtide.World
             Check("the base stands with a gatherer, a refiner and a belt piece", built.Contains("lumber_camp") || built.Contains("mine"), string.Join(", ", built));
             Send(new SetSpeed { speed = 3 }, "game speed x3");
             var rig = WorldGame.Current.Rig;
-            int totalJumps = 0, simSteps = 0, shots = 0, hiddenFrames = 0, windows = 0; float worstHidden = 0;
+            int totalJumps = 0, simSteps = 0, simLooked = 0, shots = 0, hiddenFrames = 0, windows = 0; float worstHidden = 0;
             foreach (int wait in new[] { 60, 45, 45 })
             {
                 yield return new WaitForSecondsRealtime(wait / 3f);
@@ -148,7 +151,8 @@ namespace Hollowtide.World
                     for (int i = 0; i < Cur.BeltItemCount; i++)
                     {
                         float sx = Cur.ItemX[i] - Cur.ItemPrevX[i], sy = Cur.ItemY[i] - Cur.ItemPrevY[i];
-                        if (sx * sx + sy * sy > 0.36f && simSteps++ < 40) Debug.Log($"parade {scene}: RULES STEP {Mathf.Sqrt(sx * sx + sy * sy):0.00} m at ({Cur.ItemX[i]:0.0}, {Cur.ItemY[i]:0.0}) tick {Cur.Tick}: {BeltPlace(WorldKit.ToWorld(Cur.ItemX[i], Cur.ItemY[i]))}");
+                        simLooked++;
+                        if (RulesJumped(sx, sy) && simSteps++ < 40) Debug.Log($"parade {scene}: RULES STEP {Mathf.Sqrt(sx * sx + sy * sy):0.00} m at ({Cur.ItemX[i]:0.0}, {Cur.ItemY[i]:0.0}) tick {Cur.Tick}: {BeltPlace(WorldKit.ToWorld(Cur.ItemX[i], Cur.ItemY[i]))}");
                     }
                     if (MakerPass.StepJumps > jumpsSeen)
                     {
@@ -172,6 +176,8 @@ namespace Hollowtide.World
             }
             Send(new SetSpeed { speed = 1 }, "normal speed");
             MakerPass.StepRate = 0f;
+            Check("the rules step test is armed: it fires on a planted 1 m step, stays quiet on a 0.2 m one, and looked at items", RulesJumped(1f, 0f) && !RulesJumped(0.2f, 0f) && simLooked > 1000, $"{simLooked} item looks");
+            Check("the rules themselves never move a belt item more than 0.6 m in a tick", simSteps == 0, $"{simSteps} rules steps (the jumps are then in the drawing)");
             Check("no belt item the rules hold is left out of the drawing (no hide spot ever holds one back)", hiddenFrames == 0, $"{hiddenFrames} frames with a hidden item, up to {worstHidden:0} at once");
             Check("the whole watch found no jump, teleport or disappearance", totalJumps == 0, $"{totalJumps} jumps over {windows} stretches, {shots} pictures in {dir}");
         }

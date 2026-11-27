@@ -42,9 +42,8 @@ namespace Hollowtide.World
             p.LeaveAt = Time.time + remaining + LeaveSeconds;
             if (remaining <= 0f) return;
             var exitTile = m.Root.position + way * (m.Half + 0.5f);
-            // The spot rides on at belt speed (the fish below follows the belt item the same way): it holds that one item, not the belt round it.
-            float speed = 1.5f * FeelHooks.BeltSpeedScale * Mathf.Max(1, FeelHooks.GameSpeed);
-            BeltRenderer.HideRiding(new Vector2(exitTile.x, exitTile.z), new Vector2(way.x, way.z) * speed, 0.75f, remaining + LeaveSeconds);
+            // The spot follows the one belt item that left, round corners too (the fish below follows it): it holds that item, not the belt round it.
+            BeltRenderer.HideRiding(new Vector2(exitTile.x, exitTile.z), Vector2.zero, 0.2f, remaining + LeaveSeconds);
         }
 
         // Hidden until the hook is at the water (half the dip), then on the hook, then sliding to the out edge, then held there.

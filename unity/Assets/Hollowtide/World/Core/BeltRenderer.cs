@@ -24,21 +24,39 @@ namespace Hollowtide.World
 
         // Short-lived spots where belt items are not drawn: a maker that draws its own item leaving (the sawmill's
         // planks sliding off the table) hides the sim's copy on the first output tile until its own reaches it.
-        // FTT-368 (his "no wood drawn after the junction near the lumber camp"): the spot can ride on along the belt (vel, metres a second), so
-        // it holds only the one item that left, never a wide circle of the belt; a camp's wood was hidden for 7 m round at game speed.
-        static readonly List<(Vector2 at, Vector2 vel, float radius, float start, float until)> hidden = new List<(Vector2, Vector2, float, float, float)>();
-        public static void Hide(Vector2 at, float radius, float seconds) => hidden.Add((at, Vector2.zero, radius, Time.time, Time.time + seconds));
-        public static void HideRiding(Vector2 at, Vector2 vel, float radius, float seconds) => hidden.Add((at, vel, radius, Time.time, Time.time + seconds));
-        public static float HiddenFarthest;   // check: the farthest from where it started that any hidden belt item was
-        static bool Hidden(float x, float y)
+        // FTT-368 (his "no wood drawn after the junction near the lumber camp"): a spot can FOLLOW the one belt item that left (riding), so a corner,
+        // a junction or a game speed does not matter: it holds that item and no other. A plain spot (Hide) stays where it is.
+        sealed class Spot { public Vector2 at, centre; public float radius, until; public bool riding; }
+        static readonly List<Spot> hidden = new List<Spot>();
+        public static void Hide(Vector2 at, float radius, float seconds) => hidden.Add(new Spot { at = at, centre = at, radius = radius, until = Time.time + seconds });
+        public static void HideRiding(Vector2 at, Vector2 vel, float radius, float seconds) => hidden.Add(new Spot { at = at, centre = at, radius = 0.2f, until = Time.time + seconds, riding = true });
+        public static int HiddenMost;   // check: the most belt items hidden at once in one frame (a spot holds one)
+        static int hiddenNow, hiddenFrame = -1;
+        // Once a frame, before the items are drawn: each riding spot moves to the belt item nearest to it (within a metre), where it was last frame.
+        static void FollowSpots(RenderSnapshot cur, float alpha)
         {
             for (int h = hidden.Count - 1; h >= 0; h--)
             {
                 if (Time.time > hidden[h].until) { hidden.RemoveAt(h); continue; }
-                var centre = hidden[h].at + hidden[h].vel * (Time.time - hidden[h].start);
-                if ((new Vector2(x, y) - centre).sqrMagnitude <= hidden[h].radius * hidden[h].radius)
+                if (!hidden[h].riding) continue;
+                float best = 1f; var at = hidden[h].centre;
+                for (int i = 0; i < cur.BeltItemCount; i++)
                 {
-                    HiddenFarthest = Mathf.Max(HiddenFarthest, (new Vector2(x, y) - hidden[h].at).magnitude);
+                    var p = new Vector2(Mathf.Lerp(cur.ItemPrevX[i], cur.ItemX[i], alpha), Mathf.Lerp(cur.ItemPrevY[i], cur.ItemY[i], alpha));
+                    float d = (p - hidden[h].centre).magnitude;
+                    if (d < best) { best = d; at = p; }
+                }
+                hidden[h].centre = at;
+            }
+        }
+        static bool Hidden(float x, float y)
+        {
+            for (int h = hidden.Count - 1; h >= 0; h--)
+            {
+                if ((new Vector2(x, y) - hidden[h].centre).sqrMagnitude <= hidden[h].radius * hidden[h].radius)
+                {
+                    if (hiddenFrame != Time.frameCount) { hiddenFrame = Time.frameCount; hiddenNow = 0; }
+                    HiddenMost = Mathf.Max(HiddenMost, ++hiddenNow);
                     return true;
                 }
             }
@@ -256,6 +274,7 @@ namespace Hollowtide.World
             foreach (var b in batches) b.Clear();
             // Each item slides from where it was one tick ago to where it is, one tick late like the hero.
             // Never ahead of the sim: a guess slides a blocked item forward, then the next tick snaps it back.
+            if (hidden.Count > 0) FollowSpots(cur, alpha);
             for (int i = 0; i < cur.BeltItemCount; i++)
             {
                 int k = cur.ItemKind[i];

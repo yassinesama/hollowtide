@@ -22,7 +22,7 @@ namespace Hollowtide.Game
     /// A row is found by its string id (never the per run number). An unknown id gives null, never a default row. No raw JSON leaves this
     /// file: a reader that needs one more key adds a field to the row class.
     /// </summary>
-    public sealed class Catalog
+    public sealed partial class Catalog
     {
         /// <summary>The rules' own tables, built for every ring (nothing dropped, no ring patch): the typed home of every rule value.</summary>
         public GameContent Rules;
@@ -134,7 +134,7 @@ namespace Hollowtide.Game
                     if (a is JObject ao && J.S(ao, "id") is string id) c.Advice[id] = new AdviceRow { Id = id, Line = J.S(ao, "line"), Icon = J.S(ao, "icon"), Warning = J.B(ao, "warning", false) };
 
             c.HeroAuraWhat = Section(files, "words", "heroAura") is JObject aura ? J.S(aura, "what") : null;
-            c.ReadWords(files);
+            c.ReadWords(files); c.ReadLive(files);   // FTT-353: the live file's address (Catalog.Live.cs)
             return c;
         }
 

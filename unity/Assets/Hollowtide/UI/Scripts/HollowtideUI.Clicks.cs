@@ -172,7 +172,7 @@ namespace Hollowtide.UI
             if (cam == null) return;
             var gaps = new List<(int, float, float)>();
             foreach (var g in s.beltGaps) { var m = (g.from + g.to) / 2f; gaps.Add((g.id, m.x, m.y)); }
-            foreach (int id in BeltRuinPlan.InBox(gaps, (x, y) => { var q = cam.WorldToScreenPoint(Ghost.Ground(new Vector2(x, y), 1f)); return q.z > 0 && r.Contains(new Vector2(q.x, q.y)); }))
+            foreach (int id in BeltRuinPlan.InBox(gaps, (x, y) => { var q = cam.WorldToScreenPoint(Ghost.Ground(new Vector2(x, y), 1f)); return q.z > 0 && r.Contains(new Vector2(q.x, q.y)); }, (x, y) => IsSeen == null || IsSeen(new Vector2(x, y))))
                 if (!boxBuildings.Contains(id)) boxBuildings.Add(id);
         }
 

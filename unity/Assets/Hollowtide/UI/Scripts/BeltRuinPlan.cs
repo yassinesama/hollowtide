@@ -18,10 +18,11 @@ namespace Hollowtide.UI
         }
 
         // The ids of the gaps a box holds (by their middle).
-        public static List<int> InBox(IEnumerable<(int id, float x, float y)> gaps, Func<float, float, bool> inBox)
+        // A gap under fog is never picked (seen false), as a building under fog is not.
+        public static List<int> InBox(IEnumerable<(int id, float x, float y)> gaps, Func<float, float, bool> inBox, Func<float, float, bool> seen = null)
         {
             var ids = new List<int>();
-            foreach (var g in gaps) if (inBox(g.x, g.y)) ids.Add(g.id);
+            foreach (var g in gaps) if (inBox(g.x, g.y) && (seen == null || seen(g.x, g.y))) ids.Add(g.id);
             return ids;
         }
 

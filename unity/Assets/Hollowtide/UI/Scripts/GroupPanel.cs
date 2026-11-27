@@ -203,7 +203,7 @@ namespace Hollowtide.UI
             foreach (var id in buildingIds)
             {
                 var b = s.buildings.Find(x => x.id == id);
-                if (b == null && s.beltGaps.Exists(x => x.id == id)) { list.Add(new GroupMember(id, GroupThing.Building, RuinTag + BeltRuinPlan.Tag, "Ruined piece")); continue; }   // FTT-317: a belt ruin rides with the building ruins
+                if (b == null && s.beltGaps.Exists(x => x.id == id && (isSeen == null || isSeen((x.from + x.to) / 2f)))) { list.Add(new GroupMember(id, GroupThing.Building, RuinTag + BeltRuinPlan.Tag, "Ruined piece")); continue; }   // FTT-317: a belt ruin rides with the building ruins
                 if (b == null || id == s.hearthfire.id || (isSeen != null && !isSeen(b.pos))) continue;
                 var row = catalog.Row(b.kind);
                 string label = row != null ? row.label : b.kind;

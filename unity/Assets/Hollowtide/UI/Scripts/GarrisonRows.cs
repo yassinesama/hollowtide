@@ -17,6 +17,7 @@ namespace Hollowtide.UI
         readonly Text[] value = new Text[Rows], here = new Text[Rows];
         readonly Button[] minus = new Button[Rows], plus = new Button[Rows];
         readonly UiGarrisonLine[] shown = new UiGarrisonLine[Rows];
+        readonly BarracksCardPlan.PressTracker presses = new BarracksCardPlan.PressTracker();   // quick presses add up until the picture catches up
         int barracksId;
         Vector2 at;
         public System.Action<UiCommand, Vector2> Order;
@@ -49,7 +50,7 @@ namespace Hollowtide.UI
         void Press(int row, int delta)
         {
             var l = shown[row];
-            var go = l == null ? null : BarracksCardPlan.Order(barracksId, l, delta);
+            var go = l == null ? null : presses.Press(row, barracksId, l, delta);
             if (go != null) Order?.Invoke(new SetGarrisonWanted { id = go.id, unit = go.unit, count = go.count }, at);
         }
 
@@ -71,10 +72,12 @@ namespace Hollowtide.UI
                 icon[i].gameObject.SetActive(on); minus[i].gameObject.SetActive(on); plus[i].gameObject.SetActive(on); value[i].gameObject.SetActive(on); here[i].gameObject.SetActive(on);
                 if (!on) continue;
                 UiIcons.Apply(icon[i], UiIcons.Group.Units, l.unit, Color.white);
-                value[i].text = l.wanted.ToString();
+                presses.Settle(i, l);
+                int wantedNow = presses.Wanted(i, l);
+                value[i].text = wantedNow.ToString();
                 here[i].text = l.here + " here";
-                minus[i].interactable = BarracksCardPlan.Step(l, -1) >= 0;
-                plus[i].interactable = BarracksCardPlan.Step(l, 1) >= 0;
+                minus[i].interactable = wantedNow > 0;
+                plus[i].interactable = wantedNow < l.max;
             }
             int n = Mathf.Min(lines.Count, Rows);
             toCome.text = BarracksCardPlan.ToCome(b.garrisonToCome, catalog.ItemName);

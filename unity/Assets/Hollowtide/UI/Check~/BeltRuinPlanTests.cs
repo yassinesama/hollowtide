@@ -24,6 +24,12 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void A_belt_gap_under_fog_is_not_picked_by_a_box()
+        {
+            Assert.Equal(new[] { 12 }, BeltRuinPlan.InBox(Gaps, (x, y) => x < 25f, (x, y) => x > 5f && x < 15f));
+        }
+
+        [Fact]
         public void One_rebuild_all_carries_the_building_ruins_and_the_belt_gaps()
         {
             Assert.Equal(new[] { 4, 5, 11, 12 }, BeltRuinPlan.RebuildIds(new[] { 4, 5 }, new[] { 11, 12 }));

@@ -54,6 +54,32 @@ namespace Hollowtide.UI.Check
             Assert.Null(BarracksCardPlan.Order(7, Line("archer", 10, 10, 2, 2), 1));
         }
 
+        // 27 Nov, Codex review: orders were built from the last drawn number, so quick presses did not add up.
+        [Fact]
+        public void Five_quick_minus_presses_from_ten_send_five_before_any_refresh()
+        {
+            var l = Line("warrior", 10, 10, 10, 2);
+            var t = new BarracksCardPlan.PressTracker();
+            int last = -1;
+            for (int i = 0; i < 5; i++) { var o = t.Press(0, 7, l, -1); Assert.NotNull(o); last = o.count; }
+            Assert.Equal(5, last);
+            Assert.Equal(5, t.Wanted(0, l));        // the card shows the pending number until the picture catches up
+        }
+
+        [Fact]
+        public void The_pending_number_goes_when_the_picture_catches_up_or_another_barracks_is_picked()
+        {
+            var l = Line("warrior", 10, 10, 10, 2);
+            var t = new BarracksCardPlan.PressTracker();
+            t.Press(0, 7, l, -1);
+            Assert.Equal(9, t.Wanted(0, l));
+            l.wanted = 9;
+            t.Settle(0, l);
+            Assert.Equal(9, t.Wanted(0, l));
+            Assert.Equal(8, t.Press(0, 7, l, -1).count);       // from the drawn 9, the picture having caught up
+            Assert.Equal(9, t.Press(0, 8, Line("warrior", 10, 10, 10, 2), -1).count);   // another barracks: from its own drawn number
+        }
+
         [Fact]
         public void One_line_says_what_is_still_to_come_per_material_and_full_when_nothing_is_missing()
         {

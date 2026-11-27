@@ -42,6 +42,24 @@ namespace Hollowtide.UI
             return to < 0 ? null : new GarrisonOrder { id = barracksId, unit = l.unit, count = to };
         }
 
+        // The presses not yet drawn (Codex review of the final build): five quick minus presses from 10 send 9, 8, 7, 6, 5, not 9 five times.
+        // A pending number per row stands until the drawn one reaches it (Settle) or another barracks is picked.
+        public class PressTracker
+        {
+            readonly int[] pending = { -1, -1, -1, -1 };
+            int barracks;
+            public int Wanted(int row, UiGarrisonLine l) => pending[row] >= 0 ? pending[row] : l.wanted;
+            public void Settle(int row, UiGarrisonLine l) { if (pending[row] == l.wanted) pending[row] = -1; }
+            public GarrisonOrder Press(int row, int barracksId, UiGarrisonLine l, int delta)
+            {
+                if (barracksId != barracks) { barracks = barracksId; for (int i = 0; i < pending.Length; i++) pending[i] = -1; }
+                int to = Wanted(row, l) + delta;
+                if (to < 0 || to > l.max) return null;
+                pending[row] = to;
+                return new GarrisonOrder { id = barracksId, unit = l.unit, count = to };
+            }
+        }
+
         // "30 wood still to come, 10 coal still to come", or "Full" when nothing is missing (the bridge's numbers, per item).
         public static string ToCome(IDictionary<string, int> missing, Func<string, string> itemName)
         {

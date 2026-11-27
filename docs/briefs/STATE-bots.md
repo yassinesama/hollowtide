@@ -74,6 +74,11 @@ Mine: PlanBot.Needs.Economy.cs, PlanBot.Facts.Economy.cs, PlanBot.Economy.cs, Pl
 - A sawmill's overflow turned to towers on its other side (held 8 full game 16 to 15, planks by the dawn after night 8 430 to 322; it was turned in 7 full games and 2 towers alone games). tmp/economy-mill/mill-yields.patch.
 - 06ec31da (fight) cost 5 of 29 games beside a7b5807e and was reverted: a guard's base decides.
 
+## 27 Nov, FTT-343: the night file
+
+- make replay FILE=<log> NIGHTS=<file> (REPLAY_NIGHTS, tools/headless/Replay.Nights.cs): night trials on at tick 0 and after each resync, one NightResult line per night (minus Survivors, NearFireAtFall; plus map, tick), the fields of fight's sample content/tests/fixtures/grade/two-gates-3-nights.nights.jsonl. Tests BotTests.ReplayNights.cs record their own abbey games (held: same hash; fire falls: same tick, only the fire and clock parts apart).
+- A lost night with trials on waits for a retry: the writer turns trials off at once, which ends the game. Replay prints "parts" after its hash line now.
+
 ## 27 Nov, FTT-340: the barracks and fish in the brain
 
 - Code: tools/headless/PlanBot.Garrison.cs (facts, need:barracks, need:garrison, need:fish, hero:fish), PlanBot.Nights.Garrison.cs (the night's garrison measures), tests BotTests.Garrison.cs (9). Reward terms in tools/concept-learner/Reward.Garrison.cs, numbers in reward.json, checked by make concept-learner-chunk ARGS="reward-test".

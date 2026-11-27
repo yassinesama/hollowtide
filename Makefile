@@ -364,8 +364,9 @@ headless:
 
 # Replay a run log from the Mac app (~/Library/Logs/hollowtide/runs/<date>-<map>.jsonl): every command at its tick, refusals,
 # belts with what each feeds, forks, buildings, hash. The way to reproduce a bug Yassine met in his own game.
+# NIGHTS=<file> (FTT-343): the game's night count on from tick 0, one JSON line per night into that file (fight's calculator reads it).
 replay:
-	$(HEADLESS) -- replay $(FILE)
+	$(if $(NIGHTS),REPLAY_NIGHTS=$(abspath $(NIGHTS)),) $(HEADLESS) -- replay $(FILE)
 
 # Bug sieve: replays every run log in ~/Library/Logs/hollowtide/runs (or FOLDER=) on today's sim and prints the most common refusals and stuck belts.
 FOLDER ?=

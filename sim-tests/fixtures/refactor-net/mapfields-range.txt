@@ -4844,7 +4844,6 @@ Prebuilt.Walls[19].Item2.y = -589
 Prebuilt.Walls[19].Item3 = "reinforced"
 Prebuilt.Walls[19].Item4 = 0
 Raw = json 6330744961673812570
-RevealAll = True
 Rifts.count = 1
 Rifts[0].Name = "home_rift"
 Rifts[0].OpensNight = 99

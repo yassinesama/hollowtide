@@ -78,11 +78,11 @@ namespace Hollowtide.Game
         /// <summary>
         /// 19 Nov night (his order, the Range): a test map's own settings, all from the map file. "lanes": [{"enemy", "count", "everySeconds",
         /// "from", "to"}]: a line of count of one kind every so many seconds walks from to to, where it leaves (World.AddLane). "endlessPile": the
-        /// pile is never spent. "fireCannotGoOut": no fire to lose. "revealAll": no fog. "towerCounters": each tower counts its damage, kills and
+        /// pile is never spent. "fireCannotGoOut": no fire to lose. "towerCounters": each tower counts its damage, kills and
         /// shots by enemy kind (Sim.TowerCounters). With "dayOnly", no night clock.
         /// </summary>
         [SaveAdded(26)] public List<RangeLane> Lanes;
-        [SaveAdded(26)] public bool EndlessPile, FireCannotGoOut, RevealAll, TowerCounters, BuildAnywhere;
+        [SaveAdded(26)] public bool EndlessPile, FireCannotGoOut, TowerCounters, BuildAnywhere;
         /// <summary>19 Nov night (his words: "unlimited building with unlimited arrows"): every tower stays full of the ammo chosen for it (SetTowerAmmo), no belt needed.</summary>
         [SaveAdded(26)] public bool EndlessAmmo;
         /// <summary>19 Nov night (the Range): no wall falls ("range": {"wallsHold": true}).</summary>
@@ -371,15 +371,15 @@ namespace Hollowtide.Game
         {
             Vec2 V(JToken t) => J.V(t) * tile;
             m.DayOnly = J.B(j, "dayOnly", false);
-            m.EndlessPile = J.B(j, "endlessPile", false); m.FireCannotGoOut = J.B(j, "fireCannotGoOut", false); m.RevealAll = J.B(j, "revealAll", false); m.TowerCounters = J.B(j, "towerCounters", false); m.Bare = J.B(j, "bare", false); m.EndlessAmmo = J.B(j, "endlessAmmo", false);
-            // 19 Nov night (content's shape): a "range" block holds the same, with noNight, noLose, allUnlocked and buildAnywhere; it turns on the counters and lifts the fog.
+            m.EndlessPile = J.B(j, "endlessPile", false); m.FireCannotGoOut = J.B(j, "fireCannotGoOut", false); m.TowerCounters = J.B(j, "towerCounters", false); m.Bare = J.B(j, "bare", false); m.EndlessAmmo = J.B(j, "endlessAmmo", false);
+            // 19 Nov night (content's shape): a "range" block holds the same, with noNight, noLose, allUnlocked and buildAnywhere; it turns on the counters.
             var range = j["range"] as JObject;
             if (range != null)
             {
                 m.DayOnly |= J.B(range, "noNight", false); m.FireCannotGoOut |= J.B(range, "noLose", false); m.EndlessPile |= J.B(range, "endlessPile", false);
                 m.BuildAnywhere = J.B(range, "buildAnywhere", false); m.Bare |= J.B(range, "bare", false); m.EndlessAmmo |= J.B(range, "endlessAmmo", false); m.WallsHold = J.B(range, "wallsHold", false); m.LanePassive = J.B(range, "lanePassive", true);
                 if (J.B(range, "allUnlocked", false)) m.StartLevel = 99;   // clamped to the top level
-                m.RevealAll = true; m.TowerCounters = true;
+                m.TowerCounters = true;
             }
             if ((range?["lanes"] ?? j["lanes"]) is JArray lanesJ)
             {

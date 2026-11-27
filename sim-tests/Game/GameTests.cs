@@ -287,8 +287,6 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(1, st.Hearthfire.Level);
             Assert.Equal(8, st.Hearthfire.UnitCap);                       // 10 Nov: eight units at every level
             Assert.Equal(Outcome.Running, st.Outcome);
-            Assert.True(st.Fog.IsRevealed(new Vec2(0, 0)));
-            Assert.False(st.Fog.IsRevealed(new Vec2(88, 6)));
             Assert.True(st.Hero.Hp > 0);
             Assert.Equal(2, st.Rifts.Count);
         }
@@ -323,7 +321,6 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(sim.Map.StartPile["wood"] - G.Price(sim, "arrow_tower", "wood"), sim.State.Pile["wood"]);
             Assert.Equal(20, sim.State.Pile["stone"]);
             Assert.Equal("blocked", sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6.5f, -6), 0)).Reason);
-            Assert.Equal("out_of_fog", sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(80, 0), 0)).Reason);
             Assert.Equal("unknown_kind", sim.Apply(new PlaceBuilding("castle", new Vec2(-6, -3), 0)).Reason);
             Assert.Equal("no_node", sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(4, 0), 0)).Reason); // no node within its 6 m work circle
             sim.Apply(new DebugGive("block", 3));
@@ -341,7 +338,6 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(c.Ok);
             Assert.Equal(before, sim.Hash());
             Assert.Equal(sim.Map.StartPile["wood"], sim.State.Pile["wood"]);
-            Assert.Equal("out_of_fog", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(80, 0), 0)).Reason);
         }
 
         [Fact]
@@ -411,16 +407,6 @@ namespace Hollowtide.Sim.Tests.Game
             sim.State.Buildings.TryResolve(tower.Id, out int ts);
             Assert.Equal(10, sim.State.Buildings.Items[ts].StockTotal);
             Assert.Equal(0, sim.State.Hero.StackCount);
-        }
-
-        [Fact]
-        public void Hero_reveals_the_fog_where_he_walks()
-        {
-            var sim = G.New();
-            Assert.False(sim.State.Fog.IsRevealed(new Vec2(0, 40)));
-            sim.Apply(new HeroMove(new Vec2(0, 40)));      // north, on dry ground (east of the keep is the lake)
-            G.Run(sim, 20 * 10);
-            Assert.True(sim.State.Fog.IsRevealed(new Vec2(0, 40)));
         }
 
         [Fact]

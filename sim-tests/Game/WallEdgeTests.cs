@@ -156,7 +156,6 @@ namespace Hollowtide.Sim.Tests.Game
             t.Enemies[TinyGame.Walker].SeeksWeakSpot = seeks;
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
             w.Rules = rules;
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(33, 33), 0, -1));
             w.Line(TinyGame.Fence, new Vec2(20, 26), new Vec2(20, 40));          // a short wall across the straight road, easy to walk round
             return w;

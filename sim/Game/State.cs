@@ -55,7 +55,7 @@ namespace Hollowtide.Game
         public float SecondsLeft, DamagePerSecond;
     }
 
-    /// <summary>Where the swarm will walk from one rift. Known false: the rift was never seen, so a screen that hides it hides this too.</summary>
+    /// <summary>Where the swarm will walk from one rift. Known: always true since FTT-365 retired the fog.</summary>
     public sealed class EnemyRoadView
     {
         public int RiftId;
@@ -322,17 +322,6 @@ namespace Hollowtide.Game
         /// <summary>Stretches of belt the enemies destroyed. Offer PlaceBelt([gap.From, gap.To]) to lay just that piece again.</summary>
         public IReadOnlyList<BeltGap> BeltGaps => sim.World.BeltGaps;
         public IReadOnlyList<Ruin> Ruins => sim.ruins;
-        /// <summary>
-        /// The fog, one byte per cell (Fog.States): 0 never seen (show nothing at all: no ground, node, ruin, rift or enemy), 1 seen before
-        /// (the ground and what was built, no enemies, nothing moving), 2 in sight now. Fog.Version goes up whenever any cell changes.
-        /// </summary>
-        public Fog Fog => sim.World.Fog;
-        /// <summary>0 never seen, 1 seen before, 2 in sight now, for the cell under p.</summary>
-        public byte FogAt(Vec2 p) => sim.World.Fog.StateAt(p);
-        /// <summary>A node the player may be shown: its cell has been seen. Rifts and ruins carry the same answer in their Known field.</summary>
-        public bool NodeKnown(in Node n) => sim.World.Fog.IsRevealed(n.Pos);
-        /// <summary>An enemy (or anything moving) the player may be shown: its cell is in sight now.</summary>
-        public bool InSight(Vec2 p) => sim.World.Fog.InSight(p);
         /// <summary>Terrain per path cell (0 ground, 1 water, 2 water that freezes), for drawing the lake.</summary>
         public Grid Grid => sim.World.Grid;
         public bool LakesFrozen => sim.World.LakesFrozen;

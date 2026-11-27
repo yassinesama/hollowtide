@@ -16,46 +16,6 @@ namespace Hollowtide.Sim.Tests.Game
         public Nov4Tests() => Fixtures.UsePlanks();
 
         [Fact]
-        public void Fog_has_three_states_and_a_place_the_hero_left_goes_back_to_fog()
-        {
-            var sim = G.New(o: new SimOptions { StartLevel = 1 });
-            var far = new Vec2(0, 40);
-            Assert.Equal(Fog.InSightNow, sim.State.FogAt(sim.State.Hearthfire.Pos));   // the fire sees round itself from tick 0
-            Assert.Equal(Fog.NeverSeen, sim.State.FogAt(far));
-            Assert.Equal(Fog.NeverSeen, sim.State.FogAt(new Vec2(0, 25)));             // no start reveal beyond the fire and the hero
-            Assert.False(sim.State.Rifts[0].Known);
-
-            Assert.True(sim.Apply(new HeroMove(far)).Ok);
-            G.Run(sim, 20 * 12);
-            Assert.Equal(Fog.InSightNow, sim.State.FogAt(far));
-            int version = sim.State.Fog.Version;
-
-            Assert.True(sim.Apply(new HeroMove(new Vec2(0, -3))).Ok);
-            G.Run(sim, 20 * 12);
-            Assert.Equal(Fog.SeenBefore, sim.State.FogAt(far));                        // seen before, out of sight now
-            Assert.True(sim.State.Fog.Version > version);
-            Assert.False(sim.State.InSight(far));
-        }
-
-        [Fact]
-        public void A_building_sees_round_itself_while_it_stands_and_not_after()
-        {
-            var sim = G.New(o: new SimOptions { StartLevel = 1 }, tweak: gc => gc.Tables.Buildings[gc.Tables.FindBuilding("storehouse")].RevealRadius = 12);
-            sim.Apply(new DebugGive("wood", 200));
-            sim.Apply(new DebugGive("plank", 200));
-            sim.Apply(new DebugGive("stone", 200));
-            var spot = new Vec2(0, 12);                                             // 4 by 4, clear of the tree at (3, 15)
-            var placed = sim.Apply(new PlaceBuilding("storehouse", spot, 0));
-            Assert.True(placed.Ok, placed.ToString());
-            G.Run(sim, Hollowtide.Game.Sim.SightEveryTicks + 1);
-            var beyond = new Vec2(0, 23);                                           // only the storehouse sees this far north: the core sees 20 tiles on this map
-            Assert.Equal(Fog.InSightNow, sim.State.FogAt(beyond));
-            Assert.True(sim.Apply(new Remove(placed.Id)).Ok);
-            G.Run(sim, Hollowtide.Game.Sim.SightEveryTicks + 1);
-            Assert.Equal(Fog.SeenBefore, sim.State.FogAt(beyond));
-        }
-
-        [Fact]
         public void A_walk_into_rock_goes_to_the_closest_reachable_point_and_stops_there()
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true }, map: G.Treeless());
@@ -103,7 +63,6 @@ namespace Hollowtide.Sim.Tests.Game
             var t = TinyGame.MakeTables();
             t.Buildings[TinyGame.Tower].Range = 40;
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 128, Height = 64, Seed = 7 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(120, 32), 0, -1));
             int tower = w.AddBuilding(TinyGame.Tower, new Vec2(20, 32), 0, -1);
             w.Buildings.TryResolve(tower, out int ts);
@@ -149,7 +108,6 @@ namespace Hollowtide.Sim.Tests.Game
             t.Buildings[TinyGame.Tower].FeedByItem[TinyGame.Ore] = new ShotKind { Projectile = 0, Damage = 1, ShotsPerSecond = 4, ProjectileSpeed = 30, ShotsPerItem = 10 };
             t.Enemies[TinyGame.Walker].Speed = 0.1f;                                         // it stays in range the whole time
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(60, 32), 0, -1));
             int tower = w.AddBuilding(TinyGame.Tower, new Vec2(20, 32), 0, -1);
             w.Buildings.TryResolve(tower, out int ts);
@@ -188,7 +146,6 @@ namespace Hollowtide.Sim.Tests.Game
             var t = TinyGame.MakeTables();
             t.BlockingNodeKinds = new[] { 0 };
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(56, 56), 0, -1));
             return w;
         }
@@ -328,7 +285,6 @@ namespace Hollowtide.Sim.Tests.Game
             });
             int combiner = t.Buildings.Count - 1;
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(56, 56), 0, -1));
             int id = w.AddBuilding(combiner, new Vec2(20, 20), 0, -1);
             w.Buildings.TryResolve(id, out int s);
@@ -375,7 +331,6 @@ namespace Hollowtide.Sim.Tests.Game
             int merge = t.Buildings.Count;
             t.Buildings.Add(new BuildingKind { Name = "merge", Role = BuildingRole.Merge, Hp = 60, Size = 2, InSides = Sides.North | Sides.East | Sides.West, OutSides = Sides.South });
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(56, 56), 0, -1));
             int m = w.AddBuilding(merge, new Vec2(21, 21), 0, -1);
             int store = w.AddBuilding(TinyGame.Store, new Vec2(20, 8), 0, -1);
@@ -488,7 +443,6 @@ namespace Hollowtide.Sim.Tests.Game
             var t = TinyGame.MakeTables();
             t.Enemies[TinyGame.Walker].WindupSeconds = 0.5f;
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
-            w.Fog.RevealAll();
             int goal = w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1);
             w.SetGoal(goal);
             w.SpawnEnemy(TinyGame.Walker, new Vec2(30.5f, 32));                              // right at the goal

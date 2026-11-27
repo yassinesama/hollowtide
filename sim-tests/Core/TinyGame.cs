@@ -66,7 +66,6 @@ namespace Hollowtide.Sim.Tests.Core
             var t = MakeTables(limits);
             t.Enemies[Walker].SeeksWeakSpot = seeksWeakSpot;
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = seed });
-            w.Fog.RevealAll();
             int goal = w.AddBuilding(Goal, new Vec2(32, 32), 0, -1);
             w.SetGoal(goal);
             return w;

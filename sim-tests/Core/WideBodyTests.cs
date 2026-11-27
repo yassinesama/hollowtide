@@ -15,7 +15,6 @@ namespace Hollowtide.Sim.Tests.Core
             int big = t.Enemies.Count;
             t.Enemies.Add(new EnemyKind { Name = "colossus", Hp = 5000, Speed = 3, Damage = 0, AttacksPerSecond = 1, Radius = BodyRadius });
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7, PathCellSize = 1f });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
             return (w, big, TinyGame.Walker);
         }

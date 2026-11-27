@@ -387,25 +387,6 @@ namespace Hollowtide.Bridge
         public const int MaxHoppers = 4;
         public readonly int[] HopperItem, HopperCount, HopperN;   // 0 none, 1 node empty, 2 no input, 3 output full, 4 frozen
 
-        // Fog: one byte per cell, the sim's Fog.States: 0 never seen, 1 seen before, 2 in sight now.
-        public int FogVersion;
-        public int FogWidth, FogHeight;
-        public float FogCell, FogOriginX, FogOriginY;
-        public byte[] Fog = Array.Empty<byte>();
-
-        // Is this sim point revealed by the fog? One test for the world and the UI layer.
-        // Visible: in sight now (enemies, shots, anything moving). Known: seen at least once (the
-        // ground, nodes, ruins, rifts, buildings).
-        public bool Visible(float x, float y) => FogStateAt(x, y) == 2;
-        public bool Known(float x, float y) => FogStateAt(x, y) != 0;
-        byte FogStateAt(float x, float y)
-        {
-            if (FogWidth == 0) return 2;
-            int cx = (int)(float)Math.Floor((x - FogOriginX) / FogCell), cy = (int)(float)Math.Floor((y - FogOriginY) / FogCell);
-            if (cx < 0 || cy < 0 || cx >= FogWidth || cy >= FogHeight) return 0;
-            return Fog[cy * FogWidth + cx];
-        }
-
         public RenderSnapshot(Caps caps)
         {
             Enemies = new Movers(caps.Enemies);

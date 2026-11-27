@@ -52,7 +52,6 @@ namespace Hollowtide.Core
             var min = new Vec2(pos.x - foot.x, pos.y - foot.y);
             var max = new Vec2(pos.x + foot.x, pos.y + foot.y);
             if (!Grid.InMap(min) || !Grid.InMap(max)) return "blocked";
-            if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(pos)) return "out_of_fog";
             if (k.Role != BuildingRole.Merge && OnBeltOnly(min, max)) return BeltOnlyReason;
             if (BuildingInTheWay(min, max)) return "blocked";
             if (!NodeUnder(k, pos, ref nodeSlot)) return "blocked";
@@ -406,7 +405,6 @@ namespace Hollowtide.Core
         public string CheckWall(int kind, Vec2 a, Vec2 b)
         {
             if (!Grid.EdgeAt(a, b, out int cell, out bool north)) return Vec2.Dist(a, b) > Grid.CellSize * 1.01f || Vec2.Dist(a, b) < 0.5f ? "bad_shape" : "blocked";
-            if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed((a + b) * 0.5f)) return "out_of_fog";
             int other = Neighbour(cell, north ? 0 : 1);
             if (!Buildable(cell) && !Buildable(other)) return Unbuildable(cell);            if (!Tables.Walls[kind].BeltsCross && BeltCrosses(cell, other)) return "blocked";
             return null;

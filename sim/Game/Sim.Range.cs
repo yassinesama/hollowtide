@@ -22,7 +22,7 @@ namespace Hollowtide.Game
         public int Left;
     }
 
-    // 19 Nov night (his order, the Range: "let me build infinitely"): a map's own settings (lanes, an endless pile, no fire to lose, no fog) and,
+    // 19 Nov night (his order, the Range: "let me build infinitely"): a map's own settings (lanes, an endless pile, no fire to lose) and,
     // with "towerCounters", each tower's damage, kills and shots by enemy kind, since built and over the last 20 s, reset by ResetTowerCounters.
     public sealed partial class Sim
     {
@@ -42,7 +42,6 @@ namespace Hollowtide.Game
             if (Map.BuildAnywhere) buildRadius = 0f;
             if (Map.WallsHold) World.WallsHold = true;
             if (Map.LanePassive) World.LanePassive = true;   // as DebugBuildRadius(0): no circle round the hero
-            if (Map.RevealAll) World.Fog.RevealAll();
             if (Map.Lanes != null)
                 foreach (var l in Map.Lanes)
                 {

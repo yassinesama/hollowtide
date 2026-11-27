@@ -6,7 +6,7 @@ namespace Hollowtide.Game
 {
     // The hero: a special Core unit (so he walks, shoots and can be hit like any unit) plus this game's extras:
     // a stack of items on his back, hand gathering, loading from a storehouse, unloading into a building,
-    // a bow and a sword, an aura that speeds nearby towers, fog reveal, ruins, and respawn at the Hearthfire.
+    // a bow and a sword, an aura that speeds nearby towers, ruins, and respawn at the Hearthfire.
     public sealed partial class Sim
     {
         enum HeroTask : byte { None, Move, Gather, Load, Unload }

@@ -99,7 +99,6 @@ namespace Hollowtide.Sim.Tests.Game
             var t = TinyGame.MakeTables();
             t.Walls.Add(new WallKind { Name = "gate", Hp = 150, BeltsCross = true, FixedLength = 4 });
             var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
             // A closed box round the goal whose only opening is a gate.
             w.Line(TinyGame.Fence, new Vec2(26, 26), new Vec2(38, 26));

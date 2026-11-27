@@ -483,36 +483,30 @@ namespace Hollowtide.Game
                 foreach (var (p, r) in plannedTowers) if (Vec2.DistSq(p, at[i]) <= r * r) covered++;
                 worth[i] = dwell[c] / (1 + covered);
             }
-            bool fog = w.Options.PlaceOnlyInRevealed;
-            w.Options.PlaceOnlyInRevealed = false;
             Vec2? best = null; float bestScore = 0;
             var ranked = new List<(float score, Vec2 p)>();
-            try
-            {
-                const float radius = 25f;
-                for (float dy = -radius; dy <= radius; dy += 1f)
-                    for (float dx = -radius; dx <= radius; dx += 1f)
+            const float radius = 25f;
+            for (float dy = -radius; dy <= radius; dy += 1f)
+                for (float dx = -radius; dx <= radius; dx += 1f)
+                {
+                    if (dx * dx + dy * dy > radius * radius) continue;
+                    var p = sim.SnapBuilding(fire + new Vec2(dx, dy), size);
+                    if (!grid.InMap(p)) continue;
+                    int pc = grid.CellOf(p);
+                    if (traffic[pc] > 0) continue;                                            // off the enemies' road
+                    if (plannedWalls.Count > 0 && WallDistance(p) > range - 1f) continue;           // it must shoot at the wall, where they wait
+                    if (Overlaps(p, size * 0.5f + 1f) || w.CheckBuilding(k, p, out _) != null) continue;
+                    float score = 0, levelSum = 0, weight = 0;
+                    for (int i = 0; i < at.Length; i++)
                     {
-                        if (dx * dx + dy * dy > radius * radius) continue;
-                        var p = sim.SnapBuilding(fire + new Vec2(dx, dy), size);
-                        if (!grid.InMap(p)) continue;
-                        int pc = grid.CellOf(p);
-                        if (traffic[pc] > 0) continue;                                            // off the enemies' road
-                        if (plannedWalls.Count > 0 && WallDistance(p) > range - 1f) continue;           // it must shoot at the wall, where they wait
-                        if (Overlaps(p, size * 0.5f + 1f) || w.CheckBuilding(k, p, out _) != null) continue;
-                        float score = 0, levelSum = 0, weight = 0;
-                        for (int i = 0; i < at.Length; i++)
-                        {
-                            if (Vec2.DistSq(p, at[i]) > range * range) continue;
-                            score += worth[i];
-                            levelSum += grid.level[dwellCells[i]] * worth[i]; weight += worth[i];
-                        }
-                        if (weight > 0 && grid.level[pc] > levelSum / weight + 0.5f) score *= 2f;        // up on the canyon: melee cannot climb to it
-                        if (score > bestScore) { bestScore = score; best = p; }
-                        if (score > 0) ranked.Add((score, p));
+                        if (Vec2.DistSq(p, at[i]) > range * range) continue;
+                        score += worth[i];
+                        levelSum += grid.level[dwellCells[i]] * worth[i]; weight += worth[i];
                     }
-            }
-            finally { w.Options.PlaceOnlyInRevealed = fog; }
+                    if (weight > 0 && grid.level[pc] > levelSum / weight + 0.5f) score *= 2f;        // up on the canyon: melee cannot climb to it
+                    if (score > bestScore) { bestScore = score; best = p; }
+                    if (score > 0) ranked.Add((score, p));
+                }
             if (best == null) return null;
             // Step 3 (look ahead, like a chess engine with the game's own rules as the board): after night one, the three best spots at least
             // 4 m apart are each tried on a copy, the tower built and filled, and the night played; the spot whose night kills most wins.
@@ -664,21 +658,15 @@ namespace Hollowtide.Game
             int k = t.FindBuilding(kind);
             float size = k >= 0 ? t.Buildings[k].Size : 2f;
             var w = sim.World;
-            bool fog = w.Options.PlaceOnlyInRevealed;
-            w.Options.PlaceOnlyInRevealed = false;
             Vec2? best = null; float bestDanger = float.MaxValue, bestD = float.MaxValue;
-            try
-            {
-                for (float dy = -4f; dy <= 4f; dy += 1f)
-                    for (float dx = -4f; dx <= 4f; dx += 1f)
-                    {
-                        var p = sim.SnapBuilding(near + new Vec2(dx, dy), size);
-                        if (Overlaps(p, size * 0.5f + 1f) || (k >= 0 && w.CheckBuilding(k, p, out _) != null)) continue;
-                        float danger = DangerAt(p, 6f), d = Vec2.DistSq(p, near);
-                        if (danger < bestDanger - 0.5f || (Math.Abs(danger - bestDanger) <= 0.5f && d < bestD)) { bestDanger = danger; bestD = d; best = p; }
-                    }
-            }
-            finally { w.Options.PlaceOnlyInRevealed = fog; }
+            for (float dy = -4f; dy <= 4f; dy += 1f)
+                for (float dx = -4f; dx <= 4f; dx += 1f)
+                {
+                    var p = sim.SnapBuilding(near + new Vec2(dx, dy), size);
+                    if (Overlaps(p, size * 0.5f + 1f) || (k >= 0 && w.CheckBuilding(k, p, out _) != null)) continue;
+                    float danger = DangerAt(p, 6f), d = Vec2.DistSq(p, near);
+                    if (danger < bestDanger - 0.5f || (Math.Abs(danger - bestDanger) <= 0.5f && d < bestD)) { bestDanger = danger; bestD = d; best = p; }
+                }
             if (best == null) return Spot(kind, near);
             reserved.Add((best.Value, size * 0.5f + 1f));
             return best.Value;

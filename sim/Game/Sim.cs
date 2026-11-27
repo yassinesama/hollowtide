@@ -11,8 +11,8 @@ namespace Hollowtide.Game
         public int MaxRing = 3;
         /// <summary>"desktop" or "web": which block of limits.json to use.</summary>
         public string Profile = "desktop";
-        /// <summary>Lets the sim place anywhere, ignoring the fog (tests and tools).</summary>
-        public bool IgnoreFog = false;
+        /// <summary>FTT-365, the fog retired (his word, 27 Nov: no fog anymore): no effect; kept while tests and tools still set it.</summary>
+        public bool IgnoreFog;
         /// <summary>Tools only: the Hearthfire cannot go out, so a run always plays every night (to test the late nights).</summary>
         public bool FireCannotGoOut = false;
         /// <summary>
@@ -56,8 +56,8 @@ namespace Hollowtide.Game
         public bool Open = true;
         /// <summary>16 Nov, the abbey: the first night it sends (the map's rifts[].opensNight); before it, it stays shut. 0: from the start.</summary>
         [SaveAdded(4)] public int OpensNight;
-        /// <summary>Its cell has been seen at least once. Until then the screen must not show it (never-seen fog hides everything).</summary>
-        public bool Known;
+        /// <summary>Shown to the player: always, since FTT-365 retired the fog.</summary>
+        public bool Known = true;
         /// <summary>The guard enemy that closes the rift when killed, or 0 (none in the content yet).</summary>
         public int WardenId;
         /// <summary>An outpost sees it, so its next wave is shown at dusk.</summary>
@@ -86,8 +86,8 @@ namespace Hollowtide.Game
         public string Name;
         public Vec2 Pos;
         public bool Looted;
-        /// <summary>Its cell has been seen at least once. Until then the screen must not show it.</summary>
-        public bool Known;
+        /// <summary>Shown to the player: always, since FTT-365 retired the fog.</summary>
+        public bool Known = true;
         public Dictionary<string, int> Reward;
     }
 
@@ -185,7 +185,6 @@ namespace Hollowtide.Game
             World = new World(content.Tables, new WorldOptions
             {
                 Origin = map.Origin, Width = map.Width, Height = map.Height, Seed = seed, PathCellSize = GameContent.TileSize,
-                PlaceOnlyInRevealed = !options.IgnoreFog,
             });
             World.Hooks = new GameHooks();   // this game's own tricks (GameHooks*.cs)
             if (options.Rules > 0) World.Rules = BeganRules = options.Rules;
@@ -248,7 +247,6 @@ namespace Hollowtide.Game
             World.SetGoal(hearthfireId);
             hearthfireLevel = Math.Max(1, Math.Min(options.StartLevel > 0 ? options.StartLevel : map.StartLevel, content.HearthfireLevels.Count));
             ApplyHearthfireLevel(silent: true);
-            if (options.IgnoreFog) World.Fog.RevealAll();
 
             ApplySeason(silent: true);
             phaseTicksLeft = PhaseTicks(Phase.Day);
@@ -271,7 +269,6 @@ namespace Hollowtide.Game
                 World.Daylight = false;
             }
             ScheduleDayWave();   // 16 Nov, rules 19: the first day's own waves (a game that opens by day; nothing on night 0)
-            UpdateSight();
             World.PileLog = events; // from here on every pile change is an event (the starting pile is not)
             State = new State(this);
             if (opensAtNight)
@@ -307,7 +304,6 @@ namespace Hollowtide.Game
             catch (Exception e) { Failed(new PlaceBelt(null), e); buildQueue?.Clear(); walkingToBuild = false; }   // one that throws drops the queue, never the game
             LeverStep();        // 17 Nov: the lever he was sent to pull
             if (!nightShrinks && Season.Name == Content.Hero.NightShrinkFrom) nightShrinks = true;
-            if (World.Tick % SightEveryTicks == 0) UpdateSight();
             HearthfireAfterStep();
             HealNearCore();
             RateStep();
@@ -499,7 +495,6 @@ namespace Hollowtide.Game
             var l = Content.HearthfireLevels[Math.Min(hearthfireLevel, Content.HearthfireLevels.Count) - 1];
             World.UnitCap = l.UnitCap;
             World.UnlockLevel = hearthfireLevel;
-            if (!silent) UpdateSight();
             if (!silent) events.Add((int)EventType.HearthfireLevel, hearthfireId, 0, hearthfireLevel, 0, Map.Hearthfire);
         }
 
@@ -1314,85 +1309,79 @@ namespace Hollowtide.Game
             var p = Map.Prebuilt;
             if (p == null) return;
             var t = Content.Tables;
-            bool fogRule = World.Options.PlaceOnlyInRevealed;
-            World.Options.PlaceOnlyInRevealed = false;
-            try
+            for (int i = 0; i < p.Buildings.Count; i++)
             {
-                for (int i = 0; i < p.Buildings.Count; i++)
+                var (kind, pos0, rot) = p.Buildings[i];
+                int k = t.FindBuilding(kind);
+                if (k < 0) throw new ContentException($"prebuilt buildings[{i}] {kind}: unknown kind at this ring");
+                if (!LevelReached(t.Buildings[k].Level)) throw new ContentException($"prebuilt buildings[{i}] {kind}: needs core level {t.Buildings[k].Level}, this map starts at {hearthfireLevel}");
+                var pos = SnapBuilding(pos0, t.Buildings[k].Size);
+                string why = World.CheckBuilding(k, pos, out int node);
+                if (why != null) throw new ContentException($"prebuilt buildings[{i}] {kind} at {pos}: {why}");
+                int made = World.AddBuilding(k, pos, Rotation(rot), node);
+                if (p.Fill.TryGetValue(i, out float fill))
                 {
-                    var (kind, pos0, rot) = p.Buildings[i];
-                    int k = t.FindBuilding(kind);
-                    if (k < 0) throw new ContentException($"prebuilt buildings[{i}] {kind}: unknown kind at this ring");
-                    if (!LevelReached(t.Buildings[k].Level)) throw new ContentException($"prebuilt buildings[{i}] {kind}: needs core level {t.Buildings[k].Level}, this map starts at {hearthfireLevel}");
-                    var pos = SnapBuilding(pos0, t.Buildings[k].Size);
-                    string why = World.CheckBuilding(k, pos, out int node);
-                    if (why != null) throw new ContentException($"prebuilt buildings[{i}] {kind} at {pos}: {why}");
-                    int made = World.AddBuilding(k, pos, Rotation(rot), node);
-                    if (p.Fill.TryGetValue(i, out float fill))
-                    {
-                        if (p.Ammo != null && p.Ammo.TryGetValue(i, out string ammo)) FillWith(made, kind, i, ammo, fill);
-                        else World.FillTower(made, fill);
-                    }
-                    PrebuiltChoices(p, i, made, kind);
-                    if (p.Rally.TryGetValue(i, out var rally) && World.Buildings.TryResolve(made, out int rs)) World.Buildings.items[rs].Rally = rally;
-                    if (p.Item.TryGetValue(i, out string pick))
-                    {
-                        int item = t.Items.Find(pick);
-                        if (item < 0) throw new ContentException($"prebuilt buildings[{i}] {kind}: unknown item {pick}");
-                        if (t.Buildings[k].Role != BuildingRole.Unloader) throw new ContentException($"prebuilt buildings[{i}] {kind}: \"item\" is only for an unloader");
-                        if (World.Buildings.TryResolve(made, out int us)) World.Buildings.items[us].UnloaderItem = item;
-                    }
+                    if (p.Ammo != null && p.Ammo.TryGetValue(i, out string ammo)) FillWith(made, kind, i, ammo, fill);
+                    else World.FillTower(made, fill);
                 }
-                for (int i = 0; i < p.Splitters.Count; i++)
+                PrebuiltChoices(p, i, made, kind);
+                if (p.Rally.TryGetValue(i, out var rally) && World.Buildings.TryResolve(made, out int rs)) World.Buildings.items[rs].Rally = rally;
+                if (p.Item.TryGetValue(i, out string pick))
                 {
-                    var pos = SnapTile(p.Splitters[i].pos);
-                    string why = World.CheckSplitter(pos);
-                    if (why != null) throw new ContentException($"prebuilt splitters[{i}] at {pos}: {why}");
-                    World.AddSplitter(pos, Rotation(p.Splitters[i].rotation));
-                }
-                // Every belt that cannot go is named at once (each with its reason), so a map is fixed in one pass.
-                var bad = new List<string>();
-                for (int i = 0; i < p.Belts.Count; i++)
-                {
-                    var pts = new List<Vec2>();
-                    foreach (var q in p.Belts[i]) pts.Add(SnapTile(q));
-                    string why = World.CheckBelt(pts, out _);
-                    if (why != null)
-                    {
-                        string where = pts.Count == 0 ? "" : why == "no_output" ? ", " + NearestSocketNote(pts[0], false, "starts") : ", " + NearestSocketNote(pts[pts.Count - 1], true, "ends");
-                        bad.Add($"prebuilt belts[{i}] from {(pts.Count > 0 ? pts[0].ToString() : "nowhere")} to {(pts.Count > 0 ? pts[pts.Count - 1].ToString() : "nowhere")}: {why}{where}");
-                        continue;
-                    }
-                    World.AddBelt(pts);
-                }
-                if (bad.Count > 0) throw new ContentException(string.Join("; ", bad));
-                if (p.Units != null)
-                    for (int i = 0; i < p.Units.Count; i++)
-                    {
-                        // 16 Nov, the abbey: a unit already standing (its one mage), on the spot given, not counted against any barracks.
-                        var (kind, at) = p.Units[i];
-                        int uk = t.FindUnit(kind);
-                        if (uk < 0) throw new ContentException($"prebuilt units[{i}] {kind}: unknown unit kind at this ring");
-                        if (World.SpawnUnit(uk, at, at) == 0) throw new ContentException($"prebuilt units[{i}] {kind} at {at}: no room");
-                    }
-                for (int i = 0; i < p.Walls.Count; i++)
-                {
-                    var (from, to, kind, hp) = p.Walls[i];
-                    int k = t.FindWall(kind);
-                    if (k < 0) throw new ContentException($"prebuilt walls[{i}] {kind}: unknown kind at this ring");
-                    var plan = new List<WallPiece>();
-                    string why = World.PlanWall(k, World.Grid.SnapCorner(from), World.Grid.SnapCorner(to), -1, plan);
-                    if (why != null) throw new ContentException($"prebuilt walls[{i}] {kind} from {from} to {to}: {why}");
-                    foreach (var piece in plan)
-                    {
-                        if (!WallPieces.Lays(piece.Status)) continue;
-                        if (piece.ReplacesWall != 0) World.Remove(piece.ReplacesWall, false, events); // a gate listed after the line it stands in
-                        int id = World.AddWall(k, piece.From, piece.To);
-                        if (hp > 0) World.SetWallHealth(id, hp);
-                    }
+                    int item = t.Items.Find(pick);
+                    if (item < 0) throw new ContentException($"prebuilt buildings[{i}] {kind}: unknown item {pick}");
+                    if (t.Buildings[k].Role != BuildingRole.Unloader) throw new ContentException($"prebuilt buildings[{i}] {kind}: \"item\" is only for an unloader");
+                    if (World.Buildings.TryResolve(made, out int us)) World.Buildings.items[us].UnloaderItem = item;
                 }
             }
-            finally { World.Options.PlaceOnlyInRevealed = fogRule; }
+            for (int i = 0; i < p.Splitters.Count; i++)
+            {
+                var pos = SnapTile(p.Splitters[i].pos);
+                string why = World.CheckSplitter(pos);
+                if (why != null) throw new ContentException($"prebuilt splitters[{i}] at {pos}: {why}");
+                World.AddSplitter(pos, Rotation(p.Splitters[i].rotation));
+            }
+            // Every belt that cannot go is named at once (each with its reason), so a map is fixed in one pass.
+            var bad = new List<string>();
+            for (int i = 0; i < p.Belts.Count; i++)
+            {
+                var pts = new List<Vec2>();
+                foreach (var q in p.Belts[i]) pts.Add(SnapTile(q));
+                string why = World.CheckBelt(pts, out _);
+                if (why != null)
+                {
+                    string where = pts.Count == 0 ? "" : why == "no_output" ? ", " + NearestSocketNote(pts[0], false, "starts") : ", " + NearestSocketNote(pts[pts.Count - 1], true, "ends");
+                    bad.Add($"prebuilt belts[{i}] from {(pts.Count > 0 ? pts[0].ToString() : "nowhere")} to {(pts.Count > 0 ? pts[pts.Count - 1].ToString() : "nowhere")}: {why}{where}");
+                    continue;
+                }
+                World.AddBelt(pts);
+            }
+            if (bad.Count > 0) throw new ContentException(string.Join("; ", bad));
+            if (p.Units != null)
+                for (int i = 0; i < p.Units.Count; i++)
+                {
+                    // 16 Nov, the abbey: a unit already standing (its one mage), on the spot given, not counted against any barracks.
+                    var (kind, at) = p.Units[i];
+                    int uk = t.FindUnit(kind);
+                    if (uk < 0) throw new ContentException($"prebuilt units[{i}] {kind}: unknown unit kind at this ring");
+                    if (World.SpawnUnit(uk, at, at) == 0) throw new ContentException($"prebuilt units[{i}] {kind} at {at}: no room");
+                }
+            for (int i = 0; i < p.Walls.Count; i++)
+            {
+                var (from, to, kind, hp) = p.Walls[i];
+                int k = t.FindWall(kind);
+                if (k < 0) throw new ContentException($"prebuilt walls[{i}] {kind}: unknown kind at this ring");
+                var plan = new List<WallPiece>();
+                string why = World.PlanWall(k, World.Grid.SnapCorner(from), World.Grid.SnapCorner(to), -1, plan);
+                if (why != null) throw new ContentException($"prebuilt walls[{i}] {kind} from {from} to {to}: {why}");
+                foreach (var piece in plan)
+                {
+                    if (!WallPieces.Lays(piece.Status)) continue;
+                    if (piece.ReplacesWall != 0) World.Remove(piece.ReplacesWall, false, events); // a gate listed after the line it stands in
+                    int id = World.AddWall(k, piece.From, piece.To);
+                    if (hp > 0) World.SetWallHealth(id, hp);
+                }
+            }
         }
 
         const float WardenInFront = 1.6f; // clear of the portal's plane

@@ -54,7 +54,6 @@ namespace Hollowtide.Sim.Tests.Game
             var t = TinyGame.MakeTables();
             t.Walls.Add(new WallKind { Name = "gate", Hp = 100, BeltsCross = true, FixedLength = 4 });
             var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(50, 50), 0, -1));
             w.AddWall(TinyGame.Fence, new Vec2(20, 2), new Vec2(20, 18));
             w.AddWall(1, new Vec2(20, 18), new Vec2(20, 22));     // the gate
@@ -90,7 +89,6 @@ namespace Hollowtide.Sim.Tests.Game
             var t = TinyGame.MakeTables();
             t.Enemies[TinyGame.Walker].Speed = 0;
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(50, 50), 0, -1));
             return w;
         }
@@ -146,7 +144,6 @@ namespace Hollowtide.Sim.Tests.Game
             var t = TinyGame.MakeTables();
             t.Enemies[TinyGame.Walker].Speed = 2;                           // a runner's speed
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
             w.Line(TinyGame.Fence, new Vec2(20, 0), new Vec2(20, 64));      // sealed, so everyone must break it
             for (int i = 0; i < 10; i++) w.SpawnEnemy(TinyGame.Walker, new Vec2(14 - (i % 3), 30 + i * 0.7f));
@@ -160,7 +157,6 @@ namespace Hollowtide.Sim.Tests.Game
             var t = TinyGame.MakeTables();
             t.Walls[TinyGame.Fence].MaxAttackersPerEdge = cap;
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
             w.CrowdSpacingScale = 0.25f;                                    // close enough that all ten can reach the same edge
             w.Line(TinyGame.Fence, new Vec2(20, 0), new Vec2(20, 64));
@@ -227,7 +223,6 @@ namespace Hollowtide.Sim.Tests.Game
             var t = TinyGame.MakeTables();
             t.Enemies[TinyGame.Walker].IgnitesOnTouch = true; t.Enemies[TinyGame.Walker].BurnPerSecondOnBuildings = 10; t.Enemies[TinyGame.Walker].TouchBurnSeconds = 5;
             var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
             // A belt running east across the walker's road north to the goal.
             w.AddNode(0, TinyGame.Ore, new Vec2(15, 17), 2f, 500, 1f);

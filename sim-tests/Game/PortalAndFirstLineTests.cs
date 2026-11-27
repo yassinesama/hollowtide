@@ -19,7 +19,6 @@ namespace Hollowtide.Sim.Tests.Game
             var t = TinyGame.MakeTables();
             t.Enemies[TinyGame.Walker].Speed = 2;                             // a runner: radius 0.4, speed 2
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(33, 33), 0, -1));
             w.CrowdSpacingScale = scale;
             w.Line(TinyGame.Fence, new Vec2(20, 0), new Vec2(20, 64));
@@ -54,7 +53,6 @@ namespace Hollowtide.Sim.Tests.Game
             var t = TinyGame.MakeTables();
             t.Enemies[TinyGame.Walker].AttackRange = 3f;
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(33, 33), 0, -1));
             w.Line(TinyGame.Fence, new Vec2(20, 0), new Vec2(20, 64));
             w.SpawnEnemy(TinyGame.Walker, new Vec2(14, 33));
@@ -83,7 +81,6 @@ namespace Hollowtide.Sim.Tests.Game
             var t = TinyGame.MakeTables();
             t.Enemies[TinyGame.Walker].Speed = 2;
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(57, 33), 0, -1));
             return w;
         }
@@ -149,7 +146,6 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var t = TinyGame.MakeTables();
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(33, 33), 0, -1));
             return w;
         }
@@ -199,7 +195,6 @@ namespace Hollowtide.Sim.Tests.Game
             var t = TinyGame.MakeTables();
             t.Enemies[TinyGame.Walker].Targets = EnemyTarget.Nothing;
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(33, 33), 0, -1));
             w.AddBelt(new System.Collections.Generic.List<Vec2> { new Vec2(17, 25), new Vec2(17, 41) });
             w.SpawnEnemy(TinyGame.Walker, new Vec2(9, 33));

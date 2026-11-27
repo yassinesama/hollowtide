@@ -58,7 +58,6 @@ namespace Hollowtide.Game
             if (spot.OnBelt) World.KeepWays(c.Id, ways);
             World.Buildings.TryResolve(c.Id, out int mvs);
             events.Add((int)EventType.BuildingMoved, c.Id, World.Buildings.items[mvs].Kind, rot, 0, c.Pos);
-            UpdateSight();
             return new Result(true, null, spot.Replaced > 0 || spot.OnBelt ? PileChange(before) : null, c.Id) { OnSlope = onSlope, Replaced = spot.Replaced, Warning = warning };
         }
 
@@ -111,7 +110,6 @@ namespace Hollowtide.Game
                 ref readonly var b = ref World.Buildings.items[g.Slot];
                 events.Add((int)EventType.BuildingMoved, b.Id, b.Kind, b.Rotation, 0, b.Pos);
             }
-            UpdateSight();
             return Result.Success;
         }
 

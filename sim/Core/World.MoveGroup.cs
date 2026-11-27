@@ -87,7 +87,6 @@ namespace Hollowtide.Core
                     var to = GroupPoint(q.Pos, turns, dx, dy, boxX, boxY, boxW, boxH);
                     if (!Grid.InMap(to)) return "blocked";
                     int c = Grid.CellOf(to);
-                    if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(to)) return "out_of_fog";
                     string wet = BeltWaterWhy(c, q.Water, true);
                     if (wet != null) return wet;
                     if (!q.Water && !BeltGround(c)) return Unbuildable(c);

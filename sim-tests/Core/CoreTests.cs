@@ -261,8 +261,6 @@ namespace Hollowtide.Sim.Tests.Core
             w.AddBelt(new List<Vec2> { new Vec2(5, 20), new Vec2(15, 20) });
             Assert.Equal("belt_crossing", w.CheckBelt(new List<Vec2> { new Vec2(10, 15), new Vec2(10, 25) }, out _)); // crossing
             Assert.Null(w.CheckBelt(new List<Vec2> { new Vec2(15, 20), new Vec2(15, 25) }, out _)); // end to end is fine
-            var fresh = new World(TinyGame.MakeTables(), new WorldOptions { Width = 64, Height = 64 });
-            Assert.Equal("out_of_fog", fresh.CheckBuilding(TinyGame.Tower, new Vec2(10, 10), out _));
         }
 
         [Fact]
@@ -271,7 +269,6 @@ namespace Hollowtide.Sim.Tests.Core
             var t = TinyGame.MakeTables();
             t.Buildings[TinyGame.Tower].Cost = new Cost(new[] { TinyGame.Ore }, new[] { 7 });
             var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
-            w.Fog.RevealAll();
             w.AddToPile(TinyGame.Ore, 7);
             w.Pay(t.Buildings[TinyGame.Tower].Cost);
             int id = w.AddBuilding(TinyGame.Tower, new Vec2(10, 10), 0, -1);
@@ -413,7 +410,6 @@ namespace Hollowtide.Sim.Tests.Core
             t.Enemies[TinyGame.Walker].SeeksWeakSpot = true;
             t.Walls.Add(new WallKind { Name = "stone", Hp = 400 });
             var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
             var weak = w.Line(TinyGame.Fence, new Vec2(26, 26), new Vec2(26, 38));              // the west side is a palisade
             w.Line(1, new Vec2(26, 38), new Vec2(38, 38));

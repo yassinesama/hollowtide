@@ -7,7 +7,7 @@ namespace Hollowtide.Core
     {
         /// <summary>It will be laid.</summary>
         Ok = 0,
-        /// <summary>It cannot be laid: Reason says why (blocked, out_of_fog, not_enough_wood). It is skipped, the rest of the line is laid.</summary>
+        /// <summary>It cannot be laid: Reason says why (blocked, not_enough_wood). It is skipped, the rest of the line is laid.</summary>
         Blocked = 1,
         /// <summary>A building stands here: the line stops at its edges and the building closes the gap. Nothing is laid, BuildingId says which.</summary>
         SkippedBuilding = 2,

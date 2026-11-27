@@ -109,13 +109,12 @@ namespace Hollowtide.Core
             return BeltEndsWhy(newTiles > 0 || bridgeCells.Count > 0 || replaced > 0);
         }
 
-        /// <summary>CheckBelt, the line's tile i: why the ground there takes no belt (off the map, in the fog, wet, unbuildable, up a cliff, barred), or null.</summary>
+        /// <summary>CheckBelt, the line's tile i: why the ground there takes no belt (off the map, wet, unbuildable, up a cliff, barred), or null.</summary>
         string BeltGroundWhy(int i, bool water, bool end)
         {
             int c = walkCells[i];
             var p = Grid.CellCentre(c);
             if (!Grid.InMap(p)) return "blocked";
-            if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
             string wet = BeltWaterWhy(c, water, end);
             if (wet != null) return wet;
             if (!water && !BeltGround(c)) return Unbuildable(c);
@@ -530,7 +529,6 @@ namespace Hollowtide.Core
         public string CheckBeltTile(int cell, bool water = false)
         {
             var p = Grid.CellCentre(cell);
-            if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
             string wet = BeltWaterWhy(cell, water, true);
             if (wet != null) return wet;
             if (!water && !BeltGround(cell)) return Unbuildable(cell);

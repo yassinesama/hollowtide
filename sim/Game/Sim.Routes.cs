@@ -48,16 +48,16 @@ namespace Hollowtide.Game
         }
 
         readonly Dictionary<(int, int), BeltRoute> routeCache = new Dictionary<(int, int), BeltRoute>();
-        (int layout, bool frozen, int fog) routeCacheKey = (-1, false, -1);
+        (int layout, bool frozen) routeCacheKey = (-1, false);
 
         /// <summary>
         /// The shortest belt from the nearest free output socket of one building (or a splitter) to the nearest free input socket of another,
         /// on whole metres, round buildings, walls, water (unless frozen) and other belts. Read only, like Check; answers are kept per pair
-        /// until something is built, removed or destroyed, the lakes freeze or thaw, or the fog moves.
+        /// until something is built, removed or destroyed, the lakes freeze or thaw.
         /// </summary>
         public BeltRoute RouteBelt(int fromId, int toId)
         {
-            var key = (World.LayoutVersion, World.LakesFrozen, World.Options.PlaceOnlyInRevealed ? World.Fog.Version : 0);
+            var key = (World.LayoutVersion, World.LakesFrozen);
             if (key != routeCacheKey) { routeCache.Clear(); pointRouteCache.Clear(); routeCacheKey = key; }
             if (!routeCache.TryGetValue((fromId, toId), out var known))
             {
@@ -217,12 +217,12 @@ namespace Hollowtide.Game
 
         /// <summary>
         /// The straightest belt between two points for a drag (north, south, east, west, fewest bends), each end on open ground or snapped
-        /// onto a socket or fork within 1 m with the last leg square. Ok false and a reason: bad_shape, out_of_fog, rock, forest, blocked,
-        /// cliff, no_input, no_route. Read only; answers are kept per pair of points (to a quarter metre) until the layout, ice or fog changes.
+        /// onto a socket or fork within 1 m with the last leg square. Ok false and a reason: bad_shape, rock, forest, blocked,
+        /// cliff, no_input, no_route. Read only; answers are kept per pair of points (to a quarter metre) until the layout or ice changes.
         /// </summary>
         public BeltRoute RouteBeltPoints(Vec2 from, Vec2 to)
         {
-            var key = (World.LayoutVersion, World.LakesFrozen, World.Options.PlaceOnlyInRevealed ? World.Fog.Version : 0);
+            var key = (World.LayoutVersion, World.LakesFrozen);
             if (key != routeCacheKey) { routeCache.Clear(); pointRouteCache.Clear(); routeCacheKey = key; }
             var pk = ((int)Math.Round(from.x * 4), (int)Math.Round(from.y * 4), (int)Math.Round(to.x * 4), (int)Math.Round(to.y * 4));
             if (pointRouteCache.TryGetValue(pk, out var known)) return known;

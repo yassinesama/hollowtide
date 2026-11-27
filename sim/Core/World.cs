@@ -10,10 +10,9 @@ namespace Hollowtide.Core
         public float Width = 100, Height = 100;
         public float PathCellSize = 2f;
         public float BucketCellSize = 4f;
-        public float FogCellSize = 2f;
         public ulong Seed = 1;
-        /// <summary>Placement only where the fog is revealed.</summary>
-        public bool PlaceOnlyInRevealed = true;
+        /// <summary>FTT-365, the fog retired (his word, 27 Nov: no fog anymore): read by nothing; kept while tools/headless/Bench.cs still sets it.</summary>
+        public bool PlaceOnlyInRevealed;
     }
 
     /// <summary>Counters for the end screen and the benchmark.</summary>
@@ -34,7 +33,7 @@ namespace Hollowtide.Core
     }
 
     /// <summary>
-    /// The generic simulation: stores, grid, flow field, belts, buildings, combat, fog and a spawner.
+    /// The generic simulation: stores, grid, flow field, belts, buildings, combat and a spawner.
     /// It knows nothing about this game's story; the game layer drives it through its public and internal methods.
     /// One Step() is one tick of 1/20 s. It allocates nothing.
     /// </summary>
@@ -73,7 +72,6 @@ namespace Hollowtide.Core
             return false;
         }
 
-        public readonly Fog Fog;
         public readonly Rng Rng;
         public readonly WorldStats Stats = new WorldStats();
         public readonly WorldOptions Options;
@@ -187,7 +185,6 @@ namespace Hollowtide.Core
             Flow = new FlowField(Grid);
             beltAt = new int[Grid.CellCount]; bridgeAt = new int[Grid.CellCount]; forkAt = new int[Grid.CellCount]; buildingAt = new int[Grid.CellCount];
             BuildBreakClasses();
-            Fog = new Fog(options.Origin, options.Width, options.Height, options.FogCellSize);
             Enemies = new EnemyStore(lim.MaxEnemies);
             Projectiles = new ProjectileStore(lim.MaxProjectiles);
             Units = new UnitStore(lim.MaxUnits);

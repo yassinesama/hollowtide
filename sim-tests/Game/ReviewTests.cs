@@ -65,7 +65,6 @@ namespace Hollowtide.Sim.Tests.Game
             var t = TinyGame.MakeTables();
             t.Enemies[TinyGame.Walker].FreezesTowerSeconds = 10;
             var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
             // The road runs along y = 32. The tower's near edge is at y = 33.5: one metre beyond the walker's own edge (radius 0.4).
             int tower = w.AddBuilding(TinyGame.Tower, new Vec2(16, 34.9f), 0, -1);
@@ -90,7 +89,6 @@ namespace Hollowtide.Sim.Tests.Game
             t.Enemies[TinyGame.Walker].FreezeOncePerTower = true;
             t.Enemies[TinyGame.Walker].FreezeAuraRadius = 5;
             var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
             int tower = w.AddBuilding(TinyGame.Tower, new Vec2(16, 37), 0, -1);                  // beside the road, in reach of the cold: it is walked past, not hit
             w.Buildings.TryResolve(tower, out int ts);

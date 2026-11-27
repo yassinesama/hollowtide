@@ -29,7 +29,6 @@ namespace Hollowtide.Sim.Tests.Game
             var t = TinyGame.MakeTables();
             t.Enemies[TinyGame.Walker].Targets = target;
             var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
             return w;
         }
@@ -193,20 +192,6 @@ namespace Hollowtide.Sim.Tests.Game
             sim.Apply(new DebugFireImmortal(false));
             G.Run(sim, 2);
             Assert.Equal(Outcome.Lost, sim.State.Outcome);
-        }
-
-        [Fact]
-        public void Reveal_all_and_back()
-        {
-            var sim = G.New();
-            var spots = new List<Vec2>();
-            for (int x = 41; x < 90; x += 2) for (int y = 31; y < 60; y += 2) spots.Add(new Vec2(x, y));
-            sim.Apply(new DebugRevealAll(true));
-            Assert.True(sim.State.Fog.IsRevealed(new Vec2(80, 60)));
-            var spot = spots.First(p => sim.Check(new PlaceBuilding("arrow_tower", p, 0)).Ok);
-            sim.Apply(new DebugRevealAll(false));
-            Assert.False(sim.State.Fog.IsRevealed(new Vec2(80, 60)));
-            Assert.Equal("out_of_fog", sim.Check(new PlaceBuilding("arrow_tower", spot, 0)).Reason);
         }
 
         [Fact]

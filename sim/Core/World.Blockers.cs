@@ -8,7 +8,7 @@ namespace Hollowtide.Core
     /// 23 Nov (his: "when it tries to build somewhere there is a tree or smtg on the way, when it can't it says why + give coordinate ... if
     /// multiple things block, they should be shown and passed"): one thing in the way of a placement or a belt. Kind: "map_edge", "rock",
     /// "forest", "water", "cliff", "tree" (Id: the node, Remove takes it down), "node" (an ore or stone node, Id: the node), "building",
-    /// "belt", "fork", "wall" (Id: the piece), "far" (outside the build circle), "fog". At: the tile's centre, or the thing's own spot for one
+    /// "belt", "fork", "wall" (Id: the piece), "far" (outside the build circle). At: the tile's centre, or the thing's own spot for one
     /// with an id (listed once however many tiles it holds).
     /// </summary>
     public struct Blocker

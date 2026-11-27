@@ -412,28 +412,22 @@ namespace Hollowtide.Game
             var t = sim.Content.Tables;
             int tower = t.FindBuilding("arrow_tower");
             var w = sim.World;
-            bool fog = w.Options.PlaceOnlyInRevealed;
-            w.Options.PlaceOnlyInRevealed = false;
-            try
+            for (int k = 0; k < pairs; k++)
             {
-                for (int k = 0; k < pairs; k++)
+                var j = alongY ? new Vec2(tx, a.y + 2 * k) : new Vec2(a.x + 2 * k, ty);
+                foreach (float side in new[] { -1.5f, 1.5f })
                 {
-                    var j = alongY ? new Vec2(tx, a.y + 2 * k) : new Vec2(a.x + 2 * k, ty);
-                    foreach (float side in new[] { -1.5f, 1.5f })
-                    {
-                        var tp = alongY ? new Vec2(tx + side, j.y + 0.5f) : new Vec2(j.x + 0.5f, ty + side);
-                        if (Overlaps(tp, 1f) || w.CheckBuilding(tower, tp, out _) != null) return false;
-                    }
+                    var tp = alongY ? new Vec2(tx + side, j.y + 0.5f) : new Vec2(j.x + 0.5f, ty + side);
+                    if (Overlaps(tp, 1f) || w.CheckBuilding(tower, tp, out _) != null) return false;
                 }
-                for (int i = 0; i <= 2 * pairs; i++)
-                {
-                    var p = alongY ? new Vec2(tx, a.y + i) : new Vec2(a.x + i, ty);
-                    int cell = w.Grid.CellOf(p);
-                    if (!w.TileEmpty(cell) || Overlaps(p, 0.5f)) return false;
-                }
-                return true;
             }
-            finally { w.Options.PlaceOnlyInRevealed = fog; }
+            for (int i = 0; i <= 2 * pairs; i++)
+            {
+                var p = alongY ? new Vec2(tx, a.y + i) : new Vec2(a.x + i, ty);
+                int cell = w.Grid.CellOf(p);
+                if (!w.TileEmpty(cell) || Overlaps(p, 0.5f)) return false;
+            }
+            return true;
         }
 
         /// <summary>A free spot for an unloader touching the fire (it takes from the pile only beside it), or null.</summary>

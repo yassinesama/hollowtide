@@ -151,7 +151,7 @@ namespace Hollowtide.Game
             if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
             if (World.Rules >= World.RulesClosedTile && !World.WalkCanStart(heroPos)) return Result.Fail(Reasons.Blocked);   // rules 114: an order that cannot start is refused, not taken in silence
             if (!apply) return Result.Success;
-            // Into the fog, onto rock, water or a wall, or behind a mountain: he walks to the closest point he can reach and stops there.
+            // Onto rock, water or a wall, or behind a mountain: he walks to the closest point he can reach and stops there.
             var g = World.Grid;
             var want = new Vec2(Math.Max(g.Origin.x + 0.01f, Math.Min(g.Origin.x + g.WorldWidth - 0.01f, c.Pos.x)), Math.Max(g.Origin.y + 0.01f, Math.Min(g.Origin.y + g.WorldHeight - 0.01f, c.Pos.y)));
             task = HeroTask.Move;

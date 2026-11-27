@@ -658,7 +658,7 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void A_line_running_into_the_dark_lays_the_edges_it_can_and_pays_for_those()
+        public void A_long_line_lays_its_edges_and_pays_per_edge()
         {
             var sim = G.New();
             sim.Apply(new DebugGive("wood", 500));
@@ -668,7 +668,6 @@ namespace Hollowtide.Sim.Tests.Game
             var r = sim.Check(line);
             Assert.True(r.Ok, r.ToString());
             Assert.Equal(WallPieceStatus.Ok, r.Plan[0].Status);
-            Assert.Contains(r.Plan, p => p.Status == WallPieceStatus.Blocked && p.Reason == "out_of_fog");
             int laid = r.Plan.Count(p => p.Status == WallPieceStatus.Ok);
             Assert.Equal(laid * per, r.Cost["wood"]);                                          // per edge, from content
             int wood = sim.State.Pile["wood"];

@@ -66,7 +66,7 @@ namespace Hollowtide.Core
         /// <summary>
         /// 13 Nov evening (Yassine's gesture, "what holds for the input holds for the output"): the belt from a building that gives to one tile,
         /// a free tile (the belt ends there) or a belt tile (it ends on that belt and joins it). Reasons as RouteBelt, and the tile's own refusal
-        /// (forest, rock, out_of_fog...). Read only.
+        /// (forest, rock...). Read only.
         /// </summary>
         public List<Vec2> RouteBeltOut(int fromId, int toCell, out string reason)
         {
@@ -227,7 +227,7 @@ namespace Hollowtide.Core
         /// <summary>
         /// The straightest belt between two tiles for a drag, as tile centres, flowing from what gives to what takes. Either end may be empty
         /// ground, or hold a building, fork or belt, which the belt then leaves or arrives at. Null and a reason when there is none:
-        /// bad_shape (the same tile), out_of_fog, rock, forest, blocked, cliff, no_input, no_route. Read only.
+        /// bad_shape (the same tile), rock, forest, blocked, cliff, no_input, no_route. Read only.
         /// </summary>
         public List<Vec2> RouteBeltPoints(Vec2 from, Vec2 to, out string reason)
         {
@@ -247,7 +247,6 @@ namespace Hollowtide.Core
         {
             into.Clear();
             var p = Grid.CellCentre(cell);
-            if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
             if (buildingAt[cell] > 0) { TilesOf(Buildings.items[buildingAt[cell] - 1].Id, into); return null; }
             if (!Buildable(cell)) return Unbuildable(cell);
             if (Grid.tree[cell] && TileEmpty(cell)) return "forest";
@@ -326,7 +325,6 @@ namespace Hollowtide.Core
                 bool under = !ruin && GoesUnder(n, dir), bridge = !ruin && !under && !TileEmpty(n);
                 if (bridge && RouteWithoutBridges) continue;                                    // 12 Nov: the pile has no planks for a bridge
                 if (bridge ? !CanRouteOver(n, dir, state, prev) : !under && !ruin && (!BeltGround(n) || Grid.tree[n])) continue;
-                if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(Grid.CellCentre(n))) continue;
                 for (int nd = 0; nd < 4; nd++)
                 {
                     if (nd == Opposite(dir) || ((bridge || under) && nd != dir)) continue;

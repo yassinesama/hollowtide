@@ -144,7 +144,6 @@ namespace Hollowtide.View
             s.HeroPullingLever = sim.State.PullingLever;
             FillBuildings(s); FillGarrison(s);   // FTT-331, SnapshotFiller.Garrison.cs: after the buildings and units it reads
             FillSites(s);
-            FillFog(s);
             FillCards(s);
         }
 
@@ -200,7 +199,7 @@ namespace Hollowtide.View
             if (st.EnemyRoadVersion != roadVersion)
             {
                 roadVersion = st.EnemyRoadVersion;
-                // Every road, known rift or not: it lies under the fog, which hides the part not seen yet.
+                // Every road, of every rift.
                 var all = new List<List<Vec2>>();
                 foreach (var road in st.EnemyRoad)
                 {
@@ -666,19 +665,6 @@ namespace Hollowtide.View
                 s.SiteX[i] = site.Pos.x; s.SiteY[i] = site.Pos.y; s.SiteTree[i] = Hollowtide.Core.Ids.Kind(site.Id) == Hollowtide.Core.Ids.KindStatic;
             }
             s.SiteCount = n;
-        }
-
-        void FillFog(RenderSnapshot s)
-        {
-            var st = sim.State;
-            // Fog
-            var fog = st.Fog;
-            if (s.FogVersion != fog.Version + 1 || s.Fog.Length != fog.Width * fog.Height)
-            {
-                s.FogVersion = fog.Version + 1; s.FogWidth = fog.Width; s.FogHeight = fog.Height; s.FogCell = fog.CellSize; s.FogOriginX = fog.Origin.x; s.FogOriginY = fog.Origin.y;
-                if (s.Fog.Length != fog.Width * fog.Height) s.Fog = new byte[fog.Width * fog.Height];
-                fog.Revealed.CopyTo(s.Fog);
-            }
         }
     }
 }

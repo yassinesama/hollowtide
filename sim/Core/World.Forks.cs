@@ -11,7 +11,6 @@ namespace Hollowtide.Core
         public string CheckSplitter(Vec2 pos)
         {
             if (!Grid.InMap(pos)) return "blocked";
-            if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(pos)) return "out_of_fog";
             int c = Grid.CellOf(pos);
             if (!Buildable(c)) return Unbuildable(c);
             if (forkAt[c] > 0 || buildingAt[c] > 0) return "blocked";

@@ -27,7 +27,6 @@ namespace Hollowtide.Game
         public (int count, float sumMs, float worstMs) TakeRelinks() => World.TakeRelinks();
 
         bool heroGodMode;
-        byte[] fogBeforeReveal;
 
         /// <summary>The centre of the nearest cell to p a walker can stand on (no rock, water, tree or building), searched up to 16 cells out; NaN if none.</summary>
         /// <summary>Is there something standing with this id that can be hit (DebugHit, DebugKill)?</summary>
@@ -289,26 +288,8 @@ namespace Hollowtide.Game
             return Result.Success;
         }
 
-        /// <summary>The DebugRevealAll order: checked when apply is false, done when it is true.</summary>
-        Result DoRevealAll(DebugRevealAll c, bool apply)
-        {
-            if (!apply) return Result.Success;
-            if (c.On && fogBeforeReveal == null)
-            {
-                fogBeforeReveal = (byte[])World.Fog.revealed.Clone();
-                World.Fog.SetAllInSight(true);
-                World.Options.PlaceOnlyInRevealed = false;
-            }
-            else if (!c.On && fogBeforeReveal != null)
-            {
-                // Put back what had been seen, plus anything seen since through the usual eyes.
-                World.Fog.Restore(fogBeforeReveal);
-                fogBeforeReveal = null;
-                UpdateSight();
-                World.Options.PlaceOnlyInRevealed = !options.IgnoreFog;
-            }
-            return Result.Success;
-        }
+        /// <summary>The DebugRevealAll order: FTT-365 retired the fog, so there is nothing to lift; kept while the admin panel and proof scenes still send it.</summary>
+        Result DoRevealAll(DebugRevealAll c, bool apply) => Result.Success;
 
         /// <summary>The DebugKillAllEnemies order: checked when apply is false, done when it is true.</summary>
         Result DoKillAllEnemies(bool apply)

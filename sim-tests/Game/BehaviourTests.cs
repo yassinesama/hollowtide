@@ -17,7 +17,6 @@ namespace Hollowtide.Sim.Tests.Game
             t.Enemies[TinyGame.Walker].SeeksWeakSpot = seeks;
             if (cheapWalls) t.BlockerCostPerHp = 0.05f; // breaking would be much cheaper than walking round
             var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
             return w;
         }
@@ -98,7 +97,6 @@ namespace Hollowtide.Sim.Tests.Game
             var ghost = new EnemyKind { Name = "ghost", Hp = 20, Speed = 4, Damage = 1, Ethereal = true };
             t.Enemies.Add(ghost);
             var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
             foreach (var (a, b) in new[] { (new Vec2(26, 26), new Vec2(26, 38)), (new Vec2(26, 38), new Vec2(38, 38)), (new Vec2(38, 38), new Vec2(38, 26)), (new Vec2(38, 26), new Vec2(26, 26)) })
                 w.AddWall(TinyGame.Fence, a, b);
@@ -269,7 +267,6 @@ namespace Hollowtide.Sim.Tests.Game
             var w = new World(TinyGame.MakeTables(), new WorldOptions { Width = 64, Height = 64 });
             w.Rules = World.RulesOwnWay - 1;   // the order of the classes; from rules 117 this short fence is off its road, so not a target at all
             w.Tables.Enemies[TinyGame.Walker].Breaker = true;
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
             w.AddNode(0, TinyGame.Ore, new Vec2(11, 13), 2f, 500, 1f);
             w.CheckBuilding(TinyGame.Mine, new Vec2(11, 13), out int node);

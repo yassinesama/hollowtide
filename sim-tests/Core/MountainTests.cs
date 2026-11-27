@@ -51,7 +51,6 @@ namespace Hollowtide.Sim.Tests.Core
             t.Enemies.Add(new EnemyKind { Name = "ghost", Hp = 30, Speed = 4, Damage = 5, AttacksPerSecond = 1, Ethereal = true });
             int ghostKind = t.Enemies.Count - 1;
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
             w.Grid.MarkMountain(new[] { new Vec2(16, 0), new Vec2(20, 0), new Vec2(20, 40), new Vec2(16, 40) });
             w.Grid.MarkMountain(new[] { new Vec2(16, 46), new Vec2(20, 46), new Vec2(20, 64), new Vec2(16, 64) });
@@ -102,7 +101,7 @@ namespace Hollowtide.Sim.Tests.Core
         static World Plateau(Tables t = null)
         {
             var w = t == null ? TinyGame.MakeWorld() : new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
-            if (t != null) { w.Fog.RevealAll(); w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1)); }
+            if (t != null) { w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1)); }
             w.Grid.MarkPlateau(new[] { new Vec2(24, 24), new Vec2(40, 24), new Vec2(40, 40), new Vec2(24, 40) }, 1);
             w.Grid.MarkRamp(new Vec2(24, 30), new Vec2(24, 34));
             w.MarkFlowDirty();
@@ -159,7 +158,6 @@ namespace Hollowtide.Sim.Tests.Core
             var t = TinyGame.MakeTables();
             t.Units[TinyGame.Guard].Blocks = true;                                    // it fills its cell, like a knight in a gap
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
-            w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));
             w.Grid.MarkMountain(new[] { new Vec2(16, 0), new Vec2(20, 0), new Vec2(20, 40), new Vec2(16, 40) });
             w.Grid.MarkMountain(new[] { new Vec2(16, 42), new Vec2(20, 42), new Vec2(20, 64), new Vec2(16, 64) }); // a 2 m gap at y 40 to 42

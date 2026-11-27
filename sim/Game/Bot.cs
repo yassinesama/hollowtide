@@ -550,17 +550,6 @@ namespace Hollowtide.Game
                 wantsLevel = true;
                 return Go.Wait;
             }
-            // In the dark: by day the hero goes to light it; that is not a reason to give up on the step.
-            if (r.Reason == Reasons.OutOfFog)
-            {
-                Vec2? spot = step.Command is PlaceBuilding ob ? ob.Pos : step.Command is PlaceWall ow ? (ow.From + ow.To) * 0.5f : (Vec2?)null;
-                if (spot.HasValue && revealTarget == null && st.Clock.Phase == Phase.Day)
-                {
-                    revealTarget = spot;
-                    Log.Add($"t={st.Clock.Tick / 20,4}s the {Describe(step.Command)} is in the dark: the hero goes to light it");
-                }
-                return Go.Wait;
-            }
             // 11 Nov: a belt laid since the plan was made crosses the spot: the generic plan moves the building to the nearest free spot
             // (an extractor to the nearest free node of its kind) instead of dropping it, since nothing is routed to it yet.
             // Round 10 (the stone arrow chain lost its mine and combiner: moved once, blocked again, dropped): a personality's building also moves
@@ -777,13 +766,6 @@ namespace Hollowtide.Game
             }
             if (h.State == HeroState.Walking) return;
 
-            // Walk out to see a node the factory needs next (an extractor moves there once it is revealed).
-            if (revealTarget.HasValue)
-            {
-                if (st.Fog.IsRevealed(revealTarget.Value)) revealTarget = null;
-                else { sim.Apply(new HeroMove(revealTarget.Value)); return; }
-            }
-
             if (UnitChore()) return;
 
             // Loot a ruin not yet visited (it gives iron, coal, copper and silver), but only once the base is going.
@@ -820,7 +802,7 @@ namespace Hollowtide.Game
             }
         }
 
-        /// <summary>The nearest node of a kind with at least 1 left, or 0. Fog does not matter: the hero reveals it as he walks there.</summary>
+        /// <summary>The nearest node of a kind with at least 1 left, or 0.</summary>
         int NearestNodeOf(string kind)
         {
             var st = sim.State;

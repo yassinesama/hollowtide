@@ -6,11 +6,9 @@ namespace Hollowtide.Game
 {
     // When a node runs dry, the bot does what a player does: it takes the drill down (full refund), puts one on the nearest node of the
     // same kind that still has something in it, and lays a new belt from there to where the old belt started, so the rest of the
-    // chain keeps working. The hero walks out first if that node is still in the fog.
+    // chain keeps working.
     public sealed partial class Bot
     {
-        Vec2? revealTarget;
-
         /// <summary>A node is worth moving to when it holds at least this much.</summary>
         const float WorthMoving = 30f;
 
@@ -60,14 +58,6 @@ namespace Hollowtide.Game
             }
             if (candidates.Count == 0) return false;
             candidates.Sort((a, b) => Vec2.DistSq(st.Nodes.Items[a].Pos, drill.Pos).CompareTo(Vec2.DistSq(st.Nodes.Items[b].Pos, drill.Pos)));
-            var first = st.Nodes.Items[candidates[0]];
-            if (!st.Fog.IsRevealed(first.Pos))
-            {
-                if (revealTarget == null) Log.Add($"t={st.Clock.Tick / 20,4}s the {st.NodeKindName(dry.Kind)} at {dry.Pos} is dry: the hero goes to look at the one at {first.Pos}");
-                revealTarget = first.Pos;
-                return false;
-            }
-
             // Where the old drill's belt starts: the new belt joins it there.
             int oldBelt = -1;
             for (int p = 0; p < st.Belts.High; p++)
@@ -91,14 +81,13 @@ namespace Hollowtide.Game
             var ignore = new HashSet<int>(palisades) { drill.Id };
             bool isWood = st.NodeKindName(dry.Kind) == "woods";
 
-            // Try the revealed candidates, nearest first: join the old belt, or (for wood) go straight into the storehouse.
+            // Try the candidates, nearest first: join the old belt, or (for wood) go straight into the storehouse.
             List<Vec2> path = null;
             Vec2 spot = default;
             int rot = 0;
             foreach (int c in candidates)
             {
                 var n = st.Nodes.Items[c];
-                if (!st.Fog.IsRevealed(n.Pos)) continue;
                 spot = new Vec2((float)Math.Round(n.Pos.x), (float)Math.Round(n.Pos.y));
                 path = RouteBelt(spot, 1f, joinAt, ignore, out rot);
                 if (path == null && isWood && storehouseId != 0) path = RouteBelt(spot, 1f, Vec2.Zero, ignore, out rot, storehouseId);
@@ -142,7 +131,7 @@ namespace Hollowtide.Game
 
         /// <summary>
         /// A belt path on whole metres from the edge of a new building at "from" (half size given, not placed yet) to a goal, going round
-        /// buildings, walls, water, fog and other belts, with as few turns as it can. The goal is either one lattice point (toPoint) or any
+        /// buildings, walls, water and other belts, with as few turns as it can. The goal is either one lattice point (toPoint) or any
         /// lattice point on the edge of a building (toBuilding). Null when there is none. Ignored ids count as free ground.
         /// </summary>
         List<Vec2> RouteBelt(Vec2 from, float half, Vec2 toPoint, HashSet<int> ignore, int toBuilding = 0) => RouteBelt(from, half, toPoint, ignore, out _, toBuilding);
@@ -254,7 +243,7 @@ namespace Hollowtide.Game
             float bestD = float.MaxValue;
             foreach (var (s, n) in LiveNodes())
             {
-                if (n.Kind != woodsKind || n.OccupiedBy != 0 || n.Remaining < WorthMoving || !st.Fog.IsRevealed(n.Pos)) continue;
+                if (n.Kind != woodsKind || n.OccupiedBy != 0 || n.Remaining < WorthMoving) continue;
                 float d = Vec2.DistSq(n.Pos, st.Hearthfire.Pos);
                 if (d < bestD) { bestD = d; best = s; }
             }

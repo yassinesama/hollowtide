@@ -17383,7 +17383,6 @@ OpensAtNight = False
 Plateaus.count = 0
 Prebuilt = null
 Raw = json 9914802191642687523
-RevealAll = False
 Rifts.count = 2
 Rifts[0].Name = "rift_west"
 Rifts[0].OpensNight = 0

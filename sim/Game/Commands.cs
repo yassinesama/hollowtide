@@ -224,7 +224,7 @@ namespace Hollowtide.Game
     public record EndlessPile(bool On) : Command;
     /// <summary>The Hearthfire cannot go out.</summary>
     public record DebugFireImmortal(bool On) : Command;
-    /// <summary>No fog while on; off puts back what had been seen before.</summary>
+    /// <summary>FTT-365: does nothing now that the fog is retired; kept while the admin panel and proof scenes send it.</summary>
     public record DebugRevealAll(bool On) : Command;
     /// <summary>Kills every enemy except the rift guards.</summary>
     public record DebugKillAllEnemies() : Command;
@@ -376,7 +376,7 @@ namespace Hollowtide.Game
         /// <summary>
         /// 13 Nov evening, PlaceBelt (Check and Apply): every tile of the line as drawn, in order, with its status: "new", "replace" (a belt is
         /// there and the line takes its place), "bridge" (it rides straight over a belt), or the refusal code of a tile that cannot hold the belt
-        /// (forest, cliff, rock, blocked, out_of_fog, no_cross...). Apply lays the line up to the tile before the first refused one. Null otherwise.
+        /// (forest, cliff, rock, blocked, no_cross...). Apply lays the line up to the tile before the first refused one. Null otherwise.
         /// </summary>
         public IReadOnlyList<LineTile> LineTiles { get; internal set; }
         /// <summary>PlaceBelt: the centre of the last tile laid (Apply) or that would be laid (Check), when the line stops short of its end. Null when it is laid whole.</summary>
@@ -415,7 +415,6 @@ namespace Hollowtide.Game
         public const string Blocked = "blocked";
         /// <summary>A building's footprint covers a belt tile (9 Nov): the player takes the belt down first.</summary>
         public const string BeltInTheWay = "belt_in_the_way";
-        public const string OutOfFog = "out_of_fog";
         public const string NotANode = "not_a_node";
         public const string NightNoBuild = "night_no_build";
         public const string StackFull = "stack_full";

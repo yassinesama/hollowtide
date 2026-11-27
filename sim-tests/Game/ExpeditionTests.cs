@@ -28,7 +28,7 @@ namespace Hollowtide.Sim.Tests.Game
     public class OutpostTests
     {
         [Fact]
-        public void An_outpost_lights_its_circle_and_shows_the_rift_wave_at_dusk()
+        public void An_outpost_shows_the_rift_wave_at_dusk()
         {
             var sim = G.New();
             // Night 1 is always shown (JOURNEYS 2026-11-04); the outpost rule starts with night 2.
@@ -42,13 +42,8 @@ namespace Hollowtide.Sim.Tests.Game
             sim.Apply(new DebugGive("plank", 100));
             sim.Apply(new DebugGive("block", 100));
             var spot = east.Pos + new Vec2(-10, 0);
-            Assert.Equal("out_of_fog", sim.Check(new PlaceBuilding("outpost", spot, 0)).Reason);
-            sim.Apply(new DebugRevealAll(true));
             var r = sim.Apply(new PlaceBuilding("outpost", spot, 0));
             Assert.True(r.Ok, r.ToString());
-            sim.Apply(new DebugRevealAll(false));
-            Assert.True(sim.State.Fog.IsRevealed(spot + new Vec2(-12, 0)), "the outpost lights a circle round itself");
-            Assert.True(sim.State.Fog.IsRevealed(east.Pos));
 
             sim.Apply(new DebugSetPhase("Dusk"));
             var ev = G.Run(sim, 2);

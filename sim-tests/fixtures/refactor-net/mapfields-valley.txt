@@ -2765,7 +2765,6 @@ Prebuilt.Walls[9].Item2.y = -40
 Prebuilt.Walls[9].Item3 = "palisade"
 Prebuilt.Walls[9].Item4 = 0
 Raw = json 11593793756431087937
-RevealAll = False
 Rifts.count = 2
 Rifts[0].Name = "rift_west"
 Rifts[0].OpensNight = 0

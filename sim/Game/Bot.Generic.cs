@@ -453,30 +453,24 @@ namespace Hollowtide.Game
             return new PlaceBuilding(ExtractorFor(nodeKind), at, rot);
         }
 
-        /// <summary>The nearest free spot to "near" where this building may stand (fog aside), kept clear of the other planned spots.</summary>
+        /// <summary>The nearest free spot to "near" where this building may stand, kept clear of the other planned spots.</summary>
         Vec2 Spot(string kind, Vec2 near)
         {
             var t = sim.Content.Tables;
             int k = t.FindBuilding(kind);
             float size = k >= 0 ? t.Buildings[k].Size : 2f;
             var w = sim.World;
-            bool fogRule = w.Options.PlaceOnlyInRevealed;
-            w.Options.PlaceOnlyInRevealed = false;
-            try
-            {
-                for (int ring = 0; ring <= 14; ring++)
-                    for (int dy = -ring; dy <= ring; dy++)
-                        for (int dx = -ring; dx <= ring; dx++)
-                        {
-                            if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != ring) continue;
-                            var p = sim.SnapBuilding(near + new Vec2(dx, dy), size);
-                            if (Overlaps(p, size * 0.5f + 1f)) continue;
-                            if (k >= 0 && w.CheckBuilding(k, p, out _) != null) continue;
-                            reserved.Add((p, size * 0.5f + 1f));
-                            return p;
-                        }
-            }
-            finally { w.Options.PlaceOnlyInRevealed = fogRule; }
+            for (int ring = 0; ring <= 14; ring++)
+                for (int dy = -ring; dy <= ring; dy++)
+                    for (int dx = -ring; dx <= ring; dx++)
+                    {
+                        if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != ring) continue;
+                        var p = sim.SnapBuilding(near + new Vec2(dx, dy), size);
+                        if (Overlaps(p, size * 0.5f + 1f)) continue;
+                        if (k >= 0 && w.CheckBuilding(k, p, out _) != null) continue;
+                        reserved.Add((p, size * 0.5f + 1f));
+                        return p;
+                    }
             return sim.SnapBuilding(near, size);
         }
 

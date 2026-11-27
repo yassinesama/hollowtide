@@ -50,7 +50,6 @@ namespace Hollowtide.Game
                 World.Pay(k.Cost, 1f, mid, c.Pos);
                 events.Add((int)EventType.BuildingPlaced, mid, kind, 0, 0, c.Pos);
                 World.StartFrame(mid, events);
-                UpdateSight();
                 return Result.Made(mid);
             }
             int nodeSlot = spot.NodeSlot, replaced = spot.Replaced, notTaken = spot.NotTaken;
@@ -82,7 +81,6 @@ namespace Hollowtide.Game
             World.Pay(price, 1f, id, c.Pos);
             events.Add((int)EventType.BuildingPlaced, id, kind, 0, 0, c.Pos);
             World.StartFrame(id, events);
-            UpdateSight();
             return new Result(true, null, refund, id) { Replaced = replaced, Warning = warning, OnSlope = slope };
         }
 

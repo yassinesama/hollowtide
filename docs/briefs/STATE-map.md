@@ -2,6 +2,15 @@
 
 Files: content/ (rows, maps and their makers). The abbey's hand-set nights live in content/night_rows.py; read a built map back with content/show_nights.py <commit>:content/maps/abbey.json <nights>.
 
+## Fish, barracks and the soldiers, 27 Nov (FTT-313, 308, 329, 333, 334, 347; all landed, in review)
+
+- Fish item, pond node (secondsPerItem 6), fishing machine row (extractor on a pond, 4 per deposit by the rules' minesPerDeposit), one pond on the abbey (content/hand_maps.py ABBEY_PONDS). Tests: sim-tests/Game/FishingMachineTests.cs. The building matrix retries an extractor with no node on the abbey.
+- Barracks row (level 2, 90 wood + 10 plank): garrison list, ring alertTiles 30 and leashTiles 36 (FTT-347), fed by fish, ironArms, Plank/Stone/Iron steps (FTT-334). Units: warrior (new), archer, knight, pyromancer shown as Mage; warrior, archer, knight hit 40, mage 5 with burn 4. Knight resists physical 0.5, pierce 0.7.
+- Old barracks tests write their own old row (G.OldBarracks in sim-tests/Game/GameTests.cs); GarrisonTests removes "fed" and the knight resist.
+- Balance harness: STYLE_BARRACKS options in tools/headless/StyleBase.cs; content/barracks_balance.py [--nights] [--cases] runs make style-night and writes a table into tmp/barracks-balance/. Result (his priced bases, 3 barracks, 40 fish a minute): soldiers 13% of damage night 5, 16% night 8; ring alone did nothing (0 to 4%); damage helps slowly because the wave's life is mostly gone before they arrive. Night 8 loses the fire with towers alone too.
+- Gates learned: a commit with CHANGELOG.md is a second owner area (commit it alone); new things need icons, the data-model drawing and the facts golden (commit icons first with an icons-only golden); the rename gate spares ids and kind:id strings (36f47a9b); audit refuses a number in a building text no check knows; unit_hits refuses a unit one hit can kill (archer and mage hp 80).
+- Open, owned by others: the hero's fish time has no per-item row word (FTT-324, core); audit.py still has 2 failures (screen words garrison_soldier, outside_garrison); balance table night 4 with no tower was not run.
+
 ## Landed
 
 - Abbey nights 1 to 9 hand-set, provisional (nights 3 to 9 not benched): ef77728d, b9e29fbe (the maker kept no "leaves" before), 13cb9d5f, a64dee0a, 87db48be.

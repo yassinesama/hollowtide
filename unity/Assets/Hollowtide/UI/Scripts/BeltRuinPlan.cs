@@ -9,20 +9,14 @@ namespace Hollowtide.UI
     {
         public const string Tag = "gap";   // the member type after the ruin tag: a gap is no kind
 
-        // The gaps that carry a ruin label: those in sight.
-        public static List<(int id, float x, float y)> Labelled(IEnumerable<(int id, float x, float y)> gaps, Func<float, float, bool> seen)
-        {
-            var list = new List<(int, float, float)>();
-            foreach (var g in gaps) if (seen == null || seen(g.x, g.y)) list.Add(g);
-            return list;
-        }
+        // The gaps that carry a ruin label: every one (there is no fog).
+        public static List<(int id, float x, float y)> Labelled(IEnumerable<(int id, float x, float y)> gaps) => new List<(int id, float x, float y)>(gaps);
 
         // The ids of the gaps a box holds (by their middle).
-        // A gap under fog is never picked (seen false), as a building under fog is not.
-        public static List<int> InBox(IEnumerable<(int id, float x, float y)> gaps, Func<float, float, bool> inBox, Func<float, float, bool> seen = null)
+        public static List<int> InBox(IEnumerable<(int id, float x, float y)> gaps, Func<float, float, bool> inBox)
         {
             var ids = new List<int>();
-            foreach (var g in gaps) if (inBox(g.x, g.y) && (seen == null || seen(g.x, g.y))) ids.Add(g.id);
+            foreach (var g in gaps) if (inBox(g.x, g.y)) ids.Add(g.id);
             return ids;
         }
 

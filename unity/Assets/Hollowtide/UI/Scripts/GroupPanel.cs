@@ -196,15 +196,15 @@ namespace Hollowtide.UI
             Set(keep);
         }
 
-        // Builds the members from the ids a box caught. Hidden things (fog) and the core stay out.
-        public static List<GroupMember> From(UiState s, UiCatalog catalog, List<int> buildingIds, List<int> wallIds, List<int> unitIds, System.Func<Vector2, bool> isSeen)
+        // Builds the members from the ids a box caught. The core stays out.
+        public static List<GroupMember> From(UiState s, UiCatalog catalog, List<int> buildingIds, List<int> wallIds, List<int> unitIds)
         {
             var list = new List<GroupMember>();
             foreach (var id in buildingIds)
             {
                 var b = s.buildings.Find(x => x.id == id);
-                if (b == null && s.beltGaps.Exists(x => x.id == id && (isSeen == null || isSeen((x.from + x.to) / 2f)))) { list.Add(new GroupMember(id, GroupThing.Building, RuinTag + BeltRuinPlan.Tag, "Ruined piece")); continue; }   // FTT-317: a belt ruin rides with the building ruins
-                if (b == null || id == s.hearthfire.id || (isSeen != null && !isSeen(b.pos))) continue;
+                if (b == null && s.beltGaps.Exists(x => x.id == id)) { list.Add(new GroupMember(id, GroupThing.Building, RuinTag + BeltRuinPlan.Tag, "Ruined piece")); continue; }   // FTT-317: a belt ruin rides with the building ruins
+                if (b == null || id == s.hearthfire.id) continue;
                 var row = catalog.Row(b.kind);
                 string label = row != null ? row.label : b.kind;
                 if (b.wrecked) list.Add(new GroupMember(id, GroupThing.Building, RuinTag + b.kind, "Ruined " + label.ToLowerInvariant()));
@@ -216,12 +216,11 @@ namespace Hollowtide.UI
                 if (w == null)
                 {
                     var r = s.wallRuins.Find(x => x.id == id);
-                    if (r == null || (isSeen != null && !isSeen((r.from + r.to) / 2f))) continue;
+                    if (r == null) continue;
                     var rr = catalog.Row(r.kind);
                     list.Add(new GroupMember(id, GroupThing.Wall, RuinTag + r.kind, "Ruined " + (rr != null ? rr.label : r.kind).ToLowerInvariant()));
                     continue;
                 }
-                if (isSeen != null && !isSeen((w.from + w.to) / 2f)) continue;
                 var row = catalog.Row(w.kind);
                 list.Add(new GroupMember(id, GroupThing.Wall, w.kind, row != null ? row.label : w.kind));
             }

@@ -219,7 +219,6 @@ namespace Hollowtide.UI
 
         // Is this ground spot (sim metres) seen by the player? Set by the bridge to the shared
         // test in World/Core, so a sign and the body under it never disagree. Null: all seen.
-        public System.Func<Vector2, bool> IsSeen;
         // Enemy health bars belong to the world renderer in the game (one call for the whole crowd).
         // Only the UI test scene turns these on.
         public bool EnemyBars;
@@ -227,12 +226,10 @@ namespace Hollowtide.UI
         // not drawn, it would only show through the strip's bands (12 Nov).
         public float TopCoverPx;
 
-        // Where a world spot lands on the canvas. False when it is in the fog or outside the
-        // camera picture: every sign goes through here, so nothing in the fog ever shows.
+        // Where a world spot lands on the canvas. False when it is outside the camera picture: every sign goes through here.
         bool ToCanvas(Vector3 world, out Vector2 pos, float margin = 40f)
         {
             pos = default;
-            if (IsSeen != null && !IsSeen(new Vector2(world.x, world.z))) return false;
             var sp = cam.WorldToScreenPoint(world);
             if (sp.z <= 0f) return false;
             if (sp.x < -margin || sp.y < -margin || sp.x > Screen.width + margin || sp.y > Screen.height + margin) return false;
@@ -318,7 +315,7 @@ namespace Hollowtide.UI
         {
             var gaps = new List<(int, float, float)>();
             foreach (var g in s.beltGaps) { var m = (g.from + g.to) / 2f; gaps.Add((g.id, m.x, m.y)); }
-            foreach (var (_, x, y) in BeltRuinPlan.Labelled(gaps, (x, y) => IsSeen == null || IsSeen(new Vector2(x, y))))
+            foreach (var (_, x, y) in BeltRuinPlan.Labelled(gaps))
             {
                 RuinSign(new Vector2(x, y));
             }
@@ -511,7 +508,6 @@ namespace Hollowtide.UI
             {
                 if (n.openLevel <= s.hearthfire.level || n.remaining <= 0) continue;
                 if (n.id != LockHover) continue;   // 25 Nov (cosmetic-world, his words: "a lock and 3 all the time, it should be on hover"): only over the rock the pointer is on
-                if (IsSeen != null && !IsSeen(n.pos)) continue;
                 if (!ToCanvas(Ghost.Ground(n.pos, 1.5f), out var p)) continue;
                 // A lock picture and the level, not words (17 Nov, a dozen "Hearthfire level 2" signs on one screen); the words
                 // are in the pointer's line over the rock.

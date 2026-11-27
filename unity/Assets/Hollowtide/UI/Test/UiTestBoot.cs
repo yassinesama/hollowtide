@@ -109,16 +109,12 @@ namespace Hollowtide.UI.Test
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.45f, 0.45f, 0.5f);
 
-            // One "is this spot seen" test for the bodies and the signs, as the real game does with
-            // the shared test in World/Core. Here: everything south of y 32 is seen.
-            System.Func<Vector2, bool> seen = p => p.y < 32f;
             var world = new GameObject("TestWorld").AddComponent<TestWorldView>();
-            world.game = game; world.catalog = catalog; world.IsSeen = seen;
+            world.game = game; world.catalog = catalog;
 
             if (ui == null) ui = FindAnyObjectByType<HollowtideUI>();
             if (ui == null) ui = new GameObject("HollowtideUI").AddComponent<HollowtideUI>();
             ui.worldCamera = cam;
-            ui.IsSeen = seen;
             ui.EnemyHealthBars = true;
             ui.Bind(game, catalog);
             ui.OnPlayAgain = () => Debug.Log("[fake game] play again pressed");

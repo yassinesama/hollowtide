@@ -97,14 +97,13 @@ namespace Hollowtide.UI
             // that does not take what comes (17 Nov, a belt into the main base, jammed): the same post, red.
             foreach (var b in s.belts)
             {
-                if ((!b.deadEnd && !b.endRefused) || (IsSeen != null && !IsSeen(b.to))) continue;
+                if (!b.deadEnd && !b.endRefused) continue;
                 marks.Box(Ghost.Ground(b.to, 0.5f), new Vector3(0.35f, 1f, 0.35f), 0, b.endRefused ? new Color(1f, 0.3f, 0.2f, 0.95f) : new Color(1f, 0.8f, 0.2f, 0.9f));
             }
 
             // Broken belt pieces: a dashed red line where the piece was.
             foreach (var g in s.beltGaps)
             {
-                if (IsSeen != null && !IsSeen((g.from + g.to) / 2f)) continue;
                 var d = g.to - g.from;
                 float len = d.magnitude;
                 int dashes = Mathf.Max(1, Mathf.FloorToInt(len / 0.5f));

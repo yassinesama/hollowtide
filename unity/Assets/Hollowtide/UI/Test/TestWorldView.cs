@@ -9,7 +9,6 @@ namespace Hollowtide.UI.Test
     {
         public FakeGame game;
         public UiCatalog catalog;
-        public System.Func<Vector2, bool> IsSeen;   // the same test the UI uses
         readonly Dictionary<int, GameObject> byId = new Dictionary<int, GameObject>();
         readonly HashSet<int> seen = new HashSet<int>();
         readonly List<GameObject> enemyPool = new List<GameObject>();
@@ -51,9 +50,6 @@ namespace Hollowtide.UI.Test
             var ground = Prim(PrimitiveType.Cube, new Color(0.36f, 0.5f, 0.26f), "ground");
             ground.transform.localScale = new Vector3(200, 0.2f, 200);
             ground.transform.position = new Vector3(0, -0.1f, 0);
-            var fog = Prim(PrimitiveType.Cylinder, new Color(0.45f, 0.58f, 0.32f), "revealed");
-            fog.transform.localScale = new Vector3(game.RevealRadius * 2, 0.01f, game.RevealRadius * 2);
-            fog.transform.position = new Vector3(0, 0.005f, 0);
             var s = game.State;
             foreach (var n in s.nodes)
             {
@@ -137,7 +133,7 @@ namespace Hollowtide.UI.Test
             while (pool.Count < count) { var go = Prim(PrimitiveType.Capsule, c, "actor"); go.transform.localScale = new Vector3(0.8f, 0.8f, 0.8f); pool.Add(go); }
             for (int i = 0; i < pool.Count; i++)
             {
-                bool on = i < count && (IsSeen == null || IsSeen(a[i].pos));
+                bool on = i < count;
                 if (pool[i].activeSelf != on) pool[i].SetActive(on);
                 if (on) pool[i].transform.position = Ghost.Ground(a[i].pos, 0.8f);
             }

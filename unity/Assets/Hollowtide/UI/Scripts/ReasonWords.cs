@@ -11,7 +11,6 @@ namespace Hollowtide.UI
         {
             ["under_attack"] = "Under attack",
             ["blocked"] = "Something is in the way here: pick a free tile",   // says what to do (13 Nov); the placement tool names the thing when it can
-            ["out_of_fog"] = "You cannot see there yet",
             ["not_a_node"] = "It must sit on trees or rocks",
             ["target_full"] = "It is full",
             ["needs_gate"] = "A belt crosses here, build the gate first",
@@ -174,7 +173,6 @@ namespace Hollowtide.UI
 
         // Why part of a drawn wall is skipped, in the middle of a sentence.
         public string Wall(string reason) => reason != null && reason.StartsWith("not_enough_") ? "not enough " + itemName(reason.Substring(11))
-            : reason == "out_of_fog" ? "you cannot see that part yet"
             : reason == "bad_shape" ? "walls run straight: north, south, east or west"
             : reason == "same_or_better" ? "that wall is already as strong or stronger"
             : reason == "blocked" || reason == null ? "something is already there, like water or another wall"

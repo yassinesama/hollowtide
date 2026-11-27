@@ -68,7 +68,7 @@ namespace Hollowtide.UI
         {
             var one = new List<int> { id };
             var none = new List<int>();
-            var list = unit ? GroupPanel.From(s, Catalog, none, none, one, null) : GroupPanel.From(s, Catalog, one, one, none, null);
+            var list = unit ? GroupPanel.From(s, Catalog, none, none, one) : GroupPanel.From(s, Catalog, one, one, none);
             return list.Count > 0 ? list[0] : (GroupMember?)null;
         }
 
@@ -104,19 +104,19 @@ namespace Hollowtide.UI
             return null;
         }
 
-        // A seen enemy under the mouse, 0 when none.
+        // An enemy under the mouse, 0 when none.
         int EnemyAt(UiState s, Vector2 ground, out Vector2 at)
         {
             int best = 0; float bestD = 1.1f * 1.1f; at = ground;
             // The drawn body under the mouse first (11 Nov): a flyer high up or a golem's chest picks too.
             if (Game != null && Game.TryPickEnemy(pickScreen, out int picked))
                 for (int i = 0; i < s.enemyCount; i++)
-                    if (s.enemies[i].id == picked && (IsSeen == null || IsSeen(s.enemies[i].pos))) { at = s.enemies[i].pos; return picked; }
+                    if (s.enemies[i].id == picked) { at = s.enemies[i].pos; return picked; }
             for (int i = 0; i < s.enemyCount; i++)
             {
                 var p = s.enemies[i].pos;
                 float d = (p - ground).sqrMagnitude;
-                if (d >= bestD || (IsSeen != null && !IsSeen(p))) continue;
+                if (d >= bestD) continue;
                 bestD = d; best = s.enemies[i].id; at = p;
             }
             return best;
@@ -164,7 +164,7 @@ namespace Hollowtide.UI
             }
             if (like.thing == GroupThing.Unit) { for (int i = 0; i < s.unitCount; i++) if (OnScreen(s.units[i].pos)) u.Add(s.units[i].id); }
             else foreach (var x in s.buildings) if (OnScreen(x.pos)) b.Add(x.id);
-            var all = GroupPanel.From(s, Catalog, b, none, u, IsSeen);
+            var all = GroupPanel.From(s, Catalog, b, none, u);
             all.RemoveAll(m => m.thing != like.thing || m.type != like.type);
             if (!all.Exists(m => m.id == like.id)) all.Insert(0, like);
             return all;

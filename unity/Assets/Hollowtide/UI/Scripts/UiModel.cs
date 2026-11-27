@@ -291,7 +291,7 @@ namespace Hollowtide.UI
         public UiWeapon weapon;
         public float range;   // how far he hits with the weapon in hand (17 Nov, asked of sim), 0 unknown
         // Where a walk order will really stop him: the closest reachable point to the click
-        // (a click in the fog or on rock still walks him there). hasMoveTo is false when he stands.
+        // (a click on rock still walks him there). hasMoveTo is false when he stands.
         public bool hasMoveTo;
         public Vector2 moveTo;
         // Two columns on his back, each one kind of item, up to stackMax each.
@@ -334,8 +334,8 @@ namespace Hollowtide.UI
         public float range;   // how far it hits (17 Nov, asked of sim), 0 unknown: its ring when selected
     }
 
-    // The map for the minimap: its bounds in sim metres and a grid that matches the fog.
-    // terrain: 0 ground, 1 water, 2 frozen water, 3 rock, 4 forest, 5 plateau, 6 ramp. fog: 0 dark, 1 revealed.
+    // The map for the minimap: its bounds in sim metres and a grid of its ground.
+    // terrain: 0 ground, 1 water, 2 frozen water, 3 rock, 4 forest, 5 plateau, 6 ramp.
     // terrainVersion goes up when the terrain changes (a new map, the lake freezing).
     public class UiMap
     {
@@ -343,11 +343,6 @@ namespace Hollowtide.UI
         public float cellSize = 1f;
         public int width, height;
         public byte[] terrain;
-        public byte[] fog;           // per cell: 0 not in sight now, anything else in sight
-        // Per cell: 0 never seen, anything else seen at least once. Three fog states: never seen
-        // is black, seen before but not in sight is the dim fog, in sight is clear. Null means
-        // the game does not say, and anything out of sight is black as before.
-        public byte[] explored;
         public int terrainVersion;
     }
 

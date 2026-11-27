@@ -150,7 +150,7 @@ namespace Hollowtide.UI
         {
             if (!Game.TryPickInRect(r, boxBuildings, boxWalls, boxUnits)) ProjectInBox(r, s);
             AddGapsInBox(r, s);
-            var list = GroupPanel.From(s, Catalog, boxBuildings, boxWalls, boxUnits, IsSeen);
+            var list = GroupPanel.From(s, Catalog, boxBuildings, boxWalls, boxUnits);
             // The hero comes too when the box holds him (10 Nov).
             var cam = Cam;
             if (!s.hero.dead && cam != null)
@@ -172,7 +172,7 @@ namespace Hollowtide.UI
             if (cam == null) return;
             var gaps = new List<(int, float, float)>();
             foreach (var g in s.beltGaps) { var m = (g.from + g.to) / 2f; gaps.Add((g.id, m.x, m.y)); }
-            foreach (int id in BeltRuinPlan.InBox(gaps, (x, y) => { var q = cam.WorldToScreenPoint(Ghost.Ground(new Vector2(x, y), 1f)); return q.z > 0 && r.Contains(new Vector2(q.x, q.y)); }, (x, y) => IsSeen == null || IsSeen(new Vector2(x, y))))
+            foreach (int id in BeltRuinPlan.InBox(gaps, (x, y) => { var q = cam.WorldToScreenPoint(Ghost.Ground(new Vector2(x, y), 1f)); return q.z > 0 && r.Contains(new Vector2(q.x, q.y)); }))
                 if (!boxBuildings.Contains(id)) boxBuildings.Add(id);
         }
 

@@ -415,8 +415,7 @@ namespace Hollowtide.UI
             admin.Refresh(s, s.hearthfire.pos);
             // The admin panel uses the same corner: the minimap steps aside while it is open.
             minimap.Root.gameObject.SetActive(!admin.Open);
-            if (!admin.Open) minimap.Refresh(s, Cam, IsSeen);
-            overlay.IsSeen = IsSeen;
+            if (!admin.Open) minimap.Refresh(s, Cam);
             overlay.EnemyBars = EnemyHealthBars;
             overlay.TopCoverPx = top != null ? top.CoverPx : 0f;
             overlay.MessageBox = MessageScreenRect;

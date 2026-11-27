@@ -158,7 +158,6 @@ namespace Hollowtide.UI
             for (int i = 0; i < s.enemyCount; i++)
             {
                 if (kind != null && s.enemies[i].kind != kind) continue;
-                if (!IsSeen(s.enemies[i].pos)) continue;
                 var q = cam.WorldToScreenPoint(Ghost.Ground(s.enemies[i].pos, 0.8f));
                 if (q.z > 0 && r.Contains(new Vector2(q.x, q.y))) list.Add(s.enemies[i].id);
             }

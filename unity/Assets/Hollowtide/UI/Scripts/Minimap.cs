@@ -6,7 +6,7 @@ namespace Hollowtide.UI
 {
     // The minimap, bottom right: the whole map drawn from the state into one small texture, about
     // ten times a second (never one object per dot). Ground green, water blue (pale when frozen),
-    // rock dark grey, the fog black; the Hearthfire a flame dot, buildings small squares in their
+    // rock dark grey; the Hearthfire a flame dot, buildings small squares in their
     // bar colour (towers a little bigger), belts thin lines, the hero a white dot, units smaller
     // white dots, seen enemies red, rifts purple, outposts a ring, and the camera's view a white
     // frame. A tap moves the camera there; a tap on the hero dot re-locks it on him.
@@ -20,7 +20,7 @@ namespace Hollowtide.UI
         readonly RawImage image;
         readonly Texture2D tex;
         readonly Color32[] px = new Color32[Px * Px];
-        Color32[] baseLayer;                // terrain under the fog, cached per terrain version
+        Color32[] baseLayer;                // terrain, cached per terrain version
         int baseVersion = -1;
         float last = -1f;
         UiState state;
@@ -93,25 +93,7 @@ namespace Hollowtide.UI
             OnGo?.Invoke(sim);
         }
 
-        // The fog cell under a spot, -1 off the grid. The minimap reads the same grid the world does.
-        int Cell(Vector2 sim)
-        {
-            var m = state.map;
-            if (m.width <= 0 || m.cellSize <= 0) return -1;
-            var b = m.bounds;
-            int cx = Mathf.FloorToInt((sim.x - b.xMin) / m.cellSize), cy = Mathf.FloorToInt((sim.y - b.yMin) / m.cellSize);
-            if (cx < 0 || cy < 0 || cx >= m.width || cy >= m.height) return -1;
-            return cy * m.width + cx;
-        }
-
-        // Is this spot seen? Fog bytes from the map grid; no grid means everything is seen.
-        bool Seen(Vector2 sim) => state.map.fog == null || MapFog.Shade(state.map.fog, state.map.explored, Cell(sim)) == MapFog.Clear;
-
-        // Seen at least once (in sight now counts). Without the game's memory, only in sight counts.
-        bool Ever(Vector2 sim) => state.map.fog == null || MapFog.Shade(state.map.fog, state.map.explored, Cell(sim)) != MapFog.Dark;
-
         static readonly Color32 GapRed = new Color32(255, 30, 20, 255);
-        static Color32 Dim(Color32 c) => new Color32((byte)(c.r * 0.4f), (byte)(c.g * 0.4f), (byte)(c.b * 0.45f), 255);
 
         void BuildBase()
         {
@@ -205,30 +187,29 @@ namespace Hollowtide.UI
             for (int i = 0; i < 4; i++) Line(corners[i], corners[(i + 1) % 4], Frame);
         }
 
-        public void Refresh(UiState s, Camera camera, System.Func<Vector2, bool> isSeen)
+        public void Refresh(UiState s, Camera camera)
         {
             state = s; cam = camera;
             if (Time.unscaledTime - last < Every) return;
             last = Time.unscaledTime;
             if (baseLayer == null || baseVersion != s.map.terrainVersion) BuildBase();
 
-            // Ground and the fog.
+            // Ground.
             for (int y = 0; y < Px; y++)
                 for (int x = 0; x < Px; x++)
                 {
                     int i = y * Px + x;
                     var sim = ToSim(new Vector2((x + 0.5f) / Px, (y + 0.5f) / Px));
-                    px[i] = Seen(sim) ? baseLayer[i] : Ever(sim) ? Dim(baseLayer[i]) : Dark;
+                    px[i] = baseLayer[i];
                 }
 
             float beat = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f);   // the pulse of a waking rift and a dry tower
             // Things that stand still show wherever the map was seen once; nothing in never seen ground.
-            foreach (var b in s.belts) if (Ever((b.from + b.to) / 2f)) Line(b.from, b.to, BeltC);
-            foreach (var w in s.walls) if (Ever((w.from + w.to) / 2f)) Line(w.from, w.to, new Color32(150, 120, 80, 255));
+            foreach (var b in s.belts) Line(b.from, b.to, BeltC);
+            foreach (var w in s.walls) Line(w.from, w.to, new Color32(150, 120, 80, 255));
             foreach (var o in s.outposts) Ring(o.pos, o.radius, Outpost);
             foreach (var b in s.buildings)
             {
-                if (!Ever(b.pos)) continue;
                 var row = catalog.Row(b.kind);
                 Color32 c = row != null ? (Color32)row.icon : new Color32(150, 150, 150, 255);
                 if (b.wrecked) c = new Color32(90, 85, 80, 255);
@@ -237,7 +218,7 @@ namespace Hollowtide.UI
                 if (b.dry && !b.wrecked && beat > 0.35f) SquareRing(b.pos, 4, Dry);
             }
             // A woken rift bright, a sleeping one dim (18 Nov).
-            foreach (var r in s.rifts) if (Ever(r.pos)) Dot(r.pos, 3, r.open ? RiftC : new Color32(80, 40, 100, 200));
+            foreach (var r in s.rifts) Dot(r.pos, 3, r.open ? RiftC : new Color32(80, 40, 100, 200));
             // A rift sending for the first time tonight pulses through the day before (17 Nov), seen or not.
             foreach (var r in s.rifts) if (r.open && HollowtideUI.RiftIsNew(s, r)) Ring(r.pos, Bounds.width / Px * (4f + 4f * beat), new Color(1f, 0.8f, 0.3f));
             // The rift that wakes tonight pulses from dusk to dawn, seen or not (10 Nov).
@@ -257,7 +238,7 @@ namespace Hollowtide.UI
             for (int i = 0; i < s.enemyCount; i++)
             {
                 var p = s.enemies[i].pos;
-                if (isSeen != null ? isSeen(p) : Seen(p)) Dot(p, 1, Enemy);
+                Dot(p, 1, Enemy);
             }
             // The last few of a night (5 or fewer, 16 Nov): each one pulses bright, seen or not, so a stuck or hidden one is easy to spot.
             if (s.clock.phase == UiPhase.Night && NightLeftPlan.Few(NightLeftPlan.Left(s.nightEnemiesLeft, s.enemyCount)))

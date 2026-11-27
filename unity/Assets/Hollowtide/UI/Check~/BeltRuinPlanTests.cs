@@ -10,10 +10,10 @@ namespace Hollowtide.UI.Check
         static readonly (int id, float x, float y)[] Gaps = { (11, 0f, 0f), (12, 10f, 0f), (13, 20f, 0f) };
 
         [Fact]
-        public void Every_belt_gap_in_sight_gets_a_ruin_label_and_one_out_of_sight_does_not()
+        public void Every_belt_gap_gets_a_ruin_label()
         {
-            var labels = BeltRuinPlan.Labelled(Gaps, (x, y) => x < 15f);
-            Assert.Equal(new[] { 11, 12 }, labels.ConvertAll(l => l.id));
+            var labels = BeltRuinPlan.Labelled(Gaps);
+            Assert.Equal(new[] { 11, 12, 13 }, labels.ConvertAll(l => l.id));   // no fog: a ruin far from the fire is labelled like any other
             Assert.Equal(10f, labels[1].x);
         }
 
@@ -24,9 +24,9 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
-        public void A_belt_gap_under_fog_is_not_picked_by_a_box()
+        public void A_box_far_from_the_fire_picks_every_gap_inside_it()
         {
-            Assert.Equal(new[] { 12 }, BeltRuinPlan.InBox(Gaps, (x, y) => x < 25f, (x, y) => x > 5f && x < 15f));
+            Assert.Equal(new[] { 11, 12, 13 }, BeltRuinPlan.InBox(Gaps, (x, y) => true));
         }
 
         [Fact]

@@ -11,7 +11,6 @@ namespace Hollowtide.UI.Test
     public class FakeGame : IUiGame
     {
         public UiState State { get; private set; } = new UiState();
-        public float RevealRadius = 45f;
         readonly UiCatalog catalog;
         int nextId = 100;
         public const int HeroId = 7;   // the fake hero's id for orders (MoveUnits, AttackTarget, AttackMove)
@@ -260,16 +259,13 @@ namespace Hollowtide.UI.Test
             // A map for the minimap: 120 m square, a lake in the west, rock in the south east,
             // revealed within the reveal radius.
             var m = s.map; m.bounds = new Rect(-60, -60, 120, 120); m.cellSize = 1f; m.width = 120; m.height = 120;
-            m.terrain = new byte[120 * 120]; m.fog = new byte[120 * 120]; m.explored = new byte[120 * 120];
+            m.terrain = new byte[120 * 120];
             for (int y = 0; y < 120; y++)
                 for (int x = 0; x < 120; x++)
                 {
                     var p = new Vector2(x - 60 + 0.5f, y - 60 + 0.5f);
                     if ((p - new Vector2(-30, 8)).magnitude < 9f) m.terrain[y * 120 + x] = 1;
                     else if (p.x > 22 && p.x < 34 && p.y > -26 && p.y < -14) m.terrain[y * 120 + x] = 3;
-                    m.fog[y * 120 + x] = (byte)(p.magnitude < RevealRadius ? 1 : 0);
-                    // Seen once but out of sight now: a ring past the sight, and the north west corner.
-                    m.explored[y * 120 + x] = (byte)(p.magnitude < RevealRadius + 10f || (p.x < -35 && p.y > 30) ? 1 : 0);
                 }
             m.terrainVersion++;
             s.mapName = map == "equilibrium" ? "Equilibrium world" : "First light";
@@ -668,7 +664,6 @@ namespace Hollowtide.UI.Test
 
         UiResult Footprint(Vector2 p, float size, bool onNodes)
         {
-            if (p.magnitude > RevealRadius) return UiResult.No("out_of_fog");
             if (p.magnitude < 2.5f + size / 2f) return UiResult.No("blocked");
             UiNode onNode = null;
             foreach (var n in State.nodes)
@@ -697,7 +692,6 @@ namespace Hollowtide.UI.Test
                 for (float t = 0; t <= len; t += 0.25f)
                 {
                     var p = Vector2.Lerp(a, b, len > 0 ? t / len : 0);
-                    if (p.magnitude > RevealRadius) return UiResult.No("out_of_fog");
                     bool nearEnd = (p - pts[0]).magnitude < 0.6f || (p - pts[pts.Count - 1]).magnitude < 0.6f;
                     if (InsideBuilding(p, -0.2f, out _) && !(isBelt && nearEnd)) return UiResult.No("blocked");
                     if (p.magnitude < 2.5f) return UiResult.No("blocked");
@@ -888,8 +882,7 @@ namespace Hollowtide.UI.Test
                         var a = Vector2.Lerp(w.from, w.to, i / (float)steps); var b2 = Vector2.Lerp(w.from, w.to, (i + 1) / (float)steps);
                         var mid = (a + b2) / 2f;
                         var piece = new UiWallPiece { from = a, to = b2, status = "ok" };
-                        if (mid.magnitude > RevealRadius) { piece.status = "blocked"; piece.reason = "out_of_fog"; }
-                        else if (InsideBuilding(mid, 0f, out var hb)) { piece.status = "skipped"; piece.buildingId = hb.id; }
+                        if (InsideBuilding(mid, 0f, out var hb)) { piece.status = "skipped"; piece.buildingId = hb.id; }
                         else if (State.belts.Exists(bt => Picked.DistToSegment(mid, bt.from, bt.to) < 0.6f)) piece.gate = true;
                         else if (State.walls.Find(wl => Picked.DistToSegment(mid, wl.from, wl.to) < 0.3f) is UiWall under)
                         {

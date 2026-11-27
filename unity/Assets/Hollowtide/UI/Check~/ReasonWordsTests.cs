@@ -78,7 +78,6 @@ namespace Hollowtide.UI.Check
         [InlineData(null, "something is already there, like water or another wall")]
         [InlineData("blocked", "something is already there, like water or another wall")]
         [InlineData("not_enough_iron", "not enough iron ore")]
-        [InlineData("out_of_fog", "you cannot see that part yet")]
         [InlineData("bad_shape", "walls run straight: north, south, east or west")]
         [InlineData("cliff", "a cliff edge: build on the flat")]
         [InlineData("slope", "a slope: build on the flat")]

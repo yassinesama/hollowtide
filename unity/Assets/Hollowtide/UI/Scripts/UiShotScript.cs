@@ -218,7 +218,6 @@ namespace Hollowtide.UI
                     //   beltpath=round  a drag round an arrow tower      beltpath=comb   into a combiner from north and south
                     //   beltpath=clicks five single clicks: east, east, a quarter turn north, north, east
                     Send(new DebugGive { item = "wood", count = 300 }); Send(new DebugGive { item = "stone", count = 200 }); Send(new DebugGive { item = "iron", count = 50 });
-                    Send(new DebugRevealAll { on = true });   // the test spot may be in the fog
                     yield return new WaitForSecondsRealtime(0.5f);
                     var O = PlacementTool.SnapPoint(Game.State.hearthfire.pos + new Vector2(-6, -24));
                     Vector2 Scr(Vector2 w) { var q = Cam.WorldToScreenPoint(Ghost.Ground(w)); return new Vector2(q.x, q.y); }

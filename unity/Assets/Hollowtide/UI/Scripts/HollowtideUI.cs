@@ -23,9 +23,6 @@ namespace Hollowtide.UI
         public UiInput? ScriptedInput;
         // Called after a restart has finished, for anything outside the UI that wants to know.
         public System.Action OnPlayAgain;
-        // The one "is this spot seen" test (fog plus sight), shared with the world renderers.
-        // The bridge sets it; a sign over anything it says no to is never drawn. Null: all seen.
-        public System.Func<Vector2, bool> IsSeen;
         // True while the hero is the one the player is driving (nothing else selected). The world
         // renderer reads it to show or hide the ring under the hero; the UI draws no ring itself.
         public bool HeroRingOn { get; private set; }
@@ -136,7 +133,7 @@ namespace Hollowtide.UI
                     if (!dryTowers.TryGetValue(b.id, out var lastAt) || Time.unscaledTime - lastAt >= 10f)
                     {
                         dryTowers[b.id] = Time.unscaledTime;
-                        if (IsSeen == null || IsSeen(b.pos)) Sound("hopper_empty", b.pos);
+                        Sound("hopper_empty", b.pos);
                     }
                 }
             foreach (var id in dryGone) dryTowers.Remove(id);
@@ -377,11 +374,11 @@ namespace Hollowtide.UI
         public GroupPanel Group => group;   // shots: the panel holds still while the hero walks
         public void ClearGroup() => group.Clear();
         // Shots: these units as a box selection would take them, and the picture tiles' words ("x6 Archer, x2 Knight").
-        public void SelectUnits(List<int> unitIds) { selection.Clear(); group.Set(GroupPanel.From(Game.State, Catalog, new List<int>(), new List<int>(), unitIds, null)); }
+        public void SelectUnits(List<int> unitIds) { selection.Clear(); group.Set(GroupPanel.From(Game.State, Catalog, new List<int>(), new List<int>(), unitIds)); }
         public string GroupTileWords => group.TileWords;
         // Shots: the group panel as a box over these buildings would fill it.
-        public void GroupOfWalls(List<int> wallIds) => group.Set(GroupPanel.From(Game.State, Catalog, new List<int>(), wallIds, new List<int>(), null));   // the shot run's R check
-        public void GroupOf(List<int> buildingIds) => group.Set(GroupPanel.From(Game.State, Catalog, buildingIds, new List<int>(), new List<int>(), null));
+        public void GroupOfWalls(List<int> wallIds) => group.Set(GroupPanel.From(Game.State, Catalog, new List<int>(), wallIds, new List<int>()));   // the shot run's R check
+        public void GroupOf(List<int> buildingIds) => group.Set(GroupPanel.From(Game.State, Catalog, buildingIds, new List<int>(), new List<int>()));
         public void OpenTech() => tech.Show();
         public bool CardOpen => statsCard.Open;
         public int CardShownId => statsCard.Card.ShownId;   // shots: the thing on the one card (a film's click, replay-click)
@@ -528,7 +525,7 @@ namespace Hollowtide.UI
         public void SetPauseSliders(float music, float effects) { pause.SetMusicSlider(music); pause.SetEffectsSlider(effects); }
 
         // For the bridge: a short text that rises over a spot on the ground, like a damage number
-        // from a BuildingDamaged event. Goes through the fog test like every other sign.
+        // from a BuildingDamaged event.
         public void Float(string text, Vector2 simPos, Color color) => overlay?.Float(text, simPos, color);
         // A no the UI says itself, looking and sounding like a refusal from the game.
         public void SayNo(string text, Vector2 simPos) { Float(text, simPos, UiKit.Bad); Refused(null, simPos); }
@@ -1205,7 +1202,7 @@ namespace Hollowtide.UI
                 bool overflow = ContentData.Traits(b.kind).TurnsWithR;   // the ones with a side keep a gold arrow
                 bool focus = b == hoverBuilding || (!selection.SelectedIsUnit && b.id == selection.SelectedId);
                 bool show = all || focus;
-                if (!show || (IsSeen != null && !IsSeen(b.pos))) continue;
+                if (!show) continue;
                 float size = row != null ? row.size : PlacementTool.Tile;
                 bool known = Game.TryLinks(b.id, arrowLinks);
                 int front = overflow ? FrontAngle(b) : -1;
@@ -1217,7 +1214,7 @@ namespace Hollowtide.UI
             // Laid traps: the way their stakes point, while a trap is in hand, and on the selected one (18 Nov, Yassine).
             bool trapInHand = Placement.Active && Placement.Row != null && Placement.Row.mode == PlaceMode.Trap;
                 foreach (var t in s.traps)
-                    if (t.facing >= 0 && (trapInHand || (!selection.SelectedIsUnit && t.id == selection.SelectedId)) && (IsSeen == null || IsSeen(t.from))) PlacementTool.DrawSocketOn(socketGhost, (t.from + t.to) / 2f, PlacementTool.Tile, SideMath.SimToAngle(t.facing), false, PlacementTool.NeutralMark, 0.9f);
+                    if (t.facing >= 0 && (trapInHand || (!selection.SelectedIsUnit && t.id == selection.SelectedId))) PlacementTool.DrawSocketOn(socketGhost, (t.from + t.to) / 2f, PlacementTool.Tile, SideMath.SimToAngle(t.facing), false, PlacementTool.NeutralMark, 0.9f);
             socketGhost.End();
         }
 

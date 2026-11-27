@@ -59,7 +59,6 @@
     <Compile Include="../Scripts/NightSide.cs" />
     <Compile Include="../Scripts/AlertPlan.cs" />
     <Compile Include="../Scripts/MakerPlan.cs" />
-    <Compile Include="../Scripts/MapFog.cs" />
     <Compile Include="../Scripts/CountPlan.cs" />
     <Compile Include="../Scripts/FocusPlan.cs" />
     <Compile Include="../Scripts/EnemyCardPlan.cs" />

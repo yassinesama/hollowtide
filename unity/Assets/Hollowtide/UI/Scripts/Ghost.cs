@@ -51,7 +51,7 @@ namespace Hollowtide.UI
             live.Add(this);
         }
 
-        public void Begin() { building.Clear(); Over?.Begin(); }
+        public void Begin() { building.Clear(); Over?.Begin(); Squares = 0; }
 
         // A body standing where it is put: center and size in Unity metres, yaw in Unity degrees around up. The stand in for a
         // building's model stands where the built one will (Foot, the highest ground under its footprint), so over a step or a
@@ -149,6 +149,9 @@ namespace Hollowtide.UI
             foreach (var p in TilePlan.LevelSquare(c.x, c.y, side, w, baseHeight))
             {
                 if (building.Count >= Cap) return;
+                float y = p.y + thick / 2f;
+                if (Squares == 0) { SquareLow = SquareHigh = y; } else { SquareLow = Mathf.Min(SquareLow, y); SquareHigh = Mathf.Max(SquareHigh, y); }
+                Squares++;
                 building.Add(new Piece { m = Matrix4x4.TRS(new Vector3(p.x, p.y + thick / 2f, p.z), Quaternion.Euler(0, p.yaw, 0), new Vector3(p.length, thick, w)), c = color });
             }
         }
@@ -187,15 +190,13 @@ namespace Hollowtide.UI
             }
         }
 
-        // checks (FTT-374): the lowest and the highest height of any piece of the last finished frame, for the scene that proves a selection square holds one height.
-        public void ShownHeights(out float lowest, out float highest)
-        {
-            lowest = float.MaxValue; highest = float.MinValue;
-            foreach (var p in shown) { float y = p.m.GetColumn(3).y; if (y < lowest) lowest = y; if (y > highest) highest = y; }
-        }
+        // checks (FTT-374): the lowest and highest height of every level square drawn this frame (SquareLevel), for the scene that proves a selection holds one height; none drawn: both 0 and Squares 0.
+        float SquareLow, SquareHigh; int Squares;
+        public float ShownSquareLow, ShownSquareHigh; public int ShownSquares;   // the same, of the last finished frame
 
         public void End()
         {
+            ShownSquares = Squares; ShownSquareLow = SquareLow; ShownSquareHigh = SquareHigh;
             Over?.End();
             shown.Clear();
             shown.AddRange(building);

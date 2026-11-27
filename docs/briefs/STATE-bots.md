@@ -74,6 +74,15 @@ Mine: PlanBot.Needs.Economy.cs, PlanBot.Facts.Economy.cs, PlanBot.Economy.cs, Pl
 - A sawmill's overflow turned to towers on its other side (held 8 full game 16 to 15, planks by the dawn after night 8 430 to 322; it was turned in 7 full games and 2 towers alone games). tmp/economy-mill/mill-yields.patch.
 - 06ec31da (fight) cost 5 of 29 games beside a7b5807e and was reverted: a guard's base decides.
 
+## 27 Nov, FTT-340: the barracks and fish in the brain
+
+- Code: tools/headless/PlanBot.Garrison.cs (facts, need:barracks, need:garrison, need:fish, hero:fish), PlanBot.Nights.Garrison.cs (the night's garrison measures), tests BotTests.Garrison.cs (9). Reward terms in tools/concept-learner/Reward.Garrison.cs, numbers in reward.json, checked by make concept-learner-chunk ARGS="reward-test".
+- A raider is read from the row: targets stocks, ignores towers, pileClimbs or leapsWallLevel. Stocks are our storehouses and the fire.
+- need:barracks first lays the gear belt (RouteBelt from the nearest maker of an item its open entries take) once a barracks stands; nothing else brings a barracks wood.
+- Silent when they do not apply (no barracks, kind not in the stage): the needs' notes crowded need:grow's own note out of a test's last four.
+- Measured with his case (6 hoard rats, a storehouse with 40 wood beside the barracks, no tower): doing nothing 525 blows and bites on our buildings; with the bot 6 of 6 killed by soldiers, none. With the uncommitted 10x soldier damage in the shared folder the rats die in one blow and the walk-lost measure reads 0, so that measure has its own test (20 runners).
+- No stage in stages.json allows barracks or fishery yet: FTT-341 must add them.
+
 ## Open
 
 - Winter: the pile holds wood, planks and blocks at nightfall 8 (about 1,000 to 1,300, 400 to 600 and 450 to 530), the lines count 274 to 308 wood a minute given (the summer row; about 135 by the season) against 411 to 520 used. The unloader gives 60 a minute by its row, a belt carries about 200 by its rows (2.5 m a second, 0.75 m apart); while running it waits on a full belt in 18 to 25 percent of samples and reaches about 13 to 14 towers that use about 220.

@@ -346,14 +346,7 @@ namespace Hollowtide.Game
             for (int i = from; i < span.Length; i++)
             {
                 var ev = span[i];
-                // 19 Nov night: every blow and shot on the fire, by kind (a blow raises EnemyStruck, a shot at a building EnemyShot)
-                if ((ev.Type == CoreEvents.EnemyStruck || ev.Type == CoreEvents.EnemyShot) && ev.Other == hearthfireId && ev.Amount > 0 && ev.Kind >= 0 && ev.Kind < t.Enemies.Count)
-                {
-                    string kn = t.Enemies[ev.Kind].Name;
-                    r.FireDamageBy.TryGetValue(kn, out float fd); r.FireDamageBy[kn] = fd + ev.Amount;
-                    r.fireBlows.Add(new FireBlow { Tick = TickCount, Kind = ev.Kind, Amount = ev.Amount });
-                    if (r.fireBlows.Count > 4096) r.fireBlows.RemoveRange(0, 1024);
-                }
+                TallyFireBlow(r, ev);   // 19 Nov night, FTT-351: every blow and shot on the fire (Sim.NightTrials.Fire.cs)
                 switch (ev.Type)
                 {
                     case CoreEvents.EnemySpawned:   // one dropped by another (a split, a necromancer's call): of the rift its maker came from

@@ -256,7 +256,7 @@ namespace Hollowtide.UI
         {
             if (Time.unscaledTime - askedAt > 0.25f) { askedAt = Time.unscaledTime; known = game != null && game.TryEnemyCard(EnemyId, card); }
             string kind = known && card.kind != null ? card.kind : a.kind;
-            string name = known && !string.IsNullOrEmpty(card.name) ? card.name : catalog.EnemyName(kind);
+            string name = EnemyCardPlan.Title(known ? card.name : null, kind, ContentData.Traits(kind).displayName);   // the rules' card name is the kind's id
             float hp = a.maxHp > 0 ? a.hp : card.hp, max = a.maxHp > 0 ? a.maxHp : card.maxHp;
             if (!known) { ChipWords = ""; thing.ShowEnemy(EnemyId, name, hp, max, "", "", null, null, canAttack); return; }
             var sb = new System.Text.StringBuilder();

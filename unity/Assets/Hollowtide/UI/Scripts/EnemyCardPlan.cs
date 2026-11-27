@@ -6,6 +6,14 @@ namespace Hollowtide.UI
     // resists, what it is weak to, its special and its cooldown. Pure, tested in Check~.
     public static class EnemyCardPlan
     {
+        // The card's title: the row's displayName; the rules' card name is the kind's id (RIFT_OX on his shot), so it only stands when it is not that id.
+        public static string Title(string cardName, string kind, string displayName)
+        {
+            if (!string.IsNullOrEmpty(displayName)) return displayName;
+            if (!string.IsNullOrEmpty(cardName) && cardName != kind) return cardName;
+            return (kind ?? "").Replace('_', ' ');
+        }
+
         // The special's name: content's "specialName" for the monster (19 Nov, one source rule), else the sim's word as it is.
         public static string SpecialName(string special, string contentName = null)
         {

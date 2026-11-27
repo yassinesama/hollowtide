@@ -548,6 +548,10 @@ for name in building_icons + list(buildings.get("walls") or {}):
     elif not there:
         fail("files", f"{'wall' if name in (buildings.get('walls') or {}) else 'building'} {name} has no icon at UI/Resources/Icons/Buildings/{name}.png")
 
+# 27 Nov (FTT-354): live.json is the one home of the address the web game fetches its live rows from (empty means off); content/live_rows.py makes the file it points to.
+_live = load("live.json")
+if set(_live) != {"address"} or not isinstance(_live["address"], str):
+    fail("files", 'live.json must be exactly {"address": "<text, empty means off>"}')
 sounds = load("sounds.json")
 sound_dir = os.path.join(REPO, "unity", sounds.get("folder", "Assets/Hollowtide/Art/Audio"))
 

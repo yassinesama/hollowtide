@@ -115,7 +115,7 @@ namespace Hollowtide.World
             Check("the base stands with a gatherer, a refiner and a belt piece", built.Contains("lumber_camp") || built.Contains("mine"), string.Join(", ", built));
             Send(new SetSpeed { speed = 3 }, "game speed x3");
             var rig = WorldGame.Current.Rig;
-            int totalJumps = 0, shots = 0, hiddenFrames = 0, windows = 0; float worstHidden = 0;
+            int totalJumps = 0, simSteps = 0, shots = 0, hiddenFrames = 0, windows = 0; float worstHidden = 0;
             foreach (int wait in new[] { 60, 45, 45 })
             {
                 yield return new WaitForSecondsRealtime(wait / 3f);
@@ -137,6 +137,12 @@ namespace Hollowtide.World
                 {
                     FrameCap.Stir();
                     yield return null;
+                    // The rules' own step: an item whose position moved more than 0.6 m in one rules tick jumped in the rules, not in the drawing.
+                    for (int i = 0; i < Cur.BeltItemCount; i++)
+                    {
+                        float sx = Cur.ItemX[i] - Cur.ItemPrevX[i], sy = Cur.ItemY[i] - Cur.ItemPrevY[i];
+                        if (sx * sx + sy * sy > 0.36f && simSteps++ < 40) Debug.Log($"parade {scene}: RULES STEP {Mathf.Sqrt(sx * sx + sy * sy):0.00} m at ({Cur.ItemX[i]:0.0}, {Cur.ItemY[i]:0.0}) tick {Cur.Tick}: {BeltPlace(WorldKit.ToWorld(Cur.ItemX[i], Cur.ItemY[i]))}");
+                    }
                     if (MakerPass.StepJumps > jumpsSeen)
                     {
                         jumpsSeen = MakerPass.StepJumps; totalJumps++;

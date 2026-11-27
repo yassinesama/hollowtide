@@ -23,7 +23,8 @@ namespace Hollowtide.ConceptLearner
             CoverTonightMost, NightHeld, CoverNextMost, ShortNightMost, NightSeconds, CleanNight, PerSecond, DrillHeroDamagePer, MakersIdlePer, MakersIdleMost,
             FireTonightMost, FireNextMost, HeroLifeAtNightfallMost, NeverFedEach, NeverFedMost,
             IdlePilePer, IdlePileMost, ReserveMost, TowerLostPer, TowerLostMost, BossMost, LetInPerDamage, LetInMost, ExposedEach, ExposedSeconds, ExposedMost,
-            UselessEach, UselessSeconds, UselessMost, HoldFullAt, HoldMost, WallLifeMost;
+            UselessEach, UselessSeconds, UselessMost, HoldFullAt, HoldMost, WallLifeMost,
+            SoldierSlowPer, SoldierSlowMost, PerRaiderKilled, RaidersKilledMost, FishGearPer, FishGearMost;   // FTT-340, Reward.Garrison.cs
 
         public static RewardNumbers Load(string file = null)
         {
@@ -83,6 +84,9 @@ namespace Hollowtide.ConceptLearner
                 UselessEach = N("walls-useless", "each"), UselessSeconds = N("walls-useless", "seconds"), UselessMost = N("walls-useless", "most"),
                 HoldFullAt = N("hold-margin", "fullAt"), HoldMost = N("hold-margin", "most"),
                 WallLifeMost = N("wall-life", "most"),
+                SoldierSlowPer = N("soldier-slowdown", "per"), SoldierSlowMost = N("soldier-slowdown", "most"),
+                PerRaiderKilled = N("raiders-killed-by-soldiers", "perKill"), RaidersKilledMost = N("raiders-killed-by-soldiers", "most"),
+                FishGearPer = N("fish-and-gear", "per"), FishGearMost = N("fish-and-gear", "most"),
             };
             foreach (var kv in terms) if (kv.Value["inDrill"] != null && !(bool)kv.Value["inDrill"]) r.OffInDrill.Add(kv.Key);
             // nothing in the file the code does not read: a term, a number of a term, or a cap

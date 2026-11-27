@@ -65,6 +65,7 @@ namespace Hollowtide.ConceptLearner
                 case "trace": return Trace.Run(content, a);
                 case "lean": return Learn.Lean(a);
                 case "learn-test": return Learn.SelfTest();
+                case "reward-test": return GarrisonReward.Test();   // FTT-340: the garrison terms on made up nights
                 case "fresh-hidden": return Learn.FreshHidden(a);
                 case "halve": return Learn.Halve(a);
                 case "widen": return Learn.Widen(a);
@@ -479,6 +480,8 @@ namespace Hollowtide.ConceptLearner
                     // towers of which 7 never got ammo, and the score still rose): counted as the red report counts it, never fired and empty.
                     // A tower that had ammo and no monster near costs nothing here: that is placing, not feeding
                     s -= C("towers-never-fed", Math.Min(RW.NeverFedMost, RW.NeverFedEach * b.Towers.Values.Count(t => t.Shots == 0 && t.EmptySeconds >= Red.EmptyFrom)));
+                    // the garrisons (FTT-340, his "slow down enemies and kill those that raid"): Reward.Garrison.cs
+                    s += GarrisonReward.Terms(b, E, C);
                 }
                 // coverage (23 Nov, "it should have an idea of the gap"): up to 60 as tonight's gap is closed when the night starts, capped at
                 // closed, so a tower past the need earns nothing here and still costs its price; no tower kind is named

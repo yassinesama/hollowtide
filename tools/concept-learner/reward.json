@@ -1,8 +1,71 @@
 {
- "version": "2026-11-26 p: his R1 to R7 (card bot-reward, FTT-117): the idle pile, the reserve, ammo well spent, towers lost, boss progress, the wall terms; six terms retired",
+ "version": "2026-11-27 q: FTT-340, the garrison terms: monsters held up by soldiers, raiders killed by soldiers, fish and gear spent",
  "about": "The one source of the reward: every number the code uses is read from this file by the term's key (numbers and most), none is typed in the code. plain is one everyday sentence and points is the exact rule; both have {names} to fill from numbers and most. inputs and choices list direct links only: the one or two inputs that measure exactly that thing and the one or two choices that move it most. Names are the ones the weights use. Empty means no real link. To tweak the reward: edit a number here and change the version line. The program stops when the code asks for a number this file lacks, or when this file has a term or a number the code never reads. Retired terms sit in \"retired\" with their last numbers and why they went; the code reads none of them.",
  "kinds": "Each round a version of the brain plays three kinds of game: the base alone (hero does not attack), the hero drill (hero fights, no tower), everything together (counts double). All three use these terms; the last entry is the drill's own.",
  "terms": [
+  {
+   "key": "soldier-slowdown",
+   "name": "monsters held up by soldiers",
+   "plain": "Earns up to {most} points a night for the time soldiers held monsters up near a barracks.",
+   "what": "Each second, every monster inside a barracks' ring with a soldier on it counts the part of a second's walk it did not make (standing still: a whole second). Soldiers that keep the crowd busy near the barracks buy the towers time.",
+   "points": "a point per {per} seconds of walk lost, up to {most}",
+   "numbers": {
+    "per": 2
+   },
+   "most": 40,
+   "sign": "earns",
+   "when": "every night played",
+   "inputs": [
+    "garrison:fed",
+    "raider:stock"
+   ],
+   "choices": [
+    "need:garrison",
+    "need:fish"
+   ]
+  },
+  {
+   "key": "raiders-killed-by-soldiers",
+   "name": "raiders killed by soldiers",
+   "plain": "Earns up to {most} points a night for raiders the soldiers kill.",
+   "what": "A raider is a monster whose row says it goes for the stocks or gets past walls (the hoard rat, the raider, the runner). Each one whose last hit came from a garrison soldier earns.",
+   "points": "{perKill} points per raider, up to {most}",
+   "numbers": {
+    "perKill": 2
+   },
+   "most": 40,
+   "sign": "earns",
+   "when": "every night played",
+   "inputs": [
+    "raider:stock",
+    "raider:wall"
+   ],
+   "choices": [
+    "need:barracks",
+    "need:garrison"
+   ]
+  },
+  {
+   "key": "fish-and-gear",
+   "name": "fish and soldiers' gear spent",
+   "plain": "Costs up to {most} points a night for the fish and the soldiers' gear spent.",
+   "what": "Since the night before: the fish that came into our barracks and the items new soldiers took (wood, coal, iron). A small cost, so soldiers are kept only where they earn it.",
+   "points": "a point per {per} items, up to {most}",
+   "numbers": {
+    "per": 20
+   },
+   "most": 15,
+   "sign": "costs",
+   "when": "every night played",
+   "inputs": [
+    "garrison:fish-minute",
+    "garrison:wanted"
+   ],
+   "choices": [
+    "need:fish",
+    "hero:fish"
+   ]
+  },
   {
    "key": "tower-kill-first",
    "name": "a tower made a kill",

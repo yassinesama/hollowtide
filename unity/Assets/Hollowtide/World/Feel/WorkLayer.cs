@@ -12,6 +12,7 @@ namespace Hollowtide.World
     {
         static WorkLayer me;
         // Whether this layer poses bodies this frame (the hero's stack is placed after it, HeroLook.AfterPoses).
+        public static int WorkersShown => me != null ? me.workers.Count : 0;   // checks: walking workers kept (none for a machine that moves itself)
         public static bool On => me != null && me.isActiveAndEnabled;
         readonly Dictionary<int, Worker> workers = new Dictionary<int, Worker>();
         readonly HashSet<int> seen = new HashSet<int>();
@@ -215,7 +216,7 @@ namespace Hollowtide.World
 
         // Extractors (a "gather" word on their look row) have a worker, refiners do not. He comes once the frame has risen; a camp
         // coming down works on, so he stays. 21 Nov: the retired drill's name check is gone (no such building in content).
-        static bool HasWorker(in FeelHooks.Worksite s) => !s.Wrecked && !s.Rising && FeelKinds.Has(s.Kind, "gather");
+        static bool HasWorker(in FeelHooks.Worksite s) => !s.Wrecked && !s.Rising && FeelKinds.Has(s.Kind, "gather") && !LookTable.BuildingIs(s.Kind, "ownMotion");   // FTT-339: a machine that moves itself (row word ownMotion) has no walking worker
 
         static bool Mines(in FeelHooks.Worksite s) => FeelKinds.Is(s.Kind, "gather", "ore");
 
@@ -230,6 +231,7 @@ namespace Hollowtide.World
                 if (!HasWorker(site))
                 {
                     if (!site.Wrecked && !FeelKinds.Has(site.Kind, "gather")) Shop(site);
+                    else if (!site.Wrecked && !site.Rising && site.Node != 0 && site.Stall == "") trees.Worked(site.Node);
                     continue;
                 }
                 seen.Add(site.BuildingId);

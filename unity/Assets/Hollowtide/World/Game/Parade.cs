@@ -194,6 +194,8 @@ namespace Hollowtide.World
                 "sawmillcut" => SawmillCutScene(),
                 "fletcherline" => FletcherLineScene(),
                 "machinebelt" => MachineBeltScene(),
+                "lumbermachine" => LumberMachineScene(),
+                "minemachine" => MineMachineScene(),
                 "fishingdip" => FishingDipScene(),
                 "herofishing" => HeroFishingScene(),
                 "gap" => GapScene(),

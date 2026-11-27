@@ -56,6 +56,8 @@ namespace Hollowtide.World
             public Transform[] Spins; public float[] SpinRates, SpinAngles;             // parts that turn only while it works: row word "spins" ("part:degrees a second, ...")
             public Transform[] Tips; public string TipEnd; public string Tip;           // arrow tips: one shown, the one the last made item names (row words "tips", "tipEnd")
             public Transform Hang; public Quaternion HangRest; public float HookDrop;   // FTT-315: a part that keeps hanging straight down while its parent swings (a fishing line), and how far the hook hangs below it (row words "hangs", "hookDrop")
+            public Vector3 TapAxis = Vector3.right; public float TapDelay;   // FTT-339: the axis the tapping part swings about and how long after the item it starts (row words "tapAxis", "tapDelay")
+            public Crane Cr; public int Node;   // FTT-339: a gather machine's crane (row words "crane"...) and the node the rules say it works now
             public Choreo Fl;   // FTT-328: a whole cycle played from the rules' progress (the row's "choreo" block), null for a maker without one
             public readonly List<Piece> Pieces = new List<Piece>();
         }
@@ -152,6 +154,7 @@ namespace Hollowtide.World
                 seen.Add(site.BuildingId);
                 m.Stall = site.Stall ?? "";
                 m.Progress = site.Progress;
+                m.Node = site.Node;
                 // Off the camera's ground view, or in fog: nothing kept (its pieces go back to the pool) and nothing
                 // taken in until it is back on screen (14 Nov).
                 var p0 = root.position;
@@ -256,7 +259,8 @@ namespace Hollowtide.World
             if (swings != null) m.Balance = Oak.Find(m.Root, swings);
             m.DipDelay = LookTable.F(row, "dipDelay", 0f); m.Bed = LookTable.F(row, "bedMetres", 0f);
             string taps = FeelKinds.Word(kind, "taps");
-            if (taps != null) { m.Tap = Oak.Find(m.Root, taps); if (m.Tap != null) { m.TapRest = m.Tap.localRotation; m.TapDegrees = LookTable.F(row, "tapDegrees", -35f); } }
+            if (taps != null) { m.Tap = Oak.Find(m.Root, taps); if (m.Tap != null) { m.TapRest = m.Tap.localRotation; m.TapDegrees = LookTable.F(row, "tapDegrees", -35f); m.TapDelay = LookTable.F(row, "tapDelay", 0f); m.TapAxis = AxisOf(FeelKinds.Word(kind, "tapAxis")); } }
+            CraneParts(m, kind);
             string hangs = FeelKinds.Word(kind, "hangs");
             if (hangs != null) { m.Hang = Oak.Find(m.Root, hangs); if (m.Hang != null) m.HangRest = Quaternion.Inverse(m.Root.rotation) * m.Hang.rotation; m.HookDrop = LookTable.F(row, "hookDrop", 0.6f); }
             ToolSpins(m, FeelKinds.Word(kind, "spins"));
@@ -309,7 +313,8 @@ namespace Hollowtide.World
                 DipDeepest = Mathf.Max(DipDeepest, m.DipMetres * down);
                 ArmDepthNow = m.DipMetres * down;
             }
-            if (m.Tap != null && m.Fl == null) { TapNow = Mathf.Sin(Mathf.PI * Mathf.Clamp01(m.DipClock / m.DipSeconds)); m.Tap.localRotation = m.TapRest * Quaternion.AngleAxis(m.TapDegrees * TapNow, Vector3.right); }
+            if (m.Tap != null && m.Fl == null) { TapNow = Mathf.Sin(Mathf.PI * Mathf.Clamp01((m.DipClock - m.TapDelay) / m.DipSeconds)); m.Tap.localRotation = m.TapRest * Quaternion.AngleAxis(m.TapDegrees * TapNow, m.TapAxis); }
+            if (m.Cr != null) CraneMotion(m, dt);
             if (m.Hang != null) m.Hang.rotation = m.Root.rotation * m.HangRest;   // the line swings with the rod and stays hanging straight down
             if (m.Spins != null) for (int n = 0; n < m.Spins.Length; n++) { if (working) m.SpinAngles[n] = Mathf.Repeat(m.SpinAngles[n] + m.SpinRates[n] * dt, 360f); m.Spins[n].localRotation = Quaternion.AngleAxis(m.SpinAngles[n], Vector3.right); }
             ToolTip(m);
@@ -501,6 +506,7 @@ namespace Hollowtide.World
             if (m.How == "saw") { Saw(m, item); return; }
             if (m.Fl != null) { ChoreoMade(m, item); return; }
             if (m.How == "rod") { RodMade(m, item); return; }
+            if (m.How == "gather") { GatherMade(m); return; }
             // The leading item of each lane goes in (the one at the working part, or the next on its way),
             // the mason takes its two stones. Items still in the hopper are not shown, so fewer may go.
             room[0] = 1; room[1] = 1; room[2] = m.How == "wheel" ? 2 : 1;

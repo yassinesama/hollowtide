@@ -59,7 +59,7 @@ namespace Hollowtide.World
             for (int i = 0; i < s.BuildingCount; i++)
             {
                 string kind = WorldKit.KindName(kindNames, s.BuildingKind[i]);
-                if (kind == null || s.BuildingWrecked[i] || LookTable.BuildingIs(kind, "fire") || TowerMotion.IsTower(kind) || TowerMotion.FeelMoves(kind)) continue;
+                if (kind == null || s.BuildingWrecked[i] || LookTable.BuildingIs(kind, "fire") || TowerMotion.IsTower(kind) || TowerMotion.FeelMoves(kind) || LookTable.BuildingIs(kind, "ownMotion")) continue;   // FTT-339: a machine whose row says ownMotion is moved by the maker pass
                 var root = buildings.Find(s.BuildingId[i]);
                 if (root == null) continue;
                 int id = s.BuildingId[i];

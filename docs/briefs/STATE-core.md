@@ -279,11 +279,25 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - Picture: BuildingCard.Garrison (Unit, Alive, Wanted, Most per entry) and BuildingCard.ToCome (items still to come, the hopper taken off).
 - Barracks per fire level: the row's maxByLevel [0, 2, 3]; no new code.
 - A row without "garrison" keeps the old recipes in turns. Live content has no garrison row yet: content writes it with the warrior unit row (proposal.json).
-- Next: FTT-323 barracks-night (inside by day, dusk stroll, night alert and leash, wreck, night figures), then FTT-324 barracks-fish.
+- Next: FTT-324 barracks-fish.
+
+## Landed 27 Nov: FTT-323 barracks garrison, slice 2, night (c441eb63, no rules level, save generation 42)
+
+- The game sets World.GarrisonCall with its phase (Sim.SetPhase): GarrisonIn by day, GarrisonStroll at dusk, GarrisonFight at night. Core never says day or dusk (B9).
+- Inside: World.garrisonInside, barracks id to a count per entry. Inside soldiers are not units (nothing hits them, they come out at full life). GarrisonAlive counts them; BuildingCard.GarrisonLine.Inside gives them.
+- World.StepGarrison runs before StepUnits, only once a garrison exists. Called in: each soldier walks to its door (b.Rally) and goes in within 1.5 m or on the footprint. Called out: the ones inside come out at the door. Stroll: spots within strollTiles on the door's floor. Fight: the nearest walker on the door's floor within alertTiles, at most warriorsPerMonster per monster (EnemyKind.Great any number), through the focus order; past leashTiles or off the door's floor it drops it (World.soldiersBack) and walks back.
+- Wrecked or gone barracks: inside lost, soldierOf home made negative (orphan), door kept in World.garrisonDoor; orphans are freed at dawn.
+- Soldiers: refused orders with "garrison_soldier" (MoveUnits, AttackMove, AttackTarget, follow), skipped by CheckBlockingUnits.
+- Night figures: NightResult.DamageBySoldiers, DamageByTowers, DamageByHero (Sim.ShareDamage beside DamageBy).
+- Row words, required with a garrison: alertTiles, leashTiles (at least alertTiles), strollTiles, warriorsPerMonster.
+- Tests: GarrisonNightTests (7). GarrisonTests.Game runs with DebugWaveMultiplier(0): a long test passes a real night and its monsters wreck the barracks.
+- Gotcha: after a red proof, restoring files with mv keeps their old date and the build reuses the red code; touch them.
+- No Unity lines to repoint: screens may read GarrisonLine.Inside. A soldier made by day shows UnitMade and goes in at once.
 
 ## Open
 
-- Next jobs: FTT-323 barracks-night, FTT-324 barracks-fish, FTT-102, FTT-122, FTT-123.
+- Next jobs: FTT-324 barracks-fish, FTT-102, FTT-122, FTT-123.
+- NightTenCrowdTests.Before_rules_133 was red in the 27 Nov full run: it reads the live content, which map was editing (abbey.json, buildings.json uncommitted). Not garrison code (no garrison row live); recheck once map commits.
 - Tier fields for extractors and refiners: speed, hopperMax, outputCap.
 - Belt tiers: code after shift-audit's yes (docs/why/BeltTiers.md).
 - Bots and the calculator still think of the pile as one place; they still work (the total pays), but a bot never builds storehouses for stock. The lead tells their owners.

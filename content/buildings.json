@@ -60,12 +60,12 @@
     "charges": 8, "bigCharges": 1, "bigRadius": 0.8, "damage": 20, "damageKind": "pierce", "stopSeconds": 0.6, "burnSeconds": 4, "pushDamage": 30
   },
   "lumber_camp": {"hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "fewNodes": 3, "group": "gather", "key": "L",
-    "displayName": "Lumber camp", "what": "Put it among trees. It cuts the trees around it and puts the wood on a belt.",
+    "displayName": "Lumber camp", "what": "Put it on a tree. It cuts that tree and puts the wood on a belt; when the tree is bare it pulls the closest full tree onto its spot.", "onNode": true, "pullTiles": 8,
     "kind": "extractor", "nodeKinds": ["woods"], "treesPerCamp": 8, "maxByLevel": [6, 12, 20], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 45}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 400, "tiles": 2,
     "secondsPerItem": 1.0, "workRadius": 8
   },
   "mine": {"hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "fewNodes": 0, "group": "gather", "key": "I",
-    "displayName": "Mine", "what": "Put it on rocks. It digs stone, iron ore, coal, copper or silver and puts it on a belt.",
+    "displayName": "Mine", "what": "Put it on top of a rock. It digs stone, iron ore, coal, copper or silver and puts it on a belt.", "onNode": true,
     "kind": "extractor", "nodeKinds": ["quarry", "iron", "coal", "copper", "silver"], "maxByLevel": [6, 10, 16], "maxByLevelOn": ["quarry"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 35, "plank": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 400, "tiles": 2,
     "secondsPerItem": 6.0, "workRadius": 8
   },

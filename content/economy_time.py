@@ -110,9 +110,11 @@ def feeds_for(rows, tech, base, items, have):
         row = rows["buildings"][name]
         eats = [i for i in row.get("feedPriority", []) if i in row.get("feeds", {})] + [i for i in row.get("feeds", {}) if i not in row.get("feedPriority", [])]
         item = items.get(key) or items.get(name) or next((i for i in eats if i in have), None)
-        if item is None:
+        if item is None:   # its belt brings nothing it eats: it shoots its own full store and no more (a tower starts full)
             idle.append(key)
-            continue
+            item = next((i for i in eats if not rows["items"].get(i, {}).get("retired")), None)
+            if item is None:
+                continue
         tws = [tw for tw in E.towers(rows, tech, {name: tier}) if tw["tower"] == name and tw["item"] == item]
         if not tws:
             raise SystemExit(f"--item: {name} has no feed {item}")
@@ -210,6 +212,7 @@ def arrivals(rows, n, road, tempo, cmul):
         life = E.hp_of(en[kind]) * strength * hp_knob * r.get("hpScale", 1.0)
         dist = road[rift] * tile
         v = speed(kind)
+        apart = en[kind].get("keepApartTiles", 0) * tile / v   # rules 144: one of a kind that keeps apart waits for the one ahead
         for g, c in enumerate(per):
             leave = (r.get("delaySeconds", 0) + g * r.get("secondsApart", 0)) * tempo
             at = leave + dist / v
@@ -222,34 +225,135 @@ def arrivals(rows, n, road, tempo, cmul):
                     bo = min(dist, (r.get("breakOffTiles", BREAK_OFF_TILES) if r.get("leaves") == "with" else 0) * tile)
                     fv = dist / fw if fw else v
                     at = max(leave + (dist - bo) / v, fl + (dist - bo) / fv) + bo / v
-            for _ in range(c):
-                out.append((at, kind, life))
+            for j in range(c):
+                out.append((at + j * apart, kind, life))
                 kin = en[kind].get("onDeath")
                 if kin:
                     kl = E.hp_of(en[kin["enemy"]]) * strength * hp_knob
                     for _ in range(kin.get("count", 1)):
-                        out.append((at, kin["enemy"], kl))
+                        out.append((at + j * apart, kin["enemy"], kl))
     out.sort()
-    return out
+    return shelter(rows, out, tile)
+
+
+def shelter(rows, arr, tile):
+    """[(second, kind, life, holder, id)]: id names the arrival, holder the id of the dome it shelters under (its own for a dome holder), -1 none.
+    A monster with a dome (domeRadiusTiles, domeCapacity) takes in up to its capacity of those on foot, not bosses, that reach the towers
+    within domeGatherTiles of it (counted at its own speed); they keep inside and come with it, never before it."""
+    en = rows["enemies"]
+    out = [[at, kind, life, -1, i] for i, (at, kind, life) in enumerate(arr)]
+    holders = [i for i, a in enumerate(out) if en[a[1]].get("domeRadiusTiles", 0) > 0 and en[a[1]].get("domeCapacity", 0) > 0]
+    for h in holders:
+        out[h][3] = h
+    for h in holders:
+        row = en[out[h][1]]
+        gather = row.get("domeGatherTiles", 0) or row["domeRadiusTiles"] * 3   # sim/Game/Content.cs line 385
+        window = gather * tile / max(0.1, row.get("speed", 3))
+        near = sorted((abs(a[0] - out[h][0]), i) for i, a in enumerate(out)
+                      if a[3] < 0 and abs(a[0] - out[h][0]) <= window and not en[a[1]].get("flies") and not en[a[1]].get("boss"))
+        for _d, i in near[:int(row["domeCapacity"])]:
+            out[i][3] = h
+            out[i][0] = max(out[i][0], out[h][0])
+    out.sort(key=lambda a: a[0])
+    return [tuple(a) for a in out]
+
+
+def domed(a, alive=None):
+    """Arrival a shelters under a dome still standing (alive: holder id to True while it lives; None, a window count: every dome stands)."""
+    return a[3] >= 0 and (alive is None or alive.get(a[3], True))
+
+
+def hurts(rows, tw, a, under_dome):
+    """One hit of this feed (or soldier) on arrival a: 0 inside a standing dome unless it goes through domes."""
+    e = rows["enemies"][a[1]]
+    if not E.reaches(tw, e) or (under_dome and not tw["dome"]):
+        return 0.0
+    return E.hit_on(tw, e, tw.get("by", "towers"))
+
+
+# ----- the garrison: soldiers out at night -----
+
+def garrison(rows, base, fire_level):
+    """[(shooter, count)] of the soldiers the base's barracks have out at night, each shooter a feed like dict (economy.towers) for the
+    soldier's own hit. A barracks makes its garrison rows open at the fire's level (fromLevel), up to each row's max, in the list's order;
+    a fed barracks has out only fed item x soldiersPerItem of them, the fed item counted over its windowSeconds from the base's
+    extractors on that item (sim/Core/World.Garrison.Fed.cs). A base key "arms" (1) gives the ironArms unit instead of the one it names
+    (sim/Core/World.Garrison.Arms.cs): the iron on the belt is a base fact, not a row."""
+    units = rows.get("units") or {}
+    out = {}
+    fed_left = None
+    for name, b in rows["buildings"].items():
+        have = sum(v for k, v in base.items() if k.partition("@")[0] == name)   # every step of it (a step makes soldiers faster, not more)
+        if not isinstance(b, dict) or not b.get("garrison") or not have:
+            continue
+        cap = b.get("maxByLevel")
+        n = int(min(have, cap[min(fire_level, len(cap)) - 1])) if cap else int(have)
+        if n <= 0:
+            continue
+        fed = b.get("fed")
+        if fed is not None:
+            if fed_left is None:
+                fed_left = math.floor(fed_items(rows, base, fed["item"]) * fed["windowSeconds"]) * fed["soldiersPerItem"]
+        arms = b.get("ironArms") if base.get("arms") else None
+        for _ in range(n):
+            for g in b["garrison"]:
+                if g.get("fromLevel", 0) > fire_level:
+                    continue
+                want = int(g["max"])
+                if fed is not None:
+                    want = min(want, fed_left)
+                    fed_left -= want
+                unit = arms["unit"] if arms and arms["instead"] == g["unit"] else g["unit"]
+                if want > 0:
+                    out[unit] = out.get(unit, 0) + want
+    return [(soldier(units, u), c) for u, c in out.items()]
+
+
+def soldier(units, name):
+    """A soldier's hit as a feed like dict, so the tower readers (economy.hit_on, reaches) take it; a dome does not stop it."""
+    u = units[name]
+    return {"tower": name, "item": None, "label": u.get("displayName", name), "damage": u.get("damage", 5),
+            "kind": u.get("damageKind", "physical"), "pierce": False, "vs": u.get("vs", {}), "rate": u.get("attacksPerSecond", 1),
+            "spi": 1, "store": float("inf"), "air": bool(u.get("hitsAir")), "ground": True, "water": False, "dome": True, "by": "units"}
+
+
+def fed_items(rows, base, item):
+    """Items a second of this item from the base's extractors on it: count x step rateScale / the node's secondsPerItem (its building's when
+    the node writes none; sim/Core/World.StoreStock.cs line 133, the step's rate from sim/Core/World.StepWork.cs)."""
+    total = 0.0
+    for key, n in base.items():
+        name, _, t = key.partition("@")
+        b = rows["buildings"].get(name)
+        if not isinstance(b, dict) or b.get("kind") != "extractor":
+            continue
+        for nk in b.get("nodeKinds", []):
+            node = rows["nodes"].get(nk, {})
+            if node.get("item") != item:
+                continue
+            tier = b.get("tiers", [])[int(t) - 1] if t and int(t) > 0 else {}
+            total += n * tier.get("rateScale", 1) / max(0.01, node.get("secondsPerItem") or b.get("secondsPerItem", 1))
+            break
+    return total
 
 
 # ----- answer 2: kill -----
 
-def kill_share(rows, arr, feeds, base, window=20.0):
-    """Max over windows of [t, t + window) of life reaching the towers over what the base takes off in the window at full fire."""
-    en = rows["enemies"]
+def kill_share(rows, arr, feeds, base, window=20.0, soldiers=()):
+    """Max over windows of [t, t + window) of life reaching the towers over what the base takes off in the window at full fire: its towers
+    (nothing into a dome, unless the feed goes through domes) and the garrison's soldiers out (garrison)."""
     counts = {k: n for k, _name, _t, n in tower_keys(rows, base)}
+    shooters = [(tw, counts[k]) for k, tw in feeds.items()] + list(soldiers)
     best = (0.0, 0.0, 0.0, 0.0)
     times = sorted({a[0] for a in arr})
     for t0 in times:
         inside = [a for a in arr if t0 <= a[0] < t0 + window]
         life = sum(a[2] for a in inside)
         cap = 0.0
-        for k, tw in feeds.items():
-            hits = [(E.hit_on(tw, en[kind]), l) for _, kind, l in inside if E.reaches(tw, en[kind])]
-            w = sum(l for _, l in hits)
+        for tw, n in shooters:
+            hits = [(hurts(rows, tw, a, domed(a)), a[2]) for a in inside]
+            w = sum(l for h, l in hits if h > 0)
             if w:
-                cap += counts[k] * tw["rate"] * window * sum(h * l for h, l in hits) / w
+                cap += n * tw["rate"] * window * sum(h * l for h, l in hits) / w
         share = life / cap if cap else float("inf")
         if share > best[0]:
             best = (share, t0, life, cap)
@@ -258,11 +362,11 @@ def kill_share(rows, arr, feeds, base, window=20.0):
 
 # ----- answer 3: deliver -----
 
-def deliver(rows, arr, feeds, base, fed, cut, cap_s, step=1.0):
+def deliver(rows, arr, feeds, base, fed, cut, cap_s, step=1.0, soldiers=()):
     """Second by second: monsters wait in arrival order; each tower kind shoots the first one it can reach and hurt, from its stock;
-    the belts bring each kind fed[kind] shots a second (fed_shots). Returns per kind: share, first dry second,
-    seconds dry, and a trace every 10 s."""
-    en = rows["enemies"]
+    the belts bring each kind fed[kind] shots a second (fed_shots); the garrison's soldiers (garrison) hit too, with no stock. A dome's
+    holder and those under it take nothing from a feed that does not go through domes until the holder dies. Returns per kind: share,
+    first dry second, seconds dry, and a trace every 10 s."""
     counts = {k: n for k, _name, _t, n in tower_keys(rows, base)}
     full = {k: counts[k] * tw["store"] for k, tw in feeds.items()}
     stock = dict(full)
@@ -270,20 +374,42 @@ def deliver(rows, arr, feeds, base, fed, cut, cap_s, step=1.0):
     unmet = {k: 0.0 for k in feeds}
     first_dry = {k: None for k in feeds}
     dry = {k: 0.0 for k in feeds}
-    queue = []   # [kind, life left]
+    queue = []   # [second, kind, life left, holder, id]: an arrival, its life going down
+    alive = {}   # dome holder id: True while it lives
     i, t = 0, 0.0
     trace = []
     killed_at = None
+
+    def fire(tw, shots):
+        """shots of tw into the queue: the first it can hurt, the damage running on to the next (no overkill lost: a stand in)."""
+        hit = lambda q: hurts(rows, tw, q, domed(q, alive))
+        target = next((q for q in queue if q[2] > 0 and hit(q) > 0), None)
+        if target is None or shots <= 0:
+            return
+        first = hit(target)
+        dmg = shots * first
+        for q in queue:
+            if dmg <= 0:
+                break
+            hq = hit(q) if q[2] > 0 else 0
+            if hq > 0:
+                take = min(q[2], dmg * hq / first)
+                q[2] -= take
+                dmg -= take * first / hq
+                if q[2] <= 1e-6 and q[4] in alive:
+                    alive[q[4]] = False   # its dome falls: those under it can be shot
+
     while t < cap_s:
         while i < len(arr) and arr[i][0] <= t:
-            queue.append([arr[i][1], arr[i][2]])
+            queue.append(list(arr[i]))
+            if arr[i][3] == arr[i][4]:
+                alive[arr[i][4]] = True
             i += 1
         feeding = not (cut[0] is not None and cut[0] <= t < cut[0] + cut[1])
         for k, tw in feeds.items():
             if feeding:
                 stock[k] = min(full[k], stock[k] + fed[k] * step)
-            target = next((q for q in queue if q[1] > 0 and E.reaches(tw, en[q[0]]) and E.hit_on(tw, en[q[0]]) > 0), None)
-            if target is None:
+            if not any(q[2] > 0 and hurts(rows, tw, q, domed(q, alive)) > 0 for q in queue):
                 continue
             want = counts[k] * tw["rate"] * step
             shot = min(want, stock[k])
@@ -294,23 +420,17 @@ def deliver(rows, arr, feeds, base, fed, cut, cap_s, step=1.0):
                 if first_dry[k] is None:
                     first_dry[k] = t
             used_peak[k] = max(used_peak[k], (full[k] - stock[k] + unmet[k]) / full[k] if full[k] else 0)
-            dmg = shot * E.hit_on(tw, en[target[0]])
-            for q in queue:   # the damage runs on to the next one it can hurt (no overkill lost: a stand in)
-                if dmg <= 0:
-                    break
-                if q[1] > 0 and E.reaches(tw, en[q[0]]) and E.hit_on(tw, en[q[0]]) > 0:
-                    h = E.hit_on(tw, en[q[0]]) / E.hit_on(tw, en[target[0]])
-                    take = min(q[1], dmg * h)
-                    q[1] -= take
-                    dmg -= take / h
-        queue = [q for q in queue if q[1] > 1e-6]
+            fire(tw, shot)
+        for sw, n in soldiers:
+            fire(sw, n * sw["rate"] * step)
+        queue = [q for q in queue if q[2] > 1e-6]
         if int(t) % 10 == 0:
-            trace.append((t, {k: stock[k] / full[k] if full[k] else 0 for k in feeds}, sum(q[1] for q in queue)))
+            trace.append((t, {k: stock[k] / full[k] if full[k] else 0 for k in feeds}, sum(q[2] for q in queue)))
         t += step
         if i >= len(arr) and not queue:
             killed_at = t
             break
-    left = sum(q[1] for q in queue)
+    left = sum(q[2] for q in queue)
     return {"share": used_peak, "first_dry": first_dry, "dry": dry, "trace": trace, "ends": killed_at, "left": left}
 
 
@@ -367,9 +487,10 @@ class Night:
         self.feeds = feeds
         arr = arrivals(rows, n, ctx["road"], a.tempo, count_mul(a.count, n))
         self.arr = arr
-        self.kill = kill_share(rows, arr, feeds, base) if arr else (0, 0, 0, 0)
+        self.soldiers = garrison(rows, base, ctx["fire"][min(n, len(ctx["fire"])) - 1])
+        self.kill = kill_share(rows, arr, feeds, base, soldiers=self.soldiers) if arr else (0, 0, 0, 0)
         cap = ctx["cal"].cap
-        self.dl = deliver(rows, arr, feeds, base, fed_shots(rows, base, feeds, supply), (a.cut_from, a.cut_for), cap)
+        self.dl = deliver(rows, arr, feeds, base, fed_shots(rows, base, feeds, supply), (a.cut_from, a.cut_for), cap, soldiers=self.soldiers)
         self.pay, self.pay_by, self.need, self.made = pay(rows, ctx["cal"], ctx["tech"], ctx["fire"], a.trees, n, base, feeds, ctx["wood"],
                                                           ctx["made"], a.mines, a.rocks)
 
@@ -433,7 +554,7 @@ def table_nights(ctx, nights_):
     print()
     for nt in nights_:
         if nt.idle:
-            print(f"- Night {nt.n}: left out, the tower belt brings nothing they eat: " + ", ".join(name_of(rows, k).lower() for k in nt.idle))
+            print(f"- Night {nt.n}: the tower belt brings nothing they eat, they shoot only their own full store: " + ", ".join(name_of(rows, k).lower() for k in nt.idle))
     if any(nt.idle for nt in nights_):
         print()
 
@@ -614,20 +735,26 @@ def base_from_run(path, rows, perf=None, states=None):
             if t > tick or (i in removed and removed[i] <= tick):
                 continue
             b = rows["buildings"].get(k, {})
-            if b.get("kind") == "tower":
-                step = min(len(b.get("tiers", [])), sum(1 for t2, j in ups if j == i and t2 <= tick))
+            step = min(len(b.get("tiers", [])), sum(1 for t2, j in ups if j == i and t2 <= tick))
+            if b.get("kind") == "tower" or b.get("garrison"):
                 key = f"{k}@{step}" if step else k
                 base[key] = base.get(key, 0) + 1
             elif k == camp_name:
-                base["camps"] = base.get("camps", 0) + 1
+                # a camp at a step works at the step's rateScale (sim/Core/World.StepWork.cs): it counts as that share of a camp
+                rate = b["tiers"][step - 1].get("rateScale", 1) if step else 1
+                base["camps"] = base.get("camps", 0) + rate
                 if feeds_towers(i, tick):
-                    base["belt_camps"] = base.get("belt_camps", 0) + 1
+                    base["belt_camps"] = base.get("belt_camps", 0) + rate
             elif b.get("kind") == "unloader":
                 pick = next((it for t2, j, it in reversed(picks) if j == i and t2 <= tick), -1)
                 key = UNLOADS + item_names[pick] if 0 <= pick < len(item_names) else "unloaders_idle"
                 base[key] = base.get(key, 0) + 1
             elif k in mines:
-                base["mines"] = base.get("mines", 0) + 1
+                rate = b["tiers"][step - 1].get("rateScale", 1) if step else 1
+                base["mines"] = base.get("mines", 0) + rate
+            elif b.get("kind") == "extractor":   # any other gatherer (the fishing machine): by its name and step, for garrison()
+                key = f"{k}@{step}" if step else k
+                base[key] = base.get(key, 0) + 1
         base.setdefault("belt_camps", 0)
         out[n] = base
     grows = sorted(c["tick"] for c in kept if c["cmd"] == "GrowHearthfire")

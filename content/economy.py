@@ -68,7 +68,13 @@ RULE_DEFAULTS = {
     "damageScale": ((1,), "tower tier: sim/Game/Content.cs line 687"),
     "rateScale": ((1,), "tower tier: sim/Game/Content.cs line 687"),
     "stockScale": ((0,), "tower tier, 0 the plain store: sim/Game/Content.cs line 688"),
-    "damage": ((1,), "feed: sim/Game/Content.cs line 1108"),
+    "damage": ((1, 5), "feed 1: sim/Game/Content.cs line 1108; unit 5: line 522"),
+    "attacksPerSecond": ((1,), "unit: sim/Game/Content.cs line 522"),
+    "keepApartTiles": ((0,), "monster, 0 none: sim/Game/Content.cs line 389"),
+    "domeRadiusTiles": ((0,), "monster, 0 no dome: sim/Game/Content.cs line 384"),
+    "domeCapacity": ((0,), "monster: sim/Game/Content.cs line 384"),
+    "domeGatherTiles": ((0,), "monster, 0 three times the radius: sim/Game/Content.cs line 384 and 385"),
+    "fromLevel": ((0,), "garrison entry, 0 any fire level: sim/Game/Content.Garrison.cs line 35"),
     "shotsPerSecond": ((1,), "feed: sim/Game/Content.cs line 1108"),
     "shotsPerItem": ((1,), "feed, at least 1: sim/Game/Content.cs line 1113"),
     "storeMax": ((0,), "feed, 0 a hopper: sim/Game/Content.cs line 1113"),
@@ -114,7 +120,7 @@ def load_rows(folder, map_name):
     def j(name):
         with open(os.path.join(folder, name)) as f:
             return json.load(f)
-    rows = {n: j(n + ".json") for n in ("buildings", "enemies", "items", "nodes", "seasons", "limits", "tech", "waves")}
+    rows = {n: j(n + ".json") for n in ("buildings", "enemies", "items", "nodes", "seasons", "limits", "tech", "waves", "units")}
     rows["map"] = j(os.path.join("maps", map_name + ".json"))
     return rows
 
@@ -265,6 +271,9 @@ def towers(rows, tech, tiers):
                 "pierce": f.get("effect") == "pierce", "vs": f.get("vs", t.get("vs", {})), "rate": rate, "spi": spi, "store": store,
                 "air": t.get("hitsAir", False), "ground": t.get("hitsGround", True), "water": t.get("hitsWaterOnly", False),
                 "level": t.get("level", 1), "ring": t.get("ring", 1), "cost": cost,
+                # rules 49 and 90: a shot into a shield giant's dome does nothing unless the tower pierces domes or the ammo cracks them
+                # (sim/Game/GameHooks.Domes.cs line 28 to 42)
+                "dome": bool(t.get("piercesDome") or f.get("cracksDome")),
                 "area": "splash" if f.get("splashRadius") else "cone" if f.get("coneDegrees") else "chain" if f.get("chain") else
                         "pierce" if f.get("effect") == "pierce" else "",
             })
@@ -303,8 +312,9 @@ ARMOUR_MIN_KEY = "armorLeavesAtLeast"   # the limits.json key (armorLeavesAtLeas
 ARMOUR_MIN = [1.0]   # one cell so main() can set it from the rows; 1 until core's row exists
 
 
-def hit_on(tw, e):
-    """One hit on this monster, as sim/Core/World.Towers.cs line 591 to 608 does it (no shield, no rock floor)."""
+def hit_on(tw, e, by="towers"):
+    """One hit on this monster, as sim/Core/World.Towers.cs line 591 to 608 does it (no shield, no rock floor). by: whose share of the
+    monster's takes counts (a soldier's hit, by "units", has no share written today: 1)."""
     amount = tw["damage"] * float(tw["vs"].get(e.get("class"), 1.0))
     if e.get("hurtOnlyBy") and tw["kind"] not in e["hurtOnlyBy"]:
         return 0.0   # 26 Nov (rules 133, the wraith): a hit of any other damage kind passes through it (EnemyKind.PassesThrough)
@@ -312,7 +322,7 @@ def hit_on(tw, e):
         # 25 Nov (his decision): a hit that armour brings under the floor does the floor, never more than the hit did before armour;
         # a hit that is 0 before armour stays 0. The floor is the content row ARMOUR_MIN_KEY in limits.json (set in load_rows()).
         amount = max(0.0, amount - e.get("armor", 0)) if amount <= 0 else max(amount - e.get("armor", 0), min(ARMOUR_MIN[0], amount))
-    return amount * float(e.get("takes", {}).get("towers", 1.0))
+    return amount * float(e.get("takes", {}).get(by, 1.0))
 
 
 def wood_per_kill(tw, e, hp, wood):

@@ -1,0 +1,16 @@
+{"tick":1471,"from":"sim","tried":"PlaceBuilding","kind":"lumber_camp","at":[17.0,11.0],"reason":"blocked","words":"Something is in the way here: pick a free tile","args":{"Kind":"lumber_camp","Pos":{"x":17.0,"y":11.0},"Rotation":0,"ByPlayer":true}}
+{"tick":4235,"from":"sim","tried":"HeroUnload","reason":"busy","words":"Still building","args":{"TargetId":1310732}}
+{"tick":4275,"from":"sim","tried":"HeroUnload","reason":"busy","words":"Still building","args":{"TargetId":1310732}}
+{"tick":5134,"from":"sim","tried":"MoveBuilding","at":[32.0,6.0],"reason":"blocked","words":"Something is in the way here: pick a free tile","args":{"Id":1310733,"Pos":{"x":32.0,"y":6.0},"Rotation":90}}
+{"tick":5318,"from":"sim","tried":"MoveBuilding","at":[32.0,6.0],"reason":"blocked","words":"Something is in the way here: pick a free tile","args":{"Id":1310733,"Pos":{"x":32.0,"y":6.0},"Rotation":90}}
+{"tick":6371,"from":"sim","tried":"HeroUnload","reason":"target_full","words":"It is full","args":{"TargetId":1310730}}
+{"tick":15774,"from":"sim","tried":"RepairWall","reason":"night_walls","words":"Walls are mended by day only","args":{"Id":1507333}}
+{"tick":15774,"from":"sim","tried":"RepairWall","reason":"night_walls","words":"Walls are mended by day only","args":{"Id":1507337}}
+{"tick":15774,"from":"sim","tried":"RepairWall","reason":"night_walls","words":"Walls are mended by day only","args":{"Id":1507338}}
+{"tick":15774,"from":"sim","tried":"RepairWall","reason":"night_walls","words":"Walls are mended by day only","args":{"Id":1507339}}
+{"tick":15774,"from":"sim","tried":"RepairWall","reason":"night_walls","words":"Walls are mended by day only","args":{"Id":1507340}}
+{"tick":15774,"from":"sim","tried":"RepairWall","reason":"night_walls","words":"Walls are mended by day only","args":{"Id":1507341}}
+{"tick":15774,"from":"sim","tried":"RepairWall","reason":"night_walls","words":"Walls are mended by day only","args":{"Id":1507342}}
+{"tick":15774,"from":"sim","tried":"RepairWall","reason":"night_walls","words":"Walls are mended by day only","args":{"Id":1507346}}
+{"tick":15774,"from":"sim","tried":"RepairWall","reason":"night_walls","words":"Walls are mended by day only","args":{"Id":1507347}}
+{"tick":15774,"from":"sim","tried":"RepairWall","reason":"night_walls","words":"Walls are mended by day only","args":{"Id":1507348}}

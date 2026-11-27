@@ -58,7 +58,11 @@ RULES = [
 ]
 
 WEAK = [
-    "single target: a volley's splash and a pierce bolt do better in a crowd than shown here, so the volley tower is under counted most",
+    "a splash lands on as many of one wave group as fit in its circle at the rank spacing, the group packed as it came out (a spread "
+    "crowd takes fewer); a pierce bolt is one target",
+    "a wall holds the monsters on foot of a road it crosses for one piece's life over their hits (at most maxAttackersPerEdge at once); "
+    "climbers, pile climbers and flyers pass; a wall he took down still counts, and mending is left out",
+    "the hero shoots his bow every night, never dead, at full rate",
     "every tower sees every monster: range, placement and which road a tower watches are left out; a tower that cannot reach a fight still counts",
     "a monster that reaches the towers is shot until dead; it breaks nothing, so lost towers and a burnt belt only come in through --base and --cut-from",
     "every tower of a kind gets the same share of the belts, in proportion to how many towers of that kind there are; a belt that "
@@ -179,8 +183,9 @@ def fed_shots(rows, base, feeds, supply):
 
 # ----- the clock: when each monster reaches the towers -----
 
-def roads(rows, folder, overrides):
-    """{rift id: cells from the rift to the wall}. From the map like content/road_time.py, unless --road gives it."""
+def roads(rows, folder, overrides, paths=None):
+    """{rift id: cells from the rift to the wall}. From the map like content/road_time.py, unless --road gives it. paths, when given, gets
+    each read road's whole way from the rift to the fire (the walls on it, wall_holds)."""
     out = dict(overrides)
     need = [r["id"] for r in rows["map"]["rifts"] if r["id"] not in out]
     if not need:
@@ -201,6 +206,8 @@ def roads(rows, folder, overrides):
         cells = T.path(seen, r["pos"]) or []
         if cells and math.dist(cells[0], fire) < math.dist(cells[-1], fire):
             cells = cells[::-1]
+        if paths is not None:
+            paths[r["id"]] = cells
         out[r["id"]] = next((i for i, c in enumerate(cells) if math.dist(c, fire) <= ends), len(cells))
     return out
 
@@ -264,22 +271,23 @@ def arrivals(rows, n, road, tempo, cmul):
                     fv = dist / fw if fw else v
                     at = max(leave + (dist - bo) / v, fl + (dist - bo) / fv) + bo / v
             for j in range(c):
-                out.append((at + j * apart, kind, life))
+                out.append((at + j * apart, kind, life, rift))
                 kin = en[kind].get("onDeath")
                 if kin:
                     kl = E.hp_of(en[kin["enemy"]]) * strength * hp_knob
                     for _ in range(kin.get("count", 1)):
-                        out.append((at + j * apart, kin["enemy"], kl))
+                        out.append((at + j * apart, kin["enemy"], kl, rift))
     out.sort()
     return shelter(rows, out, tile)
 
 
 def shelter(rows, arr, tile):
-    """[(second, kind, life, holder, id)]: id names the arrival, holder the id of the dome it shelters under (its own for a dome holder), -1 none.
+    """[(second, kind, life, holder, id, rift)]: id names the arrival, holder the id of the dome it shelters under (its own for a dome holder),
+    -1 none; rift the one it came out of.
     A monster with a dome (domeRadiusTiles, domeCapacity) takes in up to its capacity of those on foot, not bosses, that reach the towers
     within domeGatherTiles of it (counted at its own speed); they keep inside and come with it, never before it."""
     en = rows["enemies"]
-    out = [[at, kind, life, -1, i] for i, (at, kind, life) in enumerate(arr)]
+    out = [[at, kind, life, -1, i, rift] for i, (at, kind, life, rift) in enumerate(arr)]
     holders = [i for i, a in enumerate(out) if en[a[1]].get("domeRadiusTiles", 0) > 0 and en[a[1]].get("domeCapacity", 0) > 0]
     for h in holders:
         out[h][3] = h
@@ -347,12 +355,84 @@ def garrison(rows, base, fire_level):
     return [(soldier(units, u), c) for u, c in out.items()]
 
 
+def hero_shooter(rows):
+    """The hero's bow as a feed like dict (he fights every night beside the towers; sim/Game/Content.cs line 551 and 568: it hits flyers)."""
+    h = rows["hero"]
+    return {"tower": "hero", "item": None, "label": "hero", "damage": h.get("bowDamage", 10), "kind": E.need(h, "bowDamageKind", "hero.json"),
+            "pierce": False, "vs": h.get("vs", {}), "rate": h.get("bowShotsPerSecond", 1), "spi": 1, "store": float("inf"),
+            "air": True, "ground": True, "water": False, "dome": True, "by": "hero", "splash": 0, "chain": 0}
+
+
+def targets(rows, tw, a, bunch):
+    """Monsters one shot of tw hits when it lands on arrival a: a splash takes in as many of a's group (bunch: those that came out with it)
+    as stand in its circle, the crowd laid out a rank spacing apart (size x 1.15 x crowdSpacing, sim/Core/World.cs line 877); a chain
+    jumps on to chain more of them. Else one."""
+    if tw.get("splash"):
+        e = rows["enemies"][a[1]]
+        d = e.get("size", 0.8) * 1.15 * max(0.5, E.need(rows["limits"], "crowdSpacing", "limits.json"))
+        return max(1.0, min(bunch, math.pi * tw["splash"] ** 2 / (d * d)))
+    if tw.get("chain"):
+        return min(bunch, 1 + tw["chain"])
+    return 1.0
+
+
+def bunches(arr):
+    """{(second, rift): how many came out together}: a wave group, the crowd a splash lands in."""
+    out = {}
+    for a in arr:
+        k = (round(a[0], 1), a[5])
+        out[k] = out.get(k, 0) + 1
+    return out
+
+
+def walled(ctx, n):
+    """{rift: wall row} of the rifts whose road his walls cross before night n (the strongest wall on it). His walls from his run."""
+    rows = ctx["rows"]
+    rows_w = rows["buildings"].get("walls", {})
+    out = {}
+    for k, p0, p1 in (ctx.get("walls") or {}).get(n, []):
+        w = rows_w.get(k)
+        if not w:
+            continue
+        for rift, cells in (ctx.get("paths") or {}).items():
+            if any(seg_dist(c, p0, p1) <= 1.0 for c in cells):
+                if rift not in out or w.get("hp", 100) > out[rift].get("hp", 100):
+                    out[rift] = w
+    return out
+
+
+def seg_dist(c, a, b):
+    ax, ay, bx, by = a[0], a[1], b[0], b[1]
+    dx, dy = bx - ax, by - ay
+    ln = dx * dx + dy * dy
+    t = 0 if not ln else max(0, min(1, ((c[0] - ax) * dx + (c[1] - ay) * dy) / ln))
+    return math.dist(c, (ax + dx * t, ay + dy * t))
+
+
+def wall_hold(rows, wall, held):
+    """Seconds a wall piece holds these monsters on foot: its life over what they take off it a second, at most maxAttackersPerEdge at once
+    (0 no limit). One that climbs, or piles and climbs, or flies, is not held (those are left out of held by the caller)."""
+    if not held:
+        return 0.0
+    en = rows["enemies"]
+    dps = sorted((en[a[1]].get("damage", 1) * en[a[1]].get("attacksPerSecond", 1) for a in held), reverse=True)
+    m = wall.get("maxAttackersPerEdge", 0) or len(dps)
+    hit = sum(dps[:m])
+    return wall.get("hp", 100) / hit if hit else 0.0
+
+
+def held_by_wall(rows, a):
+    e = rows["enemies"][a[1]]
+    return not (e.get("flies") or e.get("climbs") or e.get("pileClimbs"))
+
+
 def soldier(units, name):
     """A soldier's hit as a feed like dict, so the tower readers (economy.hit_on, reaches) take it; a dome does not stop it."""
     u = units[name]
     return {"tower": name, "item": None, "label": u.get("displayName", name), "damage": u.get("damage", 5),
             "kind": u.get("damageKind", "physical"), "pierce": False, "vs": u.get("vs", {}), "rate": u.get("attacksPerSecond", 1),
-            "spi": 1, "store": float("inf"), "air": bool(u.get("hitsAir")), "ground": True, "water": False, "dome": True, "by": "units"}
+            "spi": 1, "store": float("inf"), "air": bool(u.get("hitsAir")), "ground": True, "water": False, "dome": True, "by": "units",
+            "splash": 0, "chain": 0}
 
 
 def fed_items(rows, base, item):
@@ -376,19 +456,27 @@ def fed_items(rows, base, item):
 
 # ----- answer 2: kill -----
 
-def kill_share(rows, arr, feeds, base, window=20.0, soldiers=()):
+def kill_share(rows, arr, feeds, base, window=20.0, soldiers=(), walls=None):
     """Max over windows of [t, t + window) of life reaching the towers over what the base takes off in the window at full fire: its towers
-    (nothing into a dome, unless the feed goes through domes) and the garrison's soldiers out (garrison)."""
+    (nothing into a dome, unless the feed goes through domes; a splash or a chain hits more of a group, targets) and the soldiers and the
+    hero (soldiers). walls ({rift: wall row}, walled): the monsters on foot of a walled road stand at its wall for wall_hold seconds, so the
+    towers have the window and that hold to kill them."""
     counts = {k: n for k, _name, _t, n in tower_keys(rows, base)}
     shooters = [(tw, counts[k]) for k, tw in feeds.items()] + list(soldiers)
+    group = bunches(arr)
     best = (0.0, 0.0, 0.0, 0.0)
     times = sorted({a[0] for a in arr})
     for t0 in times:
         inside = [a for a in arr if t0 <= a[0] < t0 + window]
-        life = sum(a[2] for a in inside)
+        life = 0.0
+        for rift in {a[5] for a in inside}:
+            here = [a for a in inside if a[5] == rift]
+            held = [a for a in here if walls and rift in walls and held_by_wall(rows, a)]
+            hold = wall_hold(rows, walls[rift], held) if held else 0.0
+            life += sum(a[2] for a in here if a not in held) + sum(a[2] for a in held) * window / (window + hold)
         cap = 0.0
         for tw, n in shooters:
-            hits = [(hurts(rows, tw, a, domed(a)), a[2]) for a in inside]
+            hits = [(hurts(rows, tw, a, domed(a)) * targets(rows, tw, a, group[(round(a[0], 1), a[5])]), a[2]) for a in inside]
             w = sum(l for h, l in hits if h > 0)
             if w:
                 cap += n * tw["rate"] * window * sum(h * l for h, l in hits) / w
@@ -412,7 +500,8 @@ def deliver(rows, arr, feeds, base, fed, cut, cap_s, step=1.0, soldiers=()):
     unmet = {k: 0.0 for k in feeds}
     first_dry = {k: None for k in feeds}
     dry = {k: 0.0 for k in feeds}
-    queue = []   # [second, kind, life left, holder, id]: an arrival, its life going down
+    queue = []   # [second, kind, life left, holder, id, rift]: an arrival, its life going down
+    group = bunches(arr)
     alive = {}   # dome holder id: True while it lives
     i, t = 0, 0.0
     trace = []
@@ -425,7 +514,7 @@ def deliver(rows, arr, feeds, base, fed, cut, cap_s, step=1.0, soldiers=()):
         if target is None or shots <= 0:
             return
         first = hit(target)
-        dmg = shots * first
+        dmg = shots * first * targets(rows, tw, target, group[(round(target[0], 1), target[5])])
         for q in queue:
             if dmg <= 0:
                 break
@@ -526,7 +615,10 @@ class Night:
         arr = arrivals(rows, n, ctx["road"], a.tempo, count_mul(a.count, n))
         self.arr = arr
         self.soldiers = garrison(rows, base, ctx["fire"][min(n, len(ctx["fire"])) - 1])
-        self.kill = kill_share(rows, arr, feeds, base, soldiers=self.soldiers) if arr else (0, 0, 0, 0)
+        if base["hero"] if "hero" in base else rows.get("hero"):   # a base key hero=0 leaves him out
+            self.soldiers.append((hero_shooter(rows), 1))
+        self.walls = walled(ctx, n)
+        self.kill = kill_share(rows, arr, feeds, base, soldiers=self.soldiers, walls=self.walls) if arr else (0, 0, 0, 0)
         cap = ctx["cal"].cap
         self.dl = deliver(rows, arr, feeds, base, fed_shots(rows, base, feeds, supply), (a.cut_from, a.cut_for), cap, soldiers=self.soldiers)
         self.pay, self.pay_by, self.need, self.made = pay(rows, ctx["cal"], ctx["tech"], ctx["fire"], a.trees, n, base, feeds, ctx["wood"],
@@ -788,7 +880,11 @@ def base_from_run(path, rows, perf=None, states=None):
         out[n] = base
     grows = sorted(c["tick"] for c in kept if c["cmd"] == "GrowHearthfire")
     fire = {n: 1 + sum(1 for g in grows if g < tick) for n, tick in nightfall.items()}
-    return out, nightfall, rebuilt, fire, head, lasted
+    # His walls at each nightfall: [(kind, (x0, y0), (x1, y1))] of every wall he drew (a wall he took down or lost is still counted).
+    drawn = [(c["tick"], c["args"]["Kind"], c["args"]["Points"]) for c in kept if c["cmd"] == "PlaceWall"]
+    walls = {n: [(k, (a["x"], a["y"]), (b["x"], b["y"])) for t, k, pts in drawn if t < tick for a, b in zip(pts, pts[1:])]
+             for n, tick in nightfall.items()}
+    return out, nightfall, rebuilt, fire, head, lasted, walls
 
 
 def belt_cells(pts):
@@ -914,7 +1010,8 @@ def prepare(a, rows=None):
     wood = rows["nodes"][E.tree_row(rows, E.camp_row(rows)[1])[0]]["item"]
     nights = E.night_range(rows, a.nights)
     cal = E.Calendar(rows, a.tail)
-    road = roads(rows, folder, {k: float(v) for k, v in (p.split("=") for p in a.road.split(",") if p)})
+    paths = {}
+    road = roads(rows, folder, {k: float(v) for k, v in (p.split("=") for p in a.road.split(",") if p)}, paths)
     items = {k: v for k, v in (p.split("=") for p in a.item.split(",") if p)}
     run = None
     fire = [int(x) for x in a.fire.split(",")]
@@ -922,7 +1019,8 @@ def prepare(a, rows=None):
         run = base_from_run(os.path.expanduser(a.run), rows)
         fire = [run[3].get(n, fire[-1]) for n in range(1, max(nights) + 1)]
     ctx = {"rows": rows, "a": a, "tech": tech, "wood": wood, "cal": cal, "road": road, "fire": fire,
-           "made": E.make_wood(rows, cal, tech, fire, a.trees, nights), "his_night": run[5] if run else {}}
+           "made": E.make_wood(rows, cal, tech, fire, a.trees, nights), "his_night": run[5] if run else {},
+           "paths": paths, "walls": run[6] if run else {}}
     return folder, rows, ctx, nights, items, run
 
 
@@ -956,7 +1054,7 @@ def main():
           ", ".join(f"{rows['enemies'][k].get('displayName', k)} {max(road.values()) * E.need(rows['map'], 'tileMetres', 'the map') / max(0.1, rows['enemies'][k].get('speed', 3)):.0f} s"
                     for k in sent) + ".\n")
     if run:
-        bases, falls, rebuilt, _fire, head, lasted = run
+        bases, falls, rebuilt, _fire, head, lasted = run[:6]
         print(f"His run: {os.path.basename(a.run)}, content {head.get('content')}, seed {head.get('seed')}. Base at each nightfall read "
               "from his orders (towers with their step from his UpgradeBuilding orders, each unloader with the item he picked for it); "
               "the fire level from his GrowHearthfire orders.\n")

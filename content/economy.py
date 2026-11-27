@@ -85,7 +85,13 @@ RULE_DEFAULTS = {
     "secondsPerItem": ((1,), "building, and a node's when it writes none: sim/Game/Content.cs line 303 and 706"),
     "ring": ((1,), "building, monster, item: sim/Game/Content.cs line 284, 355 and 702"),
     "level": ((1,), "building, item: sim/Game/Content.cs line 289 and 710"),
-    "hp": ((10, 1), "monster 10: sim/Game/Content.cs line 358; an enemyForms form 1: line 324"),
+    "hp": ((10, 1, 100), "monster 10: sim/Game/Content.cs line 358; an enemyForms form 1: line 324; a wall 100: line 632"),
+    "size": ((0.8,), "monster, tiles across: sim/Game/Content.cs line 360"),
+    "splashRadius": ((0,), "feed: sim/Game/Content.cs line 1110"),
+    "chain": ((0,), "feed: sim/Game/Content.cs line 1111"),
+    "maxAttackersPerEdge": ((0,), "wall, 0 no limit: sim/Game/Content.cs line 634"),
+    "bowDamage": ((10,), "hero: sim/Game/Content.cs line 551"),
+    "bowShotsPerSecond": ((1,), "hero: sim/Game/Content.cs line 551"),
     "speed": ((3,), "monster: sim/Game/Content.cs line 358"),
     "armor": ((0,), "monster: sim/Game/Content.cs line 359"),
     "towers": ((1,), "a monster's takes: sim/Core/Tables.cs line 245"),
@@ -121,7 +127,7 @@ def load_rows(folder, map_name):
     def j(name):
         with open(os.path.join(folder, name)) as f:
             return json.load(f)
-    rows = {n: j(n + ".json") for n in ("buildings", "enemies", "items", "nodes", "seasons", "limits", "tech", "waves", "units")}
+    rows = {n: j(n + ".json") for n in ("buildings", "enemies", "items", "nodes", "seasons", "limits", "tech", "waves", "units", "hero")}
     rows["map"] = j(os.path.join("maps", map_name + ".json"))
     return rows
 
@@ -275,6 +281,7 @@ def towers(rows, tech, tiers):
                 # rules 49 and 90: a shot into a shield giant's dome does nothing unless the tower pierces domes or the ammo cracks them
                 # (sim/Game/GameHooks.Domes.cs line 28 to 42)
                 "dome": bool(t.get("piercesDome") or f.get("cracksDome")),
+                "splash": f.get("splashRadius", 0), "chain": f.get("chain", 0),
                 "area": "splash" if f.get("splashRadius") else "cone" if f.get("coneDegrees") else "chain" if f.get("chain") else
                         "pierce" if f.get("effect") == "pierce" else "",
             })

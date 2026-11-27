@@ -226,7 +226,7 @@ def verdict(p, h):
     if gap == 0:
         judge = "the calculator was right"
     elif gap > 0:
-        judge = "the calculator was too gloomy: what it leaves out (walls, the hero, splash, his own hand) carried the night"
+        judge = "the calculator was too gloomy: what it leaves out (traps, wood he carried by hand, mending walls at night) carried the night"
     else:
         judge = "the calculator missed it: the night was harder than its numbers"
     return f"Night {n}: the calculator said {said}{why}; {got}. So {judge}."
@@ -370,8 +370,10 @@ table{{border-collapse:collapse;margin:10px 0}}td,th{{border-bottom:1px solid #2
 <table><tr><th>night</th><th>towers: have &rarr; need</th><th>wood: costs / made</th><th class='m'>closest to breaking</th><th>breaks first</th></tr>
 {''.join(body)}</table>
 {graded}
-<details><summary>What the calculator leaves out</summary><p>Walls, the hero, traps, and splash or pierce (it counts one target a shot), so it reads
-harder than a real night. Made by content/economy_grade.py, card FTT-342.</p></details>"""
+<details><summary>What the calculator counts and leaves out</summary><p>It counts your towers with what your belts bring them (through
+junctions, storehouses and combiners), splash on a crowd, the hero's bow, your barracks soldiers, shield domes, and your walls holding the
+monsters that walk. It leaves out traps, wood you carry by hand and mending, so it reads a little harder than a real night. Made by
+content/economy_grade.py, card FTT-342.</p></details>"""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as f:
         f.write(doc)

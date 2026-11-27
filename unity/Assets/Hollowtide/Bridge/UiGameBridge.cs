@@ -75,7 +75,7 @@ namespace Hollowtide.Bridge
                         continue;
                     }
                     var b = tables.Buildings[k];
-                    row.size = b.Size; row.range = b.Range; row.minRange = b.MinRange; row.sight = b.RevealRadius; row.workRadius = b.WorkRadius; row.buildSeconds = b.BuildSeconds;
+                    row.size = b.Size; row.range = b.Range; row.minRange = b.MinRange; row.sight = b.RevealRadius; row.workRadius = b.WorkRadius; row.alertRing = b.Garrison ? b.AlertTiles : 0f; row.buildSeconds = b.BuildSeconds;
                     // The sides belts go in and out, as Sides bits at rotation 0: the sim's own rule (a row with no
                     // "in"/"out" gets its kind's default), not the raw -1 for unset.
                     row.inSides = Hollowtide.Core.World.InSidesFor(b); row.outSides = Hollowtide.Core.World.OutSidesFor(b);

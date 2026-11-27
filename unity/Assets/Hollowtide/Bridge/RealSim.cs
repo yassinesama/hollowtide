@@ -427,6 +427,7 @@ namespace Hollowtide.Bridge
                 case U.SetTargetRule r: return new G.SetTargetRule(r.id, Rule(r.rule));
                 case U.SetUnloaderItem u: return new G.SetUnloaderItem(u.id, u.item == null ? -1 : UnloaderItemIndex(u.item));
                 case U.SetRally r: return new G.SetRally(r.barracksId, V(r.pos));
+                case U.SetGarrisonWanted g: return new G.SetGarrisonWanted(g.id, g.unit, g.count);   // FTT-311: how many of one kind a garrison barracks keeps
                 case U.SetSpeed s: return new G.SetSpeed(s.speed);
                 case U.HeroMove m: return new G.HeroMove(V(m.pos));
                 case U.HeroGather g: return new G.HeroGather(g.nodeId);

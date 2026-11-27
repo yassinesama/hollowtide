@@ -704,6 +704,7 @@ Buildings/ballista_mast_iron.png
 Buildings/ballista_mast_plank.png
 Buildings/ballista_mast_stone.png
 Buildings/barracks.png
+Buildings/barracks_iron.png
 Buildings/barracks_stone.png
 Buildings/belt.png
 Buildings/belt_bridge.png
@@ -724,6 +725,8 @@ Buildings/catapult_stone.png
 Buildings/combiner.png
 Buildings/combiner_stone.png
 Buildings/fishery.png
+Buildings/fishery_iron.png
+Buildings/fishery_stone.png
 Buildings/flame_tower.png
 Buildings/fletcher.png
 Buildings/forge.png

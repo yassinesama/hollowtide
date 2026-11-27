@@ -21,12 +21,13 @@
 </head>
 <body>
 <div id="view"></div>
-<div id="wait">Loading the four buildings...</div>
+<div id="wait">Loading the five buildings...</div>
 <div class="panel">
-  <h1>Four buildings, working</h1>
+  <h1>Five buildings, working</h1>
   <p><b>Front left, the sawmill:</b> logs ride up into the machine, the round saw comes down once for each log and a plank comes out. The brass wheels in the holes and the little wheel on the roof turn like a watch.</p>
   <p><b>Front right, the fletcher:</b> two belts. Below, a small saw turns wood into sticks. Above, a hammer beats stone into arrow heads that slide down to the press. The press puts a head on each stick, the white feather wheel adds the feathers, and an arrow rides out. The sign on top shows which arrow it makes.</p>
   <p><b>Back left, the barracks:</b> the front wall counts who is inside: a red shield for each warrior, a green bow for each archer, a lantern for each mage. Here it fills up one by one, rings its bell, opens its doors (the brass wheels turn) and everyone goes out.</p>
+  <p><b>Far left, the lumber camp:</b> its crane turns to a tree, casts its rope like a fishing line and hooks it, reels the tree in through the air and stands it on the chopping block. The axe swings flat and bites a log off the bottom four times; each log slides down the chute onto the belt. Then the next tree. A stump stays where the tree stood until it grows back.</p>
   <p><b>Back right, the fishing machine:</b> the rod dips into the pond, comes up with a fish, and the fish slides down onto the belt. The reel turns in its round hole while it winds up.</p>
   <div class="row"><b>Upgrade step (how it looks after each upgrade)</b>
     <button data-step="">wood</button><button data-step="_plank">plank</button><button data-step="_stone">stone</button><button data-step="_iron">iron</button></div>
@@ -36,7 +37,7 @@
     <button data-tip="fire"><span class="dot" style="background:#eb5a0d"></span>fire</button>
     <button data-tip="stun"><span class="dot" style="background:#4fb8e8"></span>stun</button></div>
   <div class="row"><b>Camera (drag to turn, scroll to zoom)</b>
-    <button id="game">game camera angle</button><button data-near="combiner">close: fletcher</button><button data-near="barracks">close: barracks</button><button data-near="fishery">close: fishing</button><button id="pause">pause</button><button id="slow">slow motion</button><button id="fold">hide this text</button></div>
+    <button id="game">game camera angle</button><button data-near="combiner">close: fletcher</button><button data-near="barracks">close: barracks</button><button data-near="fishery">close: fishing</button><button data-near="lumber_camp">close: lumber camp</button><button id="pause">pause</button><button id="slow">slow motion</button><button id="fold">hide this text</button></div>
 </div>
 <div class="names">These are the real game files, moved here the way the game will move them. Nothing on this page changes the game.</div>
 <script src="live-models.js"></script>
@@ -47,7 +48,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-// The machines' numbers, the same as docs/art/wood-set/build_gather_machines.py, build_barracks.py and build_fishery.py (metres; the file's z is the way pieces ride).
+// The machines' numbers, the same as docs/art/wood-set/build_gather_machines.py, build_barracks.py, build_fishery.py and build_lumber_machine.py (metres; the file's z is the way pieces ride).
 const BELT = 0.24, BED = 0.5, UPPER = 1.2;
 const SAW_TRAVEL = 0.33;                      // the saw's arm slides down this far for a cut
 const PRESS_TRAVEL = 0.3, HAMMER_DOWN = -35 * Math.PI / 180;
@@ -58,12 +59,20 @@ const SPEED = 0.45, GAP = 1.5, RUN = 6;       // pieces ride 0.45 m a second, 1.
 // machine so its pond is on the right and its fish ride away to the left.
 const BACK = -6.5;
 const ROD_DIP = 50 * Math.PI / 180, DOOR_OPEN = 100 * Math.PI / 180;
-const groups = { saw_table: new THREE.Group(), combiner: new THREE.Group(), barracks: new THREE.Group(), fishery: new THREE.Group() };
-const turn = { saw_table: Math.PI / 2, combiner: Math.PI / 2, barracks: Math.PI, fishery: Math.PI / 2 };
+const groups = { saw_table: new THREE.Group(), combiner: new THREE.Group(), barracks: new THREE.Group(), fishery: new THREE.Group(), lumber_camp: new THREE.Group() };
+const turn = { saw_table: Math.PI / 2, combiner: Math.PI / 2, barracks: Math.PI, fishery: Math.PI / 2, lumber_camp: Math.PI };
 groups.saw_table.position.x = -3.4;
 groups.combiner.position.x = 3.4;
 groups.barracks.position.set(-3.4, 0, BACK);
 groups.fishery.position.set(2.2, 0, BACK);
+groups.lumber_camp.position.set(-10.5, 0, -3.0);   // turned so its chute and belt come towards the camera
+// The lumber camp's numbers, the same as docs/art/wood-set/build_lumber_machine.py, in the file's own axes (the file's x is minus the game's x)
+const CAMP_PIVOT = new THREE.Vector3(0.45, 0.48, 0), BLOCK_X = -0.5, BLOCK_TOP = 0.64, CAUGHT = 1.4, HANG = 0.38, ROPE = 0.3;
+const AXE_BACK = 75 * Math.PI / 180, CYCLE = 12;
+// the trees round the camp: where (file x, z), which model, its size as the game draws it
+const TREE_SPOTS = [[2.9, 1.6, "tree_conifer", 1.4], [-2.4, 2.8, "tree_leafy", 1.3], [3.3, -1.7, "tree_conifer", 1.3], [-3.4, 0.6, "tree_conifer", 1.4],
+                    [0.7, 3.4, "tree_leafy", 1.3], [-3.1, -2.4, "tree_leafy", 1.25]];
+const TREE_TALL = { tree_conifer: 2.22, tree_leafy: 2.34 };
 
 const view = document.getElementById("view");
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -81,7 +90,7 @@ const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.position.set(-4, 9, -5);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11 });
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16 });
 scene.add(sun);
 for (const k in groups) { groups[k].rotation.y = turn[k]; scene.add(groups[k]); }
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x2f4a2a }));
@@ -95,7 +104,7 @@ const load = name => new Promise((ok, bad) => loader.parse(bytes(name), "", g =>
 const shadows = o => o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
 
 const steps = ["", "_plank", "_stone", "_iron"];
-const machines = { saw_table: {}, combiner: {}, barracks: {}, fishery: {} };
+const machines = { saw_table: {}, combiner: {}, barracks: {}, fishery: {}, lumber_camp: {} };
 const pieces = {};
 let step = "", tip = "stone", paused = false, slow = false;
 
@@ -149,7 +158,26 @@ function addRiders() {
   for (let i = 0; i < 3; i++) fishOut.push(piece("item_fish", "fishery"));
   hooked = pieces.item_fish.clone();
   shadows(hooked);
+  for (let i = 0; i < 4; i++) campLogs.push(piece("item_wood", "lumber_camp"));
+  for (const [x, z, model, size] of TREE_SPOTS) {
+    const standing = tree(model), stump = tree("tree_stump");
+    standing.position.set(x, 0, z); standing.scale.setScalar(size);
+    stump.position.set(x, 0, z); stump.visible = false;
+    spots.push({ x, z, model, size, standing, stump });
+  }
+  for (const model in TREE_TALL) caught[model] = tree(model);
 }
+// A tree from the game's own file, coloured as the game tints it in summer (the files alone are pale).
+const LEAVES = new THREE.MeshStandardMaterial({ color: 0x2f6a24, roughness: 0.9, flatShading: true });
+const TRUNK = new THREE.MeshStandardMaterial({ color: 0x5c3418, roughness: 0.9, flatShading: true });
+function tree(model) {
+  const o = pieces[model].clone();
+  o.traverse(m => { if (m.isMesh) m.material = /trunk|stump/.test(m.name) ? TRUNK : LEAVES; });
+  shadows(o);
+  groups.lumber_camp.add(o);
+  return o;
+}
+const campLogs = [], spots = [], caught = {};
 const logsIn = [], fishOut = [];
 let hooked = null;
 
@@ -197,6 +225,72 @@ function fishery(p, t) {
   });
 }
 
+// The lumber camp, one tree every 12 s (CYCLE). 0 to 1.2 s: the crane turns to the tree; 1.2 to 2.2: the rope flies out and
+// hooks its top; 2.2 to 4.6: the tree comes out of the ground and flies in, shrinking to its caught size; 4.6 to 5.8: the
+// crane turns back over the block, the tree hanging; 5.8 to 10.2: it stands on the block and the axe bites four logs off
+// its foot (one every 1.1 s), each log down the chute and away on the belt; then the next tree. A stump waits where it
+// stood and the tree grows back at the end of the cycle.
+const lerp = (a, b, f) => a + (b - a) * f;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+function turnTo(a, b, f) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * f; }
+function lumber(p, t) {
+  const g = groups.lumber_camp, T = t % CYCLE, n = Math.floor(t / CYCLE) % spots.length, spot = spots[n];
+  const facing = Math.atan2(spot.z - CAMP_PIVOT.z, -(spot.x - CAMP_PIVOT.x));
+  p.turn.rotation.y = T < 1.2 ? turnTo(0, facing, ease(T / 1.2)) : T < 4.6 ? facing : T < 5.8 ? turnTo(facing, 0, ease((T - 4.6) / 1.2)) : 0;
+  p.reel.rotation.z = T < 1.2 ? 0 : T < 2.2 ? -(T - 1.2) * 10 : T < 4.6 ? -10 + (T - 2.2) * 6 : 4.4;
+  p.wheel.rotation.x = t * 1.6;
+  g.updateMatrixWorld(true);
+  const tipLocal = p.rope.position.clone();                                    // in the crane's own axes
+  const tip = g.worldToLocal(p.turn.localToWorld(tipLocal.clone()));            // in the camp's axes
+  const H = TREE_TALL[spot.model], sc = CAUGHT / H, spotTop = V(spot.x, H * spot.size, spot.z);
+  // where the rope's end is (the tree's top while caught), and which tree is caught
+  let end = null, shown = null, base = null, height = 0, remain = 1;
+  const strikes = T < 5.8 ? 0 : Math.min(4, Math.floor((T - 5.8) / 1.1 + 0.25));
+  if (T >= 1.2 && T < 2.2) end = tip.clone().lerp(spotTop, ease(T - 1.2));
+  else if (T >= 2.2 && T < 4.6) {
+    const f = ease((T - 2.2) / 2.4);
+    end = spotTop.clone().lerp(V(tip.x, tip.y - HANG, tip.z), f);
+    end.y += Math.sin(Math.PI * f) * 1.2;                                       // up through the air
+    shown = caught[spot.model]; height = H * lerp(spot.size, sc, f);
+  } else if (T >= 4.6 && T < 5.8) { end = V(tip.x, tip.y - HANG, tip.z); shown = caught[spot.model]; height = CAUGHT; }
+  else if (T >= 5.8 && T < 10.2) {
+    const since = (T - 5.8) - Math.max(0, strikes - 1) * 1.1 - 0.825;           // after a strike the tree slides down in 0.2 s
+    remain = 1 - (strikes - (strikes > 0 && since < 0.2 && since >= 0 ? 1 - since / 0.2 : 0)) / 4;
+    height = CAUGHT * remain;
+    end = V(tip.x, BLOCK_TOP + height, tip.z); shown = remain > 0.01 ? caught[spot.model] : null;
+  }
+  for (const k in caught) caught[k].visible = caught[k] === shown;
+  if (shown) {
+    shown.position.set(end.x, end.y - height, end.z);
+    const k = height / H / remain;
+    shown.scale.set(k, k * remain, k);
+    shown.rotation.z = T < 5.8 ? 0.08 * Math.sin(t * 5) : 0;                    // swinging on the rope while it flies
+  }
+  // the rope: from the tip to its end, or hanging ROPE long at rest
+  const reach = end ? p.turn.worldToLocal(g.localToWorld(end.clone())).sub(tipLocal) : V(0, -ROPE, 0);
+  const long = Math.max(0.05, reach.length());
+  p.rope.quaternion.setFromUnitVectors(V(0, -1, 0), reach.clone().normalize());
+  p.rope.scale.set(1, long / ROPE, 1);
+  p.hook.position.copy(tipLocal).add(reach);
+  // the tree that was caught: gone from its spot (a stump there) until it grows back
+  spots.forEach((s, k) => {
+    const out = k === n && T > 2.2;
+    const grow = k === n && T > 11.2 ? ease((T - 11.2) / 0.8) : 1;
+    s.standing.visible = !out || T > 11.2;
+    s.standing.scale.setScalar(s.size * (k === n && T > 11.2 ? grow : 1));
+    s.stump.visible = k === n && T > 2.2 && T < 11.6;
+  });
+  // the axe: four chops, each back slowly and in fast; at each strike a log drops off the tree's foot
+  const u = T < 5.8 || T >= 10.2 ? 1 : ((T - 5.8) % 1.1) / 1.1;
+  p.axe.rotation.y = AXE_BACK * (u < 0.6 ? ease(u / 0.6) : u < 0.75 ? 1 - (u - 0.6) / 0.15 : 0);
+  campLogs.forEach((o, j) => {
+    const age = (T - (5.8 + j * 1.1 + 0.825) + CYCLE) % CYCLE;
+    o.visible = age < 6;
+    if (age < 0.3) o.position.set(BLOCK_X, lerp(BLOCK_TOP + 0.04, 0.52, age / 0.3), lerp(-0.05, -0.2, age / 0.3));
+    else if (age < 0.9) { const f = (age - 0.3) / 0.6; o.position.set(BLOCK_X, lerp(0.52, BELT, f), lerp(-0.2, -1.0, f)); }
+    else { o.position.set(BLOCK_X, BELT, -1.0 - (age - 0.9) * SPEED); o.visible = o.position.z > -3.0; }
+  });
+}
 
 const near = (z, at, reach = 0.28) => { const d = Math.abs(z - at) / reach; return d >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * d); };
 const show = (r, which) => { for (const k of ["log", "plank", "stick", "both", "arrow"]) if (r[k]) r[k].visible = k === which; };
@@ -240,6 +334,7 @@ function update(dt) {
     if (p.balance) p.balance.rotation.y = 1.1 * Math.sin(t * 2 * Math.PI * 1.2);
     if (kind === "barracks") { barracks(p, t); continue; }
     if (kind === "fishery") { fishery(p, t); continue; }
+    if (kind === "lumber_camp") { lumber(p, t); continue; }
     if (kind === "saw_table") {
       p.arm.position.y = m.rest.arm - SAW_TRAVEL * sawDown;
       p.blade.rotation.x = spin;
@@ -271,7 +366,7 @@ addEventListener("resize", resize);
 
 function gameCamera() {
   // the game's camera looks down at this slant when about 40 m away (44.7 degrees), here brought close enough to see
-  const pitch = (68 - 34 * (110 - 40) / 102) * Math.PI / 180, dist = 19, aside = innerWidth > 900 ? -2.6 : 0;   // clear of the text
+  const pitch = (68 - 34 * (110 - 40) / 102) * Math.PI / 180, dist = 24, aside = innerWidth > 900 ? -6.5 : -3;   // clear of the text
   controls.target.set(aside, 0.6, BACK / 2);
   camera.position.set(aside, 0.6 + dist * Math.sin(pitch), BACK / 2 + dist * Math.cos(pitch));
 }
@@ -279,6 +374,7 @@ const NEAR = {   // where each close up looks from (target, camera)
   combiner: [[3.4, 0.9, 0], [1.2, 2.6, 4.2]],
   barracks: [[-3.4, 1.1, BACK], [-3.4, 3.2, BACK + 5.2]],
   fishery: [[3.9, 0.8, BACK], [0.6, 3.8, BACK + 5.8]],
+  lumber_camp: [[-10.5, 1.2, -3.0], [-10.5, 7.5, 4.5]],
 };
 function closeUp(kind) {
   controls.target.set(...NEAR[kind][0]);
@@ -301,7 +397,7 @@ document.getElementById("fold").onclick = e => {
 document.getElementById("slow").onclick = e => { slow = !slow; e.target.classList.toggle("on", slow); };
 
 async function start() {
-  for (const n of ["item_wood", "item_plank", "item_stone", "item_stone_arrow", "combiner_stick", "combiner_head", "combiner_stick_head", "belt_straight", "item_fish", "pond"])
+  for (const n of ["item_wood", "item_plank", "item_stone", "item_stone_arrow", "combiner_stick", "combiner_head", "combiner_stick_head", "belt_straight", "item_fish", "pond", "tree_conifer", "tree_leafy", "tree_stump"])
     pieces[n] = await load(n);
   for (const kind in machines) {
     for (const s of steps) {
@@ -317,6 +413,7 @@ async function start() {
   belts("combiner");
   flatBelts("barracks", [2.0, 3.0]);
   flatBelts("fishery", [-1.5, -2.5]);
+  for (const z of [-1.5, -2.5]) { const b = pieces.belt_straight.clone(); b.position.set(BLOCK_X, 0, z); shadows(b); groups.lumber_camp.add(b); }
   const pond = pieces.pond.clone();
   pond.position.z = 2.4;
   shadows(pond);

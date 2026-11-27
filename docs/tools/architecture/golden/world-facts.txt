@@ -720,6 +720,7 @@ Buildings/catapult_iron.png
 Buildings/catapult_stone.png
 Buildings/combiner.png
 Buildings/combiner_stone.png
+Buildings/fishery.png
 Buildings/flame_tower.png
 Buildings/fletcher.png
 Buildings/forge.png
@@ -830,6 +831,7 @@ Items/block.png
 Items/coal.png
 Items/copper.png
 Items/fire_arrow.png
+Items/fish.png
 Items/iron.png
 Items/iron_arrow.png
 Items/iron_ore.png

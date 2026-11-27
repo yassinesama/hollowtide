@@ -1,0 +1,32 @@
+{
+  "0": {
+    "buildings": {
+      "arrow_tower": {
+        "feeds": {
+          "wood": {"shotsPerSecond": 2.0},
+          "stone_arrow": {"shotsPerSecond": 2.0}
+        }
+      }
+    },
+    "enemies": {
+      "runner": {"hp": 16}
+    },
+    "waves": {
+      "nights": [
+        {"night": 1, "perRift": [{"enemy": "runner", "count": 36, "groups": 2, "secondsApart": 20}]},
+        {"night": 2, "perRift": [{"enemy": "runner", "count": 54}]},
+        {"night": 3, "perRift": [{"enemy": "runner", "count": 72}]},
+        {"night": 4, "perRift": [{"enemy": "runner", "count": 115}]},
+        {"night": 5, "perRift": [{"enemy": "runner", "count": 182}]},
+        {"night": 6, "perRift": [{"enemy": "runner", "count": 288}]}
+      ]
+    },
+    "maps/first": {
+      "riftsAlwaysVisible": true,
+      "ruins": [
+        {"id": "ruin_sw", "pos": [-25, -47], "reward": {"wood": 50}},
+        {"id": "ruin_n",  "pos": [15, 55],    "reward": {"wood": 70}}
+      ]
+    }
+  }
+}

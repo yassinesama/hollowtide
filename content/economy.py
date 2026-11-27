@@ -143,6 +143,7 @@ ROLES = [
     ("lookout", {"kind": "outpost"}, ["seesRiftWithin"], "sight only: adds no number"),
     ("belt piece", {"shape": "junction"}, [], "hands items on to the belts beside it (fed_by_belts follows it)"),
     ("belt", {"speed": True}, ["spacing"], "carries items: speed / spacing items a second a lane"),
+    ("belt elevator", {"placement": "cliff"}, ["countsAsBeltTiles"], "carries a belt up or down a cliff at the belt's own speed: adds no number of its own"),
     ("watcher", {"watcher": True}, [], "a signal only: adds no number"),
 ]
 WALL_ROLE = ("wall", ["hp"], "holds monsters at its edge (wall_hold)")

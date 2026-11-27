@@ -4,6 +4,7 @@
   "dismantle": {"displayName": "Take down", "what": "Removes a building. You get back everything it cost, upgrades included (half if it was wrecked)."},
   "heroAura": {"displayName": "The hero's aura", "what": "Towers within 12 m of the hero fire 10 percent faster."},
   "belt_bridge": {"displayName": "Belt bridge", "what": "Carries a belt over another belt. Laid by itself when you drag across one."},
+  "belt_elevator": {"displayName": "Belt elevator", "what": "Carries a belt up or down a cliff on plates that never stop. Laid by itself when you drag a belt across a cliff edge."},
   "targetRule": {
     "Strongest":           {"displayName": "Strongest", "what": "Shoots the enemy with the most health."},
     "ClosestToHearthfire": {"displayName": "Furthest along", "what": "Shoots the enemy closest to your fire."},

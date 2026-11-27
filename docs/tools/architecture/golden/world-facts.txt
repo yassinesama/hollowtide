@@ -54,6 +54,7 @@ outpost: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
 belt: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
 belt: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 belt_bridge: typed nowhere
+belt_elevator: typed nowhere
 belt_water: typed nowhere
 belt_junction: typed nowhere
 belt_overflow: typed nowhere
@@ -1131,6 +1132,7 @@ events DomeDown: dome_break.ogg
 events DomePierced: dome_break.ogg
 events DomeUp: dome_up.ogg
 events DrumBeat: drum_beat_1.ogg, drum_beat_2.ogg
+events ElevatorPlaced: place_building.ogg
 events EnemyHit.physical: enemy_hit_blade_1.ogg, enemy_hit_blade_2.ogg, enemy_hit_blade_3.ogg
 events EnemyHit.pierce: enemy_hit_arrow_1.ogg, enemy_hit_arrow_2.ogg, enemy_hit_arrow_3.ogg, enemy_hit_arrow_4.ogg
 events EnemyHit.resisted: enemy_hit_resisted_1.ogg, enemy_hit_resisted_2.ogg, enemy_hit_resisted_3.ogg
@@ -1265,6 +1267,7 @@ loops ambience.night.winter: winter_wind_loop.ogg
 loops ambience.wind: winter_wind_loop.ogg
 loops belt.hum: belt_hum.ogg
 loops clogger.chatter: clogger_chatter.ogg
+loops elevator.hum: belt_hum.ogg
 loops fight.pulse: fight_pulse_loop.ogg
 loops fire.burning: fire_burning_loop.ogg
 loops music.day: music_day.ogg, music_day_village_consort.ogg, music_day_pippin.ogg, music_day_minstrel_guild.ogg, music_day_master_of_the_feast.ogg, music_day_the_britons.ogg

@@ -76,6 +76,7 @@ game: "THE GAME on his Mac (the app he plays)" {
   }
 
   bridge: "The bridge: between the rules and Unity" {
+    livenumbers: "Live numbers (ContentSource.Live.cs, FTT-355)\nAt boot asks for the live rows file (the web game,\nor -liverows <file> on the Mac; else his folder wins).\nA NEW game takes it when it arrived and the rules accept it\n(Catalog.LayLive): that game keeps those numbers to the end,\nkept beside the save so Continue reads the same ones.\nReplays use the numbers built in. The corner stamp says\n'live numbers <commit>' or 'content <commit>'" {class: bridge_fn}
     class: bridge
     run: "RealSim\nRuns the rules, hands out the picture" {class: bridge_fn}
     catalog: "Catalog\nThe typed rows the screens read.\nParses no content file itself" {class: bridge_fn}
@@ -153,7 +154,8 @@ data.content -> liverows: "a commit of the tuning rows"
 liverows -> publish: "rows.json"
 publish -> live.rows: "upload"
 data.content -> publish: "content/live.json: the address"
-live.rows -> web.page: "asked at start; a game built on other rules ignores it,\nno answer means the numbers built into the game (cards live-rows-rules, live-rows-game)" {style.stroke-dash: 5}
+live.rows -> web.page: "asked at start; a game built on other rules ignores it,\nno answer means the numbers built into the game"
+live.rows -> game.bridge.livenumbers: "asked at boot, never waited for"
 
 checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy" {
   class: env

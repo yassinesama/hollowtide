@@ -22,7 +22,12 @@ namespace Hollowtide.Sim.Tests.Game
         const int Second = 20;
 
         static Hollowtide.Game.Sim New(float handover, int rules = World.RulesNow) =>
-            G.Rich(5, map: G.Treeless(), rules: rules, edit: c => { if (handover > 0) ((JObject)c.Buildings["sawmill"]!)["handoverSeconds"] = handover; });
+            G.Rich(5, map: G.Treeless(), rules: rules, edit: c =>
+            {
+                var row = (JObject)c.Buildings["sawmill"]!;
+                row["tiles"] = 3; row.Remove("depth"); row.Remove("lanes"); row.Remove("laneTwoStep"); row.Remove("handoverSeconds");   // the shape these tests place, whatever the content says
+                if (handover > 0) row["handoverSeconds"] = handover;
+            });
 
         /// <summary>A sawmill on tiles (10..12, 10..12), its out side south, a belt from the tile under its middle 5 tiles south, open at the end.</summary>
         static int Mill(Hollowtide.Game.Sim sim)

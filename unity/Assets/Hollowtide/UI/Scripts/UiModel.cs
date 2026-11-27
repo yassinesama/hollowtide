@@ -131,6 +131,11 @@ namespace Hollowtide.UI
         public bool endRefused;   // the "to" end touches a building that does not take what comes (17 Nov, asked of sim): jammed there
         public bool bridge;    // rides over another belt on this tile: the tile below has its own row at the same place
         public int tier;       // steps taken up the belt's ladder (rules 131): 0 plain, then the belt row's tiers in order; a bridge or water tile never steps
+        // FTT-385 (rules 147): one of an elevator's two tiles. The world card fills these from RenderSnapshot.Elevator* and the belt row; the card shows them as given.
+        public bool elevator;
+        public bool elevatorUp;        // items climb from this elevator's foot to its top
+        public float hp, maxHp;        // its life now and in full (RenderSnapshot.ElevatorHp, ElevatorMaxHp)
+        public float itemsPerSecond;   // what it carries: the belt's rate at its step
     }
     // One item a building eats or makes, over the last minute (sim's ItemRate).
     public class UiItemRate { public string item; public float madePerMinute, neededPerMinute; public float plainMadePerMinute = -1f;
@@ -702,6 +707,11 @@ namespace Hollowtide.UI
         public string warning;                    // a yes with a caution (sim, 9 Nov), e.g. belt_item_not_taken_stone: shown amber, still allowed
         public List<UiIdAnswer> perId;            // for RebuildAll, CallUnits, MoveUnits: one answer per id (sim's Result.PerUnit, reason null when it went), may be null
         public Dictionary<string, int> bridgeCost; // the same: what those bridge tiles cost, item to count, may be null
+        // FTT-385 (rules 147), the sim's Result.Elevators and ElevatorCost: the elevators the dragged belt lays, and what they cost all together.
+        public int elevators;
+        public bool elevatorUp;                    // the (first) elevator climbs: the drag starts at the foot
+        public Dictionary<string, int> elevatorCost;
+        public int elevatorLevel, elevatorMaxRise; // the row's level and maxRiseTiles, for the refusal's words (0: not sent)
         public Vector2? crossAt;                  // refused "no_cross": the tile that cannot be crossed, for a red mark
         public Dictionary<string, int> missing;   // for GrowHearthfire, RepairWall and PlaceBuilding (sim d264560): item to how many short, may be null
         public Vector2? refusedAt;                // a refusal's tile (sim d264560): the tree, cliff or building a belt or building met, for a red mark

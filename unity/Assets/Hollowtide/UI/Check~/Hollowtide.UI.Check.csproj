@@ -92,6 +92,7 @@
     <Compile Include="../Scripts/BarPlan.cs" />
     <Compile Include="../Scripts/CompassPlan.cs" />
     <Compile Include="../Scripts/BeltCardPlan.cs" />
+    <Compile Include="../Scripts/ElevatorCardPlan.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../../../sim/Core/Hollowtide.Core.csproj" />

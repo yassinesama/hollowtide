@@ -340,6 +340,14 @@ namespace Hollowtide.UI
             healthBack.SetActive(false);
             healthText.text = "";
             levelText.text = stepsInLadder > 0 ? "Step " + t.tier + " of " + stepsInLadder : "";
+            if (t.elevator)   // FTT-385: its life, what it carries and which way, from the numbers the bridge sent
+            {
+                title.text = ElevatorCardPlan.Title(ElevatorCardPlan.PlainLabel, cur).ToUpperInvariant();
+                note.text = ElevatorCardPlan.Life(t.hp, t.maxHp) + ". " + ElevatorCardPlan.Rate(t.itemsPerSecond) + ".\n" + ElevatorCardPlan.Way(t.elevatorUp) + ".";
+                note.rectTransform.sizeDelta = new Vector2(-44, 50);
+                Layout(false, false, 56f, false);
+                return;
+            }
             note.text = BeltCardPlan.Life(cur) + ". " + BeltCardPlan.Speed(cur) + ".\n" + BeltCardPlan.Burn(cur) + ".";
             note.rectTransform.sizeDelta = new Vector2(-44, 50);
             Layout(false, false, 56f, false);

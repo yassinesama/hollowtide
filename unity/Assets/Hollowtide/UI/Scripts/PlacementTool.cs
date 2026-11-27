@@ -944,7 +944,16 @@ namespace Hollowtide.UI
         string BridgeWords(UiResult r)
         {
             string words = catalog.Words.Bridges(r.bridges != null ? r.bridges.Count : 0, r.bridgeCost);
+            string lifts = catalog.Words.Elevators(r.elevators, r.elevatorUp, r.elevatorCost);   // FTT-385: the elevators of a line across a cliff
+            if (lifts.Length > 0) words = words.Length > 0 ? words + ". " + lifts : lifts;
             return words.Length > 0 ? ". " + words : "";
+        }
+
+        // A belt's refusal in words: an elevator's reads its numbers from the row the game sent (FTT-385), the others are the plain table.
+        string BeltRefusal(UiResult r)
+        {
+            string t = catalog.Words.ElevatorRefused(r.reason, r.elevatorLevel, r.elevatorMaxRise);
+            return string.IsNullOrEmpty(t) ? ReasonWords.NoReason : t;
         }
 
         // The tile the game refused to cross, in red over everything.

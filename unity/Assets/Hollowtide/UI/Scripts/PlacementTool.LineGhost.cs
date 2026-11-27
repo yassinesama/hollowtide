@@ -228,7 +228,7 @@ namespace Hollowtide.UI
             else for (int i = 1; i < pts.Count; i++) ghost.Bar(pts[i - 1], pts[i], Row.size, h, col);
             var plan = Row.mode == PlaceMode.Belt && cmds.Count > 0 ? Ask(game, cmds[0], out _) : default;
             if (res.ok) DrawBridges(plan);
-            CursorText = res.ok ? DrawnCost(game, cut?.points ?? laid) + BridgeWords(plan) + tail : !known ? "Checking the line..." : catalog.Words.Refused(res.reason);   // a red ghost always says why
+            CursorText = res.ok ? DrawnCost(game, cut?.points ?? laid) + BridgeWords(plan) + tail : !known ? "Checking the line..." : BeltRefusal(res);   // a red ghost always says why
             if (cut != null) CursorText += ". " + cut.Value.Words;
             StoppedBeforeWords(game);
             // Every red tile says why next to the cursor (14 Nov, Yassine: "it got red for some reason").

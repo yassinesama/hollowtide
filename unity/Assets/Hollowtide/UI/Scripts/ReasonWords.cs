@@ -106,6 +106,11 @@ namespace Hollowtide.UI
             ["not_its_ammo"] = "This tower does not fire that",
             ["not_a_tower"] = "Only a tower can be upgraded",   // 19 Nov, sim; since the one upgrade order (20 Nov) only SetTowerAmmo gives it
             ["top_tier"] = "This tower is at its best already",
+            // FTT-385 (rules 147): without the row's numbers (ElevatorRefused has them); the cliff is crossed by an elevator now, so none says never.
+            ["elevator_level"] = "A belt elevator needs a higher fire level",
+            ["elevator_too_tall"] = "This cliff is too tall for a belt elevator",
+            ["elevator_needs_flat"] = "A belt elevator needs flat ground at the foot and on top",
+            ["elevator_straight"] = "Cross the cliff edge in a straight line",
             ["too_steep"] = "Too steep for a belt: go round by a ramp",   // 19 Nov, sim 8d6e0367 (rules 83)
             ["into_out_side"] = "That is its out side: bring the belt in at another side, or turn it",   // 19 Nov, a refiner's one out side (sim)
             ["out_of_in_side"] = "That is its in side: lead the belt out from the out side, or turn it",
@@ -220,6 +225,26 @@ namespace Hollowtide.UI
         {
             if (count <= 0) return "";
             return ((count == 1 ? "Bridge " : count + " bridges ") + Bill(cost)).TrimEnd();
+        }
+
+        // FTT-385 (rules 147): what the elevators of a dragged belt add to its price, the bridge's way. The cost is all of them together.
+        // "Elevator up 20 wood, 10 planks", "2 elevators 40 wood, 20 planks"; nothing with none. The way is said for one only.
+        public string Elevators(int count, bool up, IDictionary<string, int> cost)
+        {
+            if (count <= 0) return "";
+            string head = count == 1 ? "Elevator " + (up ? "up " : "down ") : count + " elevators ";
+            return (head + Bill(cost)).TrimEnd();
+        }
+
+        // FTT-385: the sentence of an elevator refusal, its numbers read from the row (the fire level, the tiles it climbs).
+        public string ElevatorRefused(string reason, int level, int maxRise)
+        {
+            switch (reason)
+            {
+                case "elevator_level": return "A belt elevator needs fire level " + level;
+                case "elevator_too_tall": return "This cliff is too tall for a belt elevator: it climbs " + maxRise + " tiles at most";
+                default: return Text(reason);
+            }
         }
 
         // A belt refused for lack of something while it crosses other belts: the bridges are why (12 Nov,

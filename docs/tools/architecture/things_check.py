@@ -74,7 +74,20 @@ def context():
         "items": {k for k, v in table("items.json").items() if isinstance(v, dict)},
         "shots": looks_all.get("shots", {}),
         "calculator": calculator_roles(),
+        "feel_files": feel_files(),
     }
+
+
+def feel_files():
+    """{model file name: [folders under Art/Feel holding it]}: the art table takes the first it meets, so two of one name there is
+    a coin toss (Art/Feel over Art/Models is on purpose and not counted)."""
+    feel = os.path.join(UNITY, "Art", "Feel")
+    found = {}
+    for here, _, files in os.walk(feel):
+        for f in files:
+            if f.endswith(".glb"):
+                found.setdefault(f[:-4], []).append(os.path.relpath(here, feel))
+    return found
 
 
 def calculator_roles():
@@ -253,6 +266,18 @@ def look(kind, tid, row, spec, ctx):
         like = ctx["look_rows"].get(tid, {}).get("like")
         return (True, "its row in the look table (World/Looks.json): drawn by the " + row["by"] + " code" + (f", like {like}" if like else ""))
     return (False, "nothing draws it: give it a row in unity/Assets/Hollowtide/World/Resources/World/Looks.json, or a present block in its pose table")
+
+
+@need("one_model")
+def one_model(kind, tid, row, spec, ctx):
+    """27 Nov (FTT-395: the new scaffold lumber camp went into Art/Feel/gatherers while the old one of the same name sat in
+    Art/Feel/wood-set): each model file of a building, its own and its steps' (plank, stone, iron), is in Art/Feel once."""
+    oak = (ctx["building_looks"].get(tid) or {}).get("oak") or tid
+    names = [oak] + [f"{oak}_{m}" for m in ("plank", "stone", "iron")]
+    twice = [f"{n} ({', '.join(ctx['feel_files'][n])})" for n in names if len(ctx["feel_files"].get(n, [])) > 1]
+    if twice:
+        return (False, "two model files of one name in Art/Feel, the game picks one by chance: " + "; ".join(twice) + " (retire the old one with retire.py)")
+    return (True, "each of its model files is in Art/Feel once at most")
 
 
 @need("model")

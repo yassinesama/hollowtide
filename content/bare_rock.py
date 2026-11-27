@@ -163,6 +163,8 @@ KEPT_BARE = {"abbey": [
     (-26, -20, 2, 6, "rock the wall leak check puts back so a rift cannot walk round his walls; a peak would narrow the west road"),
     (-24, -18, 12, 14, "rock the wall leak check puts back so a rift cannot walk round his walls; a peak would narrow the west road"),
     (34, 38, -34, -32, "opening it moves rift_b's walk by 1.8 m, past WALK_SLACK; a peak would narrow its road")],
+    "mountain-hold": [
+    (16, 22, -1, 5, "the rock outcrop east of the start palisade: opening it opens a way round the walls the map starts with (audit.py wall_holes)")],
     "two-gates": [
     (-103, -85, -14, -10, "the south wall of the west rift's clearing: opening it moves the middle of the road's pinned end past what check.py allows"),
     (83, 101, -12, -10, "the south wall of the east rift's clearing: opening it moves the middle of the road's pinned end past what check.py allows")]}
@@ -276,6 +278,40 @@ END_ZONE = 8      # metres at each end of a monster road that road_centred watch
 ROAD_OFF = 0      # probes of one road's ends that may go off its middle when they were not (the check allows about 4 of 40, and a pinned end is off for several metres at once)
 
 
+def walls_leaks(m, blocked, w, h, wall_sets):
+    """The (set number, rift id) pairs where the rift reaches the fire past that set's walls over cells that are not blocked (a quick copy
+    of wall_leak.leaks and of audit.py's wall_holes on the cells: four way steps, a wall is the edge between two cells). wall_sets: dicts
+    with a "walls" list, his played bases or [the map's own "prebuilt"]. Opening bare rock may not add a pair to the ones there already
+    are: a way round the walls would open, and the blocks a rift's route needs to stay out of them would have to come back as rock, a
+    thin line of it nobody can cover with a peak."""
+    cell = lambda p: (int(p[0] + w / 2), int(p[1] + h / 2))
+    fire, out = cell(m["hearthfire"]["pos"]), set()
+    for k, walls_of in enumerate(wall_sets):
+        walls = set()   # a wall from (x, y) to (x, y + n) parts the tiles either side of the line x along its whole length (and the same across)
+        for piece in walls_of["walls"]:
+            (ax, ay), (bx, by) = piece["from"], piece["to"]
+            for i in range(int(round(max(abs(bx - ax), abs(by - ay))))):
+                if ax == bx:
+                    y = min(ay, by) + i + 0.5
+                    walls.add(frozenset({cell((ax - 0.5, y)), cell((ax + 0.5, y))}))
+                else:
+                    x = min(ax, bx) + i + 0.5
+                    walls.add(frozenset({cell((x, ay - 0.5)), cell((x, ay + 0.5))}))
+        for r in m["rifts"]:
+            start = cell(r["pos"])
+            seen, todo = {start}, [start]
+            while todo and fire not in seen:
+                c = todo.pop()
+                for n in ((c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1)):
+                    if n in seen or n in blocked or not (0 <= n[0] < w and 0 <= n[1] < h) or frozenset({c, n}) in walls:
+                        continue
+                    seen.add(n)
+                    todo.append(n)
+            if fire in seen:
+                out.add((k, r["id"]))
+    return out
+
+
 def fixed_cells(m, w, h, tracks, rock):
     """The cells where no rock may be added: where it would narrow a monster road (road_clearance), on raised ground and
     its slopes, on stone, ore and the groves he drew, under what the map starts with, and round the fire and the rifts."""
@@ -371,7 +407,13 @@ def open_map(m, tracks, frozen=frozenset()):
     off_middle = road_centred(m, tracks, w, h)
     was = off_middle(rock)
     centred = lambda r: all(n <= max(o, ROAD_OFF) for n, o in zip(off_middle(r), was))
-    rock, opened, filled, left = settle(rock, w, h, lambda r: same_walks(walks(m, r, w, h), walk) and centred(r), fixed_cells(m, w, h, tracks, rock), frozen)
+    fixed = fixed_cells(m, w, h, tracks, rock)
+    sets = [m["prebuilt"]] if (m.get("prebuilt") or {}).get("walls") else []   # the walls the map starts with must keep closing the fire
+    t = load("terrain").Terrain(dict(m, mountains=[]))   # what no foot crosses besides the rock: thick forest, water but its fords, high ground (nothing climbs)
+    still = {(int(x + w / 2 - 0.5), int(y + h / 2 - 0.5)) for x, y in t.rock | (t.water - t.fords) | set(t.plateau_of)}
+    leaking = walls_leaks(m, rock | still, w, h, sets)
+    closed = lambda r: walls_leaks(m, r | still, w, h, sets) <= leaking
+    rock, opened, filled, left = settle(rock, w, h, lambda r: same_walks(walks(m, r, w, h), walk) and centred(r) and closed(r), fixed, frozen)
     m["mountains"] = rectangles(rock, w, h)
     return opened, filled, left
 

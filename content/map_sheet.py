@@ -46,6 +46,7 @@ class Canvas:
         self.W, self.H, self.rng = W, H, random.Random(seed)
         self.g = [["#"] * W for _ in range(H)]
         self.region = {}                                  # (c, r) -> the name of what carved it
+        self.edge_seen = set()                            # the road edge tiles fill_wood_in_sight has offered trees (road_edge), whatever the rock did since
         self.ph = [self.rng.uniform(0, 6.28) for _ in range(8)]
 
     def x(self, c): return c - self.W / 2 + 0.5
@@ -102,8 +103,16 @@ def road_shape(sheet, side):
     return sign, x0, x1, centre, width
 
 
-def draw(sheet):
-    return draw_canvas(sheet)[0]
+def draw(sheet, with_waves=True):
+    return draw_canvas(sheet, with_waves)[0]
+
+
+def road_edge(cv, keep):
+    """The tiles of the keepout (keepout_tiles) that a tree may stand on: open ground within three tiles of rock or high ground. A road
+    wider than the wood-in-sight rule's lane leaves open tiles that only its outer edge can serve, so the edge may hold trees, the middle
+    never (fill_wood_in_sight puts them there and records them in cv.edge_seen; the test of the drawing holds the keepout minus those)."""
+    wall = lambda c, r: any(cv.g[r + j][c + i] in "#^" for i in range(-3, 4) for j in range(-3, 4) if 0 < r + j < cv.H and 0 < c + i < cv.W)
+    return {(c, r) for c, r in keep if cv.g[r][c] == "." and wall(c, r)}
 
 
 def keepout_tiles(cv):
@@ -260,8 +269,8 @@ def fill_wood_in_sight(cv, design, trees=8, rounds=80):
         c0, r0 = cv.col(x), cv.row(y)
         # A grove goes beside the road, never on it. A road wider than the filler rule's lane leaves open tiles with no tree in sight
         # that only its outer edge can serve: the three outermost tiles against a cliff or rock wall may hold trees then (the middle never).
-        wall = lambda c, r: any(cv.g[r + j][c + i] in "#^" for i in range(-3, 4) for j in range(-3, 4) if 0 < r + j < cv.H and 0 < c + i < cv.W)
-        edge = {(c, r) for c, r in keep if cv.g[r][c] == "." and wall(c, r)}
+        edge = road_edge(cv, keep)
+        cv.edge_seen |= edge   # the tiles a tree may stand on, as they were when it went there (opening rock later moves the rock they were near)
         spots = sorted(((c, r) for r in range(max(1, r0 - 11), min(cv.H - 1, r0 + 12)) for c in range(max(1, c0 - 11), min(cv.W - 1, c0 + 12))
                         if cv.g[r][c] == "." and ((c, r) not in keep or (c, r) in edge)), key=lambda p: (p in edge, math.hypot(p[0] - c0, p[1] - r0)))
         for c, r in spots:
@@ -273,7 +282,7 @@ def fill_wood_in_sight(cv, design, trees=8, rounds=80):
     print("draw: still open tiles with no tree in sight after the groves", file=sys.stderr)
 
 
-def draw_canvas(sheet):
+def draw_canvas(sheet, with_waves=True):
     """The drawing and the canvas it was laid on (the canvas knows which tiles belong to a road or a doorway)."""
     W, H = sheet["width"], sheet["height"]
     cv = Canvas(W, H, sheet.get("seed", 1))
@@ -323,7 +332,7 @@ def draw_canvas(sheet):
             "rows": ["".join(r) for r in cv.g]}
     fill_wood_in_sight(cv, design)
     settle_with_things(cv, design)
-    if "calc" in sheet:   # the waves of the map follow the sheet's schedule
+    if "calc" in sheet and with_waves:   # the waves of the map follow the sheet's schedule (every night of the wave file must be in it)
         design["waves"], design["moons"] = waves_from_sheet(sheet)
     return design, cv
 
@@ -658,7 +667,7 @@ def calc(sheet):
         wave_map = json.load(f)
     wv = wave_map["waves"]
     wave_nights = {n["night"]: n for n in wv["nights"]}
-    _name, built, _len = MFD.build(draw(sheet))
+    _name, built, _len = MFD.build(draw(sheet, with_waves=False))   # the ground only: the waves below are the wave file's own, so a schedule of a few nights can be tried
     rows = E.load_rows(CONTENT, spec["waves"])
     last = max(schedule)
     a = ET.parser().parse_args(["--nights", f"1-{last}", "--fire", spec.get("fire", ET.parser().get_default("fire"))])

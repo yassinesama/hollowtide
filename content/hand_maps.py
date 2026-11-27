@@ -1037,31 +1037,6 @@ def abbey_no_thin(rows, W, H):
             gone += len(group)
 
 
-def abbey_leaks(m, blocked, W, H, bases):
-    """The (base, rift) pairs where the rift reaches the fire past that base's walls over flat ground (a quick copy of wall_leak.leaks on
-    the cells: blocked is the rock and the raised ground, four way steps, a wall is the edge between two cells). Opening bare rock
-    must not add a pair to the ones there already are: the blocks a rift's route needs to stay out of his walls would come back as
-    rock, a thin line of it nobody can cover with a peak."""
-    wl = load_module("wall_leak")
-    cell = lambda p: (int(p[0] + W / 2), int(p[1] + H / 2))
-    fire, out = cell(m["hearthfire"]["pos"]), set()
-    for b, base in enumerate(bases):
-        walls = {frozenset(cell(q) for q in e) for e in wl.wall_edges(base)}
-        for r in m["rifts"]:
-            start = cell(r["pos"])
-            seen, todo = {start}, [start]
-            while todo and fire not in seen:
-                c = todo.pop()
-                for n in ((c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1)):
-                    if n in seen or n in blocked or not (0 <= n[0] < W and 0 <= n[1] < H) or frozenset({c, n}) in walls:
-                        continue
-                    seen.add(n)
-                    todo.append(n)
-            if fire in seen:
-                out.add((b, r["id"]))
-    return out
-
-
 def abbey_open_bare(m, rows, W, H, may_open=True):
     """22 Nov, card grey-floor, then 26 Nov, card no-grey-floor (his words: never use that grey tile, on any map, the abbey too, careful
     near the ramp on the east one): no rock the world draws as bare grey floor, under no peak (content/bare_rock.py copies its rule),
@@ -1082,8 +1057,8 @@ def abbey_open_bare(m, rows, W, H, may_open=True):
     walk = bm.walks(m, rock, W, H)
     raised = {(c, H - 1 - r) for r in range(H) for c in range(W) if rows[r][c] in "^/"}
     bases = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(HERE, "his-bases", "n*.json")))]
-    leaking = abbey_leaks(m, rock | raised, W, H, bases)
-    new, opened, filled, left = bm.settle(rock, W, H, lambda cand: bm.same_walks(bm.walks(m, cand, W, H), walk) and abbey_leaks(m, cand | raised, W, H, bases) <= leaking,
+    leaking = bm.walls_leaks(m, rock | raised, W, H, bases)
+    new, opened, filled, left = bm.settle(rock, W, H, lambda cand: bm.same_walks(bm.walks(m, cand, W, H), walk) and bm.walls_leaks(m, cand | raised, W, H, bases) <= leaking,
                                           no_fill, frozen, may_open)
     for group in bm.groups(rock - new):   # opened: raised when raised ground rings it, else flat
         ring = {rows[H - 1 - j + dr][c + dc] for c, j in group for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1))

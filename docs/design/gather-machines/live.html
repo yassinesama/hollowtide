@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sawmill and fletcher, working</title>
+<title>Sawmill, fletcher, barracks and fishing machine, working</title>
 <style>
   html, body { margin: 0; height: 100%; background: #12161c; color: #e8e4d8; font: 15px/1.4 -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
   #view { position: fixed; inset: 0; }
@@ -21,11 +21,13 @@
 </head>
 <body>
 <div id="view"></div>
-<div id="wait">Loading the two machines...</div>
+<div id="wait">Loading the four buildings...</div>
 <div class="panel">
-  <h1>Sawmill and fletcher, working</h1>
-  <p><b>Left, the sawmill:</b> logs ride up into the machine, the round saw comes down once for each log and a plank comes out. The brass wheels in the holes and the little wheel on the roof turn like a watch.</p>
-  <p><b>Right, the fletcher:</b> two belts. Below, a small saw turns wood into sticks. Above, a hammer beats stone into arrow heads that slide down to the press. The press puts a head on each stick, the white feather wheel adds the feathers, and an arrow rides out. The sign on top shows which arrow it makes.</p>
+  <h1>Four buildings, working</h1>
+  <p><b>Front left, the sawmill:</b> logs ride up into the machine, the round saw comes down once for each log and a plank comes out. The brass wheels in the holes and the little wheel on the roof turn like a watch.</p>
+  <p><b>Front right, the fletcher:</b> two belts. Below, a small saw turns wood into sticks. Above, a hammer beats stone into arrow heads that slide down to the press. The press puts a head on each stick, the white feather wheel adds the feathers, and an arrow rides out. The sign on top shows which arrow it makes.</p>
+  <p><b>Back left, the barracks:</b> the front wall counts who is inside: a red shield for each warrior, a green bow for each archer, a lantern for each mage. Here it fills up one by one, rings its bell, opens its doors (the brass wheels turn) and everyone goes out.</p>
+  <p><b>Back right, the fishing machine:</b> the rod dips into the pond, comes up with a fish, and the fish slides down onto the belt. The reel turns in its round hole while it winds up.</p>
   <div class="row"><b>Upgrade step (how it looks after each upgrade)</b>
     <button data-step="">wood</button><button data-step="_plank">plank</button><button data-step="_stone">stone</button><button data-step="_iron">iron</button></div>
   <div class="row"><b>Fletcher's sign: which arrow it makes</b>
@@ -34,7 +36,7 @@
     <button data-tip="fire"><span class="dot" style="background:#eb5a0d"></span>fire</button>
     <button data-tip="stun"><span class="dot" style="background:#4fb8e8"></span>stun</button></div>
   <div class="row"><b>Camera (drag to turn, scroll to zoom)</b>
-    <button id="game">game camera angle</button><button id="close">close up</button><button id="pause">pause</button><button id="slow">slow motion</button><button id="fold">hide this text</button></div>
+    <button id="game">game camera angle</button><button data-near="combiner">close: fletcher</button><button data-near="barracks">close: barracks</button><button data-near="fishery">close: fishing</button><button id="pause">pause</button><button id="slow">slow motion</button><button id="fold">hide this text</button></div>
 </div>
 <div class="names">These are the real game files, moved here the way the game will move them. Nothing on this page changes the game.</div>
 <script src="live-models.js"></script>
@@ -45,16 +47,23 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-// The machines' numbers, the same as docs/art/wood-set/build_gather_machines.py (metres; the file's z is the way pieces ride).
+// The machines' numbers, the same as docs/art/wood-set/build_gather_machines.py, build_barracks.py and build_fishery.py (metres; the file's z is the way pieces ride).
 const BELT = 0.24, BED = 0.5, UPPER = 1.2;
 const SAW_TRAVEL = 0.33;                      // the saw's arm slides down this far for a cut
 const PRESS_TRAVEL = 0.3, HAMMER_DOWN = -35 * Math.PI / 180;
 const STICK_Z = -0.5, HAMMER_Z = -0.52, PRESS_Z = 0.38, FEATHER_Z = 0.74, CHUTE = [0.12, 0.3];
 const SPEED = 0.45, GAP = 1.5, RUN = 6;       // pieces ride 0.45 m a second, 1.5 m apart, from z -3 to +3
 // Each machine with its belts and pieces is one group, turned so the way pieces ride runs left to right on screen.
-const groups = { saw_table: new THREE.Group(), combiner: new THREE.Group() };
+// The barracks and the fishing machine stand behind them: the barracks turned so its door faces the camera, the fishing
+// machine so its pond is on the right and its fish ride away to the left.
+const BACK = -6.5;
+const ROD_DIP = 50 * Math.PI / 180, DOOR_OPEN = 100 * Math.PI / 180;
+const groups = { saw_table: new THREE.Group(), combiner: new THREE.Group(), barracks: new THREE.Group(), fishery: new THREE.Group() };
+const turn = { saw_table: Math.PI / 2, combiner: Math.PI / 2, barracks: Math.PI, fishery: Math.PI / 2 };
 groups.saw_table.position.x = -3.4;
 groups.combiner.position.x = 3.4;
+groups.barracks.position.set(-3.4, 0, BACK);
+groups.fishery.position.set(2.2, 0, BACK);
 
 const view = document.getElementById("view");
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -72,9 +81,9 @@ const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.position.set(-4, 9, -5);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
+Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11 });
 scene.add(sun);
-for (const k in groups) { groups[k].rotation.y = Math.PI / 2; scene.add(groups[k]); }
+for (const k in groups) { groups[k].rotation.y = turn[k]; scene.add(groups[k]); }
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x2f4a2a }));
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
@@ -86,7 +95,7 @@ const load = name => new Promise((ok, bad) => loader.parse(bytes(name), "", g =>
 const shadows = o => o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
 
 const steps = ["", "_plank", "_stone", "_iron"];
-const machines = { saw_table: {}, combiner: {} };
+const machines = { saw_table: {}, combiner: {}, barracks: {}, fishery: {} };
 const pieces = {};
 let step = "", tip = "stone", paused = false, slow = false;
 
@@ -97,6 +106,15 @@ function belts(kind) {
     const b = pieces.belt_straight.clone();
     b.position.set(0, 0, z);
     if (Math.abs(z) === 1.5) { b.position.y = (BED - BELT) / 2; b.rotation.x = z < 0 ? -tilt : tilt; }
+    shadows(b);
+    groups[kind].add(b);
+  }
+}
+
+function flatBelts(kind, zs) {
+  for (const z of zs) {
+    const b = pieces.belt_straight.clone();
+    b.position.set(0, 0, z);
     shadows(b);
     groups[kind].add(b);
   }
@@ -127,7 +145,58 @@ function addRiders() {
                   both: piece("combiner_stick_head", "combiner"), arrow: piece("item_stone_arrow", "combiner"),
                   stone: piece("item_stone", "combiner"), head: piece("combiner_head", "combiner") });
   }
+  for (let i = 0; i < 3; i++) logsIn.push(piece("item_wood", "barracks"));
+  for (let i = 0; i < 3; i++) fishOut.push(piece("item_fish", "fishery"));
+  hooked = pieces.item_fish.clone();
+  shadows(hooked);
 }
+const logsIn = [], fishOut = [];
+let hooked = null;
+
+// The barracks' wall fills in this order: a warrior, an archer, a mage (while there are lanterns left), and again.
+const FILL = [];
+for (let i = 1; i <= 10; i++) { FILL.push("shield_" + String(i).padStart(2, "0"), "bow_" + String(i).padStart(2, "0")); if (i <= 5) FILL.push("lantern_" + String(i).padStart(2, "0")); }
+const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * x);
+
+function barracks(p, t) {
+  // one day in 22 s: soldiers come in one by one (0.45 s each), the bell rings, the doors open, they go out, the doors shut
+  const T = t % 22, fill = FILL.length * 0.45;
+  let shown;
+  if (T < fill) shown = Math.floor(T / 0.45) + 1;
+  else if (T < 15) shown = FILL.length;
+  else shown = Math.max(0, FILL.length - Math.floor((T - 15) / 0.2));
+  FILL.forEach((n, k) => { if (p[n]) p[n].visible = k < shown; });
+  const ring = T > fill && T < fill + 2 ? Math.sin((T - fill) * 14) * 0.5 * (1 - (T - fill) / 2) : 0;
+  p.bell.rotation.x = ring;
+  const open = T < 13 ? 0 : T < 14.5 ? ease((T - 13) / 1.5) : T < 20 ? 1 : ease(1 - (T - 20) / 1.5);
+  p.door_left.rotation.y = -DOOR_OPEN * open;
+  p.door_right.rotation.y = DOOR_OPEN * open;
+  p.wheel_1.rotation.z = open * 4;
+  p.wheel_2.rotation.z = -open * 4;
+  p.banner.rotation.y = 0.25 * Math.sin(t * 2.3) + 0.1 * Math.sin(t * 5.1);
+  // logs ride in on the belt behind the hall (the hall's back is its +z)
+  logsIn.forEach((o, k) => { const z = 3.4 - ((t * SPEED + k * GAP) % 2.1); o.visible = z > 1.45; put(o, z, BELT); });
+}
+
+function fishery(p, t) {
+  // one fish every 5 s: the rod dips (1 s), waits, comes up with the fish (1 s); the fish drops in the box, slides down the
+  // chute and rides away on the belt
+  const T = t % 5;
+  const dip = T < 1 ? ease(T) : T < 1.6 ? 1 : T < 2.6 ? ease(1 - (T - 1.6)) : 0;
+  p.rod.rotation.x = ROD_DIP * dip;
+  p.line.rotation.x = -ROD_DIP * dip;
+  p.reel.rotation.x = T > 1.6 && T < 2.6 ? (T - 1.6) * 12 : T >= 2.6 ? 12 : 0;
+  if (hooked.parent !== p.line) p.line.add(hooked);
+  hooked.visible = T > 1.6 && T < 2.7;
+  fishOut.forEach((o, k) => {
+    const s = (t - 2.7 - k * 5) % 15;           // seconds since this fish left the hook (each fish rides 15 s, one every 5)
+    const age = s < 0 ? s + 15 : s;
+    if (age < 0.6) { o.visible = true; put(o, -0.45, 0.62 - 0.1 * age / 0.6); }
+    else if (age < 1.3) { const f = (age - 0.6) / 0.7; o.visible = true; put(o, -0.55 - 0.45 * f, 0.52 - (0.52 - BELT) * f); }
+    else { const z = -1 - (age - 1.3) * SPEED; o.visible = z > -3.0; put(o, z, BELT); }
+  });
+}
+
 
 const near = (z, at, reach = 0.28) => { const d = Math.abs(z - at) / reach; return d >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * d); };
 const show = (r, which) => { for (const k of ["log", "plank", "stick", "both", "arrow"]) if (r[k]) r[k].visible = k === which; };
@@ -169,6 +238,8 @@ function update(dt) {
     const p = m.parts;
     for (const n of [1, 2, 3]) if (p["wheel_" + n]) p["wheel_" + n].rotation.x = (n === 2 ? -1 : 1) * t * 1.6;
     if (p.balance) p.balance.rotation.y = 1.1 * Math.sin(t * 2 * Math.PI * 1.2);
+    if (kind === "barracks") { barracks(p, t); continue; }
+    if (kind === "fishery") { fishery(p, t); continue; }
     if (kind === "saw_table") {
       p.arm.position.y = m.rest.arm - SAW_TRAVEL * sawDown;
       p.blade.rotation.x = spin;
@@ -200,13 +271,18 @@ addEventListener("resize", resize);
 
 function gameCamera() {
   // the game's camera looks down at this slant when about 40 m away (44.7 degrees), here brought close enough to see
-  const pitch = (68 - 34 * (110 - 40) / 102) * Math.PI / 180, dist = 13, aside = innerWidth > 900 ? -2.2 : 0;   // clear of the text
-  controls.target.set(aside, 0.6, 0);
-  camera.position.set(aside, 0.6 + dist * Math.sin(pitch), dist * Math.cos(pitch));
+  const pitch = (68 - 34 * (110 - 40) / 102) * Math.PI / 180, dist = 19, aside = innerWidth > 900 ? -2.6 : 0;   // clear of the text
+  controls.target.set(aside, 0.6, BACK / 2);
+  camera.position.set(aside, 0.6 + dist * Math.sin(pitch), BACK / 2 + dist * Math.cos(pitch));
 }
-function closeUp() {
-  controls.target.set(3.4, 0.9, 0);      // the fletcher, from its long side and a little above
-  camera.position.set(1.2, 2.6, 4.2);
+const NEAR = {   // where each close up looks from (target, camera)
+  combiner: [[3.4, 0.9, 0], [1.2, 2.6, 4.2]],
+  barracks: [[-3.4, 1.1, BACK], [-3.4, 3.2, BACK + 5.2]],
+  fishery: [[3.9, 0.8, BACK], [0.6, 3.8, BACK + 5.8]],
+};
+function closeUp(kind) {
+  controls.target.set(...NEAR[kind][0]);
+  camera.position.set(...NEAR[kind][1]);
 }
 
 function mark(attr, value) {
@@ -215,7 +291,7 @@ function mark(attr, value) {
 document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => { step = b.dataset.step; mark("data-step", step); });
 document.querySelectorAll("[data-tip]").forEach(b => b.onclick = () => { tip = b.dataset.tip; mark("data-tip", tip); });
 document.getElementById("game").onclick = gameCamera;
-document.getElementById("close").onclick = closeUp;
+document.querySelectorAll("[data-near]").forEach(b => b.onclick = () => closeUp(b.dataset.near));
 document.getElementById("pause").onclick = e => { paused = !paused; e.target.classList.toggle("on", paused); };
 document.getElementById("fold").onclick = e => {
   const hide = e.target.textContent.startsWith("hide");
@@ -225,7 +301,7 @@ document.getElementById("fold").onclick = e => {
 document.getElementById("slow").onclick = e => { slow = !slow; e.target.classList.toggle("on", slow); };
 
 async function start() {
-  for (const n of ["item_wood", "item_plank", "item_stone", "item_stone_arrow", "combiner_stick", "combiner_head", "combiner_stick_head", "belt_straight"])
+  for (const n of ["item_wood", "item_plank", "item_stone", "item_stone_arrow", "combiner_stick", "combiner_head", "combiner_stick_head", "belt_straight", "item_fish", "pond"])
     pieces[n] = await load(n);
   for (const kind in machines) {
     for (const s of steps) {
@@ -239,7 +315,15 @@ async function start() {
   }
   belts("saw_table");
   belts("combiner");
+  flatBelts("barracks", [2.0, 3.0]);
+  flatBelts("fishery", [-1.5, -2.5]);
+  const pond = pieces.pond.clone();
+  pond.position.z = 2.4;
+  shadows(pond);
+  groups.fishery.add(pond);
   addRiders();
+  hooked.position.set(0, -0.72, 0);     // a fish on the hook rides with the line of the step shown
+  hooked.rotation.x = -Math.PI / 2;
   mark("data-step", step);
   mark("data-tip", tip);
   document.getElementById("wait").remove();

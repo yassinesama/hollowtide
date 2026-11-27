@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packs the game's model files the live page needs (live.html: the sawmill and the fletcher working) into live-models.js,
+"""Packs the game's model files the live page needs (live.html: the sawmill, the fletcher, the barracks and the fishing machine working) into live-models.js,
 one base64 string per file, so the page opens from the board's /doc/ link (which serves .js but not .glb) and from disk.
 
 Usage: python3 docs/design/gather-machines/pack_live_models.py   (run again after the models change)
@@ -14,6 +14,9 @@ FEEL, OAK = ART / "Feel/wood-set", ART / "Models/oak"
 FILES = [FEEL / "saw_table.glb", FEEL / "saw_table_plank.glb", FEEL / "saw_table_stone.glb", FEEL / "saw_table_iron.glb",
          OAK / "combiner.glb", FEEL / "combiner_plank.glb", OAK / "combiner_stone.glb", FEEL / "combiner_iron.glb",
          FEEL / "combiner_stick.glb", FEEL / "combiner_head.glb", FEEL / "combiner_stick_head.glb",
+         FEEL / "barracks.glb", FEEL / "barracks_plank.glb", FEEL / "barracks_stone.glb", FEEL / "barracks_iron.glb",
+         FEEL / "fishery.glb", FEEL / "fishery_plank.glb", FEEL / "fishery_stone.glb", FEEL / "fishery_iron.glb",
+         FEEL / "item_fish.glb", FEEL / "pond.glb",
          OAK / "item_wood.glb", OAK / "item_plank.glb", OAK / "item_stone.glb", OAK / "item_stone_arrow.glb", OAK / "belt_straight.glb"]
 
 out = pathlib.Path(__file__).with_name("live-models.js")

@@ -57,8 +57,8 @@ def case_colours(step):
 
 def frame_of(axis):
     """Two unit vectors across an axis ("x", "y" or "z"), and the axis itself, in game coordinates."""
-    if axis == "z":
-        return (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)
+    if axis == "z":       # the same turn as the other two (u cross v is minus the axis), so ring's faces turn outwards
+        return (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)
     if axis == "x":
         return (0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0)
     return (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, 1.0, 0.0)

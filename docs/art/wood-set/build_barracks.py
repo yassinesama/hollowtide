@@ -51,7 +51,8 @@ def sheet(s, a, b, z0, z1, thick, colour):
     dx, dy = b[0] - a[0], b[1] - a[1]
     ln = math.hypot(dx, dy)
     nx, ny = -dy / ln * thick / 2, dx / ln * thick / 2
-    if ny < 0:
+    flip = ny < 0                 # keep the faces turned outwards whichever way the board runs
+    if flip:
         nx, ny = -nx, -ny
     verts = []
     for p in (a, b):
@@ -59,7 +60,7 @@ def sheet(s, a, b, z0, z1, thick, colour):
             for z in (z0, z1):
                 verts.append((p[0] + sn * nx, p[1] + sn * ny, z))
     faces = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
-    s.add(verts, faces, colour)
+    s.add(verts, [f[::-1] for f in faces] if flip else faces, colour)
 
 
 def gable_x(y):
@@ -72,7 +73,7 @@ def walls(s, step):
     wall, trim, _, _ = barracks_colours(step)
     s.box((0.0, WALL_TOP / 2, (ZF + ZB) / 2), (2 * HX, WALL_TOP, ZB - ZF), wall, chamfer=0.0)
     for z0, z1 in ((ZF, ZF + 0.1), (ZB - 0.1, ZB)):
-        s.prism([(-HX, WALL_TOP), (HX, WALL_TOP), (0.0, RIDGE)], z0, z1, wall)
+        s.prism([(HX, WALL_TOP), (-HX, WALL_TOP), (0.0, RIDGE)], z0, z1, wall)      # clockwise, so the faces turn outwards
     s.box((0.0, DOOR_Y / 2 + 0.02, ZF - 0.004), (2 * DOOR_X, DOOR_Y, 0.01), "coal", chamfer=0.0)     # the dark inside
     if step == "wood":            # logs laid along each wall, crossing at the corners; the front ones stop at the door
         n = 7

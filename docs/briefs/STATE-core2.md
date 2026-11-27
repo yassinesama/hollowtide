@@ -14,3 +14,21 @@ A second rules worker (sim/, sim-tests/) beside feed-the-towers-core. Same rules
 - His 20:22 ask (cliffs not at a clean 90 degrees): the rules accept any straight crossing of one edge, a corner of a stepped edge included (test On_a_cliff_whose_edge_is_not_a_clean_straight_wall...). Measuring every map's cliff faces is not rules work.
 - The FTT-373 port check is not written yet; the elevator's in and out are the middles of its outer sides on one straight line (test Its_in_and_out...).
 - A line may still end on the side of an elevator tile (a dead end, it links nothing, rules 18).
+
+## Landed 27 Nov: FTT-369 refiner lanes (rules part), rules 148, save generation 49
+
+- A row with "lanes": 2 takes at its back tiles only, one lane per tile, and gives at the front tile of the same lane (World.Sockets.cs InSidesFor, World.RefinerLanes.cs LaneOf). "laneTwoStep" names the step of its ladder that opens the second cutter; below it a belt into lane two waits.
+- Lane two is a struct in a World dictionary (stock, output, cutter), swapped into the Building for one StepRecipe call, so one recipe rule serves both. A new class there would have needed a why note (the commit-msg hook).
+- The rows themselves are map's card refiner-lane-rows (all four refiners two wide with Plank, Stone, Iron; the calculator; maps and tutorial spots).
+- The fletcherline jump is not caused by a plain 2 wide refiner: 4 tests follow every belt item every tick and see none.
+
+## FTT-391 belt handover, rules 149, save generation 50
+
+- A row's "handoverSeconds": each thing the building makes counts in its output at once but may leave only that long after it was made (World.Handover.cs). One hook after StepProduction reads the tick's ItemProduced events, so every way of making is held alike. Pace and output cap unchanged.
+- Known limit: a laned building's lane two items are held in the same queue as lane one's (same item kinds), so with both a handover and two lanes, lane one may wait a little longer than its own time.
+
+## Working in the shared tree
+
+- Stage only inside the commit command (my script: stage the paths, commit, unstage on refusal). Anything left staged blocks the other sessions' commits.
+- Another session may have a temporary line in a file you share (a red-proof switch). Commit only your hunk: git diff that file, keep your hunk, git apply --cached.
+- B17: a missing optional number on a row reads as 0, never another typed default.

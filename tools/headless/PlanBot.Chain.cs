@@ -98,15 +98,16 @@ namespace Hollowtide.Headless
             {
             var mk = T.Buildings[leaf.Kind];
             if (Barred(mk.Name) || Barred(rk.Name)) { refusal = "barred"; continue; }
-            float mh = mk.Size / 2, rh = rk.Size / 2;
+            float mh = Half(leaf.Kind, 0).x;
             // drawn running east: the extractor's centre at the origin, the belt on the half tile row just above its middle, the refiner behind two tiles
-            float row = (mk.Size % 2 < 0.5f) ? 0.5f : 0f;
+            // FTT-389: the refiner's footprint turned (its depth may differ from its width), its belt row inside its back and out faces
+            float row = RowShift(Half(leaf.Kind, 0).y); var rh = Half(root.Kind, 270);
             var lane = new List<LayoutPiece>
             {
                 LayoutPiece.Building(mk.Name, new Vec2(0, 0)),
-                LayoutPiece.Building(rk.Name, new Vec2(mh + 2 + rh, row), 270),          // its out side east, its back side (in) west
+                LayoutPiece.Building(rk.Name, new Vec2(mh + 2 + rh.x, row + RowShift(rh.y)), 270),          // its out side east, its back side (in) west
                 LayoutPiece.Belt(new Vec2(mh + 0.5f, row), new Vec2(mh + 1.5f, row)),
-                LayoutPiece.Belt(new Vec2(mh + 2 + 2 * rh + 0.5f, row), new Vec2(mh + 2 + 2 * rh + 1.5f, row)),
+                LayoutPiece.Belt(new Vec2(mh + 2 + 2 * rh.x + 0.5f, row), new Vec2(mh + 2 + 2 * rh.x + 1.5f, row)),
             };
             var heads = new List<Vec2>();
             for (int i = 0; i < St.Nodes.High; i++)
@@ -158,8 +159,8 @@ namespace Hollowtide.Headless
         /// </summary>
         List<LayoutPiece>? FeedInto(Chain chain, List<LayoutPiece> placed, ChainNode leaf, LayoutPiece refiner, LayoutPiece outLeg, string owner, ref string refusal)
         {
-            var grid = sim.World.Grid; var mk = T.Buildings[leaf.Kind]; float mh = mk.Size / 2, row = (mk.Size % 2 < 0.5f) ? 0.5f : 0f;
-            float rh = T.Buildings[T.FindBuilding(refiner.Kind)].Size / 2; var o = LegWay(outLeg);
+            var grid = sim.World.Grid; var mk = T.Buildings[leaf.Kind]; float mh = Half(leaf.Kind, 0).x, row = RowShift(Half(leaf.Kind, 0).y);
+            var rh = Half(refiner.Kind, refiner.Rotation); var o = LegWay(outLeg);
             // the out leg's way on stays free: its first run goes straight (BeltWay's along)
             var taken = new HashSet<int>(placed.SelectMany(CellsOf).Concat(new[] { 1f, 2f, 3f }.Where(k => grid.InMap(outLeg.To + o * k)).Select(k => grid.CellOf(outLeg.To + o * k)))); var safe = SafeGrid();
             var heads = Enumerable.Range(0, St.Nodes.High).Where(i => St.Nodes.IsAlive(i) && St.Nodes.Items[i].Item == leaf.Item && mk.Works(St.Nodes.Items[i].Kind)).SelectMany(i => MineHeads(i, mk))
@@ -175,7 +176,7 @@ namespace Hollowtide.Headless
                     var leg = m.Pieces[1];
                     foreach (var side in new[] { new Vec2(-o.y, o.x), new Vec2(o.y, -o.x) })
                     {
-                        var beside = refiner.At + side * (rh + 0.5f); if (!grid.InMap(beside + side)) continue;
+                        var beside = refiner.At + side * (HalfAlong(rh, side) + 0.5f) + o * RowShift(HalfAlong(rh, o)); if (!grid.InMap(beside + side)) continue;
                         if (Math.Abs(beside.x - leg.To.x) + Math.Abs(beside.y - leg.To.y) >= bestLen) continue;
                         var corners = BeltWay(leg.To, beside + side, new HashSet<int>(taken.Concat(m.Cells).Concat(Beside(leg)).Append(grid.CellOf(beside))), chain.MaxBelt, owner, LegWay(leg));
                         if (corners == null) { refusal = $"no way for the {T.Items[leaf.Item]} belt to the {Words(refiner.Kind)}"; continue; }
@@ -231,7 +232,7 @@ namespace Hollowtide.Headless
                     if (St.Buildings.IsAlive(s) && !St.Buildings.Items[s].Wrecked && St.Buildings.Items[s].Kind == i.Kind && St.Buildings.Items[s].NodeSlot is int ns && ns >= 0 && St.Nodes.IsAlive(ns) && St.Nodes.Items[ns].Item == i.Item) g += MineGives(mi, St.Nodes.Items[ns]);
                 return g;
             }
-            var mk = T.Buildings[leaf.Kind]; float mh = mk.Size / 2, rh = rk.Size / 2, row = (mk.Size % 2 < 0.5f) ? 0.5f : 0f;
+            var mk = T.Buildings[leaf.Kind]; float mh = Half(leaf.Kind, 0).x, row = RowShift(Half(leaf.Kind, 0).y); var rh = Half(rb.Kind, rb.Rotation);
             float given = 0, takes = Takes(leaf);
             var ends = new List<(Vec2 beside, Vec2 away, Vec2? junction)>();
             for (int s = 0; s < St.Buildings.High; s++)
@@ -257,8 +258,9 @@ namespace Hollowtide.Headless
             if (given >= takes - 0.01f) { chain.Why = $"{Words(rk.Name)} takes {takes:0} a minute, its {Words(mk.Name)}s give {given:0}"; return null; }
             foreach (var d in new[] { new Vec2(1, 0), new Vec2(-1, 0), new Vec2(0, 1), new Vec2(0, -1) })
             {
-                var beside = rb.Pos + d * (rh + 0.5f); if (!grid.InMap(beside) || !grid.InMap(beside + d)) continue;
-                int z = grid.CellOf(beside); if (w.TileEmpty(z) && w.TileEmpty(grid.CellOf(beside + d)) && w.TakesOn(refiner, grid.CellOf(beside) is int q ? SideTo(z, grid.CellOf(rb.Pos + d * (rh - 0.5f))) : 0)) ends.Add((beside, d, null));
+                var across = new Vec2(-d.y, d.x);
+                var beside = rb.Pos + d * (HalfAlong(rh, d) + 0.5f) + across * RowShift(HalfAlong(rh, across)); if (!grid.InMap(beside) || !grid.InMap(beside + d)) continue;
+                int z = grid.CellOf(beside); if (w.TileEmpty(z) && w.TileEmpty(grid.CellOf(beside + d)) && w.TakesOn(refiner, SideTo(z, grid.CellOf(beside - d)))) ends.Add((beside, d, null));
             }
             if (ends.Count == 0) { chain.Why = "no free side of the refiner and no straight belt to join"; return null; }
             var safe = SafeGrid(); LayoutTry? best = null; float bestLen = float.MaxValue; string refusal = "no free ground"; Vec2? bestJoin = null;
@@ -499,7 +501,7 @@ namespace Hollowtide.Headless
             for (int i = chain.Try.Next; i < chain.Try.Pieces.Count; i++)
             {
                 var p = chain.Try.Pieces[i]; var trees = new List<Blocker>();
-                if (p.What == PieceWhat.Building) trees.AddRange(sim.PlacementBlockers(T.FindBuilding(p.Kind), p.At)); else if (p.What == PieceWhat.Belt) sim.World.LineBlockers(p.At, p.To, false, 0, 0, trees);
+                if (p.What == PieceWhat.Building) trees.AddRange(sim.PlacementBlockers(T.FindBuilding(p.Kind), p.At, p.Rotation)); else if (p.What == PieceWhat.Belt) sim.World.LineBlockers(p.At, p.To, false, 0, 0, trees);
                 foreach (var b in trees) if (b.Kind == "tree" && !chain.Try.Trees.Contains(b.Id) && MayFell(b.At)) chain.Try.Trees.Add(b.Id);
             }
             var step = LayNext(chain.Try, need, out why);

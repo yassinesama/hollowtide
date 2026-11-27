@@ -31,10 +31,9 @@ namespace Hollowtide.Headless
             for (int s = 0; s < b.High; s++)
             {
                 if (!b.IsAlive(s) || b.items[s].Wrecked) continue;
-                var at = b.items[s].Pos; float half = T.Buildings[b.items[s].Kind].Size * GameContent.TileSize * 0.5f;
-                if (Math.Abs(place.x - at.x) > half || Math.Abs(place.y - at.y) > half) continue;
-                float dx = Math.Max(0, Math.Abs(end.x - at.x) - half), dy = Math.Max(0, Math.Abs(end.y - at.y) - half);
-                return (float)Math.Sqrt(dx * dx + dy * dy);
+                if (!sim.World.InFoot(b.items[s], place)) continue;   // FTT-389: its own width and depth, turned
+                var gap = sim.World.FootGap(b.items[s], end);
+                return (float)Math.Sqrt(gap.x * gap.x + gap.y * gap.y);
             }
             return Vec2.Dist(end, place);
         }

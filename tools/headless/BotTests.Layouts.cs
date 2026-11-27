@@ -19,15 +19,24 @@ namespace Hollowtide.Headless
             for (int i = 0; i < 40; i++) { bot.Step(); sim.Tick(); }
             return (sim, bot);
         }
-        /// <summary>A wood belt into a sawmill and its planks' belt out: both its ends matter, so a wrong turn shows.</summary>
-        static List<PlanBot.LayoutPiece> MillLane() => new List<PlanBot.LayoutPiece>
+        /// <summary>
+        /// A wood belt into a sawmill and its planks' belt out: both its ends matter, so a wrong turn shows. FTT-389: the mill's width and depth are
+        /// its row's (the rules' FootHalf, turned): its east face stays where the planks' belt starts, the wood belt runs up to its west face, and
+        /// a mill of an even width sits half a tile aside so the belt row meets its faces (a 3 by 3 mill lies as it always did).
+        /// </summary>
+        static List<PlanBot.LayoutPiece> MillLane(Sim sim)
         {
-            PlanBot.LayoutPiece.Building("sawmill", new Vec2(4, 0), 270),                       // its out side faces east
-            PlanBot.LayoutPiece.Belt(new Vec2(0, 0), new Vec2(2, 0)),
-            PlanBot.LayoutPiece.Belt(new Vec2(6, 0), new Vec2(9, 0)),
-            PlanBot.LayoutPiece.Building("arrow_tower", new Vec2(0.5f, 1.5f)),
-            PlanBot.LayoutPiece.Keep(new Vec2(4, 3)),
-        };
+            var h = sim.World.FootHalf(sim.Content.Tables.FindBuilding("sawmill"), 270);
+            float cx = 5.5f - h.x, shift = ((int)Math.Round(h.y * 2)) % 2 == 0 ? 0.5f : 0f;
+            return new List<PlanBot.LayoutPiece>
+            {
+                PlanBot.LayoutPiece.Building("sawmill", new Vec2(cx, shift), 270),                  // its out side faces east
+                PlanBot.LayoutPiece.Belt(new Vec2(0, 0), new Vec2(cx - h.x - 0.5f, 0)),
+                PlanBot.LayoutPiece.Belt(new Vec2(6, 0), new Vec2(9, 0)),
+                PlanBot.LayoutPiece.Building("arrow_tower", new Vec2(0.5f, 1.5f)),
+                PlanBot.LayoutPiece.Keep(new Vec2(4, 3)),
+            };
+        }
         static string? LayAll(Sim sim, PlanBot bot, PlanBot.LayoutTry t, int seconds)
         {
             string why = "";
@@ -57,7 +66,7 @@ namespace Hollowtide.Headless
                 for (int turn = 0; turn < 8; turn++)
                 {
                     var (sim, bot) = Ground(set, 600, 20);
-                    var t = bot.TryLayout(MillLane(), new Vec2(-19.5f, 10.5f), turn & 3, turn >= 4);
+                    var t = bot.TryLayout(MillLane(sim), new Vec2(-19.5f, 10.5f), turn & 3, turn >= 4);
                     string name = $"turn {turn & 3}{(turn >= 4 ? " mirrored" : "")}";
                     if (!t.Ok) return name + " refused: " + string.Join("; ", t.Refused.Select(r => $"{r.piece}: {r.why}"));
                     if (LayAll(sim, bot, t, 60) is string bad) return name + " " + bad;
@@ -82,7 +91,7 @@ namespace Hollowtide.Headless
                 for (int i = 0; i < 400; i++) { bot.Step(); sim.Tick(); }
                 int before = Standing(sim, "arrow_tower").Count(), belts = SenseRules.BeltLines(sim).pieces;
                 if (before != 3) return $"the scene has {before} towers, not 3";
-                var t = bot.TryLayout(MillLane(), head, 0, false);
+                var t = bot.TryLayout(MillLane(sim), head, 0, false);
                 if (t.Ok) return "Ok on three towers";
                 // the first leg by one tower, the out leg by two: both legs refused, the second naming both towers
                 if (t.Refused.Count != 2 || !t.Refused.Any(r => r.why.Split(" and ").Length == 2)) return "only " + string.Join("; ", t.Refused.Select(r => $"{r.piece}: {r.why}"));
@@ -92,14 +101,15 @@ namespace Hollowtide.Headless
             ("layout waits-for-the-pile", set =>
             {
                 var (sim, bot) = Ground(set, 61, 0);
-                var t = bot.TryLayout(MillLane(), new Vec2(-19.5f, 10.5f), 0, false);
+                var t = bot.TryLayout(MillLane(sim), new Vec2(-19.5f, 10.5f), 0, false);
                 if (!t.Ok) return "refused for its price: " + string.Join("; ", t.Refused.Select(r => r.why));
                 int wood = sim.State.ItemIndex("wood");
                 // 26 Nov (FTT-168): the prices are read from the rows (the sawmill went 60 to 45 and the typed 101.75 went stale)
                 var T = sim.Content.Tables;
                 float WoodOf(Cost c) { for (int i = 0; i < c.Items.Length; i++) if (c.Items[i] == wood) return c.Counts[i]; return 0; }
                 float mill = WoodOf(T.Buildings[T.FindBuilding("sawmill")].Cost), tower = WoodOf(T.Buildings[T.FindBuilding("arrow_tower")].Cost), tile = WoodOf(T.Belt.CostPerTile);
-                if (Math.Abs(t.Price[wood] - (mill + tower + 7 * tile)) > 0.01f) return $"price {t.Price[wood]} wood, not {mill} and {tower} and 7 tiles of belt at {tile}";
+                int tiles = t.Pieces.Where(p => p.What == PlanBot.PieceWhat.Belt).Sum(p => (int)Math.Round(Vec2.Dist(p.At, p.To)) + 1);   // FTT-389: the lane's belts follow the mill's size
+                if (Math.Abs(t.Price[wood] - (mill + tower + tiles * tile)) > 0.01f) return $"price {t.Price[wood]} wood, not {mill} and {tower} and {tiles} tiles of belt at {tile}";
                 string why = "";
                 for (int i = 0; i < 200; i++) { bot.LayNext(t, "belts", out why); sim.Tick(); }
                 if (t.Next >= t.Pieces.Count - 1) return "the tower was laid with no wood for it";
@@ -109,19 +119,19 @@ namespace Hollowtide.Headless
             // Reserved ground refuses another owner's layout and not its own.
             ("layout reserved-ground", set =>
             {
-                var (_, bot) = Ground(set, 600, 20); var head = new Vec2(-19.5f, 10.5f);
-                var t = bot.TryLayout(MillLane(), head, 0, false, "a"); bot.Reserve("a", t);
-                if (bot.TryLayout(MillLane(), head, 0, false, "b").Ok) return "b lies on a's ground";
-                if (!bot.TryLayout(MillLane(), head, 0, false, "a").Ok) return "a is refused its own ground";
+                var (sim, bot) = Ground(set, 600, 20); var head = new Vec2(-19.5f, 10.5f);
+                var t = bot.TryLayout(MillLane(sim), head, 0, false, "a"); bot.Reserve("a", t);
+                if (bot.TryLayout(MillLane(sim), head, 0, false, "b").Ok) return "b lies on a's ground";
+                if (!bot.TryLayout(MillLane(sim), head, 0, false, "a").Ok) return "a is refused its own ground";
                 if (!bot.Reserved(new Vec2(-15, 10), 2, "b") || bot.Reserved(new Vec2(-15, 10), 2, "a")) return "Reserved is wrong";
                 bot.Release("a");
-                return bot.TryLayout(MillLane(), head, 0, false, "b").Ok ? null : "released ground still refuses";
+                return bot.TryLayout(MillLane(sim), head, 0, false, "b").Ok ? null : "released ground still refuses";
             }),
             // A tree in the way comes down, then the piece goes up; one a camp needs refuses the try.
             ("layout fells-a-free-tree", set =>
             {
                 var (sim, bot) = Ground(set, 600, 20, new[] { new Vec2(-15.5f, 10.5f) });
-                var t = bot.TryLayout(MillLane(), new Vec2(-19.5f, 10.5f), 0, false);
+                var t = bot.TryLayout(MillLane(sim), new Vec2(-19.5f, 10.5f), 0, false);
                 if (!t.Ok || t.Trees.Count != 1) return $"ok {t.Ok}, {t.Trees.Count} trees: " + string.Join("; ", t.Refused.Select(r => r.why));
                 return LayAll(sim, bot, t, 90);
             }),
@@ -129,7 +139,7 @@ namespace Hollowtide.Headless
             ("layout fells-a-tree-grown-since-the-try", set =>
             {
                 var (sim, bot) = Ground(set, 600, 20, new[] { new Vec2(-15.5f, 10.5f) });
-                var t = bot.TryLayout(MillLane(), new Vec2(-19.5f, 10.5f), 0, false);
+                var t = bot.TryLayout(MillLane(sim), new Vec2(-19.5f, 10.5f), 0, false);
                 if (!t.Ok || t.Trees.Count != 1) return $"ok {t.Ok}, {t.Trees.Count} trees";
                 t.Trees.Clear();   // as if it had grown after the try
                 return LayAll(sim, bot, t, 90);
@@ -139,20 +149,20 @@ namespace Hollowtide.Headless
             {
                 var near = new[] { new Vec2(-15.5f, 10.5f), new Vec2(-15.5f, 15.5f), new Vec2(-13.5f, 15.5f), new Vec2(-17.5f, 15.5f) };
                 var (sim, bot) = Ground(set, 600, 20, near);
-                var t = bot.TryLayout(MillLane(), new Vec2(-19.5f, 10.5f), 0, false);
+                var t = bot.TryLayout(MillLane(sim), new Vec2(-19.5f, 10.5f), 0, false);
                 if (!t.Ok || t.Trees.Count != 1) return $"ok {t.Ok}, {t.Trees.Count} trees before the camp: " + string.Join("; ", t.Refused.Select(r => r.why));
                 var put = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-14, 18), 0));
                 if (!put.Ok) return "the camp: " + put.Reason;
                 for (int i = 0; i < 400; i++) { bot.Step(); sim.Tick(); }
                 var step = bot.LayNext(t, "belts", out string why);
                 if (step != PlanBot.LayoutStep.Refused || !why.Contains("camp")) return $"{step}: {why}";
-                return bot.TryLayout(MillLane(), new Vec2(-19.5f, 10.5f), 0, false).Ok ? "a new try still counts the tree as free" : null;
+                return bot.TryLayout(MillLane(sim), new Vec2(-19.5f, 10.5f), 0, false).Ok ? "a new try still counts the tree as free" : null;
             }),
             // A leg that ends beside a building names it; one that ends on free ground names none.
             ("layout taker-after-a-leg", set =>
             {
                 var (sim, bot) = Ground(set, 600, 20);
-                var t = bot.TryLayout(MillLane(), new Vec2(-19.5f, 10.5f), 1, false);
+                var t = bot.TryLayout(MillLane(sim), new Vec2(-19.5f, 10.5f), 1, false);
                 if (LayAll(sim, bot, t, 60) is string bad) return bad;
                 for (int i = 0; i < 400; i++) sim.Tick();
                 int mill = Standing(sim, "sawmill").First().id;

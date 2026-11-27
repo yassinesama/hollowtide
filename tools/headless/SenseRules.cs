@@ -198,7 +198,7 @@ namespace Hollowtide.Headless
         {
             var T = sim.Content.Tables; var w = sim.World;
             int k = T.FindBuilding("lumber_camp");
-            float radius = T.Buildings[k].WorkRadius, size = T.Buildings[k].Size;
+            float radius = T.Buildings[k].WorkRadius;
             trees ??= Trees(sim, true);   // 22 Nov (his grove rule): bare trees count, they grow back; a tree other camps reach is shared
             var camps = Camps(sim);
             var fire = sim.State.Hearthfire.Pos;
@@ -208,7 +208,7 @@ namespace Hollowtide.Headless
             for (float dy = -within; dy <= within; dy += step)
                 for (float dx = -within; dx <= within; dx += step)
                 {
-                    var p = sim.SnapBuilding(near + new Vec2(dx, dy), size);
+                    var p = sim.SnapBuilding(near + new Vec2(dx, dy), k, 0);   // FTT-389: its width and depth
                     float d = Vec2.Dist(p, near);
                     if (d > within || Vec2.Dist(p, fire) > 45) continue;
                     int raw = 0;

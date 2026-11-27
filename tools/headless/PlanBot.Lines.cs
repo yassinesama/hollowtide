@@ -191,8 +191,8 @@ namespace Hollowtide.Headless
             var axes4 = new[] { new Vec2(1, 0), new Vec2(-1, 0), new Vec2(0, 1), new Vec2(0, -1) };
             // a belt's first tile (beside the maker that feeds it) is no end: going on from it laid a belt that runs away from the line, fed by
             // nothing (night 2 trail: towers on belts from (3.5,8.5), (11.5,9.5), (0.5,19.5) never got wood)
-            var makerAt = line.Makers.Select(m => w.Buildings.TryResolve(m, out int x) ? (w.Buildings.items[x].Pos, T.Buildings[w.Buildings.items[x].Kind].Size / 2 + 1.1f) : (new Vec2(-9999, -9999), 0f)).ToList();
-            bool BesideMaker(Vec2 c) => makerAt.Any(m => Math.Abs(c.x - m.Item1.x) <= m.Item2 && Math.Abs(c.y - m.Item1.y) <= m.Item2);
+            var makerAt = line.Makers.Select(m => w.Buildings.TryResolve(m, out int x) ? x : -1).Where(x => x >= 0).ToList();
+            bool BesideMaker(Vec2 c) => makerAt.Any(x => w.InFoot(w.Buildings.items[x], c, 1.1f));   // FTT-389: its own width and depth, turned
             foreach (var end in line.Cells.Select(c => grid.CellCentre(c)).Where(c => axes4.Count(o => cellSet.Contains(grid.CellOf(c + o))) == 1 && Vec2.Dist(c, fire) >= 4 && !BesideMaker(c)).OrderBy(c => outer.Min(q => Vec2.Dist(q, c))))
             {
                 var back = axes4.First(o => cellSet.Contains(grid.CellOf(end + o)));

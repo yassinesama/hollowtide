@@ -128,14 +128,16 @@ namespace Hollowtide.Headless
             var w = sim.World; var grid = w.Grid; string refusal = "no place by safe ground";
             var ck = T.Buildings[root.Kind]; var uk = T.Buildings[ukind]; var sk = T.Buildings[skind];
             var leaf = root.Inputs.First(i => i.Item != pileInput); var mk = T.Buildings[leaf.Kind];
-            float uh = uk.Size / 2, ch = ck.Size / 2, sh = sk.Size / 2, mh = mk.Size / 2, row = mk.Size % 2 < 0.5f ? 0.5f : 0f;
+            float uh = uk.Size / 2, sh = sk.Size / 2, mh = Half(leaf.Kind, 0).x, row = RowShift(Half(leaf.Kind, 0).y);
+            var c2 = Half(root.Kind, 270);   // FTT-389: the maker turned out side east, its own width and depth (PlanBot.Foot.cs)
             var joins = LineJoins(root.Item, ref refusal);
             if (joins.Count == 0) { arrowsWhy = refusal == "no place by safe ground" ? "no straight tile of a tower line to join" : refusal; return null; }
             var safe = SafeGrid();
             var grounds = Enumerable.Range(0, St.Nodes.High).Where(i => St.Nodes.IsAlive(i) && St.Nodes.Items[i].Item == leaf.Item && mk.Works(St.Nodes.Items[i].Kind)).Select(i => St.Nodes.Items[i].Pos).Where(q => safe.Contains(((int)Math.Round(q.x), (int)Math.Round(q.y)))).ToList();
             if (grounds.Count == 0) { arrowsWhy = $"no safe ground with {T.Items[leaf.Item]}"; return null; }
-            float cx = mh + 2 + ch, x0 = mh + 2 + 2 * ch + 2;          // the maker's middle, the storehouse's west edge
-            float upRow = row + ch + 1.5f;                              // the unloader's belt runs one row above the maker's top, then down into it
+            float cx = mh + 2 + c2.x, x0 = mh + 2 + 2 * c2.x + 2;      // the maker's middle, the storehouse's west edge
+            float cy = row + RowShift(c2.y), makerTop = cy + c2.y;      // the maker's middle across the row and its top edge
+            float upRow = makerTop + 1.5f;                                   // the unloader's belt runs one row above the maker's top, then down into it
             var layouts = new List<(List<LayoutPiece> pieces, int legsAt)>();
             foreach (float sy in sk.Size % 2 < 0.5f ? new[] { row + 0.5f, row - 0.5f } : new[] { row })
             {
@@ -144,7 +146,7 @@ namespace Hollowtide.Headless
                 var u = new Vec2(x0 + uh, uy); var pieces = new List<LayoutPiece>
                 {
                     LayoutPiece.Building(mk.Name, new Vec2(0, 0)),
-                    LayoutPiece.Building(ck.Name, new Vec2(cx, row), 270),
+                    LayoutPiece.Building(ck.Name, new Vec2(cx, cy), 270),
                     LayoutPiece.Building(sk.Name, new Vec2(x0 + sh, sy)),
                 };
                 for (float x = -uh + 0.5f; x < uh; x++) for (float y = -uh + 0.5f; y < uh; y++) pieces.Add(LayoutPiece.Keep(u + new Vec2(x, y)));
@@ -152,8 +154,8 @@ namespace Hollowtide.Headless
                 int legsAt = pieces.Count;
                 pieces.Add(LayoutPiece.Belt(new Vec2(mh + 0.5f, row), new Vec2(mh + 1.5f, row)));
                 pieces.Add(LayoutPiece.Belt(new Vec2(x0 - 1.5f, row), new Vec2(x0 - 0.5f, row)));
-                pieces.Add(LayoutPiece.Belt(new Vec2(x0 - 0.5f, upRow), new Vec2(cx + ch + 0.5f, upRow)));
-                pieces.Add(LayoutPiece.Belt(new Vec2(cx + ch - 0.5f, upRow), new Vec2(cx + ch - 0.5f, upRow - 1)));
+                pieces.Add(LayoutPiece.Belt(new Vec2(x0 - 0.5f, upRow), new Vec2(cx + c2.x + 0.5f, upRow)));
+                pieces.Add(LayoutPiece.Belt(new Vec2(cx + c2.x - 0.5f, upRow), new Vec2(cx + c2.x - 0.5f, upRow - 1)));
                 layouts.Add((pieces, legsAt));
             }
             if (layouts.Count == 0) { arrowsWhy = "the unloader's belt cannot reach the maker in this shape"; return null; }

@@ -351,8 +351,9 @@ namespace Hollowtide.Headless
         {
             var w = sim.World; var grid = w.Grid; int k = T.FindBuilding("sawmill");
             if (k < 0) yield break;
-            float half = T.Buildings[k].Size / 2; var fire = St.Hearthfire.Pos;
-            var sides = new[] { (new Vec2(1, 0), 270), (new Vec2(-1, 0), 90), (new Vec2(0, 1), 180), (new Vec2(0, -1), 0) };
+            var fire = St.Hearthfire.Pos;
+            // turned so its out side faces away from its feed; FTT-389: its footprint and the side it takes on are the rules' (PlanBot.Foot.cs)
+            var sides = new[] { (new Vec2(1, 0), 270), (new Vec2(-1, 0), 90), (new Vec2(0, 1), 180), (new Vec2(0, -1), 0) }.Where(x => TakesOnSide(k, x.Item2, x.Item1 * -1f)).ToArray();
             // 26 Nov (FTT-168): a second sawmill never goes where the belt runs on to the first one: its junction feeds it first and the first one
             // stood dry all day 2 on the abbey (test need:planks mill-fed-first-all-day-2)
             bool FeedsAMill(int c) { var hit = new HashSet<int>(); Downstream(c, null, hit); return hit.Any(s => w.Buildings.items[s].Kind == k); }
@@ -364,11 +365,13 @@ namespace Hollowtide.Headless
                         foreach (var (side, rot) in sides)
                         {
                             if (Enumerable.Range(1, len).Any(i => !w.TileEmpty(grid.CellOf(at + side * i)))) continue;
-                            var p = at + side * (half + 0.5f + len);
                             if (Enumerable.Range(1, len).Any(i => i > 1 && BesideBelt(at + side * i, at))) continue;
-                            if (MillTouches(p, half, at + side * len)) continue;
-                            if (w.CheckBuilding(k, p, out _) != null) continue;
-                            yield return (at, rot, p, len == 1 ? new List<Vec2> { at + side } : new List<Vec2> { at + side, at + side * len });
+                            foreach (var p in AgainstFace(k, rot, at + side * len, side))
+                            {
+                                if (MillTouches(p, rot, at + side * len)) continue;
+                                if (w.CheckBuilding(k, p, out _, rot) != null) continue;
+                                yield return (at, rot, p, len == 1 ? new List<Vec2> { at + side } : new List<Vec2> { at + side, at + side * len });
+                            }
                         }
             }
             if (shared) yield break;
@@ -383,21 +386,22 @@ namespace Hollowtide.Headless
                     for (int x = -10; x <= 10; x++)
                         for (int y = -10; y <= 10; y++)
                         {
-                            var p = at + new Vec2(x, y); float d = Vec2.Dist(p, at);
+                            var near = at + new Vec2(x, y); float d = Vec2.Dist(near, at);
                             if (d < 4 || d > 10) continue;
                             foreach (var (side, rot) in sides)
                             {
-                                var feed = p - side * (half + 0.5f);
-                                if (w.TileEmpty(grid.CellOf(feed)) && !MillTouches(p, half, feed) && w.CheckBuilding(k, p, out _) == null) places.Add((p, side, rot));
+                                var p = sim.SnapBuilding(near, k, rot); if (Vec2.Dist(p, near) > 0.6f) continue;   // each place once: the snap of a tile near it
+                                var feed = MillFeed(p, rot, side);
+                                if (w.TileEmpty(grid.CellOf(feed)) && !MillTouches(p, rot, feed) && w.CheckBuilding(k, p, out _, rot) == null) places.Add((p, side, rot));
                             }
                         }
                     foreach (var (p, side, rot) in places.OrderBy(q => Vec2.Dist(q.p, at)))
                     {
                         if (++tried > 24) break;
-                        var feed = p - side * (half + 0.5f); var before = feed - side;
+                        var feed = MillFeed(p, rot, side); var before = feed - side; var h = Half(k, rot);
                         if (!w.TileEmpty(grid.CellOf(before))) continue;
                         var avoid = new HashSet<int> { grid.CellOf(feed) };
-                        for (float x = -half - 0.5f; x <= half + 0.6f; x++) for (float y = -half - 0.5f; y <= half + 0.6f; y++) avoid.Add(grid.CellOf(p + new Vec2(x, y)));
+                        for (float x = -h.x - 0.5f; x <= h.x + 0.6f; x++) for (float y = -h.y - 0.5f; y <= h.y + 0.6f; y++) avoid.Add(grid.CellOf(p + new Vec2(x, y)));
                         foreach (int t in towers) for (int sd = 0; sd < 4; sd++) avoid.Add(w.Neighbour(t, sd));   // a tower drinks from a belt beside it
                         bool bridges = w.RouteWithoutBridges; w.RouteWithoutBridges = true;
                         var pts = w.RouteTiles(new List<int> { c0 }, new List<int> { grid.CellOf(before) }, 15 & ~(1 << piece.In) & ~(1 << piece.Out), avoid);
@@ -462,12 +466,18 @@ namespace Hollowtide.Headless
             for (int side = 0; side < 4; side++) { int n = w.Neighbour(cell, side); if (n >= 0 && n != o && (w.BeltOn(n) >= 0 || w.BuildingOn(n) >= 0)) return true; }
             return false;
         }
-        /// <summary>A belt or junction other than its own feed tile touches a sawmill here.</summary>
-        bool MillTouches(Vec2 p, float half, Vec2 feed)
+        /// <summary>The tile a sawmill turned so at p is fed from, the side way in: the middle of its back face, or the tile row just beside it on a face of even tiles.</summary>
+        Vec2 MillFeed(Vec2 p, int rot, Vec2 side)
         {
-            var w = sim.World; int f = w.Grid.CellOf(feed); float r = half + 0.5f;
-            for (float x = -r; x <= r + 0.01f; x++)
-                for (float y = -r; y <= r + 0.01f; y++)
+            var h = Half(T.FindBuilding("sawmill"), rot); var across = new Vec2(-side.y, side.x);
+            return p - side * (HalfAlong(h, side) + 0.5f) + across * RowShift(HalfAlong(h, across));
+        }
+        /// <summary>A belt or junction other than its own feed tile touches a sawmill turned so here.</summary>
+        bool MillTouches(Vec2 p, int rot, Vec2 feed)
+        {
+            var w = sim.World; int f = w.Grid.CellOf(feed); var h = Half(T.FindBuilding("sawmill"), rot); float rx = h.x + 0.5f, ry = h.y + 0.5f;
+            for (float x = -rx; x <= rx + 0.01f; x++)
+                for (float y = -ry; y <= ry + 0.01f; y++)
                 {
                     int c = w.Grid.CellOf(p + new Vec2(x, y));
                     if (c != f && (w.BeltOn(c) >= 0 || w.BuildingOn(c) >= 0)) return true;

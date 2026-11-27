@@ -72,9 +72,7 @@ namespace Hollowtide.Headless
             var grid = sim.World.Grid; var list = new List<int>();
             if (p.What == PieceWhat.Building)
             {
-                float size = T.Buildings[T.FindBuilding(p.Kind)].Size;
-                for (float x = -size / 2 + 0.5f; x < size / 2; x++) for (float y = -size / 2 + 0.5f; y < size / 2; y++) { var q = p.At + new Vec2(x, y); list.Add(grid.InMap(q) ? grid.CellOf(q) : -1); }
-                return list;
+                return FootCells(T.FindBuilding(p.Kind), p.At, p.Rotation);   // FTT-389: its width and depth, turned
             }
             int n = (int)Math.Round(Vec2.Dist(p.At, p.To));
             for (int i = 0; i <= n; i++) { var q = n == 0 ? p.At : p.At + (p.To - p.At) * (i / (float)n); list.Add(grid.InMap(q) ? grid.CellOf(q) : -1); }
@@ -100,7 +98,7 @@ namespace Hollowtide.Headless
                 if (cells.FirstOrDefault(c => reservedBy.TryGetValue(c, out var o) && o != owner, -1) is int held && held >= 0) { t.Refused.Add((p, $"reserved by {reservedBy[held]}")); continue; }
                 // what stands there: everything, with its place
                 blockers.Clear();
-                if (p.What == PieceWhat.Building) blockers.AddRange(sim.PlacementBlockers(k, p.At));
+                if (p.What == PieceWhat.Building) blockers.AddRange(sim.PlacementBlockers(k, p.At, p.Rotation));   // FTT-389: turned, its own width and depth
                 else
                 {
                     w.LineBlockers(p.At, p.To, false, 0, 0, blockers);
@@ -215,7 +213,7 @@ namespace Hollowtide.Headless
             if (t.Next >= t.Pieces.Count) return LayoutStep.Done;
             var p = t.Pieces[t.Next];
             var blockers = new List<Blocker>();
-            if (p.What == PieceWhat.Building) blockers.AddRange(sim.PlacementBlockers(T.FindBuilding(p.Kind), p.At)); else sim.World.LineBlockers(p.At, p.To, false, 0, 0, blockers);
+            if (p.What == PieceWhat.Building) blockers.AddRange(sim.PlacementBlockers(T.FindBuilding(p.Kind), p.At, p.Rotation)); else sim.World.LineBlockers(p.At, p.To, false, 0, 0, blockers);
             var cost = p.What == PieceWhat.Building ? T.Buildings[T.FindBuilding(p.Kind)].Cost : T.Belt.CostPerTile;
             // nothing is felled for a piece the pile does not pay
             if (p.What == PieceWhat.Building && sim.World.MissingReason(cost) is string lacks) { why = lacks; return LayoutStep.Waiting; }

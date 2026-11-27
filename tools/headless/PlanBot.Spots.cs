@@ -139,8 +139,7 @@ namespace Hollowtide.Headless
                 if (!w.Buildings.IsAlive(s)) continue;
                 var b = w.Buildings.items[s];
                 if (b.Wrecked || !St.IsTower(b)) continue;
-                float half = T.Buildings[b.Kind].Size / 2;
-                if (Math.Abs(b.Pos.x - ahead.x) < half && Math.Abs(b.Pos.y - ahead.y) < half) return true;
+                if (w.InsideFoot(b, ahead)) return true;   // FTT-389: its own width and depth, turned
             }
             return false;
         }

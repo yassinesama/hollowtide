@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Hollowtide.Core;
 using Hollowtide.Game;
@@ -192,27 +193,26 @@ namespace Hollowtide.Headless
             }),
             // His "the sawmill on the line of a lumberjack to storage": one camp belted to the base, a sawmill asked: it stands by that belt,
             // planks reach the pile, and wood still does.
-            ("need:planks sawmill-on-the-storage-belt", set =>
+            ("need:planks sawmill-on-the-storage-belt", MillOnStorageBelt),
+            // FTT-389: the bots read a refiner's footprint and sides from its row (PlanBot.Foot.cs), so a sawmill row of another size still gets its wood
+            // in and its planks out with no bot edit (FTT-300 made it 2 by 1 and the bots, which took every building square, fed it from a tile off)
+            ("need:planks a-sawmill-of-another-size", _ =>
             {
-                var scene = OpenLine(80); scene.Belts.RemoveAt(1);   // the start camp's belt to the fire only, no tower line
-                // the camp further out, so its belt has room beside it (8 m of straight run)
-                scene.Buildings.RemoveAll(b => b.kind == "lumber_camp"); scene.Buildings.Add(("lumber_camp", new Vec2(-17, -3), 0));
-                scene.Trees.Clear(); scene.Grove(new Vec2(-22, -7), 4);
-                scene.Belts[0] = new List<Vec2> { new Vec2(-16.5f, -3.5f), new Vec2(-6.5f, -3.5f), new Vec2(-6.5f, -0.5f), new Vec2(-4.5f, -0.5f) };
-                var sim = scene.Make(set);
-                PlanBot? bot = null;
-                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "sawmill" }, Scorer = (b, c) => c == "need:planks" && Acts(bot!, c) < 1 ? 1 : c == "need:income" && Acts(bot!, c) < 1 ? 2 : 0 });
-                int woodAtMill = -1, tMill = 0;
-                for (int t = 0; t < 240 * SimTime.TicksPerSecond; t++)
+                foreach (var (tiles, depth) in new[] { (2, 3), (4, 2), (3, 2), (1, 3) })
                 {
-                    bot.Step(); sim.Tick();
-                    if (woodAtMill < 0 && Standing(sim, "sawmill").Any(m => sim.World.Buildings.TryResolve(m.id, out int x) && !sim.World.Buildings.items[x].Rising)) { woodAtMill = sim.State.PileByItem[sim.State.ItemIndex("wood")]; tMill = t; }
+                    string src = Path.Combine(Path.GetTempPath(), $"ht-mill-size-{tiles}x{depth}-{Environment.ProcessId}");
+                    CopyDir(FindContentDir(), src);
+                    try
+                    {
+                        string file = Path.Combine(src, "buildings.json");
+                        var rows = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(file));
+                        rows["sawmill"]!["tiles"] = tiles; rows["sawmill"]!["depth"] = depth;
+                        File.WriteAllText(file, rows.ToString());
+                        if (MillOnStorageBelt(ContentSet.FromDirectory(src)) is string bad) return $"a sawmill {tiles} wide and {depth} deep: {bad}";
+                    }
+                    finally { Directory.Delete(src, true); }
                 }
-                if (woodAtMill < 0) return "no sawmill: " + string.Join("; ", bot.Skipped);
-                int planks = sim.State.PileByItem[sim.State.ItemIndex("plank")], wood = sim.State.PileByItem[sim.State.ItemIndex("wood")];
-                if (planks <= 0) return $"no planks reached the pile ({(240 * 20 - tMill) / 20} s after the sawmill stood; wood {wood})";
-                // the hero no longer gathers on his own (his day work is the brain's): the wood is the camp's alone
-                return wood > woodAtMill + 5 ? null : $"wood stopped reaching the pile: {woodAtMill} when the sawmill stood, {wood} {(240 * 20 - tMill) / 20} s later";
+                return null;
             }),
             // Concept learner, round 40: every camp's belt feeds a tower line too, so the sawmill was never offered all day 2. It goes on the
             // stretch after the last tower: the towers stay full, planks reach the pile.
@@ -1320,5 +1320,37 @@ namespace Hollowtide.Headless
                 return Standing(sim, "lumber_camp").Any() ? null : "no lumber camp after 60 s; pile wood " + sim.State.PileByItem[sim.State.ItemIndex("wood")] + "; " + string.Join("; ", bot.Log.TakeLast(3));
             }),
         };
+        /// <summary>His "the sawmill on the line of a lumberjack to storage": one camp belted to the base, a sawmill asked: planks reach the pile, and wood still does.</summary>
+        static string? MillOnStorageBelt(ContentSet set)
+        {
+            var scene = OpenLine(80); scene.Belts.RemoveAt(1);   // the start camp's belt to the fire only, no tower line
+            // the camp further out, so its belt has room beside it (8 m of straight run)
+            scene.Buildings.RemoveAll(b => b.kind == "lumber_camp"); scene.Buildings.Add(("lumber_camp", new Vec2(-17, -3), 0));
+            scene.Trees.Clear(); scene.Grove(new Vec2(-22, -7), 4);
+            scene.Belts[0] = new List<Vec2> { new Vec2(-16.5f, -3.5f), new Vec2(-6.5f, -3.5f), new Vec2(-6.5f, -0.5f), new Vec2(-4.5f, -0.5f) };
+            var sim = scene.Make(set);
+            PlanBot? bot = null;
+            bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "sawmill" }, Scorer = (b, c) => c == "need:planks" && Acts(bot!, c) < 1 ? 1 : c == "need:income" && Acts(bot!, c) < 1 ? 2 : 0 });
+            int woodAtMill = -1, tMill = 0;
+            for (int t = 0; t < 240 * SimTime.TicksPerSecond; t++)
+            {
+                bot.Step(); sim.Tick();
+                if (woodAtMill < 0 && Standing(sim, "sawmill").Any(m => sim.World.Buildings.TryResolve(m.id, out int x) && !sim.World.Buildings.items[x].Rising)) { woodAtMill = sim.State.PileByItem[sim.State.ItemIndex("wood")]; tMill = t; }
+            }
+            if (woodAtMill < 0) return "no sawmill: " + string.Join("; ", bot.Skipped);
+            int planks = sim.State.PileByItem[sim.State.ItemIndex("plank")], wood = sim.State.PileByItem[sim.State.ItemIndex("wood")];
+            if (planks <= 0) return $"no planks reached the pile ({(240 * 20 - tMill) / 20} s after the sawmill stood; wood {wood})";
+            // the hero no longer gathers on his own (his day work is the brain's): the wood is the camp's alone
+            return wood > woodAtMill + 5 ? null : $"wood stopped reaching the pile: {woodAtMill} when the sawmill stood, {wood} {(240 * 20 - tMill) / 20} s later";
+        }
+
+        /// <summary>A copy of a folder and all below it (a content folder a test changes a row in).</summary>
+        static void CopyDir(string from, string to)
+        {
+            if (Directory.Exists(to)) Directory.Delete(to, true);
+            foreach (var d in Directory.GetDirectories(from, "*", SearchOption.AllDirectories)) Directory.CreateDirectory(Path.Combine(to, Path.GetRelativePath(from, d)));
+            Directory.CreateDirectory(to);
+            foreach (var f in Directory.GetFiles(from, "*", SearchOption.AllDirectories)) File.Copy(f, Path.Combine(to, Path.GetRelativePath(from, f)));
+        }
     }
 }

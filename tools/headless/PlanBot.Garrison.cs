@@ -140,7 +140,7 @@ namespace Hollowtide.Headless
             for (int x = -10; x <= 10; x++)
                 for (int y = -10; y <= 10; y++)
                 {
-                    var p = sim.SnapBuilding(stock + new Vec2(x, y), k.Size);
+                    var p = sim.SnapBuilding(stock + new Vec2(x, y), T.FindBuilding(k.Name), 0);   // FTT-389: its width and depth
                     float off = road.Min(r => Vec2.Dist(r, p));
                     if (off < 4 || Vec2.Dist(p, stock) > ring - 2 || Vec2.Dist(p, near) > ring - 2) continue;
                     spots.Add(p);

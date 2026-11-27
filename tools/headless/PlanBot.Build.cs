@@ -178,7 +178,7 @@ namespace Hollowtide.Headless
                 if (!St.Nodes.IsAlive(s)) continue;
                 var n = St.Nodes.Items[s];
                 if (n.Kind < 0 || n.Remaining < 1 || !bk.Works(n.Kind) || Vec2.Dist(n.Pos, fire) > 45) continue;
-                nodes.Add(sim.SnapBuilding(n.Pos, bk.Size));
+                nodes.Add(sim.SnapBuilding(n.Pos, k, 0));   // FTT-389: its width and depth
             }
             foreach (var p in nodes.Distinct().Where(p => SenseRules.CampSafe(p, road, reach)).OrderBy(p => Vec2.Dist(p, fire))) yield return p;
         }

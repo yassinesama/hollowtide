@@ -1021,7 +1021,7 @@ namespace Hollowtide.Headless
         Result AskRebuild(int id, int slot)
         {
             ref readonly var b = ref sim.World.Buildings.items[slot]; var en = sim.World.Enemies; bool onIt = false;
-            for (int e = 0; e < en.High && !onIt; e++) onIt = en.IsAlive(e) && Math.Abs(en.x[e] - b.Pos.x) <= b.Half && Math.Abs(en.y[e] - b.Pos.y) <= b.Half;
+            for (int e = 0; e < en.High && !onIt; e++) onIt = en.IsAlive(e) && sim.World.InFoot(b, new Vec2(en.x[e], en.y[e]));
             return AskFirst(new Rebuild(id), b.Hp, b.MaxHp, onIt);
         }
 

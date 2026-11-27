@@ -2124,7 +2124,7 @@ namespace Hollowtide.World
             var lit = Lit();
             Check("the selected run is lit in the drawing: its whole run, the clicked tile among it", lit != null && lit.Count > 1 && lit.Contains(picked), $"lit tiles {(lit == null ? -1 : lit.Count)}, clicked tile {picked}");
             for (int f = 0; f < 3; f++) { FrameCap.Stir(); yield return null; }
-            // FTT-251 (70401bed): the belt card shows ONE title, Upgrade and Whole run each with a price beside it, and Take down.
+            // FTT-251 (70401bed): the belt card shows ONE title, Upgrade with its price beside it, and Take down.
             // Read from the drawn texts (test only, never written): the active texts of the screen.
             {
                 var texts = new List<UnityEngine.UI.Text>();
@@ -2140,13 +2140,16 @@ namespace Hollowtide.World
                     foreach (var near in head.transform.parent.GetComponentsInChildren<UnityEngine.UI.Text>()) if (near != head) beside.Add(near.text);
                     return BeltCardPlan.HasPriceBeside(beside);
                 }
-                foreach (var word in new[] { "Upgrade", "Whole run", "Take down" })
+                foreach (var word in new[] { "Upgrade", "Take down" })
                 {
                     UnityEngine.UI.Text found = null;
                     foreach (var t in texts) if (t.text.IndexOf(word, System.StringComparison.OrdinalIgnoreCase) >= 0 && (word == "Take down" || t.GetComponentInParent<UnityEngine.UI.Button>() == null)) { found = t; break; }   // a step's head, not its button
                     Check($"the belt card shows {word}", found != null, found != null ? found.text : "no such text on screen");
                     if (found != null && word != "Take down") Check($"{word} shows a price", HasPrice(found), found.text);
                 }
+                // FTT-290: one Upgrade for the whole selected run; the one-tile button and Whole run are gone.
+                bool wholeRunLeft = false; foreach (var t in texts) if (t.text.IndexOf("Whole run", System.StringComparison.OrdinalIgnoreCase) >= 0) wholeRunLeft = true;
+                Check("the belt card has no Whole run button", !wholeRunLeft, "a text still reads Whole run");
             }
             yield return PhotoAround(ShotDir("beltselect"), "selected-run-with-card",WorldKit.ToWorld(mid.x, mid.y, 0.3f), 9f);
         }

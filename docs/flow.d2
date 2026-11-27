@@ -142,6 +142,19 @@ deploy: "make web-deploy\nBuilds the web game, then web_deploy.py: the phone pag
 game -> deploy: "the web build"
 deploy -> web.page: "upload"
 
+# Live numbers (FTT-344 his yes, FTT-354 the file, FTT-356 the command): new numbers reach the web game with no build.
+live: "THE LIVE NUMBERS (Cloudflare Pages site hollowtide-live, https://hollowtide-live.pages.dev/rows.json)" {
+  class: env
+  rows: "rows.json\nAll the tuning rows of one commit of content/\n(enemies, buildings, units, items, waves...)\nand each map's waves, never a map's ground.\nAny site may read it (the itch.io copy too),\nnever kept in a cache, hidden from search engines" {class: file}
+}
+liverows: "Live rows maker (content/live_rows.py, FTT-354)\nIn: a commit of content/ (refuses unsaved edits, naming the file).\nOut: one small file with the stamps of that commit\nand of the rules the last build was made on" {class: tool}
+publish: "make live-publish (game/tools/live_publish.py, FTT-356, built by feed-the-towers-pages)\nHe commits a change in content/, tries it on the Mac, then runs it:\n1. makes the file with the live rows maker\n2. writes a 'prepared' line in docs/live-rows-published.jsonl\n3. checks: the content audit green and the rules load the rows;\n   a red check uploads nothing and the line says 'failed' and why\n4. uploads the file to the site\n5. reads the address back: same stamps, the line says 'published'\nARGS=--no-upload stops before the upload" {class: tool}
+data.content -> liverows: "a commit of the tuning rows"
+liverows -> publish: "rows.json"
+publish -> live.rows: "upload"
+data.content -> publish: "content/live.json: the address"
+live.rows -> web.page: "asked at start; a game built on other rules ignores it,\nno answer means the numbers built into the game (cards live-rows-rules, live-rows-game)" {style.stroke-dash: 5}
+
 checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy" {
   class: env
 

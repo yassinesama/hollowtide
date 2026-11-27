@@ -309,6 +309,12 @@ docs-serve:
 waves:
 	python3 docs/tools/wavedesign/serve.py 8795
 
+# Live numbers (FTT-356, his yes on FTT-344): commit a change in content/, then this checks the rows and puts them online at the address in
+# content/live.json (Cloudflare Pages project hollowtide-live). Players get them at their next page load, no build. ARGS=--no-upload to try.
+# One line per publish in docs/live-rows-published.jsonl. Test: python3 -I game/tools/tests/test_live_publish.py
+live-publish:
+	python3 -I game/tools/live_publish.py $(ARGS)
+
 # Put the review pages online for the phone (Cloudflare Pages project hollowtide-docs); the list of pages is in the script.
 docs-deploy:
 	python3 -I docs/tools/docs_deploy.py

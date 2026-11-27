@@ -83,6 +83,7 @@
                    "hide": ["Knife", "Knife_Offhand", "1H_Crossbow", "Throwable"]},
     "knight":     {"model": "Characters/Knight", "texture": "Characters/knight_texture", "attack": "Chop1H", "shield": true,
                    "hide": ["Rectangle_Shield", "Spike_Shield", "Badge_Shield", "1H_Sword_Offhand", "2H_Sword"]},
+    "warrior": {"model": "Characters/Barbarian", "texture": "Characters/barbarian_texture", "attack": "Chop1H", "hide": ["Barbarian_Round_Shield", "1H_Axe_Offhand", "2H_Axe", "Mug"]},
     "pyromancer": {"model": "Characters/Mage", "texture": "Characters/mage_texture", "tint": [1.4, 0.5, 0.25], "glow": [0.45, 0.12, 0.02], "attack": "Spellcast", "handFlame": true,
                    "hide": ["Spellbook", "Spellbook_open", "1H_Wand"]}
   },

@@ -969,6 +969,7 @@ enemies skull_colossus: {"by": "boss", "motion": "procedural"}
 units archer: {"attack": "Shoot2H", "bow": true, "hide": ["Knife", "Knife_Offhand", "1H_Crossbow", "Throwable"], "model": "Characters/RogueHooded", "texture": "Characters/rogue_texture"}
 units knight: {"attack": "Chop1H", "hide": ["Rectangle_Shield", "Spike_Shield", "Badge_Shield", "1H_Sword_Offhand", "2H_Sword"], "model": "Characters/Knight", "shield": true, "texture": "Characters/knight_texture"}
 units pyromancer: {"attack": "Spellcast", "glow": [0.45, 0.12, 0.02], "handFlame": true, "hide": ["Spellbook", "Spellbook_open", "1H_Wand"], "model": "Characters/Mage", "texture": "Characters/mage_texture", "tint": [1.4, 0.5, 0.25]}
+units warrior: {"attack": "Chop1H", "hide": ["Barbarian_Round_Shield", "1H_Axe_Offhand", "2H_Axe", "Mug"], "model": "Characters/Barbarian", "texture": "Characters/barbarian_texture"}
 buildings arrow_tower: {"ammoPart": "arrow", "flash": "arrow", "hex": "building_tower_base_blue", "oak": "arrow_tower", "store": "pile", "tower": "bow", "wooden": true}
 buildings ballista_mast: {"ammoPart": "bolt", "crew": "ballista", "oak": "ballista_mast"}
 buildings barracks: {"hex": "building_barracks_blue", "oak": "barracks", "wooden": true}

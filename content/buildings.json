@@ -78,7 +78,7 @@
   },
   "sawmill": {"repairShare": 0.5, "outputCap": 10, "group": "refine",
     "displayName": "Sawmill", "what": "Two wood in, one plank out. Planks grow your fire. Belts go in on any side but the out side (the blue arrow).",
-    "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 45}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 2, "depth": 1, "hopperMax": 10,
+    "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 45}, "tiers": [{"name": "Plank", "price": {"wood": 15, "plank": 10}, "rateScale": 1.15, "hpScale": 1.25}, {"name": "Stone", "material": "stone", "price": {"block": 8}, "rateScale": 1.3, "hpScale": 1.6}, {"name": "Iron", "material": "iron", "price": {"iron": 12}, "rateScale": 1.5, "hpScale": 2.0}], "hp": 150, "tiles": 2, "depth": 1, "hopperMax": 10,
     "recipes": [
       {"in": {"wood": 2}, "out": {"plank": 1}, "seconds": 2.0}
     ]
@@ -99,7 +99,7 @@
   },
   "combiner": {"repairShare": 0.5, "group": "refine", "key": "O",
     "displayName": "Fletcher", "what": "Wood and a mineral in on any side, arrows out at the blue arrow. 3 wood and a stone make 3 stone arrows, 3 wood and an iron 3 iron arrows, 3 wood and a coal 3 fire arrows, 3 wood and a silver 3 stun arrows.", 
-    "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 60, "plank": 10}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 2, "depth": 1, "hopperMax": 10, "outputCap": 20,
+    "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 60, "plank": 10}, "tiers": [{"name": "Plank", "price": {"wood": 15, "plank": 10}, "rateScale": 1.15, "hpScale": 1.25}, {"name": "Stone", "material": "stone", "price": {"block": 8}, "rateScale": 1.3, "hpScale": 1.6}, {"name": "Iron", "material": "iron", "price": {"iron": 12}, "rateScale": 1.5, "hpScale": 2.0}], "hp": 150, "tiles": 2, "depth": 1, "hopperMax": 10, "outputCap": 20,
     "recipes": [
       {"in": {"wood": 3, "stone": 1}, "out": {"stone_arrow": 3},  "seconds": 2.0},
       {"in": {"wood": 3, "iron": 1},  "out": {"iron_arrow": 3},    "seconds": 2.0},

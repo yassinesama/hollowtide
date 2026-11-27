@@ -64,6 +64,7 @@ namespace Hollowtide.World
             FeelHooks.BuildingProduced += count;
             int hitsBefore = MakerPass.HitsBy.TryGetValue(id, out int h0) ? h0 : 0, pullsBefore = MakerPass.PullsBy.TryGetValue(id, out int p0) ? p0 : 0;
             MakerPass.StepWatch(at, 4f);
+            BeltRenderer.HiddenFarthest = 0f;
             yield return WaitFor(() => made >= 1, 90f);
             if (crane)
             {
@@ -94,6 +95,7 @@ namespace Hollowtide.World
             if (crane) Check("one pull of the rope for each item", pulls == made, $"{made} items, {pulls} pulls");
             if (crane) Check("each rope pull reaches the tree it works (the drawn end gets within a metre of the hook point: the row's treeHeight, 1.8 m up the trunk, where the hook grabs it)", MakerPass.RopePullsDone >= 5 && MakerPass.RopeWorst < 1f, $"{MakerPass.RopePullsDone} whole pulls, the worst got {MakerPass.RopeWorst:0.00} m near");
             Check("no worker walks to the trees or rocks", WorkLayer.WorkersShown == 0, $"{WorkLayer.WorkersShown} workers drawn");
+            Check("a belt item is hidden only while its own piece rides it (never more than 3 m from the exit)", BeltRenderer.HiddenFarthest < 3f, $"farthest hidden item {BeltRenderer.HiddenFarthest:0.0} m from where its spot started");
             Check("nothing jumps between frames (under a quarter tile)", MakerPass.StepJumps == 0, $"{MakerPass.StepJumps} jumps, largest step {MakerPass.StepMax:0.00} m {MakerPass.StepWhere}");
         }
 

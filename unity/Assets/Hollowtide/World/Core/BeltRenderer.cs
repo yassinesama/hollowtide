@@ -24,14 +24,23 @@ namespace Hollowtide.World
 
         // Short-lived spots where belt items are not drawn: a maker that draws its own item leaving (the sawmill's
         // planks sliding off the table) hides the sim's copy on the first output tile until its own reaches it.
-        static readonly List<(Vector2 at, float radius, float until)> hidden = new List<(Vector2, float, float)>();
-        public static void Hide(Vector2 at, float radius, float seconds) => hidden.Add((at, radius, Time.time + seconds));
+        // FTT-368 (his "no wood drawn after the junction near the lumber camp"): the spot can ride on along the belt (vel, metres a second), so
+        // it holds only the one item that left, never a wide circle of the belt; a camp's wood was hidden for 7 m round at game speed.
+        static readonly List<(Vector2 at, Vector2 vel, float radius, float start, float until)> hidden = new List<(Vector2, Vector2, float, float, float)>();
+        public static void Hide(Vector2 at, float radius, float seconds) => hidden.Add((at, Vector2.zero, radius, Time.time, Time.time + seconds));
+        public static void HideRiding(Vector2 at, Vector2 vel, float radius, float seconds) => hidden.Add((at, vel, radius, Time.time, Time.time + seconds));
+        public static float HiddenFarthest;   // check: the farthest from where it started that any hidden belt item was
         static bool Hidden(float x, float y)
         {
             for (int h = hidden.Count - 1; h >= 0; h--)
             {
                 if (Time.time > hidden[h].until) { hidden.RemoveAt(h); continue; }
-                if ((new Vector2(x, y) - hidden[h].at).sqrMagnitude <= hidden[h].radius * hidden[h].radius) return true;
+                var centre = hidden[h].at + hidden[h].vel * (Time.time - hidden[h].start);
+                if ((new Vector2(x, y) - centre).sqrMagnitude <= hidden[h].radius * hidden[h].radius)
+                {
+                    HiddenFarthest = Mathf.Max(HiddenFarthest, (new Vector2(x, y) - hidden[h].at).magnitude);
+                    return true;
+                }
             }
             return false;
         }

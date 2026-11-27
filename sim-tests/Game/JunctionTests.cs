@@ -177,7 +177,7 @@ namespace Hollowtide.Sim.Tests.Game
             // turned 90 its back is east, on the junction; rules 78: at 0 that east side takes too; at 270 east is its front and never takes
             foreach (var (rotation, feeds) in new[] { (90, true), (0, true), (270, false) })
             {
-                var sim = Rich();
+                var sim = Rich(); sim.World.Rules = World.RulesOnePort - 1;   // FTT-406: the 3x3 sawmill taking on any tile of a side, before rules 150
                 var mill = sim.Apply(new PlaceBuilding("sawmill", G.Foot(3, 3, 3), rotation));
                 Assert.True(mill.Ok, mill.ToString());
                 int j = Junction(sim, T(6, 4));

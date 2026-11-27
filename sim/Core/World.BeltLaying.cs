@@ -140,10 +140,10 @@ namespace Hollowtide.Core
                 CrossRefused = c;
                 return "no_cross";
             }
-            if (last && !TakesOn(b, Opposite(arriving)))
+            if (last && PortWhy(b, c, Opposite(arriving), true) is string noEntry) return noEntry; if (last && !TakesOn(b, Opposite(arriving)))   // rules 150: off its one entry tile
                 return Rules >= RulesMakerSides && GivesOn(b, Opposite(arriving)) ? "into_out_side" : "no_input";   // rules 78: brought into the side it gives on
             // A maker gives only at its front (8 Nov). One that gives nothing may still start a belt, simply not linked (4 Nov).
-            if (first && !last && GivesOutput(Buildings.items[b].Kind) && !GivesOn(b, walkOuts[0]))
+            if (first && !last && GivesOutput(Buildings.items[b].Kind) && PortWhy(b, c, walkOuts[0], false) is string noExit) return noExit; if (first && !last && GivesOutput(Buildings.items[b].Kind) && !GivesOn(b, walkOuts[0]))
                 return Rules >= RulesMakerSides && Tables.Buildings[Buildings.items[b].Kind].Role == BuildingRole.Refiner && TakesOn(b, walkOuts[0]) ? "out_of_in_side" : "no_output";   // rules 78 (ui): led out of a side that takes
             return null;
         }

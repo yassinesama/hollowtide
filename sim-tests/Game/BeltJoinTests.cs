@@ -61,7 +61,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             // His crystal kiln at rotation 180 ("Nothing is coming out of the kiln"): a belt drawn out of its south side showed as its way out
             // (the blue arrow) while it gives only north. A sawmill gives south at 0, north at 180.
-            var sim = G.Rich();
+            var sim = G.Rich(rules: World.RulesOnePort - 1);   // FTT-406: the 3x3 sawmill taking on any tile of a side, before rules 150
             var at = G.Foot(6, 6, 3);
             var placed = sim.Apply(new PlaceBuilding("sawmill", at, 180));
             Assert.True(placed.Ok, placed.Reason);
@@ -300,7 +300,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Route_out_reaches_a_free_tile_and_route_in_reaches_a_building()
         {
-            var sim = G.Rich();
+            var sim = G.Rich(rules: World.RulesOnePort - 1);   // FTT-406: the 3x3 sawmill taking on any tile of a side, before rules 150
             var saw = sim.Apply(new PlaceBuilding("sawmill", G.Foot(6, 6, 3), 0));             // gives south
             Assert.True(saw.Ok, saw.Reason);
             G.Run(sim, 20 * 6);
@@ -415,7 +415,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_belt_passing_across_a_maker_s_front_is_not_fed_until_dragged_onto_and_then_it_joins()
         {
             // 14 Nov, Yassine: "M |" does not connect by itself; the drag from M onto it joins (drawn as a curve into the belt: BeltSideIn).
-            var (sim, saw) = Saw(byPlayer: true);
+            var (sim, saw) = Saw(byPlayer: true); sim.World.Rules = World.RulesOnePort - 1;   // FTT-406: the 3x3 sawmill taking on any tile of a side, before rules 150
             Assert.True(sim.Apply(new PlaceBelt(L(T(2, 5), T(10, 5))) { PressedOn = 0, ReleasedOn = 0 }).Ok);   // across its front, east
             G.Run(sim, 2);
             Assert.DoesNotContain(sim.BuildingLinks(saw).ToList(), l => l.Out);
@@ -437,7 +437,7 @@ namespace Hollowtide.Sim.Tests.Game
         [InlineData(true)]
         public void A_line_from_a_maker_let_go_beside_a_belt_s_way_in_runs_on_into_it(bool ontoTheBelt)
         {
-            var (sim, saw) = Saw(byPlayer: true);
+            var (sim, saw) = Saw(byPlayer: true); sim.World.Rules = World.RulesOnePort - 1;   // FTT-406: the 3x3 sawmill taking on any tile of a side, before rules 150
             Assert.True(sim.Apply(new PlaceBelt(L(T(5, 4), T(5, 1))) { PressedOn = 0, ReleasedOn = 0 }).Ok);   // the line already there, south
             G.Run(sim, 2);
             var head = TileAt(sim, T(5, 4));
@@ -488,7 +488,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_line_drawn_away_from_a_maker_from_open_ground_is_still_fed_and_one_drawn_from_it_that_turns_too()
         {
-            var (sim, saw) = Saw(byPlayer: true);
+            var (sim, saw) = Saw(byPlayer: true); sim.World.Rules = World.RulesOnePort - 1;   // FTT-406: the 3x3 sawmill taking on any tile of a side, before rules 150
             Assert.True(sim.Apply(new PlaceBelt(L(T(6, 5), T(6, 1))) { PressedOn = 0, ReleasedOn = 0 }).Ok);                 // "M ----"
             Assert.True(sim.Apply(new PlaceBelt(L(T(8, 6), T(8, 5), T(10, 5))) { PressedOn = saw, ReleasedOn = 0 }).Ok);     // from it, turning on its first tile
             G.Run(sim, 2);

@@ -103,7 +103,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_sawmill_dropped_against_the_fire_says_no_room_for_a_belt()
         {
-            var sim = Valley();
+            var sim = Valley(); sim.World.Rules = World.RulesOnePort - 1;   // FTT-406: the 3x3 sawmill taking on any tile of a side, before rules 150
             var h = sim.Map.Hearthfire;
             var line = sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { h + new Vec2(0.5f, 10.5f), h + new Vec2(0.5f, 1.5f) }));   // wood would come down this into the fire
             Assert.True(line.Ok, line.Reason);
@@ -142,7 +142,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_maker_whose_output_already_runs_somewhere_says_no_output_and_where()
         {
-            var sim = Valley();
+            var sim = Valley(); sim.World.Rules = World.RulesOnePort - 1;   // FTT-406: the 3x3 sawmill taking on any tile of a side, before rules 150
             var h = sim.Map.Hearthfire;
             var mill = sim.Apply(new PlaceBuilding("sawmill", h + new Vec2(8.5f, 8.5f), 0));
             Assert.True(mill.Ok, mill.Reason);

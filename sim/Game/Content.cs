@@ -732,7 +732,7 @@ namespace Hollowtide.Game
             bk.Lever = J.B(b, "lever", false);
             ReadBuildingNeeds(bk, b, "buildings.json " + name);
             if (J.S(b, "front") != null) bk.FrontSide = SideBits(new JArray(J.S(b, "front")), name, "front");
-            if (b["out"] != null) bk.OutSides = SideBits(b["out"], name, "out");
+            if (b["out"] != null) bk.OutSides = SideBits(b["out"], name, "out"); ReadPort(bk, name, b);   // FTT-406, Content.Ports.cs
             if ((bk.Role == BuildingRole.Refiner || bk.Role == BuildingRole.Barracks) && bk.Recipes.Length == 0 && !bk.Retired) return; // a retired maker stays, so old saves still know it
             if (bk.Role == BuildingRole.Tower && Array.TrueForAll(bk.FeedByItem, f => f == null)) return;
             int idx = t.Buildings.Count;

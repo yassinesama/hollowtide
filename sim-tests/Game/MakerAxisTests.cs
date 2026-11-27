@@ -61,7 +61,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_maker_takes_on_its_three_other_sides_and_refuses_its_front()
         {
-            var sim = Mill(0);
+            var sim = Mill(0, World.RulesOnePort - 1);   // FTT-406: the 3x3 sawmill taking on any tile of a side, before rules 150
             Assert.True(sim.Check(new PlaceBelt(L(T(2, 6), T(6, 6)))).Ok, "into its west side");
             Assert.True(sim.Check(new PlaceBelt(L(T(12, 6), T(8, 6)))).Ok, "into its east side");
             Assert.True(sim.Check(new PlaceBelt(L(T(7, 12), T(7, 7)))).Ok, "into its back");
@@ -75,7 +75,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_placed_maker_turns_in_place()
         {
-            var sim = Mill(0);
+            var sim = Mill(0, World.RulesOnePort - 1);   // FTT-406: the 3x3 sawmill taking on any tile of a side, before rules 150
             int id = 0, mill = sim.Content.Tables.FindBuilding("sawmill");
             for (int b = 0; b < sim.World.Buildings.High; b++) if (sim.World.Buildings.IsAlive(b) && sim.World.Buildings.items[b].Kind == mill) id = sim.World.Buildings.items[b].Id;
             Assert.True(sim.World.Buildings.TryResolve(id, out int slot));

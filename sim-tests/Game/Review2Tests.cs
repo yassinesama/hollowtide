@@ -349,7 +349,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_maker_has_one_socket_in_at_its_back_and_one_out_at_its_front_and_they_turn_with_it()
         {
-            var sim = G.Rich();
+            var sim = G.Rich(rules: World.RulesOnePort - 1);   // FTT-406: the 3x3 sawmill taking on any tile of a side, before rules 150
             var every = new[] { "north", "east", "south", "west" };
             var fl = sim.Apply(new PlaceBuilding("sawmill", new Vec2(9, 7), 0));
             Assert.True(fl.Ok, fl.ToString());

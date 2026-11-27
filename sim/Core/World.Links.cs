@@ -68,7 +68,7 @@ namespace Hollowtide.Core
                         ref readonly BeltPiece t = ref BeltPieces.items[touched];
                         if (t.In == Opposite(s) && t.Out != Opposite(s)) sp.Outs[sp.OutCount++] = touched;
                     }
-                    else if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, Opposite(s)))
+                    else if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, Opposite(s)) && DoorAt(buildingAt[n] - 1, n, Opposite(s)))   // rules 150: its entry tile only
                     {
                         ref Building b = ref Buildings.items[buildingAt[n] - 1];
                         bool once = false;
@@ -93,7 +93,7 @@ namespace Hollowtide.Core
                         for (int x = x0; x <= x1; x++)
                         {
                             int n = Neighbour(y * Grid.Width + x, side);
-                            if (n < 0 || buildingAt[n] == s + 1 || b.OutWayCount >= b.OutWays.Length) continue;
+                            if (n < 0 || buildingAt[n] == s + 1 || b.OutWayCount >= b.OutWays.Length || !PortAt(s, y * Grid.Width + x, side, false)) continue;   // rules 150: its exit tile only
                             int back = Opposite(side);
                             if (forkAt[n] > 0) b.OutWays[b.OutWayCount++] = new OutWay { Kind = OutWayKind.Fork, Slot = forkAt[n] - 1 };
                             else if (beltAt[n] > 0)
@@ -103,7 +103,7 @@ namespace Hollowtide.Core
                                 if (!BuildingFeeds(n, back)) continue; // it runs into this side, passes by, or was drawn from open ground beside it
                                 b.OutWays[b.OutWayCount++] = new OutWay { Kind = OutWayKind.BeltStart, Slot = touched };
                             }
-                            else if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back) && !UnloadsInto(s, buildingAt[n] - 1) && !JunctionBounces(s, buildingAt[n] - 1, back) && !DoorKeepsFromJunction(s, buildingAt[n] - 1, side))
+                            else if (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, back) && DoorAt(buildingAt[n] - 1, n, back) && !UnloadsInto(s, buildingAt[n] - 1) && !JunctionBounces(s, buildingAt[n] - 1, back) && !DoorKeepsFromJunction(s, buildingAt[n] - 1, side))
                             {
                                 int into = buildingAt[n] - 1;
                                 b.OutWays[b.OutWayCount++] = new OutWay { Kind = OutWayKind.Building, Slot = into };

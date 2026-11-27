@@ -93,7 +93,7 @@ namespace Hollowtide.Core
         {
             ref readonly Building b = ref Buildings.items[slot];
             var doors = Tables.Buildings[b.Kind].DoorTiles;
-            if (doors == null || Rules < RulesDoors) return true;
+            if (doors == null || Rules < RulesDoors) return PortAt(slot, cell, side, true);   // rules 150 (FTT-406): a row with one entry tile takes there only
             return Array.IndexOf(doors, DoorIndex(b, cell, side)) >= 0;
         }
 

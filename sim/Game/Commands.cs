@@ -452,7 +452,7 @@ namespace Hollowtide.Game
         /// <summary>18 Nov, the ember tree: a row it requires (or the side picked in a fork it needs) is not bought yet.</summary>
         public const string NeedsFirst = "needs_first";
         /// <summary>18 Nov: a belt drawn onto a wall tile of the base (a building with doors): "The base has no door here: use one of its doors".</summary>
-        public const string NoDoor = "no_door";
+        public const string NoDoor = "no_door", BeltMeetsNoPort = "belt_meets_no_port";   // 27 Nov, rules 150 (FTT-406): a belt meeting a building off its one entry or exit tile
         /// <summary>18 Nov, rules 37, a stake trap tile skipped or refused: a trap is already there, a building stands there.</summary>
         public const string TrapHere = "trap_here", BuildingHere = "building_here";
         public const string EnemyInTheWay = "enemy_in_the_way";

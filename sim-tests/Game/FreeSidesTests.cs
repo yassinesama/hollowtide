@@ -95,7 +95,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Only_the_front_gives_a_belt_from_the_side_starts_nothing()
         {
-            var sim = Rich();
+            var sim = Rich(World.RulesOnePort - 1);   // FTT-406: the 3x3 sawmill taking on any tile of a side, before rules 150
             Sawmill(sim, 270);
             int feed = Lay(sim, T(2, 6), T(5, 6));
             Lay(sim, T(9, 6), T(12, 6));
@@ -162,7 +162,7 @@ namespace Hollowtide.Sim.Tests.Game
             // rules 78: every side but the front takes; the front (west at 90) refuses a belt brought in
             foreach (int rotation in new[] { 0, 90, 180, 270 })
             {
-                var sim = Rich();
+                var sim = Rich(World.RulesOnePort - 1);   // FTT-406: the 3x3 sawmill taking on any tile of a side, before rules 150
                 Sawmill(sim, rotation);
                 var feed = sim.Check(new PlaceBelt(L(T(2, 6), T(6, 6))));
                 var take = sim.Check(new PlaceBelt(L(T(8, 6), T(12, 6))));

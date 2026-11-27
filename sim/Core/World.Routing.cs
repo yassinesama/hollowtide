@@ -151,7 +151,7 @@ namespace Hollowtide.Core
                 {
                     int n = Neighbour(c, s);
                     if (n < 0 || buildingAt[n] - 1 == slot) continue;
-                    if (inputs ? !TakesOn(slot, s) || !DoorAt(slot, c, s) : !GivesOn(slot, s)) continue;
+                    if (inputs ? !TakesOn(slot, s) || !DoorAt(slot, c, s) : !GivesOn(slot, s) || !PortAt(slot, c, s, false)) continue;   // rules 150: one entry, one exit
                     bool taken = inputs
                         ? (beltAt[n] > 0 && OutOn(n, Opposite(s)) == Opposite(s)) || (buildingAt[n] > 0 && GivesOn(buildingAt[n] - 1, Opposite(s)))
                         : (beltAt[n] > 0 && OutOn(n, Opposite(s)) >= 0 && OutOn(n, Opposite(s)) != Opposite(s) && BeltTakesFrom(n, Opposite(s))) || (buildingAt[n] > 0 && TakesOn(buildingAt[n] - 1, Opposite(s)));

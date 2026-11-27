@@ -96,7 +96,7 @@
     "behaviour": "breaker", "class": "shielded", "colour": "#5f8fb8", "specialName": "Shield dome", "counter": "The ballista pierces its dome: kill it first", "beats": "Arrow and volley towers", "ring": 2, "wallDamageScale": 8, "vsMaterial": {"wood": 1, "stone": 0.6, "iron": 0.4}, "hp": 1800, "speed": 2.1, "size": 2.2, "range": 0.25, "clubReachTiles": 3, "noStagger": true, "finishesBlow": true, "damage": 30, "attacksPerSecond": 0.333, "windupSeconds": 1.2,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "domeCrackSeconds": 3,
     "shield": {"arcDegrees": 180, "blocks": ["physical", "pierce"], "frontTakes": 0.25, "backTakes": 1.5}, "shieldBurns": true,
-    "domeRadiusTiles": 8, "domeCapacity": 30, "domeGatherTiles": 14
+    "domeRadiusTiles": 8, "domeCapacity": 30, "domeGatherTiles": 14, "keepApartTiles": 12
   },
   "ram_carrier": {
     "displayName": "Ram carrier", "what": "Two brutes carry a log ram straight at your walls and gates.", "special": "Its ram breaks stone and ironbound walls three times as fast. Kill it before it reaches the wall: ballistas, catapults, and stakes while it winds up.", "plural": "ram carriers",

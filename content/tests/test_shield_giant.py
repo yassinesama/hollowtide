@@ -26,6 +26,9 @@ class ShieldGiant(unittest.TestCase):
         self.assertGreaterEqual(self.row["domeCapacity"], 30)
         self.assertGreaterEqual(self.row["domeGatherTiles"], 14)
 
+    def test_giants_keep_apart_so_their_domes_overlap_little(self):
+        self.assertGreaterEqual(self.row["keepApartTiles"], 1.5 * self.row["domeRadiusTiles"])   # card shield-giant-spread
+
     def test_its_card_says_how_many_it_shelters(self):
         self.assertIn(f"up to {self.row['domeCapacity']} monsters", self.row["special"])
 

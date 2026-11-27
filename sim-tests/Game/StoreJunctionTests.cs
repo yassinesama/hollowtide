@@ -27,6 +27,8 @@ namespace Hollowtide.Sim.Tests.Game
             row["tiles"] = 2;
             row["storeMax"] = 100;
             row["itemsPerSecond"] = 1;
+            // FTT-318: the twelve must all fit inside; the live arrow tower's wood storeMax is 30, the scene was drawn for its old 100
+            ((JObject)c.Buildings["arrow_tower"]!["feeds"]!["wood"]!)["storeMax"] = 100;
             return c;
         }
 

@@ -59,5 +59,14 @@ namespace Hollowtide.Sim.Tests
         /// <summary>From here on in this test, ContentDir (and so G.Content, G.RealContent, G.Map...) is the frozen plank content. Call it from the test class's constructor.</summary>
         public static void UsePlanks() => planks.Value = true;
         public static string FixtureContentDir => Path.Combine(RepoRoot, "sim-tests", "fixtures", "content");
+
+        /// <summary>
+        /// 27 Nov (FTT-318, causes on FTT-312): the first map the older tests were drawn on. A frozen content brings its own; on any other
+        /// content (the live one, make sim-on-live-content) it is the first map as it stood before the grey floor change (bc2be991), pinned in
+        /// sim-tests/fixtures, so a map maker's change to the ridges or rocks cannot turn a rules test red.
+        /// </summary>
+        public static string FirstMap => ContentDir == FrozenContentDir || ContentDir == PlankContentDir
+            ? Path.Combine(ContentDir, "maps", "first.json")
+            : Path.Combine(RepoRoot, "sim-tests", "fixtures", "first-map-before-grey-floor.json");
     }
 }

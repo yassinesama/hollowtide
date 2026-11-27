@@ -593,7 +593,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_sealed_pass_keeps_that_rifts_runners_away_and_check_maps_sees_no_road()
         {
             // shift-content's repro: a rock plug in the west pass, the coal node there removed.
-            var j = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "first.json")));
+            var j = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(Fixtures.FirstMap));   // FTT-318: the plug was drawn to touch these ridge ends
             ((Newtonsoft.Json.Linq.JArray)j["mountains"]).Add(Newtonsoft.Json.Linq.JObject.Parse(@"{""id"": ""seal"", ""polygon"": [[-56,-15],[-45,-15],[-45,3],[-56,3]]}"));
             var nodes = (Newtonsoft.Json.Linq.JArray)j["nodes"];
             for (int i = nodes.Count - 1; i >= 0; i--) if ((string)nodes[i]["id"] == "coal_far") nodes.RemoveAt(i);

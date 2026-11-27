@@ -320,8 +320,7 @@ namespace Hollowtide.World
                     if (raisedAt.TryGetValue(s, out var up)) { b.RaisedAt = up; raisedAt.Remove(s); }
                 }
                 WorldKit.Between(p, c, s, alpha, out float x, out float y, out float face);
-                bool seen = FogRenderer.Revealed(cur, x, y);
-                if (b.Anchor.gameObject.activeSelf != seen) b.Anchor.gameObject.SetActive(seen);
+                if (!b.Anchor.gameObject.activeSelf) b.Anchor.gameObject.SetActive(true);
                 b.InWater = c.InWater[s]; b.ShieldGone = c.ShieldGone[s];
                 b.Target = c.Target[s]; b.Carry = c.Carry[s];
                 var at = b.InWater ? new Vector3(x, WaterTop, y) : WorldKit.ToWorld(x, y);

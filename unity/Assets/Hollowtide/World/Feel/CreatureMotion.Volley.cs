@@ -38,7 +38,6 @@ namespace Hollowtide.World
 
         void VolleyLanded(int tower, Vector3 spot)
         {
-            if (!FeelHooks.InSight(spot.x, spot.z)) return;
             float r = volleys.TryGetValue(tower, out var v) ? v.Radius : 1.1f;
             for (int i = 0; i < VolleyDustPuffs; i++)
             {
@@ -87,7 +86,6 @@ namespace Hollowtide.World
             foreach (var f in stakeFires.Values)
             {
                 var mid = (f.From + f.To) * 0.5f;
-                if (!FeelHooks.InSight(mid.x, mid.z)) continue;
                 Vector3 Spot(float up) => Vector3.Lerp(f.From, f.To, Random.value) + new Vector3(Random.Range(-StakeSpread, StakeSpread), up, Random.Range(-StakeSpread, StakeSpread));
                 if (now >= f.NextFlame) { fire.Spawn(Spot(0.25f)); if (Random.value < 0.35f) embers.Spawn(Spot(0.5f)); f.NextFlame = now + StakeFlameEvery; }
                 if (now >= f.NextSmoke) { smoke.Spawn(Spot(0.7f)); f.NextSmoke = now + StakeSmokeEvery; }

@@ -209,7 +209,6 @@ namespace Hollowtide.World
                 if (k == "herolog" && v == "1") heroLog = true;
                 // feed=catapult.fire_pot: that tower kind loaded with that ammo (after the fill).
                 if (k == "feed") { int cut = v.IndexOf('.'); if (cut < 0) cut = v.LastIndexOf('_'); if (cut > 0) toFeed.Add((v.Substring(0, cut), v.Substring(cut + 1))); }
-                if (k == "reveal" && v == "1") ui.Send(new DebugRevealAll { on = true }, null);
                 if (k == "spawn") { var kc = v.Split('_'); if (kc.Length == 2 && int.TryParse(kc[1], out var c)) { spawnKind = kc[0]; spawnCount = c; } }
             }
             // The same switches when the Mac app is started from the command line, for checks:

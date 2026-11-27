@@ -30,7 +30,7 @@ namespace Hollowtide.World
         void LateUpdate()
         {
             var at = transform.position;
-            if (Strength <= 0.01f || !FeelHooks.InSight(at.x, at.z)) return;
+            if (Strength <= 0.01f) return;
             batch ??= new InstancedBatch(WorldKit.Primitive(PrimitiveType.Sphere), WorldKit.Flat(Color), false);
             batch.Clear();
             float t = Time.time, dt = Time.deltaTime * FeelHooks.GameSpeed;   // paused, they hold

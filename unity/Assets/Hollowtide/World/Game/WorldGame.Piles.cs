@@ -144,7 +144,7 @@ namespace Hollowtide.World
                 if (thrown.TryGetValue(s, out var t)) t.LandedAt = Time.time; else thrown[s] = new Throw { At = Time.time - 1f, Secs = 1f, LandedAt = Time.time, From = WorldKit.ToWorld(e.X, e.Y), To = WorldKit.ToWorld(e.X, e.Y) };
                 RunnersLanded++;
                 var at = WorldKit.ToWorld(e.X, e.Y, 0.1f);
-                if (FogRenderer.Revealed(cur, e.X, e.Y)) { marks.Spawn(GroundMarks.Kind.DustRing, at, 0.6f, 2.2f, 0.7f, 0.5f, 0.4f); dusts?.Spawn(at); }
+                marks.Spawn(GroundMarks.Kind.DustRing, at, 0.6f, 2.2f, 0.7f, 0.5f, 0.4f); dusts?.Spawn(at);
                 ShakeAt(at, 0.1f, 0.25f);
             }
         }
@@ -192,7 +192,7 @@ namespace Hollowtide.World
                 ThrownDrawn++;
                 if (RingThrown) DrawRing(pos);
                 // 19 Nov (design: a speck at his 40 m): a short dust streak behind it so the eye follows the arc, like the rock's trail.
-                if (Time.time >= th.NextPuff && FogRenderer.Revealed(cur, pos.x, pos.z))
+                if (Time.time >= th.NextPuff)
                 {
                     th.NextPuff = Time.time + 0.04f;
                     marks.Spawn(GroundMarks.Kind.Smoke, pos, 0.9f, 2.2f, 0.9f, 0.6f, 0.45f);   // 12:01 run: at 0.55 to 1.2 m it did not show at 40 m

@@ -89,7 +89,6 @@ namespace Hollowtide.World
         }
         void OnDestroy() { FeelHooks.EnemyRaised -= RaisedFromCorpse; UnhookPortrait(); }
 
-        int riftFog = -1;
         // The rift that attacks tonight: the sim's chosen one when it says (RiftChosen), else any rift with a wave
         // written for tonight (boss nights open both, so both glow).
         static bool Chosen(RenderSnapshot s, int rift)
@@ -103,8 +102,7 @@ namespace Hollowtide.World
             for (int i = 0; i < riftLooks.Count; i++)
             {
                 var (root, glow, tear, x, y) = riftLooks[i];
-                bool seen = FogRenderer.Off || FogRenderer.Known(s, x, y) || (i < s.RiftCount && s.RiftVisible[i]);
-                if (root.activeSelf != seen) root.SetActive(seen);
+                if (!root.activeSelf) root.SetActive(true);
                 // 18 Nov (easy mode): a rift asleep for the whole game is drawn closed and still: no tear, no glow, grey stone resting
                 // on the ground, no motes, no warning light, so the player sees it will never open.
                 bool dormant = i < s.RiftCount && s.RiftDormant[i];
@@ -153,13 +151,7 @@ namespace Hollowtide.World
                 for (int i = 0; i < riftLooks.Count; i++) if (riftLooks[i].tear.activeSelf) open.Add(portalPlanes[i]);
                 FeelHooks.SetPortals(open);
             }
-            if (s.FogVersion == riftFog) return;
-            riftFog = s.FogVersion;
-            foreach (var (root, x, y, _) in ruinLooks)
-            {
-                bool seen = FogRenderer.Off || FogRenderer.Known(s, x, y);
-                if (root.activeSelf != seen) root.SetActive(seen);
-            }
+            foreach (var (root, _, _, _) in ruinLooks) if (!root.activeSelf) root.SetActive(true);
         }
 
         void LootRuinNear(float x, float y)
@@ -204,22 +196,6 @@ namespace Hollowtide.World
                 }
             }
             foreach (var b in pileBatches) b.Draw();
-        }
-
-        // A building on ground never seen is not drawn (the map's own starting buildings in the dark):
-        // the fog sheet lies at 3.5 m and a tower would stand through the black.
-        int buildFog = -1, buildCount = -1;
-        void HideUnknownBuildings(RenderSnapshot s)
-        {
-            if (s.FogVersion == buildFog && s.BuildingCount == buildCount) return;
-            buildFog = s.FogVersion; buildCount = s.BuildingCount;
-            for (int i = 0; i < s.BuildingCount; i++)
-            {
-                var root = buildings.Find(s.BuildingId[i]);
-                if (root == null) continue;
-                bool known = FogRenderer.Off || FogRenderer.Known(s, s.BuildingX[i], s.BuildingY[i]);
-                if (root.gameObject.activeSelf != known) root.gameObject.SetActive(known);
-            }
         }
     }
 }

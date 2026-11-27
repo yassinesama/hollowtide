@@ -147,9 +147,8 @@ namespace Hollowtide.World
                 if (!c.Alive[s] || !files.TryGetValue(c.Kind[s], out var file)) continue;
                 if (!bySlot.TryGetValue(s, out var b)) { b = Make(s, c.Kind[s], c.Generation[s], file); if (b == null) continue; bySlot[s] = b; }
                 WorldKit.Between(p, c, s, alpha, out float x, out float y, out float face);
-                bool seen = FogRenderer.Revealed(cur, x, y);
-                if (b.Go.activeSelf != seen) b.Go.SetActive(seen);
-                if (b.Cart != null && b.Cart.gameObject.activeSelf != seen) b.Cart.gameObject.SetActive(seen);
+                if (!b.Go.activeSelf) b.Go.SetActive(true);
+                if (b.Cart != null && !b.Cart.gameObject.activeSelf) b.Cart.gameObject.SetActive(true);
                 var at = WorldKit.ToWorld(x, y);
                 // The hound's leap: up on an arc over the wall for its seconds in the air.
                 float flown = (t - b.LeapStart) / Mathf.Max(0.1f, b.LeapSeconds);
@@ -181,9 +180,9 @@ namespace Hollowtide.World
                 Tint(b, t, c.Effects[s]);
                 Animate(b, c.State[s], moved / dt, t, dt);
                 if (b.Cart != null) Tow(b, at);
-                if (seen && t < b.BreathUntil) Breath(b, t);
+                if (t < b.BreathUntil) Breath(b, t);
                 // The charge: dust kicked up behind the hooves every 0.15 s of the run.
-                if (seen && t < b.ChargeUntil && t >= b.NextDust)
+                if (t < b.ChargeUntil && t >= b.NextDust)
                 {
                     b.NextDust = t + 0.15f;
                     Marks?.Spawn(GroundMarks.Kind.DustRing, at - b.Go.transform.forward * 1.2f, 0.6f, 2.2f, 0.5f, 0.5f, 0.4f);

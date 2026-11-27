@@ -235,8 +235,6 @@ namespace Hollowtide.World
         // What the screens ask the world: is a spot seen, the ground under the pointer, heights for ghosts, snapping, a building's drawn size.
         void WireGroundAndGhost(HollowtideUI hud)
         {
-            // One test for "is this spot seen", shared by the world renderers and every UI sign.
-            hud.IsSeen = p => runner.Cur.Visible(p.x, p.y);
             CameraRig.EditKeyTaken = () => hud != null && hud.EditKeyTaken;
             // The faint build grid: the ground under the pointer while a tool is in hand.
             WorldGame.GridAt = () =>

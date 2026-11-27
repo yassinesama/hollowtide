@@ -95,8 +95,7 @@ namespace Hollowtide.World
                 look.Root.position = WorldKit.ToWorld(cur.BuildingX[i], cur.BuildingY[i]);
                 float yaw = BlockYaw(cur, i, kind == watcherKind);
                 look.Root.rotation = Quaternion.Euler(0f, yaw, 0f);
-                bool seen = FogRenderer.Revealed(cur, cur.BuildingX[i], cur.BuildingY[i]);
-                if (look.Root.gameObject.activeSelf != seen) look.Root.gameObject.SetActive(seen);
+                if (!look.Root.gameObject.activeSelf) look.Root.gameObject.SetActive(true);
                 if (look.Feel)
                 {
                     if (kind == gateKind)

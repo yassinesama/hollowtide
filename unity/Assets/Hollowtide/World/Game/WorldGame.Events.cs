@@ -36,7 +36,7 @@ namespace Hollowtide.World
             float night = Mathf.Clamp01(NightMood.Amount);
             for (int i = 0; i < s.BuildingCount; i++)
             {
-                if (CleanShot || !s.BuildingHeroBoosted[i] || !FogRenderer.Revealed(s, s.BuildingX[i], s.BuildingY[i])) continue;   // the menu picture: no boost glow
+                if (CleanShot || !s.BuildingHeroBoosted[i]) continue;   // the menu picture: no boost glow
                 TowersBoostedDrawn++;
                 var root = buildings.Find(s.BuildingId[i]);
                 float top = root != null ? WorldKit.Bounds(root).max.y : 3f;
@@ -60,7 +60,7 @@ namespace Hollowtide.World
             var at = WorldKit.ToWorld(e.X, e.Y, 0.9f);
             if (bossLook != null && bossLook.Owns(kind)) bossLook.Struck(s, at);
             else if (s < lastWindup.Length && Time.time - lastWindup[s] > lastWindupLen[s] + 0.3f) crowd.Swing(s, 0.08f);
-            if (FogRenderer.Revealed(cur, e.X, e.Y)) marks.Spawn(GroundMarks.Kind.Spark, at, 0.6f, 0.15f, 0.2f, 0.2f, 0.15f);
+            marks.Spawn(GroundMarks.Kind.Spark, at, 0.6f, 0.15f, 0.2f, 0.2f, 0.15f);
             if (!StrikesByKind.TryGetValue(name, out var n)) StrikesByKind[name] = n = new int[3];
             n[0]++;
             strikesToLook.Add((s, name, Time.frameCount, false));
@@ -90,7 +90,6 @@ namespace Hollowtide.World
                 EventSeen?.Invoke(e.Type, e.Id, e.Amount);
                 HiddenOrSeen(cur, e);
                 // Nothing in the fog makes a spark.
-                if (!FogRenderer.Revealed(cur, e.X, e.Y)) continue;
                 HitSparks(cur, e);
                 if (Died(prev, e)) continue;
                 BossMoves(cur, e);
@@ -114,7 +113,7 @@ namespace Hollowtide.World
                 int ts = SimIds.Slot(e.Other);
                 crowd.Hit(ts, new Vector2(e.X, e.Y), false);   // away from the trap (sim ground coordinates, as LastShooterNear)
                 bossLook?.Hit(ts);
-                if (FogRenderer.Revealed(cur, e.X, e.Y)) { hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 0.7f)); TrapHitsDrawn++; }
+                hits.Spawn(WorldKit.ToWorld(e.X, e.Y, 0.7f)); TrapHitsDrawn++;
             }
             if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Other) && !SimIds.IsEnemy(e.Id) && !SimIds.IsBuilding(e.Id) && !SimIds.IsWall(e.Id)) Struck(cur, e, e.Other);   // buildings and walls: EnemyStruck below
             // sim 1bffd715 (the west rift sleeps until the first winter ends): it wakes at dawn. Its tear, glow and motes come back by
@@ -230,7 +229,7 @@ namespace Hollowtide.World
             if (e.Type == EventTypes.HeroRecalled)
                 marks.Spawn(GroundMarks.Kind.HolyRing, WorldKit.ToWorld(e.X, e.Y), 0.6f, 3f, 0.7f, 0.7f, 0.5f);
             // A bare tree or rock has grown back: a small puff where it stands.
-            if (e.Type == EventTypes.NodeRegrown && FogRenderer.Revealed(cur, e.X, e.Y))
+            if (e.Type == EventTypes.NodeRegrown)
                 marks.Spawn(GroundMarks.Kind.Mist, WorldKit.ToWorld(e.X, e.Y), 0.5f, 1.4f, 0.8f, 0.8f, 0.5f, default, 0.4f);
             if (e.Type == EventTypes.SunburnStarted) crowd.SunburnUntil[SimIds.Slot(e.Id)] = Time.time + 5f;
             // A shot that did no harm (Bounced): a husk lifts its shield, a white spark where the arrow struck and a flinch.

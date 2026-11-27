@@ -35,8 +35,7 @@ namespace Hollowtide.World
             boulderStamps[kind] = st;
             return st;
         }
-        sealed class NodeLook { public int SimId; public bool Woods, Boulder, Standing, Dead, Known = true; public string Kind; public Vector3 Pos; public Quaternion Rot; public float Scale = 1f; public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1, Row = -1, Round; public float Left = 1f; }
-        int nodeFog = -1;
+        sealed class NodeLook { public int SimId; public bool Woods, Boulder, Standing, Dead; public string Kind; public Vector3 Pos; public Quaternion Rot; public float Scale = 1f; public GameObject Root; public GameObject[] Pieces; public GameObject Dry; public int Shown = -1, Row = -1, Round; public float Left = 1f; }
         readonly List<NodeLook> nodeLooks = new List<NodeLook>();
         readonly Dictionary<int, Transform> nodeRoots = new Dictionary<int, Transform>();
         // A node's sim id to its place in nodeLooks. Its row in the snapshot is look.Row.
@@ -59,9 +58,6 @@ namespace Hollowtide.World
                 {
                     terrain.AddNode(new NodeView { SimId = id, Id = "node" + id, Kind = s.NodeKind[i], X = s.NodeX[i], Y = s.NodeY[i], Radius = s.NodeRadius[i], Purity = s.NodePurity[i], Amount = s.NodeAmount[i] });
                     if (!nodeIndex.TryGetValue(id, out at)) continue;
-                    var born = nodeLooks[at];
-                    born.Known = FogRenderer.Off || FogRenderer.Known(s, born.Pos.x, born.Pos.z);
-                    if (!born.Woods) born.Root.SetActive(born.Known);
                 }
                 nodeLooks[at].Row = i;
                 nodeLooks[at].Round = nodeRound;
@@ -131,26 +127,10 @@ namespace Hollowtide.World
             return;
         }
 
-        // A node is drawn only once its spot has been seen (never seen: nothing at all). Looked at again when the fog changed.
-        void KnownNodes(RenderSnapshot s)
-        {
-            if (s.FogVersion != nodeFog)
-            {
-                nodeFog = s.FogVersion;
-                foreach (var nl in nodeLooks)
-                {
-                    var p = nl.Pos;
-                    bool known = FogRenderer.Off || FogRenderer.Known(s, p.x, p.z);
-                    nl.Known = known;
-                    if (!nl.Woods && nl.Root.activeSelf != known) nl.Root.SetActive(known);
-                }
-            }
-        }
-
         // One boulder of this frame: scaled by the stone left.
         void StampBoulder(NodeLook look, float left, Rect view)
         {
-            if (!look.Known || !view.Contains(new Vector2(look.Pos.x, look.Pos.z))) return;
+            if (!view.Contains(new Vector2(look.Pos.x, look.Pos.z))) return;
             var stamp = BoulderStamp(look.Kind);
             // Scaled by the stone left, smoothly (Yassine): full is the whole boulder, it shrinks
             // and flattens as it is mined, and grows back as it regrows; spent: a small stone.
@@ -162,7 +142,7 @@ namespace Hollowtide.World
         // One tree of this frame, into the stamp that fits it: dead, feel's leafy or pine (lit when a held camp would reach it), or the old kit trees.
         void StampTree(NodeLook look, RenderSnapshot s, int want, Rect view, bool feelTrees, bool blink, bool leafyOn, float leafP, bool leafAutumn)
         {
-            if (!look.Known || !view.Contains(new Vector2(look.Pos.x, look.Pos.z))) return;
+            if (!view.Contains(new Vector2(look.Pos.x, look.Pos.z))) return;
             if (WorldKit.BlocksView(rig != null ? rig.Cam : null, look.Pos.x, look.Pos.z, 1.5f * look.Scale, 4f * look.Scale)) return;   // a proof picture's clear view
             TreesWalked++;
             if (Hollowtide.Bridge.WorkReach.Reaches(look.Pos.x, look.Pos.z, s.NodeRadius[look.Row])) { ReachedTrees++; if (look.Dead) ReachedDead++; if (want == 0) ReachedSpent++; }
@@ -206,7 +186,6 @@ namespace Hollowtide.World
         {
             SyncNodes(s);
             int n = nodeLooks.Count;
-            KnownNodes(s);
             // Trees: drawn instanced, one stamp per look (big tree, smaller, sapling, stump).
             if (treeStamps == null)
                 treeStamps = KitTrees();

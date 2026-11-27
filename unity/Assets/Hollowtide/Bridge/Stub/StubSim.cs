@@ -9,7 +9,7 @@ namespace Hollowtide.Bridge.Stub
     // the real map and the real content names, then plays a scripted run: a wood belt through a
     // fletcher into an arrow tower, an iron belt through a forge into a storehouse, four towers round
     // the Hearthfire, runners and husks walking in straight lines from the rifts at night, the hero
-    // carrying stacks between the storehouse and a tower, fog lifting around the hero.
+    // carrying stacks between the storehouse and a tower.
     // None of this is gameplay: it is thrown away the day the real sim is wired.
     public sealed class StubSim : ISimSource
     {
@@ -63,7 +63,6 @@ namespace Hollowtide.Bridge.Stub
         int heroStop;
         float heroWait;
 
-        int fogW, fogH; float fogCell = 4f, fogOX, fogOY; byte[] fog; int fogVersion = 1;
         int buildingVersion = 1, beltVersion = 1;
         readonly int[] pile = new int[64];
 
@@ -80,11 +79,6 @@ namespace Hollowtide.Bridge.Stub
             alive = new bool[caps.Enemies]; gen = new int[caps.Enemies]; ekind = new int[caps.Enemies];
             ex = new float[caps.Enemies]; ey = new float[caps.Enemies]; efacing = new float[caps.Enemies];
             ehp = new float[caps.Enemies]; emax = new float[caps.Enemies]; estate = new byte[caps.Enemies];
-
-            fogW = (int)Math.Ceiling(Map.Width / fogCell); fogH = (int)Math.Ceiling(Map.Height / fogCell);
-            fogOX = -Map.Width / 2; fogOY = -Map.Height / 2;
-            fog = new byte[fogW * fogH];
-            Reveal(0, 0, 22);
 
             ScriptFactory();
         }
@@ -394,20 +388,6 @@ namespace Hollowtide.Bridge.Stub
             }
             heroX += dx / d * step; heroY += dy / d * step;
             heroFacing = (float)(Math.Atan2(dy, dx) * 180 / Math.PI);
-            if (tick % 10 == 0) Reveal(heroX, heroY, 14);
-        }
-
-        void Reveal(float x, float y, float r)
-        {
-            bool changed = false;
-            int cx = (int)((x - fogOX) / fogCell), cy = (int)((y - fogOY) / fogCell), cr = (int)Math.Ceiling(r / fogCell);
-            for (int j = Math.Max(0, cy - cr); j <= Math.Min(fogH - 1, cy + cr); j++)
-                for (int i = Math.Max(0, cx - cr); i <= Math.Min(fogW - 1, cx + cr); i++)
-                {
-                    float px = fogOX + (i + 0.5f) * fogCell - x, py = fogOY + (j + 0.5f) * fogCell - y;
-                    if (px * px + py * py <= r * r && fog[j * fogW + i] == 0) { fog[j * fogW + i] = 1; changed = true; }
-                }
-            if (changed) fogVersion++;
         }
 
         public void Fill(RenderSnapshot s)
@@ -467,12 +447,6 @@ namespace Hollowtide.Bridge.Stub
                 s.BuildingX[i] = b.X; s.BuildingY[i] = b.Y; s.BuildingHp01[i] = 1; s.BuildingProgress[i] = 0;
             }
 
-            if (s.FogVersion != fogVersion || s.Fog.Length != fog.Length)
-            {
-                s.FogVersion = fogVersion; s.FogWidth = fogW; s.FogHeight = fogH; s.FogCell = fogCell; s.FogOriginX = fogOX; s.FogOriginY = fogOY;
-                if (s.Fog.Length != fog.Length) s.Fog = new byte[fog.Length];
-                Array.Copy(fog, s.Fog, fog.Length);
-            }
         }
     }
 }

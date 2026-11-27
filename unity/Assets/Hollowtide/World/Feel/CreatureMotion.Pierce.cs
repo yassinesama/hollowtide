@@ -44,7 +44,6 @@ namespace Hollowtide.World
                 r.KnockDir = dir; r.KnockSize = PierceShove * heavy; r.KnockAt = now;
             }
             else FeelHooks.CrowdShove(enemy, dir, PierceShove, KnockSeconds);   // a crowd body (a bat): world's curve, out and back
-            if (!FeelHooks.InSight(hit.x, hit.z)) return;
             if (chipBatch == null)
             {
                 chipMat ??= WorldKit.Toon(new Color(0.93f, 0.78f, 0.5f), null, 0f, new Color(0.3f, 0.22f, 0.1f));
@@ -65,7 +64,7 @@ namespace Hollowtide.World
         void BoltRest(int shooter, Vector3 ground, bool flyerWasLast)
         {
             lastPierce.Remove(shooter);
-            if (FeelHooks.InSight(ground.x, ground.z)) dust.Spawn(ground + Vector3.up * 0.05f);
+            dust.Spawn(ground + Vector3.up * 0.05f);
         }
 
         // Splinters fly on, fall and spin, shrinking a little; drawn in one batch.

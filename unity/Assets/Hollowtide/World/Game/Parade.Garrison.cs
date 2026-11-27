@@ -43,7 +43,6 @@ namespace Hollowtide.World
             Send(new DebugFireImmortal { on = true }, "fire immortal");
             Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
             Send(new DebugSetPhase { phase = "Day" }, "day");
-            Send(new DebugRevealAll { on = true }, "reveal");
             Send(new DebugBuildRadius { tiles = 40f }, "radius");
             Send(new DebugSetCoreLevel { level = 3 }, "level 3");
             GrantPriceOf("barracks", "storehouse");

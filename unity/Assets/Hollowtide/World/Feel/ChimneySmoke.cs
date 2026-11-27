@@ -58,7 +58,7 @@ namespace Hollowtide.World
                 st.Next = now + Every * Random.Range(0.8f, 1.2f);
                 var p = st.Spot.position;
                 if (st.Top > p.y) p.y = st.Top;
-                if (FeelHooks.InSight(p.x, p.z)) smoke.Spawn(p + new Vector3(Random.Range(-0.05f, 0.05f), 0f, Random.Range(-0.05f, 0.05f)));
+                smoke.Spawn(p + new Vector3(Random.Range(-0.05f, 0.05f), 0f, Random.Range(-0.05f, 0.05f)));
             }
             gone.Clear();
             foreach (var id in stacks.Keys) if (!seen.Contains(id)) gone.Add(id);

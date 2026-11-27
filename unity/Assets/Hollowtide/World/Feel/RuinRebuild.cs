@@ -17,7 +17,6 @@ namespace Hollowtide.World
 
         public void Restored(int id, string kind, Vector3 at)
         {
-            if (!FeelHooks.InSight(at.x, at.z)) return;
             dust.Spawn(at + Vector3.up * 0.35f);
             var marks = FeelHooks.Marks;
             if (marks == null) return;

@@ -44,7 +44,7 @@ namespace Hollowtide.World
 
         void Landed(int shooter, string projectile, Vector3 at, float splash, float effectSeconds)
         {
-            if (LookTable.ShotF(projectile, "shake", 0f) <= 0f || !FeelHooks.InSight(at.x, at.z)) return;   // a heavy landing ("shake" on its shots row)
+            if (LookTable.ShotF(projectile, "shake", 0f) <= 0f) return;   // a heavy landing ("shake" on its shots row)
             FeelHooks.Shake(0.06f);
             float radius = Mathf.Max(0.8f, splash);
             for (int n = 0; n < 10; n++)
@@ -90,20 +90,17 @@ namespace Hollowtide.World
                 float k = (now - a.At) / a.Seconds;
                 if (k >= 1f)
                 {
-                    if (FeelHooks.InSight(a.To.x, a.To.z))
-                        for (int n = 0; n < 4; n++)
-                        {
-                            var spot = a.To + new Vector3(Random.Range(-0.5f, 0.5f), 0.4f + n * 0.25f, Random.Range(-0.5f, 0.5f));
-                            fire.Spawn(spot);
-                            smoke.Spawn(spot + Vector3.up * 0.4f);
-                        }
+                    for (int n = 0; n < 4; n++)
+                    {
+                        var spot = a.To + new Vector3(Random.Range(-0.5f, 0.5f), 0.4f + n * 0.25f, Random.Range(-0.5f, 0.5f));
+                        fire.Spawn(spot);
+                        smoke.Spawn(spot + Vector3.up * 0.4f);
+                    }
                     arrows.RemoveAt(i);
                     continue;
                 }
                 var p = Vector3.Lerp(a.From, a.To, k) + Vector3.up * a.Arc * 4f * k * (1f - k);
                 var ahead = Vector3.Lerp(a.From, a.To, k + 0.02f) + Vector3.up * a.Arc * 4f * (k + 0.02f) * (0.98f - k);
-                bool seen = FeelHooks.InSight(p.x, p.z);
-                if (!seen) continue;
                 var turn = (ahead - p).sqrMagnitude > 1e-6f ? Quaternion.LookRotation(ahead - p) : Quaternion.identity;
                 arrowBatch.Add(Matrix4x4.TRS(p, turn, new Vector3(0.07f, 0.07f, 0.6f)));
                 if (now >= a.NextEmber) { embers.Spawn(p); a.NextEmber = now + 0.05f; }
@@ -165,7 +162,6 @@ namespace Hollowtide.World
                     float gone = t - ShieldBurns - ShieldFalls - ShieldLies;
                     if (gone > 0f) p += Vector3.down * 0.3f * gone;   // sinks into the ground over a second
                 }
-                if (!FeelHooks.InSight(p.x, p.z)) continue;
                 // Burning on the arm first, then still burning as it drops; smoke for a moment once it lies.
                 if (t < ShieldBurns + ShieldFalls && now >= f.NextFlame) { fire.Spawn(p); f.NextFlame = now + 0.12f; }
                 else if (t >= ShieldBurns + ShieldFalls && t - ShieldBurns - ShieldFalls < 0.6f && now >= f.NextFlame) { smoke.Spawn(p); f.NextFlame = now + 0.2f; }
@@ -186,7 +182,6 @@ namespace Hollowtide.World
             FeelClips.Event("necro_raise");
             skinned.Raise(enemy, now);
             if (rigs.TryGetValue(enemy, out var r)) { r.RaiseAt = now; Snap(r, "raise", 0.5f); }
-            if (!FeelHooks.InSight(at.x, at.z)) return;
             FeelHooks.Shake(0.15f);
             Ring(at, radius);
             for (int n = 0; n < 12; n++)
@@ -199,7 +194,6 @@ namespace Hollowtide.World
         // A body stands back up where it fell: dark smoke rising round it.
         void Raised(int id, string kind, Vector3 at, int raiser)
         {
-            if (!FeelHooks.InSight(at.x, at.z)) return;
             gloom.Spawn(at + Vector3.up * 0.1f);
             gloom.Spawn(at + Vector3.up * 0.6f);
         }

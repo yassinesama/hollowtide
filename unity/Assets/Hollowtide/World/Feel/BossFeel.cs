@@ -41,13 +41,10 @@ namespace Hollowtide.World
 
         public void Clear() { waiting.Clear(); charges.Clear(); }
 
-        static bool Seen(Vector3 p) => FeelHooks.InSight(p.x, p.z);
-
         // A big boss walked through a tree: a puff of needles at crown height and a smaller one lower, a
         // few pale wood chips on the ground (world's sound gives the crack), and the smallest of shakes.
         public void Trampled(int node, Vector3 at)
         {
-            if (!Seen(at)) return;
             needles.Spawn(at + Vector3.up * 1.6f);
             Wait(0.08f, at + Vector3.up * 1.0f, needles, 0f);
             FeelHooks.Shake(TrampleShake);
@@ -63,7 +60,7 @@ namespace Hollowtide.World
         // Anything destroyed: if it burnt down, embers fly up.
         public void Destroyed(int id, string kind, Vector3 at, bool burnt)
         {
-            if (!burnt || !Seen(at)) return;
+            if (!burnt) return;
             ember.Spawn(at + Vector3.up * 0.6f);
             Wait(0.12f, at + Vector3.up * 0.3f, ember, 0f);
         }
@@ -74,7 +71,6 @@ namespace Hollowtide.World
         public void ChargeHit(int enemy, Vector3 at, bool broke)
         {
             charges.RemoveAll(c => c.Enemy == enemy);
-            if (!Seen(at)) return;
             FeelHooks.Shake(broke ? BrokeShake : ChargeShake);
             dust.Spawn(at + Vector3.up * 0.6f);
             splinter.Spawn(at + Vector3.up * 0.8f);
@@ -84,15 +80,15 @@ namespace Hollowtide.World
         // The colossus: one shake, a ring of dust at the edge of its reach, a puff where each unit fell.
         public void Crushed(int enemy, Vector3 at, float reach, Vector3[] unitsKilled)
         {
-            if (Seen(at)) FeelHooks.Shake(CrushShake);
+            FeelHooks.Shake(CrushShake);
             for (int i = 0; i < RingPuffs; i++)
             {
                 float a = i * Mathf.PI * 2f / RingPuffs;
                 var p = at + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * reach + Vector3.up * 0.3f;
-                if (Seen(p)) Wait(0.05f, p, dust, 0f);
+                Wait(0.05f, p, dust, 0f);
             }
             if (unitsKilled == null) return;
-            foreach (var u in unitsKilled) if (Seen(u)) Wait(0.08f, u + Vector3.up * 0.2f, dust, 0f);
+            foreach (var u in unitsKilled) Wait(0.08f, u + Vector3.up * 0.2f, dust, 0f);
         }
 
         // The hound lands after its time in the air; sight is checked at the landing, it may leap into view.
@@ -111,7 +107,7 @@ namespace Hollowtide.World
                 var w = waiting[i];
                 if (clock < w.At) continue;
                 waiting.RemoveAt(i);
-                if (w.Shake > 0f) { if (!Seen(w.Where)) continue; FeelHooks.Shake(w.Shake); }
+                if (w.Shake > 0f) FeelHooks.Shake(w.Shake);
                 w.Puff.Spawn(w.Where);
             }
             ShowFires();
@@ -125,7 +121,7 @@ namespace Hollowtide.World
                 c.Next = clock + TrailEvery;
                 charges[i] = c;
                 var p = Vector3.Lerp(c.From, c.To, t) + Vector3.up * 0.15f;
-                if (Seen(p)) dust.Spawn(p);
+                dust.Spawn(p);
             }
         }
 
@@ -143,7 +139,6 @@ namespace Hollowtide.World
                 if (b.SecondsLeft <= 0f) continue;
                 float h = b.HalfWidth > 0f ? b.HalfWidth : 0.5f;
                 var p = b.Pos + new Vector3(Random.Range(-h, h), 0.5f, Random.Range(-h, h));
-                if (!Seen(p)) continue;
                 lick.Spawn(p);
                 shown++;
             }

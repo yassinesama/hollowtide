@@ -18,7 +18,6 @@ namespace Hollowtide.World
             for (int i = 0; i < cur.WallGapCount; i++)
             {
                 float x = cur.WallGapX[i], y = cur.WallGapY[i];
-                if (!FogRenderer.Revealed(cur, x, y)) continue;
                 var at = WorldKit.ToWorld(x, y, 0.06f);
                 // A red patch filling the gap and the ground round it (two layers, so it is solid), two rings, and a pillar standing above the
                 // wall top (a wall is about 2 m: the pillar is 1.6 m wide and 6.4 m tall, pulsing in strength).

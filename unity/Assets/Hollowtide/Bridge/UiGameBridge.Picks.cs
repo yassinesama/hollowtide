@@ -230,7 +230,7 @@ namespace Hollowtide.Bridge
             Vector2 firstAt = default; string firstKind = null; bool fresh = false;
             for (int i = 0; i < e.High; i++)
             {
-                if (!e.Alive[i] || !s.Visible(e.X[i], e.Y[i])) continue;
+                if (!e.Alive[i]) continue;
                 if (e.Gathering[i]) continue;
                 if (e.HomeRadius[i] > 0f && !NearOurs(s, e.X[i], e.Y[i], RoamerNear)) continue;
                 int id = (e.Generation[i] << 20) | (1 << 16) | i;

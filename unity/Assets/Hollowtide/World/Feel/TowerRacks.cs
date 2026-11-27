@@ -43,7 +43,6 @@ namespace Hollowtide.World
                 var home = FeelHooks.Building(id);
                 if (home == null || !home.gameObject.activeInHierarchy || home.localScale.y < 1f) continue;   // fogged or still rising
                 var p = home.position;
-                if (!FeelHooks.InSight(p.x, p.z)) continue;
                 seen.Add(id);
                 if (!racks.TryGetValue(id, out var rack) || rack.Home != home || rack.At != p)
                     racks[id] = rack = Make(home, FeelHooks.BuildingHalf(id));

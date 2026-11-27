@@ -42,7 +42,6 @@ namespace Hollowtide.World
             for (int i = 0; i < en.High; i++)
             {
                 if (!en.Alive[i] || (en.Effects[i] & (byte)Hollowtide.Core.Effects.Shocked) == 0) continue;
-                if (!FogRenderer.Revealed(s, en.X[i], en.Y[i])) continue;
                 ShockedDrawn++;
                 bool isJolt = WorldKit.IsJolt(en.ShockItem[i]);
                 if (isJolt) JoltsDrawn++;

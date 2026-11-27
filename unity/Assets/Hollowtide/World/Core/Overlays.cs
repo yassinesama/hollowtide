@@ -35,7 +35,7 @@ namespace Hollowtide.World
                 var bar = Kinds != null && kind >= 0 && kind < Kinds.Length ? Kinds[kind] : new KindBar { Top = Height, Width = Width };
                 if (c.Hp01[slot] >= 0.999f && !bar.Always) continue;
                 WorldKit.Between(prev.Enemies, c, slot, alpha, out float x, out float y, out _);
-                if (!view.Contains(new Vector2(x, y)) || !FogRenderer.Revealed(cur, x, y)) continue;
+                if (!view.Contains(new Vector2(x, y))) continue;
                 var at = BarPoint(slot, x, y, ref bar);
                 back.Add(Matrix4x4.TRS(at, face, new Vector3(bar.Width + 0.08f, 0.2f, 1)));
                 float hp = Mathf.Clamp01(c.Hp01[slot]);

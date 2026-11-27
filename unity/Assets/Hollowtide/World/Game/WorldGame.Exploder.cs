@@ -84,7 +84,6 @@ namespace Hollowtide.World
             {
                 ExploderBlasts++;
                 if (bombs.TryGetValue(s, out var b)) { if (b.Tnt != null) Destroy(b.Tnt); bombs.Remove(s); }
-                if (!FogRenderer.Revealed(cur, e.X, e.Y)) return;
                 // 01:34 run: next to feel's picture the blast read as a small puff; a fire ball about twice its radius, flying stones.
                 float r = Mathf.Max(1.2f, e.Amount) * 2f;
                 var at = WorldKit.ToWorld(e.X, e.Y, 0.3f);
@@ -150,7 +149,7 @@ namespace Hollowtide.World
                     bob = 0.04f * Mathf.Abs(Mathf.Sin(t * 20f));
                 }
                 b.Tnt.transform.SetPositionAndRotation(pos + Vector3.up * bob, rot);
-                b.Tnt.SetActive(FogRenderer.Revealed(cur, x, y));
+                b.Tnt.SetActive(true);
                 if (b.Glow != null)
                 {
                     float speed = b.FuseAt >= 0f ? 30f : 12f;

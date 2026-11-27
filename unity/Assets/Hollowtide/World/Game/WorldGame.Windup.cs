@@ -96,7 +96,6 @@ namespace Hollowtide.World
                     var g = Grown(shot);
                     if (g == null) continue;
                     WorldKit.Between(prev.Enemies, en, slot, a, out float x, out float y, out float face);
-                    if (!FogRenderer.Revealed(cur, x, y)) continue;
                     var turn = WorldKit.Facing(face);
                     var feet = WorldKit.ToWorld(x, y);
                     var centre = feet + Vector3.up * g.Height + turn * Vector3.forward * g.Ahead;
@@ -116,7 +115,7 @@ namespace Hollowtide.World
             var grows = LookTable.Block(LookTable.Shot(shot), "grows");
             if (!LookTable.Is(grows, "circle") || blast <= 0f || marks == null) return;
             windupSeen.Add(enemyId);
-            if (!windupSpots.TryGetValue(enemyId, out var spot) || !FogRenderer.Revealed(cur, spot.x, spot.y)) return;
+            if (!windupSpots.TryGetValue(enemyId, out var spot)) return;
             float alpha = LookTable.F(grows, "circleAlpha", 0.9f) * Mathf.Lerp(0.5f, 1f, charge);
             marks.Now(GroundMarks.Kind.WarnRing, WorldKit.ToWorld(spot.x, spot.y) + Vector3.up * 0.05f, 2f * blast / GroundMarks.WarnEdge, alpha);
             WindupCirclesDrawn++;

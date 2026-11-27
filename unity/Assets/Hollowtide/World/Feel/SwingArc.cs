@@ -58,7 +58,6 @@ namespace Hollowtide.World
         {
             var body = Body(id);
             var at = body != null ? body.position : pos;
-            if (!FeelHooks.InSight(at.x, at.z)) return;
             var f = fans[0];
             foreach (var x in fans) { if (!x.Busy) { f = x; break; } if (x.At < f.At) f = x; }
             f.Busy = true; f.At = Time.time; f.Aim = aim; f.Arc = Mathf.Clamp(arc, 10f, 360f); f.Reach = Mathf.Max(0.5f, reach);

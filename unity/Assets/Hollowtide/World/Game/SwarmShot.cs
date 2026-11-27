@@ -28,7 +28,6 @@ namespace Hollowtide.World
         {
             yield return new WaitForSecondsRealtime(3f);   // the world's models are built
             Send("wood", new DebugGive { item = "wood", count = 2000 });
-            Send("reveal", new DebugRevealAll { on = true });
             Send("fire", new DebugFireImmortal { on = true });
             Send("wall", new PlaceWall { kind = "palisade", from = new Vector2(-WallHalf, WallY), to = new Vector2(WallHalf, WallY) });
             Send("night", new DebugSetPhase { phase = "Night" });

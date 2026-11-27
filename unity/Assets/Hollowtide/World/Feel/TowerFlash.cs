@@ -44,7 +44,6 @@ namespace Hollowtide.World
 
         public void Shot(string kind, Vector3 muzzle, Vector3 direction)
         {
-            if (!FeelHooks.InSight(muzzle.x, muzzle.z)) return;
             string flash = FeelKinds.Word(kind, "flash");
             if (flash == null || !looks.TryGetValue(flash, out var look)) look = arrow;
             var dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.forward;

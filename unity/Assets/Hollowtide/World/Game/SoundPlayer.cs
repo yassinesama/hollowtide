@@ -76,7 +76,7 @@ namespace Hollowtide.World
         // 24 Nov (filmvideo, night 7): the static dome event kept the player of a world left behind, whose voices were gone, and threw
         // on the next pierced dome; every hook on a static event is taken off here with its owner.
         void OnDestroy() { UiGameBridge.Alerted -= Alert; WorldGame.DomePierced -= Pierced; }
-        void Pierced(Vector2 at) { if (FogRenderer.Revealed(runner.Cur, at.x, at.y)) Play("DomePierced", Near(at.x, at.y), at); }
+        void Pierced(Vector2 at) { Play("DomePierced", Near(at.x, at.y), at); }
 
         public void Setup(SimRunner runner, CameraRig rig, IReadOnlyDictionary<string, string> content)
         {
@@ -200,7 +200,6 @@ namespace Hollowtide.World
             if (!keyCache.TryGetValue(ck, out var key)) keyCache[ck] = key = KeyFor(sim, e.Type, detail);
             if (key != null) RowsAsked[key] = RowsAsked.TryGetValue(key, out var nAsked) ? nAsked + 1 : 1;   // checks: which rows events asked for
             bool everywhere = HeardEverywhere(e);
-            if (!everywhere && !FogRenderer.Revealed(s, e.X, e.Y)) return;
             float vol = everywhere ? 1f : Near(e.X, e.Y);
             Vector2? where = everywhere ? (Vector2?)null : new Vector2(e.X, e.Y);
             if (e.Type == EventTypes.Hit && resisted.Contains(e.Id) && shots.ContainsKey("EnemyHit.resisted")) key = "EnemyHit.resisted";
@@ -345,7 +344,7 @@ namespace Hollowtide.World
                 byte light = s.BuildingLight[i];
                 if (light == RenderSnapshot.LightNone) { if (s.BuildingLightReason[i] != RenderSnapshot.LightGrace) continue; light = GraceBanner; }
                 bannersNext[id] = light;
-                if (banners.TryGetValue(id, out var was) && was != light && FogRenderer.Revealed(s, s.BuildingX[i], s.BuildingY[i]))
+                if (banners.TryGetValue(id, out var was) && was != light)
                     Play("BannerChanged", Near(s.BuildingX[i], s.BuildingY[i]), new Vector2(s.BuildingX[i], s.BuildingY[i]));
             }
             (banners, bannersNext) = (bannersNext, banners);

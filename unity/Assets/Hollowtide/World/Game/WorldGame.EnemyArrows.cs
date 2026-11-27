@@ -58,8 +58,7 @@ namespace Hollowtide.World
                 if (!l.fire && fireThisFrame.Contains(l.id)) continue;
                 if (SimIds.IsEnemy(l.id)) crowd.Shot(SimIds.Slot(l.id));   // the bow's release on a crowd archer
                 var from = ShooterMuzzle(l.id, out var m) ? m : l.from;
-                bool seen = FogRenderer.Revealed(cur, from.x, from.z) || FogRenderer.Revealed(cur, l.to.x, l.to.z);
-                if (!seen || enemyArrows.Count >= EnemyArrowMax) continue;
+                if (enemyArrows.Count >= EnemyArrowMax) continue;
                 float dist = Vector3.Distance(from, l.to);
                 // 23 Nov (Yassine, the small blue archers: "it should be small"): the arrow is drawn at its shooter's size share (LookTable.SizeShare,
                 // 1 for a kind with no "like"), so a half size archer looses a half size arrow, and a half size flame when it burns.

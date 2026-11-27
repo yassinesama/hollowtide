@@ -16,7 +16,6 @@ namespace Hollowtide.World
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
             Send(new DebugBuildRadius { tiles = 80f }, "radius");
             foreach (var item in new[] { "wood", "plank", "stone", "block" }) Send(new DebugGive { item = item, count = 300 }, "give");
-            Send(new DebugRevealAll { on = true }, "reveal");
             // The spot is found from the rules' own heights: the nearest place along x = 8 where the footprint stands on the top (the highest ground under it)
             // and the ground just outside its south side is at least a metre lower, the canyon of his shot.
             const float half = 1.5f;

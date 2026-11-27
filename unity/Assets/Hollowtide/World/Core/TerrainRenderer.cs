@@ -153,49 +153,10 @@ namespace Hollowtide.World
         }
     }
 
-    // Fog of war: a sheet over the map, dark where the fog bytes say the cell is not revealed yet.
-    public sealed class FogRenderer : MonoBehaviour
+    // FTT-387: no fog. Kept only for Parade.cs line 910, which screens holds for FTT-368; delete with it.
+    public static class FogRenderer
     {
-        public Color FogColor = new Color(0.05f, 0.06f, 0.09f, 0.6f);   // the seen-before veil; never seen is solid black
-        public const float Height = 3.5f;
-        Texture2D tex;
-        Material mat;
-        int version = -1;
-        Color32[] pixels;
-        public static bool Off;   // set from the page address (nofog=1), for checking what is under
-
-        // Darker at night (design, 10 Nov): the seen-before veil thickens with the night mood, so the dark beyond the
-        // walls feels dangerous. NightVeil is its alpha at full night.
-        public float NightVeil = 0.7f;   // 11 Nov: was 0.85, the night must stay readable
-        public void Show(RenderSnapshot s)
-        {
-            if (mat != null) { var c = FogColor; c.a = Mathf.Lerp(FogColor.a, NightVeil, NightMood.Amount); mat.SetColor("_Color", c); }
-            if (Off || s.FogWidth == 0 || s.FogVersion == version) return;
-            version = s.FogVersion;
-            if (tex == null || tex.width != s.FogWidth || tex.height != s.FogHeight)
-            {
-                // A plain colour texture: the one channel formats are not safe on every web browser.
-                tex = new Texture2D(s.FogWidth, s.FogHeight, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-                pixels = new Color32[s.FogWidth * s.FogHeight];
-                mat = new Material(Resources.Load<Shader>("World/WorldFog"));
-                mat.SetTexture("_FogTex", tex);
-                mat.SetColor("_Color", FogColor);
-                float w = s.FogWidth * s.FogCell, h = s.FogHeight * s.FogCell;
-                mat.SetVector("_MapRect", new Vector4(s.FogOriginX, s.FogOriginY, w, h));
-                var sheet = WorldKit.Box(transform, new Vector3(s.FogOriginX + w / 2, Height, s.FogOriginY + h / 2), Quaternion.Euler(90, 0, 0), new Vector3(w + 400, h + 400, 1), mat, PrimitiveType.Quad);
-                sheet.name = "fog";
-            }
-            // 0 never seen: black; 1 seen before: half; 2 in sight: clear (the shader turns these into
-            // solid black, a dim veil and nothing).
-            for (int i = 0; i < pixels.Length && i < s.Fog.Length; i++) { byte f = s.Fog[i]; byte v = f >= 2 ? (byte)255 : f == 1 ? (byte)128 : (byte)0; pixels[i] = new Color32(v, v, v, 255); }
-            tex.SetPixels32(pixels);
-            tex.Apply(false);
-        }
-
-        // Is this sim point revealed? Renderers skip enemies standing in the dark.
-        // In sight now: enemies, shots, moving things and their sounds.
-        public static bool Revealed(RenderSnapshot s, float x, float y) => s.Visible(x, y);
-        // Seen at least once: the ground, nodes, ruins, rifts and anything tall drawn over the fog.
-        public static bool Known(RenderSnapshot s, float x, float y) => s.Known(x, y);
+        public static bool Off => true;
+        public static bool Known(RenderSnapshot s, float x, float y) => true;
     }
 }

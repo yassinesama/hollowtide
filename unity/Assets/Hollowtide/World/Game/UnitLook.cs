@@ -82,8 +82,7 @@ namespace Hollowtide.World
                     x = Mathf.Lerp(p.X[s], x, alpha); y = Mathf.Lerp(p.Y[s], y, alpha);
                     face = Mathf.LerpAngle(p.Facing[s], face, alpha);
                 }
-                bool shown = FogRenderer.Revealed(cur, x, y);
-                if (u.Anchor.gameObject.activeSelf != shown) u.Anchor.gameObject.SetActive(shown);
+                if (!u.Anchor.gameObject.activeSelf) u.Anchor.gameObject.SetActive(true);
                 // Weapon faces the target, legs the walk (12 Nov, feel's AimLegs): an archer with a target (sim AimId) takes its root
                 // and leg clip from AimLegs; the others, and an archer with none, face as before.
                 var anchorAt = WorldKit.ToWorld(x, y);
@@ -102,10 +101,9 @@ namespace Hollowtide.World
                 // Burning (the sim's BurnLeft, mapped to Effects since the sweep of 13 Nov): flames on its body while it burns, as an
                 // enemy shows its fire. Measured from its body box, so a small or tall unit burns where its body is.
                 bool burns = (c.Effects[s] & 1) != 0;
-                if (burns && !shown) BurningHidden++;
                 if (burns && Marks == null) BurningNoMarks++;
-                var burnBox = shown && Marks != null && burns ? BodyPicks.Of(u.Model) : null;
-                if (burns && shown && Marks != null && !burnBox.HasValue) BurningNoBox++;
+                var burnBox = Marks != null && burns ? BodyPicks.Of(u.Model) : null;
+                if (burns && Marks != null && !burnBox.HasValue) BurningNoBox++;
                 if (burnBox.HasValue)
                 {
                     float tall = burnBox.Value.size.y;
@@ -114,7 +112,7 @@ namespace Hollowtide.World
                     BurningShown++;
                 }
                 // The pyromancer's staff tip: a small flickering flame at its right hand, so it reads as a fire mage.
-                if (shown && Marks != null && u.Look.HandFlame && u.Hand != null)
+                if (Marks != null && u.Look.HandFlame && u.Hand != null)
                     Marks.Now(GroundMarks.Kind.Flame, u.Hand.position + Vector3.up * 0.1f, 0.22f * (0.8f + 0.3f * Mathf.Sin(t * 13f + s)), 0.95f);
                 All.Add(u);
             }

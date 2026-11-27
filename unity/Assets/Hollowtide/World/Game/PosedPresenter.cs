@@ -333,8 +333,7 @@ namespace Hollowtide.World
             var part = s.ImpactPart != null ? k.Look.Part(d.Body, s.ImpactPart) : null;
             if (part == null) return;
             var face = part.TransformPoint(s.ImpactAt);
-            if (FogRenderer.Revealed(cur, e.X, e.Y))
-                onImpact?.Invoke(new Impact { Point = face, Spark = s.ImpactSpark, Shake = s.ImpactShake, ShakeThere = s.ImpactShakeThere, Dust = s.ImpactDust });
+            onImpact?.Invoke(new Impact { Point = face, Spark = s.ImpactSpark, Shake = s.ImpactShake, ShakeThere = s.ImpactShakeThere, Dust = s.ImpactDust });
         }
 
         // Between two keys: from the pose before to the key's pose, by how far through that stretch the clock is.
@@ -557,7 +556,7 @@ namespace Hollowtide.World
             root.SetPositionAndRotation(at, facing);
             if (s.Offset == "world") root.position += kind.Look.TableOffset;
             else if (s.Offset == "turned") root.position += root.rotation * kind.Look.TableOffset;
-            d.Body.Root.SetActive(FogRenderer.Revealed(cur, x, y));
+            d.Body.Root.SetActive(true);
         }
 
         // On top of the pose: wheels turned by the real distance, the part hidden through a strike, the layer's glow and its hidden part.

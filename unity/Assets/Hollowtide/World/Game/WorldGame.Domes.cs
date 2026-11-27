@@ -67,7 +67,7 @@ namespace Hollowtide.World
                 var hit = WorldKit.ToWorld(e.X, e.Y, 0.9f);
                 var toHit = hit - d.At; toHit.y = 0f;
                 var onSkin = d.At + (toHit.sqrMagnitude > 1e-4f ? toHit.normalized : Vector3.forward) * d.Radius * 0.95f + Vector3.up * 0.9f;
-                if (FogRenderer.Revealed(cur, e.X, e.Y)) marks.Spawn(GroundMarks.Kind.Spark, onSkin, 0.6f, 0.55f, 0.85f, 1f, 0.2f);
+                marks.Spawn(GroundMarks.Kind.Spark, onSkin, 0.6f, 0.55f, 0.85f, 1f, 0.2f);
             }
         }
 

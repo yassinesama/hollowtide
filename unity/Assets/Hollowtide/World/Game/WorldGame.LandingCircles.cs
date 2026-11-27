@@ -55,7 +55,6 @@ namespace Hollowtide.World
                 if (c.Out >= 0f) c.Out += dt;
                 if (c.Out >= CircleOut) { landingCircles.RemoveAt(i); LandingCirclesEnded++; continue; }
                 landingCircles[i] = c;
-                if (!FogRenderer.Revealed(cur, c.At.x, c.At.y)) continue;
                 float alpha = Mathf.Clamp01(c.Age / CircleIn);
                 if (c.Out >= 0f) alpha *= 1f - c.Out / CircleOut;
                 if (alpha <= 0.01f) continue;

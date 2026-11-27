@@ -281,7 +281,6 @@ namespace Hollowtide.World
                 if (k < 0 || k >= batches.Count) continue;
                 float x = Mathf.Lerp(cur.ItemPrevX[i], cur.ItemX[i], alpha), y = Mathf.Lerp(cur.ItemPrevY[i], cur.ItemY[i], alpha);
                 if (!view.Contains(new Vector2(x, y))) continue;
-                if (!FogRenderer.Revealed(cur, x, y)) continue;   // seen before but not in sight: nothing moving
                 if (hidden.Count > 0 && Hidden(x, y)) continue;
                 var look = Looks[k];
                 var dir = new Vector3(cur.ItemDirX[i], 0, cur.ItemDirY[i]);
@@ -335,7 +334,7 @@ namespace Hollowtide.World
             for (int i = 0; i < cur.GapCount; i++)
             {
                 var mid = new Vector2((cur.GapFromX[i] + cur.GapToX[i]) * 0.5f, (cur.GapFromY[i] + cur.GapToY[i]) * 0.5f);
-                if (!view.Contains(mid) || !FogRenderer.Revealed(cur, mid.x, mid.y)) continue;
+                if (!view.Contains(mid)) continue;
                 int tier = cur.GapTier[i], side = cur.GapOut[i], from = cur.GapIn[i];
                 var S = tier > 0 && tier < sets.Length && sets[tier] != null ? sets[tier] : sets[0];
                 int plain = from == (side + 2) % 4 ? Straight : from == (side + 1) % 4 ? FromRight : FromLeft;

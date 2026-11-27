@@ -181,7 +181,7 @@ namespace Hollowtide.World
         {
             var marks = FeelHooks.Marks;
             var root = FeelHooks.Node(node);
-            if (marks == null || root == null || !FeelHooks.InSight(root.position.x, root.position.z)) return;
+            if (marks == null || root == null) return;
             var kind = LookTable.NodeIs(FeelHooks.NodeKind(node), "trees") ? GroundMarks.Kind.Bone : GroundMarks.Kind.Chip;
             for (int k = 0; k < 3; k++)
             {

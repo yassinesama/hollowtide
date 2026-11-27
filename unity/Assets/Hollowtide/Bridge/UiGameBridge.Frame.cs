@@ -622,7 +622,7 @@ namespace Hollowtide.Bridge
             var e = s.Enemies;
             for (int i = 0; i < e.High && n < st.enemies.Length; i++)
             {
-                if (!e.Alive[i] || !s.Visible(e.X[i], e.Y[i])) continue;
+                if (!e.Alive[i]) continue;
                 st.enemies[n].id = (e.Generation[i] << 20) | (1 << 16) | i;   // the sim's id layout: generation, kind 1 (enemy), slot
                 st.enemies[n].kind = Name(sim.EnemyNames, e.Kind[i]);
                 st.enemies[n].pos = new Vector2(e.X[i], e.Y[i]);
@@ -712,26 +712,17 @@ namespace Hollowtide.Bridge
         // 6 ramp) once per run and again when the lakes freeze or thaw. Water, rock and forest come from
         // the sim's blocking grid, plateaus and ramps from the map's polygons.
         const float MinimapRampReach = 4f;   // world units from a ramp's edge that the minimap paints as ramp
-        int minimapFog = -1, minimapRun = -1;
+        int minimapRun = -1;
         bool minimapFrozen;
-        int minimapFogRun = -1;
         void FillMinimap(RenderSnapshot s, ISimSource sim)
         {
             var m = State.map;
-            if (s.FogWidth == 0) return;
-            int w = s.FogWidth, h = s.FogHeight, n = w * h;
-            m.cellSize = s.FogCell; m.width = w; m.height = h;
-            m.bounds = new Rect(s.FogOriginX, s.FogOriginY, w * s.FogCell, h * s.FogCell);
-            if (m.fog == null || m.fog.Length != n) { m.fog = new byte[n]; m.explored = new byte[n]; minimapFog = -1; }
-            // A new run restarts the sim's fog count, so the same number can come back with other cells: copy again then
-            // (11 Nov, so the minimap never keeps the last run's fog on a map of the same size).
-            if (minimapFogRun != runner.RunNumber) { minimapFogRun = runner.RunNumber; minimapFog = -1; }
-            if (s.FogVersion != minimapFog)
-            {
-                // fog: in sight now (1) or not (0); explored: seen at least once (1) or never (0).
-                minimapFog = s.FogVersion;
-                for (int i = 0; i < n && i < s.Fog.Length; i++) { m.fog[i] = s.Fog[i] >= 2 ? (byte)1 : (byte)0; m.explored[i] = s.Fog[i] > 0 ? (byte)1 : (byte)0; }
-            }
+            // FTT-387: the minimap's grid is the map's own (no fog any more).
+            var grid = sim.Map;
+            if (grid == null || grid.GridCell <= 0f) return;
+            int w = grid.GridWidth, h = grid.GridHeight, n = w * h;
+            m.cellSize = grid.GridCell; m.width = w; m.height = h;
+            m.bounds = new Rect(grid.GridOriginX, grid.GridOriginY, w * grid.GridCell, h * grid.GridCell);
             if (m.terrain != null && m.terrain.Length == n && minimapRun == runner.RunNumber && minimapFrozen == s.LakesFrozen) return;
             minimapRun = runner.RunNumber; minimapFrozen = s.LakesFrozen;
             if (m.terrain == null || m.terrain.Length != n) m.terrain = new byte[n];
@@ -739,7 +730,7 @@ namespace Hollowtide.Bridge
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                 {
-                    float px = s.FogOriginX + (x + 0.5f) * s.FogCell, py = s.FogOriginY + (y + 0.5f) * s.FogCell;
+                    float px = grid.GridOriginX + (x + 0.5f) * grid.GridCell, py = grid.GridOriginY + (y + 0.5f) * grid.GridCell;
                     byte t = 0;
                     byte g = map.TerrainAt(px, py);
                     if (g == 3 || g == 4) t = g;

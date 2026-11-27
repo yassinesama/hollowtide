@@ -16,7 +16,6 @@ namespace Hollowtide.World
 
         SimRunner runner;
         TerrainRenderer terrain;
-        FogRenderer fog;
         BeltRenderer belts;
         BuildingRenderer buildings;
         WallRenderer walls;
@@ -373,7 +372,7 @@ namespace Hollowtide.World
         {
             var p = new PerfLog.Part[Steps];
             for (int i = 0; i < Steps; i++) p[i] = PerfLog.Part.Other;
-            foreach (int i in new[] { 0, 1, 2, 3, 8 }) p[i] = PerfLog.Part.Terrain;                                            // terrain, nodes, mountains, rifts, fog
+            foreach (int i in new[] { 0, 1, 2, 3 }) p[i] = PerfLog.Part.Terrain;                                               // terrain, nodes, mountains, rifts
             foreach (int i in new[] { 4, 5, 9, 10, 11, 12, 13, 15, 17, 19, 20, 21, 22, 23, 32, 38 }) p[i] = PerfLog.Part.Buildings;   // piles, junctions, buildings, towers, lights, walls, gates, Hearthfire, batches
             foreach (int i in new[] { 6, 18, 24 }) p[i] = PerfLog.Part.Belts;                                                   // stuck marks, makers, belts
             foreach (int i in new[] { 25, 26, 27 }) p[i] = PerfLog.Part.Enemies;                                                // crowd, boss, creatures
@@ -406,12 +405,10 @@ namespace Hollowtide.World
                 // Socket arrows on placed buildings are drawn by the UI now (shift-ui, 2026-11-04): not here too.
                 case 6: ShowStuck(); break;
                 case 7: ShowFlashes(); break;
-                case 8: fog.Show(cur); break;
                 case 9: buildings.Show(cur); break;
                 case 10: ShowJunctions(cur); break;
                 case 11: siteBars.Show(cur, buildings); break;
                 case 12: ShowUnloaderSigns(cur); ShowStocks(cur); break;
-                case 13: HideUnknownBuildings(cur); break;
                 // After the buildings took this snapshot (a hook may look up a building placed this frame),
                 // before the hero (his carry flyers start from these events).
                 case 14: FeelHooks.Raise(cur, runner.Events, runner.Sim); break;
@@ -521,12 +518,12 @@ namespace Hollowtide.World
         {
             // A building the player paused (sim bd7170c): the pause sign over its roof; its motion and smoke already stop as for any stall.
             for (int i = 0; i < cur.BuildingCount; i++)
-                if (cur.BuildingPaused[i] && !cur.BuildingWrecked[i] && FogRenderer.Revealed(cur, cur.BuildingX[i], cur.BuildingY[i]) && buildings.Roof(cur.BuildingId[i], out var pmid, out float ptop, out _))
+                if (cur.BuildingPaused[i] && !cur.BuildingWrecked[i] && buildings.Roof(cur.BuildingId[i], out var pmid, out float ptop, out _))
                     marks.Now(GroundMarks.Kind.Paused, new Vector3(pmid.x, ptop + 1.1f + 0.08f * Mathf.Sin(Time.time * 2.5f + i), pmid.z), 0.8f, 1f);
             // A unit healing near the Hearthfire (sim 496ea8e): a small green plus over its head, blinking like the hero panel's.
             if (Mathf.Repeat(Time.time, 1f) < 0.7f)
                 for (int i = 0; i < cur.Units.High; i++)
-                    if (cur.Units.Alive[i] && cur.Units.Healing[i] && FogRenderer.Revealed(cur, cur.Units.X[i], cur.Units.Y[i]))
+                    if (cur.Units.Alive[i] && cur.Units.Healing[i])
                         marks.Now(GroundMarks.Kind.Heal, WorldKit.ToWorld(cur.Units.X[i], cur.Units.Y[i], 2.1f + 0.06f * Mathf.Sin(Time.time * 3f + i)), 0.35f, 1f);
             // The enemy the hero was told to attack (Yassine, 11 Nov): a red arrow bobbing over its drawn body and a red ring
             // at its feet, gone when it dies or the order changes (the sim clears his focus then).
@@ -566,7 +563,7 @@ namespace Hollowtide.World
                     int near = -1; float best = float.MaxValue;
                     for (int i = 0; i < e.High; i++)
                     {
-                        if (!e.Alive[i] || !FogRenderer.Revealed(s, e.X[i], e.Y[i])) continue;
+                        if (!e.Alive[i]) continue;
                         float d = (e.X[i] - s.HearthX) * (e.X[i] - s.HearthX) + (e.Y[i] - s.HearthY) * (e.Y[i] - s.HearthY);
                         if (d < best) { best = d; near = i; }
                     }
@@ -575,7 +572,7 @@ namespace Hollowtide.World
                         float sx = 0, sy = 0; int n = 0;
                         for (int i = 0; i < e.High; i++)
                         {
-                            if (!e.Alive[i] || !FogRenderer.Revealed(s, e.X[i], e.Y[i])) continue;
+                            if (!e.Alive[i]) continue;
                             float dx = e.X[i] - e.X[near], dy = e.Y[i] - e.Y[near];
                             if (dx * dx + dy * dy < 100f) { sx += e.X[i]; sy += e.Y[i]; n++; }
                         }
@@ -714,7 +711,7 @@ namespace Hollowtide.World
             if (!Bare) { props.Build(sim.Map); BuildRiftsAndRuins(sim.Map); }
             // His 17:26 Range run (step 3 threw): a bare map built no rifts, so the last map's rift looks (destroyed with it) were drawn.
             else { rocks.Clear(); rockTop = null; riftLooks.Clear(); ruinLooks.Clear(); portalPlanes.Clear(); riftMotes.Clear(); riftLamps.Clear(); riftStones.Clear(); }   // content's detail props, drawn instanced (PropLayer)
-            fog = Add<FogRenderer>("fog"); Mark("props, rifts, fog"); LoadingStage = "props, rifts, fog"; LoadingFraction = 6f / BuildSlicesCount; yield return null;
+            Mark("props, rifts"); LoadingStage = "props, rifts"; LoadingFraction = 6f / BuildSlicesCount; yield return null;
 
             // Belts and their items
             belts = Add<BeltRenderer>("belts");
@@ -830,7 +827,6 @@ namespace Hollowtide.World
             FeelHooks.nodeLeft = id => nodeIndex.TryGetValue(id, out var i) ? nodeLooks[i].Left : 0f;
             FeelHooks.nodeKind = id => nodeIndex.TryGetValue(id, out var i) ? nodeLooks[i].Kind : null;
             FeelHooks.Marks = marks;
-            FeelHooks.inSight = (x, z) => runner.Cur.Visible(x, z);
             FeelHooks.worksiteKinds = new HashSet<string>();
             FeelHooks.storeKinds = new HashSet<string>();
             foreach (var name in sim.BuildingNames)
@@ -909,7 +905,6 @@ namespace Hollowtide.World
             {
                 var kv = pair.Split('=');
                 if (kv.Length != 2) continue;
-                if (kv[0] == "nofog" && kv[1] == "1") FogRenderer.Off = true;
                 if (kv[0] == "zoom" && float.TryParse(kv[1], System.Globalization.NumberStyles.Float, inv, out var z)) rig.Jump(rig.Focus, z);
                 if (kv[0] == "at")
                 {

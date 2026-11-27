@@ -13,17 +13,13 @@ namespace Hollowtide.World
         // beyond the cell's edge. What you see is exactly what blocks. A cell with rock on all four
         // sides gets a tall peak, an edge cell a low rock, so a ridge reads as a ridge from above.
         // The rocks are drawn instanced with no game object each, so a phone does not carry hundreds
-        // of objects. Mountains are landmarks: always drawn, dimmed and over the fog sheet until seen,
-        // so the valley's shape shows from the first second (Yassine).
-        struct Rock { public int Look; public Matrix4x4 Place; public float X, Z; public bool Seen; }
+        // of objects. Mountains are landmarks: always drawn, so the valley's shape shows from the first second (Yassine).
+        struct Rock { public int Look; public Matrix4x4 Place; public float X, Z; }
         readonly List<Rock> rocks = new List<Rock>();
         readonly List<InstancedBatch> rockBatches = new List<InstancedBatch>();
         readonly List<Material> mountainMats = new List<Material>();
-        int mountainSeason = -1, rockFog = -1;
-        Material rockDim;
-        const float RockDimming = 0.5f;
+        int mountainSeason = -1;
         const float OldTile = 2f;   // rocks and trees are laid on 2 m blocks, the tile before the grid was halved, so a 1 m grid does not draw four times as many
-        const int AfterFog = 3060;   // WorldFog draws at Transparent+50 (3050)
         static readonly Color RockGrey = new Color(0.72f, 0.7f, 0.68f), Snowy = new Color(0.88f, 0.9f, 0.95f);
 
         static Mesh RockMesh(string file)
@@ -36,17 +32,14 @@ namespace Hollowtide.World
 
         void BuildMountains(MapView map)
         {
-            mountainMats.Clear(); mountainSeason = -1; rockFog = -1;
+            mountainMats.Clear(); mountainSeason = -1;
             rocks.Clear(); rockBatches.Clear(); PartialRockCells = 0;
-            tall.Clear(); tallFog = -1; treeTints.Clear(); treeBase.Clear(); treeAutumnShown = -1f;
+            treeTints.Clear(); treeBase.Clear(); treeAutumnShown = -1f;
             if (map.GridCell <= 0f) return;
             var mat = WorldKit.Toon(RockGrey, hexTex, 3f);
             mountainMats.Add(mat);
-            rockDim = WorldKit.Toon(RockGrey * RockDimming, hexTex, 3f);
-            rockDim.renderQueue = AfterFog;
             var files = new[] { "mountain_A", "mountain_C", "rock_single_D" };
             foreach (var file in files) rockBatches.Add(new InstancedBatch(RockMesh(file), mat, true));
-            foreach (var batch in rockBatches.ToArray()) rockBatches.Add(new InstancedBatch(batch.Mesh, rockDim, false));
             var rng = new System.Random(7);
             int w = map.GridWidth, h = map.GridHeight;
             float c = map.GridCell;
@@ -255,20 +248,10 @@ namespace Hollowtide.World
         void DrawRocks(RenderSnapshot s)
         {
             if (rocks.Count == 0) return;
-            if (s.FogVersion != rockFog)
-            {
-                rockFog = s.FogVersion;
-                for (int i = 0; i < rocks.Count; i++)
-                {
-                    var r = rocks[i];
-                    r.Seen = FogRenderer.Off || FogRenderer.Known(s, r.X, r.Z);
-                    rocks[i] = r;
-                }
-            }
             var view = WorldKit.GroundRect(rig != null ? rig.Cam : null, 12f);
             foreach (var b in rockBatches) b.Clear();
             foreach (var r in rocks)
-                if (view.Contains(new Vector2(r.X, r.Z))) rockBatches[r.Seen ? r.Look : r.Look + 3].Add(r.Place);
+                if (view.Contains(new Vector2(r.X, r.Z))) rockBatches[r.Look].Add(r.Place);
             foreach (var b in rockBatches) b.Draw();
         }
 
@@ -291,12 +274,11 @@ namespace Hollowtide.World
                 t.position = WorldKit.ToWorld(px, py);
                 t.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
                 // 18 Nov: feel's own trees (tree_conifer, tree_leafy) with leaves that turn by season, when they are in the art table.
-                if (FeelTree(t, size * 1.05f, rng) != null) { tall.Add(t); return; }
+                if (FeelTree(t, size * 1.05f, rng) != null) return;
                 int k = rng.Next(models.Length);
                 // Measured across, so the crown never spreads past the cell.
                 var tree = WorldKit.Model(t, models[k], hexTex, new Color(0.75f, 0.85f, 0.75f), size * 1.05f);
                 foreach (var r in tree.GetComponentsInChildren<Renderer>()) foreach (var m in r.sharedMaterials) if (m != null && m.HasProperty("_BaseColor") && treeTints.Add(m)) treeBase[m] = m.GetColor("_BaseColor");
-                tall.Add(t);
             }
             for (int y = 0; y < h; y += step)
                 for (int x = 0; x < w; x += step)
@@ -657,29 +639,13 @@ namespace Hollowtide.World
             return !(neg && pos);
         }
 
-        // Ridges and forest are taller than the fog sheet: each piece shows only once its spot is seen.
-        readonly List<Transform> tall = new List<Transform>();
-        int tallFog = -1;
-        void ShowTall(RenderSnapshot s)
-        {
-            if (tall.Count == 0 || s.FogVersion == tallFog) return;
-            tallFog = s.FogVersion;
-            foreach (var t in tall)
-            {
-                bool seen = FogRenderer.Off || FogRenderer.Known(s, t.position.x, t.position.z);
-                if (t.gameObject.activeSelf != seen) t.gameObject.SetActive(seen);
-            }
-        }
-
         void ShowMountains(RenderSnapshot s)
         {
-            ShowTall(s);
             DrawRocks(s);
             if (mountainMats.Count == 0 || s.Season == mountainSeason) return;   // (tall pieces handled above)
             mountainSeason = s.Season;
             var c = s.Winter ? Snowy : RockGrey;   // winter: snow over the ridges
             foreach (var m in mountainMats) if (m != null && m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
-            if (rockDim != null) rockDim.SetColor("_BaseColor", c * RockDimming);
         }
     }
 }

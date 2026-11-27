@@ -72,7 +72,6 @@ namespace Hollowtide.World
         public readonly List<KindLook> Looks = new List<KindLook>();
         // Kinds drawn elsewhere (the bosses with a model of their own, BossLook): not drawn here, no corpse.
         public HashSet<int> SkipKinds;
-        public bool HideInFog = true;
         public bool UseUnits;            // false: draw the snapshot's enemies, true: its units
 
         readonly List<InstancedBatch> batches = new List<InstancedBatch>();
@@ -509,7 +508,6 @@ namespace Hollowtide.World
                 if (!UseUnits && slot < calmX.Length && c.State[slot] != 2) Calm(slot, c.Generation[slot], c.X[slot], c.Y[slot], ref x, ref y, ref face, ref calmIdle, c.State[slot] == 1);
                 if (!UseUnits) { var shove = FeelHooks.ShoveOffset(slot, c.Generation[slot]); x += shove.x; y += shove.y; }   // feel's pierce shove (17 Nov)
                 if (!view.Contains(new Vector2(x, y))) continue;
-                if (HideInFog && !FogRenderer.Revealed(cur, x, y)) continue;
                 var look = Looks[kind];
                 var (st, frame, drawing) = PoseOf(look, c, slot, t, calmIdle);
                 // Hit: a white flash for a tenth of a second and a small flinch away from the shot.
@@ -721,7 +719,7 @@ namespace Hollowtide.World
                     if (!UseUnits && prune && age > playTime + 0.5f && !cur.HasCorpseNear(d.Kind, d.X, d.Y)) { corpses.RemoveAt(i); continue; }
                     sink = life - age < SinkSeconds ? SinkDepth * (1f - (life - age) / SinkSeconds) : 0f;
                 }
-                if (!view.Contains(new Vector2(d.X, d.Y)) || (HideInFog && !FogRenderer.Revealed(cur, d.X, d.Y))) continue;
+                if (!view.Contains(new Vector2(d.X, d.Y)) ) continue;
                 int frame = Mathf.Min(Frames - 1, (int)(age * fps));
                 // 19 Nov (design: bodies as flattened skeletons, not upright last frames): once its death has played, a battlefield body
                 // settles flat over 0.4 s (its height squashed to a quarter), a heap of bones on the ground.
@@ -997,7 +995,6 @@ namespace Hollowtide.World
                 seenShots.Add(key);
                 if (!view.Contains(new Vector2(x, y))) continue;
                 // A shot over the fog would give the hidden fight away: drawn, and lit, only where seen.
-                if (!FogRenderer.Revealed(cur, x, y)) continue;
                 // How far along: the distance flown over the whole distance, start to target.
                 float sx = cur.ProjStartX[i], sy = cur.ProjStartY[i];
                 float done = Vector2.Distance(new Vector2(sx, sy), new Vector2(x, y));

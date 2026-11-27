@@ -105,14 +105,13 @@ namespace Hollowtide.World
                 t.Mid = mid;
                 // While a trap is in hand, every laid trap tile is ringed in pulsing gold, so his own traps are found before he
                 // tries to lay over them.
-                if (trapToolHeld && FogRenderer.Revealed(cur, (cur.TrapFromX[i] + cur.TrapToX[i]) / 2f, (cur.TrapFromY[i] + cur.TrapToY[i]) / 2f))
+                if (trapToolHeld)
                 {
                     float pulse = 0.55f + 0.35f * Mathf.Sin(Time.unscaledTime * 5f);
                     foreach (var tile in t.Tiles) marks.Now(GroundMarks.Kind.GuideRing, tile.position + Vector3.up * 0.06f, 1.5f, pulse);
                     TrapsRinged++;
                 }
-                bool seen = FogRenderer.Revealed(cur, (cur.TrapFromX[i] + cur.TrapToX[i]) / 2f, (cur.TrapFromY[i] + cur.TrapToY[i]) / 2f);
-                if (t.Row.gameObject.activeSelf != seen) t.Row.gameObject.SetActive(seen);
+                if (!t.Row.gameObject.activeSelf) t.Row.gameObject.SetActive(true);
                 int state = cur.TrapCharges[i] >= cur.TrapChargesMax[i] ? 0 : 1;
                 if (state != t.State) { t.State = state; foreach (var tile in t.Tiles) TrapParts(tile, state); }
                 bool burning = cur.TrapBurn01[i] > 0f;

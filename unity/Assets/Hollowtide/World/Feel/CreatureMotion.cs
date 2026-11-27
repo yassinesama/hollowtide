@@ -274,7 +274,7 @@ namespace Hollowtide.World
         void Surfaced(int id, string kind, Vector3 at)
         {
             at.y = Mathf.Max(at.y, 0.1f);
-            if (FeelHooks.InSight(at.x, at.z)) { splash.Spawn(at); splash.Spawn(at + Vector3.up * 0.2f); }
+            splash.Spawn(at); splash.Spawn(at + Vector3.up * 0.2f);
             if (rigs.TryGetValue(id, out var r)) Snap(r, "surfaced", 0.1f);
         }
 
@@ -315,7 +315,7 @@ namespace Hollowtide.World
         {
             if (!rigs.TryGetValue(target, out var r) || !Traits(r).Shield) return;
             r.BlockAt = now;
-            if (FeelHooks.InSight(at.x, at.z)) sparks.Spawn(at);
+            sparks.Spawn(at);
             Snap(r, "block", 0.17f);
         }
 
@@ -454,7 +454,7 @@ namespace Hollowtide.World
             var head = Get(r, Traits(r).Type == "eel" ? "head" : "hips");
             var at = head != null ? head.T.position : r.Anchor.position;
             at.y = r.Anchor.position.y + 0.1f;
-            if (FeelHooks.InSight(at.x, at.z)) { splash.Spawn(at); splash.Spawn(at + r.Anchor.forward * 0.3f); }
+            splash.Spawn(at); splash.Spawn(at + r.Anchor.forward * 0.3f);
         }
 
         // The attack: (up, hit) weights. Up rises over the wind-up; the hit takes over in 0.15 s, holds, and goes.
@@ -524,7 +524,7 @@ namespace Hollowtide.World
             if (r.SlamDue > 0f && now >= r.SlamDue)
             {
                 r.SlamDue = 0f;
-                if (r.DiedAt < 0f && FeelHooks.InSight(r.Anchor.position.x, r.Anchor.position.z)) FeelHooks.Shake(Traits(r).SlamShake);
+                if (r.DiedAt < 0f) FeelHooks.Shake(Traits(r).SlamShake);
             }
 
             // The husk braces behind its shield: the shield up a little, the body back, over a third of a second.

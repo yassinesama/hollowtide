@@ -368,6 +368,19 @@ headless:
 replay:
 	$(if $(NIGHTS),REPLAY_NIGHTS=$(abspath $(NIGHTS)),) $(HEADLESS) -- replay $(FILE)
 
+# The calculator before and after his game (FTT-342, content/economy_grade.py), one page per map in docs/balance/<map>.html.
+# make predict MAP=abbey [RUN=<his last game on that map>.jsonl]: each night's towers needed, wood and stone, what breaks first.
+# make grade RUN=~/Library/Logs/hollowtide/runs/<game>.jsonl: his game replayed from his own saves (REPLAY_RESYNC=1), what each night did
+# into tmp/grade/<game>.nights.jsonl, then said against happened, a verdict a night, on the page. A game on a committed build only:
+# one written on uncommitted content (+dirty in its first line) neither replays the same nor loads its saves.
+.PHONY: predict grade
+predict:
+	python3 -I content/economy_grade.py predict --map $(or $(MAP),abbey) $(if $(RUN),--run $(RUN),) --page
+grade:
+	@mkdir -p tmp/grade
+	REPLAY_RESYNC=1 REPLAY_NIGHTS=$(abspath tmp/grade/$(notdir $(basename $(RUN))).nights.jsonl) $(HEADLESS) -- replay $(RUN) > /dev/null
+	python3 -I content/economy_grade.py grade --run $(RUN) --nights tmp/grade/$(notdir $(basename $(RUN))).nights.jsonl --page
+
 # Bug sieve: replays every run log in ~/Library/Logs/hollowtide/runs (or FOLDER=) on today's sim and prints the most common refusals and stuck belts.
 FOLDER ?=
 sieve:

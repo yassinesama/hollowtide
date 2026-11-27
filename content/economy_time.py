@@ -91,6 +91,11 @@ def parse_base(spec):
     return base
 
 
+def step_of(row, step):
+    """The row's upgrade step (1 the first of tiers), {} for none."""
+    return row.get("tiers", [])[step - 1] if step > 0 else {}
+
+
 def tower_keys(rows, base):
     """[(key, tower name, tier, count)] for every tower in the base."""
     out = []
@@ -129,7 +134,8 @@ def belt_items(rows, base, per_camp, wood, seconds=None, day_seconds=None):
 def refined_rates(rows, base, per_camp, wood):
     """{refiner kind: {item: a second}} the refiners on the tower belt make from what their gatherers bring (base keys refined:...): a camp
     brings per_camp wood a second, a mine one item every secondsPerItem of its node (its row's when the node writes none). The first recipe
-    whose every input comes in is the one made, as fast as its scarcest input allows and no faster than count x out / seconds."""
+    whose every input comes in is the one made, as fast as its scarcest input allows and no faster than count x out / seconds x the step's
+    rateScale (refined:<refiner>@<step>:...; sim/Core/World.StepWork.cs MakerSpeed, rules 141)."""
     by = {}
     for k, v in base.items():
         if k.startswith(REFINED):
@@ -137,7 +143,9 @@ def refined_rates(rows, base, per_camp, wood):
             by.setdefault(rk, {})[it] = v
     out = {}
     for rk, ins in by.items():
-        row = rows["buildings"].get(rk, {})
+        name, _, step = rk.partition("@")
+        row = rows["buildings"].get(name, {})
+        speed = step_of(row, int(step or 0)).get("rateScale", 1)
         rate = {}
         for it, n in ins.items():
             if it == "count":
@@ -153,7 +161,7 @@ def refined_rates(rows, base, per_camp, wood):
         for rec in row.get("recipes", []):
             if all(rate.get(i, 0) > 0 for i in rec["in"]):
                 runs = min(rate[i] / q for i, q in rec["in"].items())
-                runs = min(runs, ins.get("count", 1) / max(0.01, rec.get("seconds", 1)))
+                runs = min(runs, ins.get("count", 1) * speed / max(0.01, rec.get("seconds", 1)))
                 out[rk] = {i: runs * q for i, q in rec["out"].items()}
                 break
     return out
@@ -241,7 +249,8 @@ def count_mul(spec, n):
 
 
 def arrivals(rows, n, road, tempo, cmul):
-    """[(second it reaches the towers, kind, life)] for night n, kin of a death included (they come where the parent died)."""
+    """[(second it reaches the towers, kind, life)] for night n, kin of a death included (they come where the parent died). cmul: every
+    row's count times it (at least one); the bosses stay as written (FTT-361: his accepted boss lives)."""
     night = E.night_row(rows, n) or {}
     en = rows["enemies"]
     tile = E.need(rows["map"], "tileMetres", "the map")
@@ -253,7 +262,7 @@ def arrivals(rows, n, road, tempo, cmul):
         for r in rs:
             plan.append((rift, r))
     for b in night.get("bosses", []):
-        plan.append((b.get("rift") or next(iter(night.get("byRift", {})), None), {"enemy": b["enemy"], "count": 1, "hpScale": b.get("hpScale", 1.0)}))
+        plan.append((b.get("rift") or next(iter(night.get("byRift", {})), None), {"enemy": b["enemy"], "count": 1, "hpScale": b.get("hpScale", 1.0), "boss": True}))
     out = []
 
     def speed(kind):
@@ -267,7 +276,9 @@ def arrivals(rows, n, road, tempo, cmul):
             first.setdefault(r["enemy"], (r.get("delaySeconds", 0) * tempo, walk(r["enemy"], rift)))
     for rift, r in plan:
         kind = r["enemy"]
-        count = round(E.wave_count(rows, r.get("count", 0)) * cmul)
+        count = E.wave_count(rows, r.get("count", 0))
+        if not r.get("boss") and count and cmul != 1:   # a row scaled keeps at least one, as the abbey's maker does; a boss keeps its life
+            count = max(1, round(count * cmul))
         groups = max(1, int(r.get("groups", 1)))
         per = [count // groups + (1 if g < count % groups else 0) for g in range(groups)]
         life = E.hp_of(en[kind]) * strength * hp_knob * r.get("hpScale", 1.0)
@@ -579,15 +590,17 @@ def deliver(rows, arr, feeds, base, fed, cut, cap_s, step=1.0, soldiers=()):
 
 # ----- answer 1: pay -----
 
-def pay(rows, cal, tech, fire, trees, n, base, feeds, wood, made_wood, mines, rocks_spec):
-    """Wood (and stone) needed over made for night n: every monster of the night and the day before killed by the base feed that costs
-    the least (economy.py's ideal), made by this base's camps (all of them, pile and towers)."""
+def pay(rows, cal, tech, fire, trees, n, base, feeds, wood, made_wood, mines, rocks_spec, cmul=1.0):
+    """Wood (and stone) needed over made for night n: every monster of the night (its rows' counts times cmul) and the day before killed
+    by the base feed that costs the least (economy.py's ideal), made by this base's camps (all of them, pile and towers)."""
     m = made_wood[n]
     camps = base.get("camps", m["camps"])
     made = (m["day"] + m["dusk"] + m["night"]) * (camps / m["camps"] if m["camps"] else 0)
     tws = list(feeds.values())
     need = {}
-    for kind, count, hp, _when in E.monsters_of(rows, cal, n):
+    bosses = {b["enemy"] for b in (E.night_row(rows, n) or {}).get("bosses", [])}
+    for kind, count, hp, when in E.monsters_of(rows, cal, n):
+        count *= cmul if when == "night" and not (count == 1 and kind in bosses) else 1
         e = rows["enemies"][kind]
         ok = [c for c in (E.per_kill(tw, e, hp) for tw in tws) if c is not None]
         if not ok:
@@ -635,7 +648,8 @@ def mines_cap(rows, mrow, nk, fire_level, mines):
 
 
 class Night:
-    def __init__(self, ctx, n, base, items, tiers_extra=None):
+    def __init__(self, ctx, n, base, items, tiers_extra=None, count=None):
+        """count: every night row's count times this (else --count's for night n)."""
         rows, a = ctx["rows"], ctx["a"]
         self.n = n
         mw = ctx["made"][n]
@@ -654,7 +668,8 @@ class Night:
         self.per_camp = per_camp
         feeds, self.idle = feeds_for(rows, ctx["tech"], base, items, set(supply))
         self.feeds = feeds
-        arr = arrivals(rows, n, ctx["road"], a.tempo, count_mul(a.count, n))
+        cmul = count_mul(a.count, n) if count is None else count
+        arr = arrivals(rows, n, ctx["road"], a.tempo, cmul)
         self.arr = arr
         self.soldiers = garrison(rows, base, fire_level)
         if base["hero"] if "hero" in base else rows.get("hero"):   # a base key hero=0 leaves him out
@@ -664,7 +679,10 @@ class Night:
         cap = ctx["cal"].cap
         self.dl = deliver(rows, arr, feeds, base, fed_shots(rows, base, feeds, supply), (a.cut_from, a.cut_for), cap, soldiers=self.soldiers)
         self.pay, self.pay_by, self.need, self.made = pay(rows, ctx["cal"], ctx["tech"], ctx["fire"], a.trees, n, base, feeds, ctx["wood"],
-                                                          ctx["made"], a.mines, a.rocks)
+                                                          ctx["made"], a.mines, a.rocks, cmul)
+
+    def worst(self):
+        return max(self.pay, self.kill[0], self.deliver_share())
 
     def deliver_share(self):
         return max(self.dl["share"].values() or [0])

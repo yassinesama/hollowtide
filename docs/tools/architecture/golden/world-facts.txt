@@ -937,7 +937,7 @@ buildings belt_merge: {"hub": "merge", "made": "hub", "oak": "belt_merge", "oakM
 buildings belt_overflow: {"arrow": "belt_overflow_arrow_s_out", "hub": "junction", "oak": "belt_overflow", "oakMade": "side_arrows"}
 buildings belt_water: {"iconModel": "belt_water_straight"}
 buildings catapult: {"flash": "rock", "hex": "building_tower_catapult_blue", "interval": 2, "oak": "catapult", "tower": "arm", "wooden": true}
-buildings combiner: {"hex": "building_lumbermill_blue", "maker": "joiner", "oak": "combiner"}
+buildings combiner: {"dipDelay": 0.2, "dipMetres": 0.3, "dipSeconds": 0.4, "dips": "combiner_press", "hex": "building_lumbermill_blue", "maker": "joiner", "oak": "combiner", "spins": "combiner_stick_blade:516,combiner_feather_wheel:172", "swings": "combiner_balance", "tapDegrees": -35, "taps": "combiner_hammer", "tipEnd": "_arrow", "tips": "combiner_tip_", "turns": "combiner_wheel_"}
 buildings flame_tower: {"flash": "flame", "hex": "building_tower_B_red", "oak": "flame_tower", "tower": "flame", "wooden": true}
 buildings forge: {"fireGlow": true, "hex": "building_blacksmith_blue", "maker": "smith", "oak": "forge", "smoke": true, "wooden": true}
 buildings frost_tower: {"flash": "frost", "hex": "building_tower_B_blue", "oak": "frost_tower", "still": true, "tower": "frost", "wooden": true}

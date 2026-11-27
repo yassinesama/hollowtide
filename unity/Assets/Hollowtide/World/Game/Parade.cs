@@ -188,6 +188,7 @@ namespace Hollowtide.World
                 "wallgap" => WallGapScene(),
                 "beltruin" => BeltRuinScene(),
                 "sawmillcut" => SawmillCutScene(),
+                "fletcherline" => FletcherLineScene(),
                 "gap" => GapScene(),
                 "holeopen" => HoleOpenScene(),
                 "abbeyse" => AbbeySouthEastScene(),
@@ -10926,50 +10927,130 @@ namespace Hollowtide.World
             yield return PhotoAround(dir, "2-rebuilt", mid, 14f);
         }
 
-        // FTT-301 (26 Nov, his "the machine moves at the rhythm at which it produces, one hit for each thing produced"): a sawmill fed from its
-        // hopper makes 10 planks (then its full output stops it). The arm must come down once for each, counted against the rules' own produced
-        // events; the wheels turn only while it works and stand still once it stalls. Four sides, the arm up and the arm down.
-        IEnumerator SawmillCutScene()
+        // Stands a building (turned) and waits until the rules have it built; its id and snapped centre come back (id -1 when it never stands).
+        IEnumerator StandBuilding(string kind, Vector2 pos, int rotation, System.Action<int, Vector2> found)
         {
-            string dir = ShotDir("sawmillcut");
-            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new PlaceBuilding { kind = kind, pos = pos, rotation = rotation, byPlayer = true }, kind);
+            var names = runner.Sim.BuildingNames; int id = -1; Vector2 at = default;
+            float end = Time.time + 15f;
+            while (Time.time < end && id < 0)
+            {
+                yield return new WaitForSeconds(0.5f);
+                for (int i = 0; i < Cur.BuildingCount; i++)
+                    if (names[Cur.BuildingKind[i]] == kind && !Cur.BuildingRising[i] && !Cur.BuildingWrecked[i] && Vector2.Distance(new Vector2(Cur.BuildingX[i], Cur.BuildingY[i]), pos) < 3f)
+                    { id = Cur.BuildingId[i]; at = new Vector2(Cur.BuildingX[i], Cur.BuildingY[i]); }
+            }
+            Debug.Log($"parade {scene}: {kind} asked at ({pos.x:0.0}, {pos.y:0.0}) turn {rotation}: {(id < 0 ? "never stood" : $"stands at ({at.x:0.0}, {at.y:0.0})")}");
+            found(id, at);
+        }
+
+        // A storehouse of one item with a belt from its edge to a machine's mouth, so the machine is fed the way the game feeds it.
+        IEnumerator FeedFrom(string item, Vector2 storePos, Vector2 beltFrom, Vector2 beltTo)
+        {
+            int store = -1; Vector2 at = default;
+            yield return StandBuilding("storehouse", storePos, 0, (i, p) => { store = i; at = p; });
+            Check($"the {item} storehouse stands", store >= 0, $"id {store}");
+            if (store < 0) yield break;
+            Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(beltFrom), RealSim.SnapTile(beltTo) } }, item + " belt");
+            yield return new WaitForSeconds(1f);
+            string verdict = null;
+            runner.Send(new Hollowtide.Game.DebugFillStore(store, item, 600), (ok, reason) => verdict = ok ? "ok" : reason);
+            yield return WaitFor(() => verdict != null, 5f);
+            Debug.Log($"parade {scene}: {item} storehouse filled: {verdict}");
+        }
+
+        void ScenePrepare()
+        {
             Send(new DebugFireImmortal { on = true }, "fire immortal");
             Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
             Send(new DebugSetPhase { phase = "Day" }, "day");
             Send(new DebugRevealAll { on = true }, "reveal");
             Send(new DebugBuildRadius { tiles = 40f }, "radius");
-            GrantPriceOf("sawmill");
+            GrantPriceOf("sawmill", "combiner", "storehouse");
             foreach (var it in new[] { "wood", "plank", "stone", "block" }) Send(new DebugGive { item = it, count = 800 }, it);
+        }
+
+        // FTT-301 (26 Nov, his "the machine moves at the rhythm at which it produces, one hit for each thing produced"): a sawmill fed by a
+        // belt from a wood storehouse makes 10 planks (then its full output stops it). The arm must come down once for each, counted against
+        // the rules' own produced events; the wheels turn only while it works and stand still once it stalls. Four sides, arm up and down.
+        IEnumerator SawmillCutScene()
+        {
+            string dir = ShotDir("sawmillcut");
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            ScenePrepare();
             yield return new WaitForSeconds(0.5f);
-            var at = new Vector2(Mathf.Round(Cur.HearthX) + 6f, Mathf.Round(Cur.HearthY) + 12f);
-            Send(new PlaceBuilding { kind = "sawmill", pos = at, byPlayer = true }, "sawmill");
-            yield return new WaitForSeconds(4f);
-            int id = -1; int kindNo = -1;
-            for (int i = 0; i < Cur.BuildingCount; i++) if (Vector2.Distance(new Vector2(Cur.BuildingX[i], Cur.BuildingY[i]), at) < 2f) { id = Cur.BuildingId[i]; kindNo = Cur.BuildingKind[i]; }
-            Check("the sawmill stands", id >= 0, $"id {id}");
-            if (id < 0) yield break;
+            var b0 = new Vector2(Mathf.Round(Cur.HearthX) - 6f, Mathf.Round(Cur.HearthY) + 14f);
+            int sawId = -1; Vector2 saw = default;
+            yield return StandBuilding("sawmill", b0 + new Vector2(8f, 0f), 270, (i, p) => { sawId = i; saw = p; });   // turned so it takes in from the west
+            Check("the sawmill stands", sawId >= 0, $"id {sawId}");
+            if (sawId < 0) yield break;
             int made = 0;
-            System.Action<int, string, Vector3> count = (b, item, p) => { if (b == id) made++; };
+            System.Action<int, string, Vector3> count = (b, item, p) => { if (b == sawId) made++; };
             FeelHooks.BuildingProduced += count;
             int dipsBefore = MakerPass.DipsStarted; MakerPass.DipDeepest = 0f;
-            Send(new DebugFillHoppers(), "fill");
+            yield return FeedFrom("wood", b0, new Vector2(b0.x + 2.5f, saw.y), new Vector2(saw.x - 1.5f, saw.y));
             Send(new SetSpeed { speed = 1 }, "run");
             // The arm is photographed at the bottom of one dip: the clock stops on that very frame (the pause by speed comes late).
-            yield return WaitFor(() => MakerPass.ArmDepthNow > 0.3f, 60f);
+            yield return WaitFor(() => MakerPass.ArmDepthNow > 0.3f, 90f);
             Time.timeScale = 0f;
-            var home = WorldKit.ToWorld(at.x, at.y, 0.8f);
+            var home = WorldKit.ToWorld(saw.x, saw.y, 0.8f);
             yield return PhotoAround(dir, "2-arm-down", home, 7f);
             Time.timeScale = 1f;
             yield return WaitFor(() => made >= 10, 120f);
+            float turned = MakerPass.WheelAngleNow;
             yield return new WaitForSeconds(2f);
             FeelHooks.BuildingProduced -= count;
             int dips = MakerPass.DipsStarted - dipsBefore;
             Check("the arm came down once for each thing made", made >= 10 && dips == made, $"{made} planks made by the rules, {dips} dips, the arm went down {MakerPass.DipDeepest:0.00} m");
             Check("the arm goes down about as far as its row says", MakerPass.DipDeepest > 0.28f, $"deepest {MakerPass.DipDeepest:0.00} m of 0.33");
+            Check("the wheels turned while it worked", turned > 10f, $"wheel angle {turned:0.0}");
             float a0 = MakerPass.WheelAngleNow;
             yield return new WaitForSeconds(2f);
             Check("a stalled sawmill stands still", Mathf.Approximately(a0, MakerPass.WheelAngleNow), $"wheel angle {a0:0.0} then {MakerPass.WheelAngleNow:0.0}");
             yield return PhotoAround(dir, "1-arm-up", home, 7f);
+        }
+
+        // FTT-319 (26 Nov, his "sticks below, heads above, a press per arrow, the roof sign shows the arrow in work"): a fletcher fed wood from a
+        // storehouse on its west and stone from one on its east makes 9 stone arrows. The press must act once for each (against the rules'
+        // produced events), the stick saw and feather wheel turn only while it works, the sign shows the stone tip (and the model has the
+        // tip of each of the four minerals), and a stalled fletcher stands still. Four sides, press up and down.
+        IEnumerator FletcherLineScene()
+        {
+            string dir = ShotDir("fletcherline");
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            ScenePrepare();
+            yield return new WaitForSeconds(0.5f);
+            var b0 = new Vector2(Mathf.Round(Cur.HearthX), Mathf.Round(Cur.HearthY) + 14f);
+            int fId = -1; Vector2 f = default;
+            yield return StandBuilding("combiner", b0, 0, (i, p) => { fId = i; f = p; });
+            Check("the fletcher stands", fId >= 0, $"id {fId}");
+            if (fId < 0) yield break;
+            int made = 0;
+            System.Action<int, string, Vector3> count = (b, item, p) => { if (b == fId) made++; };
+            FeelHooks.BuildingProduced += count;
+            int dipsBefore = MakerPass.DipsStarted; MakerPass.DipDeepest = 0f;
+            yield return FeedFrom("wood", f + new Vector2(-9f, 0f), new Vector2(f.x - 6.5f, f.y + 0.5f), new Vector2(f.x - 1f, f.y + 0.5f));
+            yield return FeedFrom("stone", f + new Vector2(9f, 0f), new Vector2(f.x + 6.5f, f.y - 0.5f), new Vector2(f.x + 1f, f.y - 0.5f));
+            Send(new SetSpeed { speed = 1 }, "run");
+            yield return WaitFor(() => MakerPass.ArmDepthNow > 0.27f, 90f);
+            Time.timeScale = 0f;
+            var home = WorldKit.ToWorld(f.x, f.y, 0.9f);
+            yield return PhotoAround(dir, "2-press-down", home, 7f);
+            Time.timeScale = 1f;
+            yield return WaitFor(() => made >= 9, 150f);
+            float turned = MakerPass.WheelAngleNow;
+            yield return new WaitForSeconds(2f);
+            FeelHooks.BuildingProduced -= count;
+            int dips = MakerPass.DipsStarted - dipsBefore;
+            Check("the press acted once for each arrow made", made >= 9 && dips == made, $"{made} arrows made by the rules, {dips} presses");
+            Check("the sign shows the stone tip", MakerPass.TipNow == "stone", $"tip shown '{MakerPass.TipNow}'");
+            foreach (var mineral in new[] { "stone", "iron", "fire", "stun" })
+                Check($"the model has the {mineral} tip and the item name picks it", MakerPass.TipKeys.Split(',').Contains(mineral) && MakerPass.TipKey(mineral + "_arrow", "_arrow") == mineral, $"tips {MakerPass.TipKeys}");
+            Check("the wheels turned while it worked", turned > 10f, $"wheel angle {turned:0.0}");
+            float a0 = MakerPass.WheelAngleNow;
+            yield return new WaitForSeconds(2f);
+            Check("a stalled fletcher stands still", Mathf.Approximately(a0, MakerPass.WheelAngleNow), $"wheel angle {a0:0.0} then {MakerPass.WheelAngleNow:0.0}");
+            yield return PhotoAround(dir, "1-press-up", home, 7f);
         }
 
         IEnumerator RockCellsScene()

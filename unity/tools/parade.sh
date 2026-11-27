@@ -92,6 +92,7 @@ yellowring      maps/abbey             proof  front  120   # 26 Nov (FTT-295): t
 wallgap         maps/test-flat-arena   proof  -      150   # 26 Nov (FTT-292): red marks on the holes of a wall line, none once built over
 beltruin        maps/test-flat-arena   proof  -      150   # 26 Nov (FTT-316): destroyed belt pieces drawn as ruins in their shapes, then rebuilt
 sawmillcut      maps/test-flat-arena   proof  -      240   # 26 Nov (FTT-301): the sawmill's arm dips once per plank the rules make
+fletcherline   maps/test-flat-arena   proof  -      300   # 26 Nov (FTT-319): the fletcher's press acts once per arrow, the sign shows the tip
 forms           maps/abbey             proof  front  200
 rampcheck       maps/abbey             proof  front  300
 rampall         maps/abbey             -      -      -

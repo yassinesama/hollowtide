@@ -74,6 +74,13 @@ Mine: PlanBot.Needs.Economy.cs, PlanBot.Facts.Economy.cs, PlanBot.Economy.cs, Pl
 - A sawmill's overflow turned to towers on its other side (held 8 full game 16 to 15, planks by the dawn after night 8 430 to 322; it was turned in 7 full games and 2 towers alone games). tmp/economy-mill/mill-yields.patch.
 - 06ec31da (fight) cost 5 of 29 games beside a7b5807e and was reverted: a guard's base decides.
 
+## 27 Nov, FTT-355: live numbers in the game (bridge)
+
+- unity/Assets/Hollowtide/Bridge/ContentSource.Live.cs: fetch at boot (web: content/live.json address; Mac: only -liverows), ForNewGame, ForContinue, ForReplay, SaveContent, InUseCommit/InUseTree. LoadAll gives the content in use; BuiltIn() the built-in one. Kept text: SaveSlot.LivePath (<save>.live.json).
+- Proof scene liverows (Parade.LiveRows.cs), files by tools/headless/liverows_proof_files.py, flag in unity/tools/parade.sh (shift-audit, 54a86653). Build 26 green, 11 checks.
+- Waits on screens: VersionPlan.Sim must say "live numbers" (lines sent to the lead); UiGameBridge.LiveNumbers is ready.
+- The ReachedFire assert is in (3deb9732).
+
 ## 27 Nov, FTT-349 and what waits
 
 - The replay resync test writes its small game at every run from the content given (BotTests.Replay.cs); the stored fixture is in retired/replay-resync-fixture. Test resync-survives-a-new-content-row.

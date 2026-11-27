@@ -114,7 +114,7 @@ namespace Hollowtide.Game
             var points = InsideCircle(c.Points, out bool cut);
             if (points == null) return Result.Fail(FarWhy(c.Points[0]));
             bool drawnByHand = c.PressedOn.HasValue && c.ReleasedOn.HasValue;   // 13 Nov evening: a line drawn with the mouse gets belt over belt and is laid up to a blocked tile
-            string? why = World.CheckBelt(points, out float tiles, water, drawnByHand);
+            string? why = World.CheckBelt(points, out float tiles, water, drawnByHand, ElevatorsUnlocked);
             // 14 Nov (his belt lab: a leg drawn again refused bad_shape, the whole line again belt_crossing): a line drawn by hand over a belt
             // already running exactly that way is accepted and lays nothing. A line differing anywhere is checked as before.
             if (why != null && drawnByHand && !water && (World.AlreadyLaid(points) || (c.Reversed && World.AlreadyLaid(Backwards(points)))))   // as he drew it, before Snap turned it round
@@ -138,7 +138,7 @@ namespace Hollowtide.Game
                         var whole = new List<Vec2>(stop + round.Count);
                         for (int i = 0; i < stop - 1; i++) whole.Add(World.Grid.CellCentre(cells[i]));
                         whole.AddRange(round);
-                        if (World.CheckBelt(whole, out float wholeTiles, water, drawnByHand) == null)
+                        if (World.CheckBelt(whole, out float wholeTiles, water, drawnByHand, ElevatorsUnlocked) == null)
                         {
                             points = whole; tiles = wholeTiles; why = null; stop = -1;
                             World.BeltCells(points, cells);
@@ -151,20 +151,22 @@ namespace Hollowtide.Game
             {
                 var prefix = new List<Vec2>(stop);
                 for (int i = 0; i < stop; i++) prefix.Add(World.Grid.CellCentre(cells[i]));
-                string prefixWhy = World.CheckBelt(prefix, out float prefixTiles, water, drawnByHand);
+                string prefixWhy = World.CheckBelt(prefix, out float prefixTiles, water, drawnByHand, ElevatorsUnlocked);
                 if (prefixWhy == null) { points = prefix; tiles = prefixTiles; why = null; laidUpTo = prefix[prefix.Count - 1]; }
             }
             var lineTiles = LineStatuses(cells, stop, stopWhy, water);
             var bridges = BridgeTiles(out var bridgeCost);
+            int lifts = World.ElevatorCells.Count / 2;   // rules 147: the line's elevators, each its row's price once
+            var liftCost = lifts > 0 ? PriceOf(Content.Tables.Belt.ElevatorCost, lifts) : null;
             if (why != null)
             {
-                var refused = new Result(false, why) { Bridges = bridges, BridgeCost = bridgeCost, Points = points, Reversed = c.Reversed, CutAtCircle = cut, LineTiles = lineTiles };   // the ghost still draws the line
+                var refused = new Result(false, why) { Elevators = lifts, ElevatorCost = liftCost, Bridges = bridges, BridgeCost = bridgeCost, Points = points, Reversed = c.Reversed, CutAtCircle = cut, LineTiles = lineTiles };   // the ghost still draws the line
                 if (World.CrossRefused >= 0) refused.CrossAt = World.Grid.CellCentre(World.CrossRefused);
                 if (World.RefusedCell >= 0) refused.RefusedAt = World.Grid.CellCentre(World.RefusedCell);
                 return refused;
             }
-            why = water ? World.MissingReason(Content.Tables.Belt.WaterCost, (float)Math.Ceiling(tiles - 1e-4f)) : World.MissingForTiles(tiles, bridges.Count);
-            if (why != null) return new Result(false, why) { Bridges = bridges, BridgeCost = bridgeCost, Points = points, Reversed = c.Reversed, CutAtCircle = cut, LineTiles = lineTiles };
+            why = water ? World.MissingReason(Content.Tables.Belt.WaterCost, (float)Math.Ceiling(tiles - 1e-4f)) : World.MissingForLine(tiles, bridges.Count, lifts);
+            if (why != null) return new Result(false, why) { Elevators = lifts, ElevatorCost = liftCost, Bridges = bridges, BridgeCost = bridgeCost, Points = points, Reversed = c.Reversed, CutAtCircle = cut, LineTiles = lineTiles };
             // Ruined junctions on the way come back with the line, each at its rebuild price (9 Nov).
             var ruins = new List<int>();
             foreach (int cell in World.RuinCells) ruins.Add(World.BuildingIdAt(cell));
@@ -174,7 +176,7 @@ namespace Hollowtide.Game
                 if (!rebuilt.Ok) return Result.Fail(rebuilt.Reason);
             }
             bool beside = World.BeltEndsBesideBelt(points);
-            if (!apply) return new Result(true, null) { Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut, Bridges = bridges, BridgeCost = bridgeCost, LineTiles = lineTiles, LaidUpTo = laidUpTo };
+            if (!apply) return new Result(true, null) { Elevators = lifts, ElevatorCost = liftCost, Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut, Bridges = bridges, BridgeCost = bridgeCost, LineTiles = lineTiles, LaidUpTo = laidUpTo };
             foreach (int ruin in ruins) DoRebuild(new Rebuild(ruin), true);
             World.LayingWater = water;
             var ids = World.AddBelt(points, c.Reversed ? c.ReleasedOn == 0 : c.PressedOn == 0, drawnByHand);   // the end the line starts from was open ground
@@ -196,7 +198,8 @@ namespace Hollowtide.Game
                 if (World.IsBridge(tile) && World.PlaceOf(tile, out var over)) World.Pay(Content.Tables.Belt.BridgeCost, 1f, tile, over);
                 World.StartFrame(tile, events);
             }
-            return new Result(true, null, null, id) { Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut, Bridges = bridges, BridgeCost = bridgeCost, LineTiles = lineTiles, LaidUpTo = laidUpTo };
+            if (lifts > 0) World.Pay(Content.Tables.Belt.ElevatorCost, lifts, id, points[0]);
+            return new Result(true, null, null, id) { Elevators = lifts, ElevatorCost = liftCost, Points = points, Reversed = c.Reversed, EndsBesideBelt = beside, CutAtCircle = cut, Bridges = bridges, BridgeCost = bridgeCost, LineTiles = lineTiles, LaidUpTo = laidUpTo };
         }
 
         /// <summary>
@@ -208,6 +211,7 @@ namespace Hollowtide.Game
         {
             var list = new List<LineTile>(cells.Count);
             var bridgeSet = new HashSet<int>(World.BridgeCells);
+            var liftSet = new HashSet<int>(World.ElevatorCells);
             for (int i = 0; i < cells.Count; i++)
             {
                 int c = cells[i];
@@ -215,6 +219,7 @@ namespace Hollowtide.Game
                 string? status;
                 if (stop >= 0 && i == stop) status = stopWhy;
                 else if (stop >= 0 && i > stop) status = building ? "blocked" : belt ? "replace" : World.CheckBeltTile(c, water) ?? "new";
+                else if (liftSet.Contains(c)) status = "elevator";
                 else if (bridgeSet.Contains(c)) status = "bridge";
                 else if ((i == cells.Count - 1 || i == 0) && building) status = "join";
                 else if (i == cells.Count - 1 && belt) status = World.Rules >= World.RulesTakeOver ? "replace" : "join";   // 16 Nov, rules 18: the last tile is taken over, never joined

@@ -71,10 +71,10 @@ namespace Hollowtide.Core
         /// fork is passed through, a building blocks, a belt straight across gets a bridge tile (BridgeCells), any other belt is refused.
         /// The first tile may be a belt's open end, which then carries on; the last may be any belt tile not facing it.
         /// </summary>
-        public string CheckBelt(IReadOnlyList<Vec2> points, out float newTiles, bool water = false, bool drawn = false)
+        public string CheckBelt(IReadOnlyList<Vec2> points, out float newTiles, bool water = false, bool drawn = false, bool elevatorsUnlocked = true)
         {
             newTiles = 0;
-            bridgeCells.Clear();
+            bridgeCells.Clear(); ElevatorCheckStart(elevatorsUnlocked);   // rules 147: the line's elevators (World.Elevator.cs); the fire's level says whether it may lay them
             ruinCells.Clear();
             CrossRefused = -1;
             RefusedCell = -1;
@@ -87,7 +87,7 @@ namespace Hollowtide.Core
                 inRow = 0;
                 bool first = i == 0, last = i == walkCells.Count - 1;
                 string why = BeltGroundWhy(i, water, first || last);
-                if (why != null) return why;
+                if (why == ElevatorHere) { ElevatorTile(i, ref newTiles); continue; } if (why != null) return why;
                 int arriving = i > 0 ? walkOuts[i - 1] : -1;
                 if (buildingAt[c] > 0)
                 {
@@ -118,7 +118,7 @@ namespace Hollowtide.Core
             string wet = BeltWaterWhy(c, water, end);
             if (wet != null) return wet;
             if (!water && !BeltGround(c)) return Unbuildable(c);
-            if (i > 0 && Grid.CliffBetween(walkCells[i - 1], c)) return Rules >= RulesBeltSteps ? "too_steep" : "cliff"; // a belt crosses a cliff only at a ramp
+            if (i > 0 && Grid.CliffBetween(walkCells[i - 1], c)) return Rules >= RulesElevator ? ElevatorWhy(i, water) : Rules >= RulesBeltSteps ? "too_steep" : "cliff"; // a belt crosses a cliff only at a ramp, or from rules 147 on an elevator
             if (i > 0 && BeltBars(walkCells[i - 1], c)) return "blocked";
             return null;
         }
@@ -376,7 +376,7 @@ namespace Hollowtide.Core
             // 13 Nov evening: the line's loose ends join a junction they touch (JoinLooseEnd); only when drawn by hand, so bots and scripts lay as before.
             if (drawn && walkCells.Count > 0) { JoinEndsToJunctions(walkCells[walkCells.Count - 1]); JoinEndsToJunctions(walkCells[0]); }
             if (drawn) foreach (int c in walkCells) if (beltAt[c] > 0) handDrawn.Add(BeltPieces.items[beltAt[c] - 1].Id);   // 14 Nov: drawn by hand
-            LinksChanged();
+            BindElevators(); LinksChanged();   // rules 147: its tiles across a cliff edge are an elevator
             return ids.ToArray();
 
             // The side of tile i toward the cell drawn before it (a line started inside a building or a junction takes from it, even turning
@@ -574,7 +574,7 @@ namespace Hollowtide.Core
         /// <summary>Takes a belt tile off the map. Its items go to the pile when kept is true, otherwise they are lost.</summary>
         void FreeBeltTile(int slot, bool keepItems, int id, Vec2 at)
         {
-            ref BeltPiece p = ref BeltPieces.items[slot];
+            ref BeltPiece p = ref BeltPieces.items[slot]; int pair = UnbindElevator(slot);   // rules 147: an elevator's tile goes with its other tile
             for (int it = p.Head; it != -1;)
             {
                 int nx = BeltItems.next[it];
@@ -585,7 +585,7 @@ namespace Hollowtide.Core
             // A bridge goes and the belt below stays; a belt goes from under a bridge and the bridge stands on the tile alone.
             if (bridgeAt[p.Cell] == slot + 1) bridgeAt[p.Cell] = 0;
             else { beltAt[p.Cell] = bridgeAt[p.Cell]; bridgeAt[p.Cell] = 0; }
-            BeltPieces.slots.Free(slot);
+            BeltPieces.slots.Free(slot); if (pair >= 0) FreeBeltTile(pair, keepItems, BeltPieces.items[pair].Id, BeltPieces.items[pair].Pos);
             LinksChanged();
         }
     }

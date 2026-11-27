@@ -303,7 +303,7 @@ namespace Hollowtide.Game
         public IReadOnlyDictionary<string, int> Pays, Missing;
     }
 
-    public sealed class Result
+    public sealed partial class Result
     {
         public bool Ok { get; private set; }
         public string Reason { get; private set; }

@@ -50,7 +50,7 @@ namespace Hollowtide.Core
         public int BridgeOn(int cell) => bridgeAt[cell] - 1;
 
         /// <summary>A crossed tile, or a bridge alone: what stands here runs straight and never turns.</summary>
-        public bool Pinned(int cell) => bridgeAt[cell] > 0 || (beltAt[cell] > 0 && BeltPieces.items[beltAt[cell] - 1].Bridge);
+        public bool Pinned(int cell) => bridgeAt[cell] > 0 || (beltAt[cell] > 0 && BeltPieces.items[beltAt[cell] - 1].Bridge) || ElevatorAt(cell);   // rules 147: an elevator's tile too
 
         /// <summary>The belt piece on this cell that reaches this side, -1 for none. On a crossed tile each side belongs to one of the two pieces.</summary>
         public int PieceTouching(int cell, int side)

@@ -425,7 +425,7 @@ namespace Hollowtide.View
                     dx = (1f - t) * (p.Pos.x - p.From.x) + t * ox; dy = (1f - t) * (p.Pos.y - p.From.y) + t * oy;
                 }
                 float len = (float)Math.Sqrt(dx * dx + dy * dy);
-                s.ItemX[ic] = pos.x; s.ItemY[ic] = pos.y; s.ItemDirX[ic] = len > 0 ? dx / len : 1; s.ItemDirY[ic] = len > 0 ? dy / len : 0; s.ItemKind[ic] = item[i]; s.ItemBridge[ic] = p.Bridge;
+                s.ItemX[ic] = pos.x; s.ItemY[ic] = pos.y; s.ItemDirX[ic] = len > 0 ? dx / len : 1; s.ItemDirY[ic] = len > 0 ? dy / len : 0; s.ItemKind[ic] = item[i]; s.ItemBridge[ic] = p.Bridge; s.FillItemRide(sim.World, ic, i);   // rules 147
                 SetPrev(s, ic, beltLastFill[i] == fillCount - 1, beltLastX[i], beltLastY[i], p.Stopped || p.BurnLeft > 0f ? 0f : p.Speed * st.BeltSpeedScale);
                 beltLastX[i] = pos.x; beltLastY[i] = pos.y; beltLastFill[i] = fillCount;
                 ic++;
@@ -446,7 +446,7 @@ namespace Hollowtide.View
                 ref readonly var m = ref hosts.Get(i);
                 if (m.Crossing != null) AddCrossings(s, ref ic, m.Id, m.Crossing, m.CrossCount, m.Pos, crossSpeed);
             }
-            s.BeltItemCount = ic;
+            s.BeltItemCount = ic; s.FillElevators(sim.World);   // rules 147: the belt elevators
 
             // Belt gaps
             var gaps = st.BeltGaps;

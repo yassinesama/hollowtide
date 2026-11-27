@@ -615,7 +615,7 @@ namespace Hollowtide.Game
             }
             if (name == "belt_water") { t.BeltWaterRow = BeltRowOf(b); t.Belt.WaterAllowed = J.I(b, "ring", 1) <= maxRing; t.Belt.WaterCost = CostOf(t, b["costPerTile"]); t.Belt.WaterLevel = J.I(b, "level", 1); return true; }
             if (name == "belt_bridge") { t.BeltBridgeRow = BeltRowOf(b); t.Belt.BridgeAllowed = J.I(b, "ring", 1) <= maxRing; t.Belt.BridgeCost = CostOf(t, b["costPerTile"]); t.Belt.BridgeHp = Need(b, "hp", "buildings.json belt_bridge"); t.Belt.BridgeBuildSeconds = J.F(b, "buildSeconds", 0); return true; }
-            if (name == "splitter") { t.Belt.SplitterCost = CostOf(t, b["cost"]); t.Belt.SplitterHp = Need(b, "hp", "buildings.json splitter"); t.Belt.SplitterBuildSeconds = J.F(b, "buildSeconds", 0); g.SplitterAllowed = J.I(b, "ring", 1) <= maxRing; return true; }
+            if (name == "belt_elevator") { ReadElevatorRow(t, b, maxRing); return true; } if (name == "splitter") { t.Belt.SplitterCost = CostOf(t, b["cost"]); t.Belt.SplitterHp = Need(b, "hp", "buildings.json splitter"); t.Belt.SplitterBuildSeconds = J.F(b, "buildSeconds", 0); g.SplitterAllowed = J.I(b, "ring", 1) <= maxRing; return true; }
             return false;
         }
 

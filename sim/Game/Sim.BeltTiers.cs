@@ -24,6 +24,7 @@ namespace Hollowtide.Game
             if (!InBuildCircle(at)) return Result.Fail(FarWhy(at));
             var all = new List<int>();
             if (run) World.BeltRun(id, all); else all.Add(id);
+            World.AddElevatorPartners(all);   // rules 147: an elevator steps whole
             var inReach = new List<int>();
             int lowest = int.MaxValue;   // FTT-237: the lowest plain tile only; a bridge or water tile (step 0, its own price) never seeds it
             foreach (int t in all)
@@ -38,7 +39,7 @@ namespace Hollowtide.Game
             if (why != null) return Result.Fail(why);
             var tier = Content.Tables.Belt.Tiers![to - 1];
             if (tier.UnlockLevel > 0 && !LevelReached(tier.UnlockLevel)) return Result.Fail(Reasons.LockedAt(tier.UnlockLevel));
-            float tiles = stepping.Count;
+            float tiles = World.BeltTileWeight(stepping);   // rules 147: an elevator pays countsAsBeltTiles tiles
             string? lack = World.MissingForTiles(tiles, 0, tier.Cost);
             if (lack != null) return new Result(false, lack) { Cost = PriceOf(tier.Cost, tiles), Missing = World.MissingOf(tier.Cost, tiles) };
             if (!apply) return new Result(true, null) { Cost = PriceOf(tier.Cost, tiles), Pays = PaysFor(tier.Cost, tiles) };

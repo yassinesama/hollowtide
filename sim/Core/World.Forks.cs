@@ -54,7 +54,7 @@ namespace Hollowtide.Core
             // 14 Nov evening (HisBuilds 20: "Cannot cross here" for a router on a crossing): from level 8 a router goes on a crossing too, taking
             // both belts as they flow; a fork or a piece still cannot.
             bool crossing = Pinned(cell);
-            if (crossing && (Rules < RulesCornerJoin || !IsJunctionKind(kind))) return "no_cross";
+            if (ElevatorAt(cell) || (crossing && (Rules < RulesCornerJoin || !IsJunctionKind(kind)))) return "no_cross";   // rules 147: never on an elevator
             int outSide = BeltPieces.items[beltAt[cell] - 1].Out;
             bool leaves = TileHasNext(cell, outSide); // an open end has no road to keep: the player chooses where it gives
             int Fits(int rot)
@@ -143,7 +143,7 @@ namespace Hollowtide.Core
                 for (int x = x0; x <= x1; x++)
                 {
                     int c = y * Grid.Width + x;
-                    if (beltAt[c] > 0) replaced++;
+                    if (beltAt[c] > 0) replaced++; if (why == null && ElevatorAt(c)) why = "blocked";   // rules 147: nothing stands on an elevator
                     if (bridgeAt[c] > 0) replaced++;
                 }
             return why;

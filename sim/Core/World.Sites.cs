@@ -53,7 +53,7 @@ namespace Hollowtide.Core
             switch (Ids.Kind(id))
             {
                 case Ids.KindBuilding: return Buildings.TryResolve(id, out int b) ? Tables.Buildings[Buildings.items[b].Kind].BuildSeconds : 0;
-                case Ids.KindBelt: return IsBridge(id) ? Tables.Belt.BridgeBuildSeconds : Tables.Belt.BuildSeconds;
+                case Ids.KindBelt: return ElevatorSeconds(id) ?? (IsBridge(id) ? Tables.Belt.BridgeBuildSeconds : Tables.Belt.BuildSeconds);
                 case Ids.KindSplitter: return Tables.Belt.SplitterBuildSeconds;
                 case Ids.KindWall: return Walls.TryResolve(id, out int w) ? Tables.Walls[Walls.items[w].Kind].BuildSeconds : 0;
                 default: return 0;

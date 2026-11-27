@@ -81,7 +81,7 @@ namespace Hollowtide.Core
         /// <summary>What the piece was worth whole: its kind's price (plain, bridge, water tile or splitter) and every step it had taken.</summary>
         public Cost BeltRuinWorth(in BeltGap r)
         {
-            if (r.Splitter) return Tables.Belt.SplitterCost;
+            if (ElevatorRuinWorth(r) is Cost lift) return lift; if (r.Splitter) return Tables.Belt.SplitterCost;   // rules 147: an elevator's ruin, its row's price and steps
             if (r.Bridge) return Tables.Belt.BridgeCost;
             if (r.Water) return Tables.Belt.WaterCost;
             var worth = Tables.Belt.CostPerTile;
@@ -97,7 +97,7 @@ namespace Hollowtide.Core
             int cell = Grid.CellOf(r.Pos);
             for (int e = 0; e < Enemies.High; e++)
                 if (Enemies.IsAlive(e) && Grid.CellOf(new Vec2(Enemies.x[e], Enemies.y[e])) == cell) return "under_attack";
-            if (r.Splitter) return beltAt[cell] > 0 || bridgeAt[cell] > 0 ? "blocked" : CheckSplitter(r.Pos);
+            if (ElevatorRuinWhy(r) is string liftWhy) return liftWhy; if (r.Splitter) return beltAt[cell] > 0 || bridgeAt[cell] > 0 ? "blocked" : CheckSplitter(r.Pos);
             if (r.Bridge) return bridgeAt[cell] > 0 || buildingAt[cell] > 0 || forkAt[cell] > 0 ? "blocked" : null;   // over the belt below it, or over nothing
             if (beltAt[cell] > 0) return "blocked";
             return CheckBeltTile(cell, r.Water);
@@ -122,7 +122,7 @@ namespace Hollowtide.Core
             p.DrawnInPlus1 = r.DrawnInPlus1;
             p.In = r.In;
             SetBeltEnds(ref p);
-            if (r.Tier > 0) StepBelts(new[] { id }, r.Tier);
+            if (r.Tier > 0) StepBelts(new[] { id }, r.Tier); RestoreElevator(r.Id, id, r.Tier);   // rules 147: an elevator's other tile with it
             LayoutVersion++;
             return id;
         }

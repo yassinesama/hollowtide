@@ -121,6 +121,18 @@ Int32 DoorCount
 Int32[] DoorSide
 Single[] DoorX
 Single[] DoorY
+Int32 ElevatorCount
+Single[] ElevatorFootX
+Single[] ElevatorFootY
+Single[] ElevatorHp
+Int32[] ElevatorId
+Single[] ElevatorMaxHp
+Single[] ElevatorRise
+Int32[] ElevatorTailId
+Byte[] ElevatorTier
+Single[] ElevatorTopX
+Single[] ElevatorTopY
+Boolean[] ElevatorUp
 Int32 Embers
 Single EndlessPerMinute
 Boolean EndlessPile
@@ -203,6 +215,7 @@ Single[] ItemDirY
 Int32[] ItemKind
 Single[] ItemPrevX
 Single[] ItemPrevY
+Single[] ItemRide
 Single[] ItemX
 Single[] ItemY
 Boolean LakesFrozen

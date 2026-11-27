@@ -23,7 +23,7 @@ namespace Hollowtide.Game
         public bool IsNew;
         /// <summary>A bridge tile. A crossed tile is listed twice at one Pos: the belt below, then this one.</summary>
         public bool Bridge;
-        /// <summary>Its kind, for the look: "belt", "belt_bridge" (riding over another belt) or "belt_water" (on water).</summary>
+        /// <summary>Its kind, for the look: "belt", "belt_bridge" (riding over another belt), "belt_water" (on water) or "belt_elevator" (rules 147, one of an elevator's two tiles).</summary>
         public string Kind; public byte Tier;   // Tier: 26 Nov, rules 131, how many steps of the belt's ladder it has taken (0 plain; 1, 2, 3 the belt row's tiers in order)
     }
 
@@ -37,7 +37,7 @@ namespace Hollowtide.Game
         {
             w.TileLook(cell, outSide, out int from, out bool open);
             string kind = "belt"; byte tier = 0;
-            if (id != 0 && w.BeltPieces.TryResolve(id, out int p)) { kind = w.BeltPieces.Items[p].Bridge ? "belt_bridge" : w.BeltPieces.Items[p].Water ? "belt_water" : "belt"; tier = w.BeltPieces.Items[p].Tier; }
+            if (id != 0 && w.BeltPieces.TryResolve(id, out int p)) { kind = w.IsElevator(id) ? "belt_elevator" : w.BeltPieces.Items[p].Bridge ? "belt_bridge" : w.BeltPieces.Items[p].Water ? "belt_water" : "belt"; tier = w.BeltPieces.Items[p].Tier; }
             return new BeltTile { Pos = w.Grid.CellCentre(cell), FromSide = (byte)from, ToSide = (byte)outSide, PieceId = id, OpenEnd = open, IsNew = isNew, Kind = kind, Tier = tier };
         }
     }

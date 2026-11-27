@@ -63,8 +63,8 @@ namespace Hollowtide.Core
                 if (!BeltPieces.TryResolve(id, out int s)) continue;
                 ref BeltPiece p = ref BeltPieces.items[s];
                 float share = p.MaxHp > 0 ? p.Hp / p.MaxHp : 1f;
-                if (t.Hp > 0) p.MaxHp = t.Hp;
-                else if (t.HpScale > 0) p.MaxHp = Tables.Belt.PieceHp * t.HpScale;
+                if (t.Hp > 0) p.MaxHp = IsElevator(p.Id) ? t.Hp * Tables.Belt.ElevatorHp / Tables.Belt.PieceHp : t.Hp;   // rules 147: an elevator by the same share of its own life
+                else if (t.HpScale > 0) p.MaxHp = BeltBaseHp(s) * t.HpScale;   // rules 147: an elevator scales its own life
                 p.Hp = Math.Max(1f, share * p.MaxHp);
                 p.Speed = Tables.Belt.Speed * t.RateScale;
                 p.Tier = (byte)to;

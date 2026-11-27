@@ -141,12 +141,12 @@ namespace Hollowtide.Core
                 if (b.Hp > 0 || b.Protected) continue;
                 WreckBuilding(s, events);
             }
-            for (int p = 0; p < BeltPieces.High; p++)
+            SyncElevatorHp(); for (int p = 0; p < BeltPieces.High; p++)   // rules 147: an elevator's two tiles share one life
             {
                 if (!BeltPieces.IsAlive(p) || BeltPieces.items[p].Hp > 0) continue;
                 ref BeltPiece piece = ref BeltPieces.items[p];
                 events.Add(CoreEvents.BeltDestroyed, piece.Id, 0, piece.Bridge ? 1 : 0, 0, new Vec2((piece.From.x + piece.To.x) * 0.5f, (piece.From.y + piece.To.y) * 0.5f));
-                LeaveBeltRuin(piece);   // rules 142: its ruin keeps all it was (World.BeltRuins.cs)
+                if (!ElevatorFalls(p)) LeaveBeltRuin(piece);   // rules 142: its ruin keeps all it was (World.BeltRuins.cs); rules 147: an elevator leaves one, whole
                 FreeBeltTile(p, false, piece.Id, piece.Pos); // the items are lost
             }
             for (int p = 0; p < Splitters.High; p++)

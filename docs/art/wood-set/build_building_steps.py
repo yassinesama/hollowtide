@@ -13,6 +13,7 @@ exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/do
 exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/wood-set/build_barracks.py").read(), globals())
 exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/wood-set/build_fishery.py").read(), globals())
 exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/wood-set/build_lumber_machine.py").read(), globals())
+exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/wood-set/build_mine_machine.py").read(), globals())
 
 STEPS = ("wood", "plank", "stone", "iron")
 SAWN_PARTS = {"frame": "table", "table": "slat"}         # the working parts of the plank step
@@ -172,23 +173,6 @@ def without(owner, name, build, *args):
         setattr(owner, name, was)
 
 
-def mine_step(name, step):
-    """The shaft gets a square curb instead of its ring of rocks, the windlass stays, the spoil lies at the front left."""
-    shapes = without(Shape, "lump", oak.build_mine, name, False)
-    s = shapes[0]
-    for sh in shapes:
-        recolour(sh, {"plank": SAWN_PARTS, "stone": {}, "iron": METAL}[step])
-    step_floor(s, 0.96, 0.05, step)
-    shelter(s, step)
-    for sign in (-1.0, 1.0):
-        step_wall(s, (-0.5, sign * 0.45), (0.5, sign * 0.45), 0.26, step, thick=0.12)
-        step_wall(s, (sign * 0.45, -0.39), (sign * 0.45, 0.39), 0.26, step, thick=0.12)
-    rng = random.Random(17)
-    for k, (x, z, r) in enumerate(((-0.7, -0.72, 0.19), (-0.4, -0.78, 0.14), (-0.76, -0.42, 0.13), (-0.6, -0.62, 0.15))):
-        s.lump((x, 0.12 + (0.16 if k == 3 else 0.0), z), r, (1.0, 0.85, 1.0), "stone" if k % 2 else "stone_dark", rng)
-    return shapes
-
-
 def storehouse_step(name, step):
     """The rack on a floor, its corner posts in the step's stuff, its two ends closed in; the goods and shelves stay open
     to the south, the north and the sky, so what is stored still shows."""
@@ -241,7 +225,7 @@ def catapult_plank(name, step):
     return shapes
 
 
-STEP_BUILDS = {"lumber_camp": build_lumber_machine, "saw_table": build_sawmill, "mine": mine_step, "mason": maker(oak.build_mason),
+STEP_BUILDS = {"lumber_camp": build_lumber_machine, "saw_table": build_sawmill, "mine": build_mine_machine, "mason": maker(oak.build_mason),
                "forge": maker(oak.build_forge), "combiner": build_fletcher, "storehouse_rack": storehouse_step,
                "outpost": outpost_step, "tesla_tower": tesla_step, "catapult": catapult_plank, "barracks": build_barracks,
                "fishery": build_fishery}
@@ -250,8 +234,8 @@ WIDE = {"storehouse_rack": 4.0, "saw_table": 2.0, "combiner": 2.0, "catapult": 3
 PLAIN = {"lumber_camp": oak.build_lumber_camp, "mine": oak.build_mine, "mason": oak.build_mason,
          "forge": oak.build_forge, "storehouse_rack": oak.build_rack, "outpost": oak.build_outpost,
          "tesla_tower": oak.build_tesla_tower}
-DRAWN = {"catapult": ("plank",), "saw_table": STEPS, "combiner": STEPS, "barracks": STEPS, "fishery": STEPS, "lumber_camp": STEPS}   # the steps drawn here (the sawmill, fletcher, barracks, fishing machine and lumber camp: every step, from build_gather_machines.py, build_barracks.py, build_fishery.py and build_lumber_machine.py, 26 and 27 Nov); every other kind: plank, stone and iron
-JOINTS = {"saw_table": sawmill_joints, "combiner": fletcher_joints, "barracks": barracks_joints, "fishery": fishery_joints, "lumber_camp": lumber_joints}   # (pivots, children) of a kind drawn whole here
+DRAWN = {"catapult": ("plank",), "saw_table": STEPS, "combiner": STEPS, "barracks": STEPS, "fishery": STEPS, "lumber_camp": STEPS, "mine": STEPS}   # the steps drawn here (the sawmill, fletcher, barracks, fishing machine, lumber camp and mine: every step, from build_gather_machines.py, build_barracks.py, build_fishery.py, build_lumber_machine.py and build_mine_machine.py, 26 and 27 Nov); every other kind: plank, stone and iron
+JOINTS = {"saw_table": sawmill_joints, "combiner": fletcher_joints, "barracks": barracks_joints, "fishery": fishery_joints, "lumber_camp": lumber_joints, "mine": mine_joints}   # (pivots, children) of a kind drawn whole here
 COLUMNS = {}                                                       # a kind drawn with fewer steps than STEPS
 
 

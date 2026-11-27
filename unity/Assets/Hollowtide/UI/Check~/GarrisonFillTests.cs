@@ -41,6 +41,14 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void The_fed_item_word_comes_from_the_row_whatever_the_item_is()
+        {
+            Assert.Equal("fish", GarrisonFill.FedItemName(Items, 1));
+            Assert.Equal("coal", GarrisonFill.FedItemName(Items, 2));
+            Assert.Null(GarrisonFill.FedItemName(Items, -1));
+        }
+
+        [Fact]
         public void A_card_with_no_garrison_fills_nothing_and_clears_the_old_lines()
         {
             var lines = new List<UiGarrisonLine> { new UiGarrisonLine { unit = "old" } }; var toCome = new Dictionary<string, int> { ["wood"] = 3 };

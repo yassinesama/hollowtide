@@ -1,3 +1,8 @@
+# feed-the-towers-fight: state, 26 Nov night, shield giant rows (FTT-294, card shield-giant-big-dome)
+
+- Commit db8ae8bb. Where shield giant counts are written: abbey in content/maps/abbey-waves-design.json (the waves part; parked is unused; night_rows.py is an old one-shot writer that no longer matches), mountain-hold and valley in hand_maps.HOLD_EXTRAS (grown later by smooth_waves), two-gates from its sheet, the Range in range_map.py (test lanes, not waves). Rebuild: safe_map.py abbey mountain-hold valley, then map_sheet.py waves and safe_map.py two-gates.
+- Four live content rules tests on the old giant are red until core's FTT-327. The card stays out of review until then. Next for me: FTT-325 shield-giant-spread (rules), after core frees sim/.
+
 # feed-the-towers-fight: state, 26 Nov night, two gates waves (FTT-287, card two-gates-harder)
 
 - The two gates waves are made by the sheet (content/maps/designs/two-gates.sheet.json, calc block) from the abbey's nights, never typed in the map. New words there: nightScale (1.15, night crowd only) and days ({day: {swap, add}}). Rebuild: python3 -I content/map_sheet.py waves <sheet>, then python3 -I content/safe_map.py two-gates. Never map-sheet-draw on this map: it redraws the whole drawing and loses FTT-289's riftOut.

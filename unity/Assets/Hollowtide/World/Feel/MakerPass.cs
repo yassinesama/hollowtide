@@ -198,7 +198,7 @@ namespace Hollowtide.World
                 if (spot - p.Along < AtSpot && m.Stall == "") { working = true; p.Work += dt; }
             }
             for (int n = m.Pieces.Count - 1; n >= 0; n--)
-                if (m.Pieces[n].Made && m.Pieces[n].Along >= exit) { if (m.Pieces[n] == watched) watched = null; Drop(m.Pieces[n]); m.Pieces.RemoveAt(n); }
+                if (m.Pieces[n].Made && !m.Pieces[n].Held && m.Pieces[n].Along >= exit) { if (m.Pieces[n] == watched) watched = null; Drop(m.Pieces[n]); m.Pieces.RemoveAt(n); }
             m.OutQueue = Mathf.Max(0f, m.OutQueue - dt);
             if (m.How == "saw") Cut(m, spot);
             foreach (var p in m.Pieces) Place(m, p);

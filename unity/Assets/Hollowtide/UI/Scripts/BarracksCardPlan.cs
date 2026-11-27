@@ -1,0 +1,53 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hollowtide.UI
+{
+    // One kind a garrison barracks keeps (FTT-311): what is wanted (0 to max), how many of it are alive (inside or out), the fire level it opens at.
+    public class UiGarrisonLine
+    {
+        public string unit;                  // the unit kind as the rules name it (the icon and words come from the catalog)
+        public int wanted, max, here, fromLevel;
+    }
+
+    // What a press sends: the rules' SetGarrisonWanted, as plain numbers (the bridge maps it to the command).
+    public class GarrisonOrder { public int id; public string unit; public int count; }
+
+    // The barracks card's words and presses (FTT-311, his words: the barracks shows how many are inside, he selects how many of each, it says how
+    // much must come). Every number comes from the bridge; nothing is worked out here. No Unity in here (make ui-check).
+    public static class BarracksCardPlan
+    {
+        // First line: the fish of the last minute and how many soldiers that feeds; the warning colour when it feeds fewer than are alive.
+        public static (string text, bool warn) Fish(int fishLastMinute, int feeds, int alive) =>
+            (fishLastMinute + " fish a minute: " + feeds + " can fight", feeds < alive);
+
+        // The lines the fire level allows now, in the list's order.
+        public static List<UiGarrisonLine> Shown(IEnumerable<UiGarrisonLine> lines, int fireLevel)
+        {
+            var list = new List<UiGarrisonLine>();
+            foreach (var l in lines) if (l.fromLevel <= fireLevel) list.Add(l);
+            return list;
+        }
+
+        // The wanted number after a press of minus (-1) or plus (+1); -1 when the press does nothing (the button is off).
+        public static int Step(UiGarrisonLine l, int delta)
+        {
+            int to = l.wanted + delta;
+            return to < 0 || to > l.max ? -1 : to;
+        }
+
+        public static GarrisonOrder Order(int barracksId, UiGarrisonLine l, int delta)
+        {
+            int to = Step(l, delta);
+            return to < 0 ? null : new GarrisonOrder { id = barracksId, unit = l.unit, count = to };
+        }
+
+        // "30 wood still to come, 10 coal still to come", or "Full" when nothing is missing (the bridge's numbers, per item).
+        public static string ToCome(IDictionary<string, int> missing, Func<string, string> itemName)
+        {
+            var parts = new List<string>();
+            foreach (var kv in missing) if (kv.Value > 0) parts.Add(kv.Value + " " + itemName(kv.Key) + " still to come");
+            return parts.Count == 0 ? "Full" : string.Join(", ", parts);
+        }
+    }
+}

@@ -56,6 +56,13 @@ namespace Hollowtide.UI
         public string idle;    // why it does nothing (sim Building.Idle, an IdleReason name), null or "None" when working
         public bool hasRally;
         public Vector2 rally;
+        // A garrison barracks (FTT-311; the bridge fills these from the snapshot, never worked out on the screen): one line per kind of its list
+        // (wanted, most, alive here, fire level it opens at), the fish counted in the last minute and how many soldiers that feeds, and what is
+        // still to come per item to reach the wanted numbers. garrison false: an old barracks, none of these is read.
+        public bool garrison;
+        public List<UiGarrisonLine> garrisonLines = new List<UiGarrisonLine>();
+        public int fishLastMinute, fishFeeds, garrisonAlive;
+        public Dictionary<string, int> garrisonToCome = new Dictionary<string, int>();
         // How well a tower is fed, 0 to 100: shots the belt delivers against shots it could fire.
         // Negative when the sim does not say.
         public float fedPercent = -1f;
@@ -534,6 +541,7 @@ namespace Hollowtide.UI
     public sealed class SkipTutorial : UiCommand { }
     public sealed class StartRealGame : UiCommand { }
     public sealed class RebuildAll : UiCommand { public List<int> ids = new List<int>(); }   // every ruin of a box selection at once (sim, 9 Nov); perId answers
+    public sealed class SetGarrisonWanted : UiCommand { public int id; public string unit; public int count; }   // FTT-311: how many of one garrison kind a barracks keeps (sim SetGarrisonWanted)
     public sealed class Rebuild : UiCommand { public int id; }   // a ruin back to a working building, normal cost   // spend wood from the pile, the fire goes up one level
 
     // Admin commands (CONTRACT.md section 4): real sim commands, sent from the admin panel.

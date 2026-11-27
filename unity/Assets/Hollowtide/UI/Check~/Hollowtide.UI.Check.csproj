@@ -40,6 +40,7 @@
     <Compile Include="../Scripts/LightWords.cs" />
     <Compile Include="../Scripts/GroupPlan.cs" />
     <Compile Include="../Scripts/BeltRuinPlan.cs" />
+    <Compile Include="../Scripts/BarracksCardPlan.cs" />
     <Compile Include="../Scripts/TechPlan.cs" />
     <Compile Include="../Scripts/WoodPay.cs" />
     <Compile Include="../Scripts/PricePlan.cs" />

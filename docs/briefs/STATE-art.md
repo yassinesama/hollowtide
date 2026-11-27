@@ -202,3 +202,13 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 - New rule one_model in make things: a building's model files (own and steps) must be in Art/Feel once.
 - Handed on: the live page repack (pack_live_models.py still reads the retired files) is the pages worker's; the old part words in Looks.json are world's (told). Unity makes the .meta files of the new files on its next import.
 - Pictures (not in git): docs/playtest/2026-11-27-scaffolds, game_30_* and game_40_* from the game camera's own distances; on the card.
+- The 8 .meta files Unity made for the scaffold files were committed later (5dfb22f4); the elevator's 16 too (aa528d73). Commit the .meta files as soon as Unity has made them: the gate needs them.
+
+## Card FTT-401 gatherer-rich-look (27 Nov): the camp and mine rebuilt beside their resource, ballista level (in review, waits for his yes)
+- He rejected the scaffolds ("everything is wrong"); his references: docs/art/reference/his-lumber-reference, his-stone-reference, his-mine-junction-reference (27 Nov). His bar: the ballista ("a lot of details, animations").
+- Script: docs/art/gatherers/build_rich.py (headless; borrows the stage and swing_parts from build_gatherers.py). Its header is the contract for world: parts, pivots, what each motion does. Pictures in docs/art/gatherers/pics-rich2 (in git): rest and work four sides, game camera at 30 m, steps.png, ores.png, beside_reference_*.png.
+- The building stands BESIDE its resource (a tile touching one of its four sides). A crane (_turn, _reel, _rope, _hook) on a turning mast faces the resource and pulls it in; the work happens at the building.
+- His notes 27 Nov: the axe and the pick hang low on a stand, the haft level at the blow with the head square to it, striking a log / a chunk lying on the ground in front. The mine shows what it mines: chunk, ore, bin load and crate heaps come once per item a rock gives (stone, iron_ore, coal, copper, silver), named mine_<part>_<item>; world shows the nearest node's.
+- Steps: the building takes the step's material (FRAME maps plus the slats); goods (logs, chocks, stones, bucket) and tools stay as they are.
+- NOT exported yet: the lead holds the export until his yes. RICH_EXPORT=<folder> writes all eight files; they replace the scaffolds in Art/Feel/gatherers under the same names (under the build lock), then make things.
+- Dropped: CC0 free parts (KayKit, Quaternius) assembled in Blender looked worse than the oak kit; the parts are downloaded in vendor/polypizza-gatherers with SOURCES.txt.

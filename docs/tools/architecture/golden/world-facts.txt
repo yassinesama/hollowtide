@@ -708,6 +708,7 @@ Buildings/barracks_iron.png
 Buildings/barracks_stone.png
 Buildings/belt.png
 Buildings/belt_bridge.png
+Buildings/belt_elevator.png
 Buildings/belt_filter.png
 Buildings/belt_gate.png
 Buildings/belt_iron.png
@@ -731,6 +732,7 @@ Buildings/fishery_stone.png
 Buildings/flame_tower.png
 Buildings/fletcher.png
 Buildings/forge.png
+Buildings/forge_iron.png
 Buildings/forge_stone.png
 Buildings/frost_tower.png
 Buildings/gate.png
@@ -743,6 +745,7 @@ Buildings/kiln.png
 Buildings/lumber_camp.png
 Buildings/lumber_camp_stone.png
 Buildings/mason.png
+Buildings/mason_iron.png
 Buildings/mason_stone.png
 Buildings/mine.png
 Buildings/mine_stone.png

@@ -485,7 +485,7 @@ namespace Hollowtide.View
                 if (n.Kind < 0) continue;
                 s.NodeId[nc] = n.Id; s.NodeKind[nc] = st.NodeKindName(n.Kind); s.NodeX[nc] = n.Pos.x; s.NodeY[nc] = n.Pos.y;
                 s.NodeRadius[nc] = n.Radius; s.NodePurity[nc] = n.Purity; s.NodeAmount[nc] = (int)n.Remaining;
-                s.NodeMaxAmount[nc] = n.MaxAmount > 0 ? n.MaxAmount : n.Initial; s.NodeUnlimited[nc] = sim.World.Unlimited(n.Kind); s.NodeMines[nc] = minesOn[slot];
+                s.NodeMaxAmount[nc] = n.MaxAmount > 0 ? n.MaxAmount : n.Initial; s.NodeUnlimited[nc] = sim.World.Unlimited(n.Kind); s.NodeMines[nc] = minesOn[slot]; s.NodeShare[nc] = s.NodeUnlimited[nc] || s.NodeMaxAmount[nc] <= 0 ? 1f : Math.Min(1f, Math.Max(0f, n.Remaining / s.NodeMaxAmount[nc]));   // FTT-371
                 nodeSig = unchecked(nodeSig * 31 + n.Id);
                 s.NodeLeft[nc++] = n.Initial > 0 ? Math.Max(0f, n.Remaining / n.Initial) : 1f;
             }

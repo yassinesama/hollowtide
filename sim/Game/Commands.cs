@@ -650,7 +650,7 @@ namespace Hollowtide.Game
         AttackWindup = CoreEvents.AttackWindup, // Id enemy, Kind its kind, Other wind-up length in ticks, Pos its target: play the wind-up, the hit lands when it ends
         NodeRegrown = CoreEvents.NodeRegrown, // Id node, Kind item, Pos node: a bare tree has wood again (it blocks the way again)
         NodeRemoved = CoreEvents.NodeRemoved, // Id node, Kind item, Pos node: the tree is gone, take its model away
-        NodeSprouted = CoreEvents.NodeSprouted, // Id the new node, Kind item, Pos node: a grove grew a tree, it blocks its tile at once
+        NodeSprouted = CoreEvents.NodeSprouted, NodePulled = World.EventNodePulled, // NodePulled (FTT-371): Id the node, Kind item, Other the gatherer, Pos its new spot under the gatherer. NodeSprouted: Id the new node, Kind item, Pos node: a grove grew a tree, it blocks its tile at once
         BuildStarted = CoreEvents.BuildStarted, // Id the thing, Kind its building or wall kind (-1 belt or fork), Other 1 a bridge tile (so on every site event), Amount seconds, Pos: a frame stands, read State.BuildProgress(Id)
         BuildDone = CoreEvents.BuildDone,       // Id, Kind, Pos: the frame became the real thing
         TakeDownStarted = CoreEvents.TakeDownStarted, // Id (a tree too: Kind its item), Kind, Amount seconds, Pos: it keeps working, read State.TakeDownProgress(Id)

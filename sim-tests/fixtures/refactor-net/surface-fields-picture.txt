@@ -225,6 +225,7 @@ Int32 NodeMineCap
 Int32[] NodeMines
 Single[] NodePurity
 Single[] NodeRadius
+Single[] NodeShare
 Int32 NodeSig
 Boolean[] NodeUnlimited
 Single[] NodeX

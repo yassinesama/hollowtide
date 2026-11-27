@@ -3937,6 +3937,7 @@ NodeMineCap = 4
 NodeMines = 8192 values, hash 7666088454289735292
 NodePurity = 8192 values, hash 699520324643548696
 NodeRadius = 8192 values, hash 94321715304692192
+NodeShare = 8192 values, hash 16133772698277347558
 NodeSig = 1345896830
 NodeUnlimited = 8192 values, hash 15370878094262210457
 NodeX = 8192 values, hash 4624105773300004857

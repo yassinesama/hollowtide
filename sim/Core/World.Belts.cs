@@ -24,7 +24,7 @@ namespace Hollowtide.Core
                                 if (bare && (Tick + s) % SimTime.TicksPerSecond == 0) b.NodeSlot = CircleNode(b.Pos, FootRadius(b), k.WorkRadius, b.NodeKind, out _, out _);
                                 if (b.NodeSlot < 0 || !Nodes.IsAlive(b.NodeSlot)) { b.Stall = StallReason.NodeEmpty; break; }
                             }
-                            if (b.NodeSlot < 0) { b.Stall = StallReason.NodeEmpty; break; }
+                            if ((Tick + s) % SimTime.TicksPerSecond == 0) PullNode(ref b, k, events); if (b.NodeSlot < 0) { b.Stall = StallReason.NodeEmpty; break; }   // FTT-371: a bare node pulls the next one onto its spot
                             ref Node n = ref Nodes.items[b.NodeSlot];
                             b.Stall = n.Remaining < 1f ? StallReason.NodeEmpty : b.OutTotal >= k.OutputCap ? StallReason.OutputFull : StallReason.None;
                             // Waiting with its item: the next one starts from nothing once that one leaves (a full cycle, its usual spacing).

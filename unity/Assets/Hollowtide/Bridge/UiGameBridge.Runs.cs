@@ -153,6 +153,8 @@ namespace Hollowtide.Bridge
             + (ContentSource.BadFiles.Count > 0 ? ", COULD NOT READ " + string.Join(", ", ContentSource.BadFiles) + " (built copy used)" : "");
         public string SimCommit => Hollowtide.Bridge.BuildStamp.Sim;
         public string ContentCommit => Hollowtide.Bridge.BuildStamp.Content;
+        // FTT-355: the game in progress runs on live numbers (ContentCommit is then the live file's), for the screens' version line
+        public bool LiveNumbers => ContentSource.LiveStamp != null;
         public float LoadProgress => SaveResume.Progress;
         // The Continue panel's numbers (13 Nov night): the tick reached and the tick to reach, "state" or "replay", and why a full
         // replay (the state's refusal in its words). Read any time; zeros when idle.

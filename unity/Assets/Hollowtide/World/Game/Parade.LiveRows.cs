@@ -54,17 +54,16 @@ namespace Hollowtide.World
             Check("(a) the runner has file a's life", Running() == lifeA && lifeA != builtIn, $"running {Running()}, file a {lifeA}, built-in {builtIn}");
             Check("(a) the log says live rows in use", said.Any(l => l.StartsWith("content: live rows in use")), string.Join(" | ", said));
             Check("(a) the stamp says live numbers", BuildStamp.Text.Contains("live numbers"), BuildStamp.Text);
-            Photo(Path.Combine(dir, "a-live-numbers.png"));
-            yield return new WaitForSeconds(0.5f);
 
             // (c) saved on file a; another good file arrives; Continue keeps file a's numbers
             bool left = false;
             ui.SaveAndLeave(() => left = true);
             yield return WaitFor(() => left, 10f);
+            yield return StampShot(Path.Combine(dir, "a-live-numbers.png"));   // the menu's version line, on file a's game
             Check("(c) the save keeps its live rows", File.Exists(SaveSlot.LivePath), SaveSlot.LivePath);
             if (File.Exists(fileB)) ContentSource.GiveLiveText(File.ReadAllText(fileB));
             UiGameBridge.Saved = SaveSlot.Load(ContentSource.SaveContent());
-            Check("(c) the save is offered", UiGameBridge.Saved != null, "no save found");
+            Check("(c) the save is offered", UiGameBridge.Saved != null, UiGameBridge.Saved != null ? $"the save of {UiGameBridge.Saved.MapName}, night {UiGameBridge.Saved.Night}, tick {UiGameBridge.Saved.EndTick}" : "no save found");
             if (UiGameBridge.Saved != null)
             {
                 bool resumed = false;
@@ -84,8 +83,25 @@ namespace Hollowtide.World
             Check("(b) the runner has the built-in life", Running() == builtIn, $"running {Running()}, built-in {builtIn}");
             Check("(b) the log says why the file was refused", said.Any(l => l.StartsWith("content: live rows refused")), string.Join(" | ", said));
             Check("(b) the stamp says content", !BuildStamp.Text.Contains("live numbers") && BuildStamp.Text.Contains("content "), BuildStamp.Text);
-            Photo(Path.Combine(dir, "b-content.png"));
-            yield return new WaitForSeconds(0.5f);
+            left = false; ui.SaveAndLeave(() => left = true);
+            yield return WaitFor(() => left, 10f);
+            yield return StampShot(Path.Combine(dir, "b-content.png"));   // the menu's version line, on the built-in game
+        }
+
+        // The stamp up close (the lead's ask on build 26: the picture was taken under the "Building the world" cover): once no cover is up, the
+        // bottom left corner of the screen, where the menu writes its version line (sim and content), cut from a full size picture.
+        IEnumerator StampShot(string path)
+        {
+            yield return WaitFor(() => !UiGameBridge.WorldLoading && !SimRunner.Starting, 30f);
+            FrameCap.Stir(); yield return null; yield return null;
+            yield return new WaitForEndOfFrame();
+            var full = ScreenCapture.CaptureScreenshotAsTexture();
+            int w = Mathf.Max(1, Mathf.RoundToInt(full.width * 0.45f)), h = Mathf.Max(1, Mathf.RoundToInt(full.height * 0.10f));
+            var corner = new Texture2D(w, h, TextureFormat.RGB24, false);
+            corner.SetPixels(full.GetPixels(0, 0, w, h)); corner.Apply();
+            File.WriteAllBytes(path, corner.EncodeToPNG());
+            Object.Destroy(full); Object.Destroy(corner);
+            Debug.Log($"parade {scene}: stamp picture {path} ({w} x {h}), the stamp reads: {BuildStamp.Text}");
         }
     }
 }

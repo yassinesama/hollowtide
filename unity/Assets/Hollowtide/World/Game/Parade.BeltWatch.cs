@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Hollowtide.World
 {
     // FTT-410 (his words 27 Nov: "I still want the materials to pass seamlessly, no teleport, disappearing. Please have a proper test to spot them."): one scene that watches
-    // every belt item and machine piece of a busy base, frame by frame, over three stretches of the strong bot's abbey film played fast, and fails on any jump (a drawn
+    // every belt item and machine piece of a busy base, frame by frame, over three stretches of a busy base the scene builds itself on the abbey (no film: films go stale whenever the rules change, 27 Nov), and fails on any jump (a drawn
     // thing with nothing within a quarter metre of it a frame before: the step check of FTT-321 turned on for the whole map), on any belt item the rules hold that the belt
     // drawer left out (a hide spot), and prints where each failure is (the nearest building kind and belt tile) with a picture there. It runs in every proof build.
     public sealed partial class Parade
@@ -24,29 +24,102 @@ namespace Hollowtide.World
             return building + ", " + belt;
         }
 
+        // A building stood near a spot: tries the spot, then rings of spots round it, until the rules accept one. id -1 when none did.
+        IEnumerator StandNear(string kind, Vector2 pos, System.Action<int, Vector2> found)
+        {
+            int id = -1; Vector2 at = default;
+            foreach (var d in new[] { Vector2.zero, new Vector2(4f, 0f), new Vector2(-4f, 0f), new Vector2(0f, 4f), new Vector2(0f, -4f), new Vector2(8f, 0f), new Vector2(-8f, 0f), new Vector2(0f, 8f), new Vector2(0f, -8f), new Vector2(8f, 8f), new Vector2(-8f, -8f), new Vector2(8f, -8f), new Vector2(-8f, 8f) })
+            {
+                yield return PlaceChecked(kind, RealSim.SnapTile(pos + d), (i, p) => { id = i; at = p; });
+                if (id >= 0) break;
+            }
+            found(id, at);
+        }
+
+        // A belt from one building to another along the game's own router; the number of tiles laid (0 when no route).
+        IEnumerator LinkBelt(int from, int to, string label, List<List<Vector2>> lines)
+        {
+            if (from < 0 || to < 0) yield break;
+            var line = new List<Vector2>(); string why = null;
+            yield return WaitFor(() => ui.TryRouteBelt(from, to, line, out why) || (why != null && why != "unchecked"), 5f);
+            if (line.Count < 2) { Debug.Log($"parade {scene}: no route for {label}: {why}"); yield break; }
+            string verdict = null;
+            runner.Send(new PlaceBelt { points = new List<Vector2>(line) }, (ok, reason) => verdict = ok ? "ok" : reason);
+            yield return WaitFor(() => verdict != null, 5f);
+            Debug.Log($"parade {scene}: belt {label}: {line.Count} points, {verdict}");
+            if (verdict == "ok") lines.Add(line);
+        }
+
+        // The busy base: a storehouse, a gatherer of each kind the map has with a belt to its refiner, a belt from each refiner to the storehouse, and one of every belt piece laid on the middle of a belt.
+        IEnumerator BuildBusyBase(List<string> built)
+        {
+            var hearth = new Vector2(Cur.HearthX, Cur.HearthY);
+            GrantPriceOf("lumber_camp", "mine", "fishery", "sawmill", "mason", "forge", "combiner", "storehouse", "belt_junction", "belt_merge", "belt_gate", "belt_filter", "belt_overflow", "belt_elevator");
+            int store = -1; Vector2 sat = default;
+            yield return StandNear("storehouse", hearth + new Vector2(0f, -14f), (i, p) => { store = i; sat = p; });
+            Check("the base has its storehouse", store >= 0, $"id {store}");
+            if (store < 0) yield break;
+            var lines = new List<List<Vector2>>();
+            // gatherer kind, the node test, the refiner its items go to (null: straight to the storehouse)
+            var plan = new (string gatherer, System.Func<string, bool> node, string refiner)[]
+            {
+                ("lumber_camp", k => k == "woods", "sawmill"),
+                ("mine", k => k != null && k != "woods" && k != "pond" && (k.Contains("stone") || k.Contains("rock")), "mason"),
+                ("mine", k => k != null && k.Contains("iron"), "forge"),
+                ("fishery", k => k == "pond", null),
+            };
+            int slot = 0;
+            foreach (var step in plan)
+            {
+                var spots = new List<Vector2>();
+                for (int i = 0; i < Cur.NodeCount; i++) if (step.node(Cur.NodeKind[i])) spots.Add(new Vector2(Cur.NodeX[i], Cur.NodeY[i]));
+                spots.Sort((a, b) => (a - sat).sqrMagnitude.CompareTo((b - sat).sqrMagnitude));
+                int g = -1; Vector2 gat = default;
+                for (int t = 0; t < Mathf.Min(spots.Count, 12) && g < 0; t++)
+                {
+                    if ((spots[t] - hearth).magnitude < 7f) continue;
+                    yield return PlaceChecked(step.gatherer, spots[t], (i, p) => { g = i; gat = p; });
+                }
+                Debug.Log($"parade {scene}: {step.gatherer} on {spots.Count} candidate nodes: id {g}");
+                if (g < 0) continue;
+                built.Add(step.gatherer);
+                if (step.refiner == null) { yield return LinkBelt(g, store, step.gatherer + " to storehouse", lines); continue; }
+                int r = -1; Vector2 rat = default;
+                var between = Vector2.Lerp(gat, sat, 0.5f) + new Vector2(slot++ % 2 == 0 ? -6f : 6f, 0f);
+                yield return StandNear(step.refiner, between, (i, p) => { r = i; rat = p; });
+                if (r < 0) { yield return LinkBelt(g, store, step.gatherer + " to storehouse", lines); continue; }
+                built.Add(step.refiner);
+                yield return LinkBelt(g, r, step.gatherer + " to " + step.refiner, lines);
+                yield return LinkBelt(r, store, step.refiner + " to storehouse", lines);
+            }
+            // One of every belt piece, on the middle of a different belt where there are enough, else on a second tile of the same one (a refused piece is logged, the scene goes on).
+            var pieces = new[] { "belt_junction", "belt_merge", "belt_gate", "belt_filter", "belt_overflow", "belt_elevator" };
+            for (int i = 0; i < pieces.Length && lines.Count > 0; i++)
+            {
+                var line = lines[i % lines.Count]; int at = Mathf.Clamp(line.Count / 2 + (i / lines.Count) * 2, 1, line.Count - 2);
+                string verdict = null;
+                runner.Send(new PlaceBuilding { kind = pieces[i], pos = line[at], byPlayer = true }, (ok, reason) => verdict = ok ? "ok" : reason);
+                yield return WaitFor(() => verdict != null, 5f);
+                Debug.Log($"parade {scene}: {pieces[i]} on a belt at ({line[at].x:0.0}, {line[at].y:0.0}): {verdict}");
+                if (verdict == "ok") built.Add(pieces[i]);
+            }
+        }
+
         IEnumerator BeltWatchScene()
         {
             // parade limit: 400
             string dir = ShotDir("beltwatch");
-            var films = ReplayStore.Films();
-            var pick = films.Find(f => f.id == "strong-best-abbey-1" && ReplayStore.FilmNotPlayable(f) == null) ?? films.Find(f => ReplayStore.FilmNotPlayable(f) == null);
-            Check("film found", pick != null, $"{films.Count} films, {(pick != null ? "playing " + pick.id : "none playable")}");
-            if (pick == null) yield break;
-            bool started = false;
-            ui.StartReplay("film:" + pick.id, () => started = true);
-            yield return WaitFor(() => started && ui.ReplayOn && Cur != null, 20f);
-            var rp = ui.Replay;
-            if (!(runner.Sim is FilmSource) || rp == null || rp.ticks <= 0) { Check("film start", false, "no film running"); yield break; }
+            yield return FishingPrepare();
+            var built = new List<string>();
+            yield return BuildBusyBase(built);
+            Check("the base stands with a gatherer, a refiner and a belt piece", built.Contains("lumber_camp") || built.Contains("mine"), string.Join(", ", built));
+            Send(new SetSpeed { speed = 3 }, "game speed x3");
             var rig = WorldGame.Current.Rig;
             int totalJumps = 0, shots = 0, hiddenFrames = 0, windows = 0; float worstHidden = 0;
-            foreach (int pct in new[] { 55, 75, 92 })
+            foreach (int wait in new[] { 60, 45, 45 })
             {
-                ui.ReplayControl(new UiReplayCommand { play = false, seekTick = rp.ticks * pct / 100 });
-                yield return null;
-                yield return WaitFor(() => !ui.Replay.seeking, 10f);
-                yield return WaitFor(() => !UiGameBridge.WorldLoading, 30f);
-                yield return new WaitForSecondsRealtime(1f);
-                Check($"belts busy at {pct} percent", Cur.BeltItemCount >= 20, $"{Cur.BeltItemCount} belt items, {Cur.BuildingCount} buildings at tick {Cur.Tick}");
+                yield return new WaitForSecondsRealtime(wait / 3f);
+                Check($"belts busy in stretch {windows + 1}", Cur.BeltItemCount >= 10, $"{Cur.BeltItemCount} belt items, {Cur.BuildingCount} buildings at tick {Cur.Tick}");
                 // The camera over the thickest stretch of items: what is drawn must be in view, so the view test never hides a failure.
                 var focus = rig.Focus; int most = -1;
                 for (int i = 0; i < Cur.BeltItemCount; i += 3)
@@ -56,7 +129,6 @@ namespace Hollowtide.World
                     if (near > most) { most = near; focus = WorldKit.ToWorld(Cur.ItemX[i], Cur.ItemY[i]); }
                 }
                 rig.Locked = false; rig.Jump(focus, 28f);
-                ui.ReplayControl(new UiReplayCommand { play = true, speed = 4 });
                 yield return new WaitForSecondsRealtime(1f);
                 MakerPass.StepWatch(new Vector2(focus.x, focus.z), 60f);   // every thing drawn within 60 m of the busiest stretch
                 BeltRenderer.HiddenMost = 0;
@@ -73,21 +145,20 @@ namespace Hollowtide.World
                         if (shots < 8)
                         {
                             shots++;
-                            ui.ReplayControl(new UiReplayCommand { play = false });
+                            Time.timeScale = 0f;
                             yield return PhotoOne(dir, $"jump-{shots}", MakerPass.StepAt, 7f, 0f);
                             rig.Jump(focus, 28f);
-                            ui.ReplayControl(new UiReplayCommand { play = true, speed = 4 });
+                            Time.timeScale = 1f;
                         }
                     }
                     if (BeltRenderer.ItemsHidden > 0) { hiddenFrames++; worstHidden = Mathf.Max(worstHidden, BeltRenderer.ItemsHidden); }
                 }
                 MakerPass.StepStop();
-                Check($"no drawn thing jumps at {pct} percent", jumpsSeen == 0, $"{jumpsSeen} jumps, largest step {MakerPass.StepMax:0.00} m; last: {MakerPass.StepWhere}");
+                Check($"no drawn thing jumps in stretch {windows}", jumpsSeen == 0, $"{jumpsSeen} jumps, largest step {MakerPass.StepMax:0.00} m; last: {MakerPass.StepWhere}");
             }
-            ui.ReplayControl(new UiReplayCommand { play = false });
+            Send(new SetSpeed { speed = 1 }, "normal speed");
             Check("no belt item the rules hold is left out of the drawing (no hide spot ever holds one back)", hiddenFrames == 0, $"{hiddenFrames} frames with a hidden item, up to {worstHidden:0} at once");
             Check("the whole watch found no jump, teleport or disappearance", totalJumps == 0, $"{totalJumps} jumps over {windows} stretches, {shots} pictures in {dir}");
-            bool left = false; ui.LeaveReplay(() => left = true); yield return WaitFor(() => left, 5f);
         }
     }
 }

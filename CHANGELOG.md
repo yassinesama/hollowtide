@@ -1,3 +1,9 @@
+## 2026-11-27
+
+**Shipped**
+- Fish, a pond on the abbey and the fishing machine's row (FTT-313, session yassineboujida, his "have the fishing ponds added to the map, just 1 is ok, and have fish added as a material"). The item fish (level 2, raw), the node kind pond (a fish every 6 s) and the building fishery shown as Fishing machine (a gather building: level 2, 2 by 2 tiles, 120 wood and 20 planks, no letter key), all rows from the proposal file. The abbey maker (content/hand_maps.py ABBEY_PONDS) puts one pond at (10, 13), 3 tiles across, about 20 walking tiles north east of the fire, off both roads and clear of the trees, with room for four machines. The map picture draws ponds in blue. Proof: sim-tests/Game/FishingMachineTests.cs on live content (one machine puts 10 fish a minute on its belt; a fifth on the same pond is refused).
+- Gotcha (FTT-313): the four on one pond limit is the rules' general minesPerDeposit (4), not a word of the fishery row; the hero has one gather time for everything (0.5 s), so the proposal's 1.0 s for hero fishing has no row yet (card barracks-rules). The building matrix test tried every gather kind on the first map, which has no pond; it now tries a kind whose node is not there on the abbey. The two icons (fish, fishery) need a Unity run.
+
 ## 2026-11-26
 
 **Shipped**

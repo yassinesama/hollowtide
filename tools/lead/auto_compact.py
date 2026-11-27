@@ -15,8 +15,6 @@ import sys
 
 PREFIXES = ("feed-the-towers-", "shift-", "board-builder")
 SKIP = ("feed-the-towers-lead",)
-# His order 27 Nov: "compact cores whenever you can": the rules workers are compacted from a lower size.
-LOW = {"feed-the-towers-core": 100, "feed-the-towers-core2": 100}
 
 
 def run(cmd):
@@ -37,7 +35,7 @@ def main():
     if "--min-k" in sys.argv:
         min_k = int(sys.argv[sys.argv.index("--min-k") + 1])
     for name, k, status in sessions():
-        if not name.startswith(PREFIXES) or name in SKIP or k < LOW.get(name, min_k):
+        if not name.startswith(PREFIXES) or name in SKIP or k < min_k:
             continue
         if status != "idle":
             print(f"{name} {k}k {status}: left, not idle")

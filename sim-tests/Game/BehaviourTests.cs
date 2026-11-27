@@ -166,8 +166,8 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_lumber_camp_moves_on_to_the_next_tree_in_its_circle_by_itself()
         {
-            // Since the work circle (4 Nov): the bot no longer has to move a camp whose tree runs dry.
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { MaxRing = 0 });
+            // Since the work circle (4 Nov): the bot no longer has to move a camp whose tree runs dry. FTT-371: the circle camp, before rules 146.
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { MaxRing = 0, Rules = World.RulesOnNode - 1 });
             var bot = new Bot(sim);
             for (int i = 0; i < 20 * 60; i++) { bot.Step(); sim.Tick(); }
             int camp = -1;
@@ -192,7 +192,8 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_bot_class_in_the_game_assembly_plays_a_day_at_ring_zero()
         {
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { MaxRing = 0 });
+            // FTT-371: the first map's hand layout puts its camps beside the trees; from rules 146 the bot plays its generic plan there (slower to start)
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { MaxRing = 0, Rules = World.RulesOnNode - 1 });
             var bot = new Bot(sim, bossLane: true, feedByHand: true);
             for (int i = 0; i < 20 * 180; i++) { bot.Step(); sim.Tick(); }   // 19 Nov night: a sawmill first now (the junction costs a plank)
             Assert.True(bot.Log.Any(l => l.Contains("arrow_tower")), string.Join(" | ", bot.Log));

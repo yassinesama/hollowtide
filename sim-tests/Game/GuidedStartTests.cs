@@ -73,7 +73,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = G.Content();
             c.Tutorial = JObject.Parse(Guided);
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json"));
-            return Hollowtide.Game.Sim.Create(map, c, 3, new SimOptions { Tutorial = true, GuidedGame = game, IgnoreFog = true, CrowdSpacingScale = 1f });
+            return Hollowtide.Game.Sim.Create(map, c, 3, new SimOptions { Tutorial = true, GuidedGame = game, IgnoreFog = true, CrowdSpacingScale = 1f, Rules = World.RulesOnNode - 1 }   /* FTT-371: this scripted tutorial puts its camp beside the trees, the circle camp before rules 146 */);
         }
 
         static void Until(Hollowtide.Game.Sim sim, string stepId, int seconds)
@@ -297,7 +297,7 @@ namespace Hollowtide.Sim.Tests.Game
   ]}]}";
             var c = G.Content();
             c.Tutorial = JObject.Parse(json);
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, Rules = World.RulesOnNode - 1 });   // FTT-371: its camp beside the trees
             sim.Tick();
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-7, 9), 0)).Ok);
             Until(sim, "camp2", 10);
@@ -881,7 +881,7 @@ namespace Hollowtide.Sim.Tests.Game
   ]}]}";
             var c = G.Content();
             c.Tutorial = JObject.Parse(json);
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, Rules = World.RulesOnNode - 1 });   // FTT-371: its camp beside the trees
             sim.Tick();
             Assert.Null(sim.State.Tutorial.DemoKind);
             int camp = PlaceNear(sim, "lumber_camp", new Vec2(-7, 13), r => r.Warning == null);
@@ -1020,7 +1020,7 @@ namespace Hollowtide.Sim.Tests.Game
   ""steps"": [{""id"": ""camp"", ""allow"": [""place:lumber_camp""], ""pass"": {""trigger"": ""buildingPlaced"", ""kind"": ""lumber_camp"", ""count"": 3}, ""then"": {""do"": ""openRealGame""}}]}]}";
             var c = G.Content();
             c.Tutorial = JObject.Parse(json);
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, Rules = World.RulesOnNode - 1 });   // FTT-371: its camp beside the trees
             sim.Tick();
             int wood = sim.State.ItemIndex("wood");
             Assert.Equal(100, sim.World.PileOf(wood));
@@ -1063,7 +1063,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             c.Tutorial = JObject.Parse(Missions);
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, Rules = World.RulesOnNode - 1 });   // FTT-371: its camp beside the trees
             var v = sim.State.Tutorial;
             sim.Tick();
             Assert.Equal(("Build 2 camps", 0, 2, 0), (v.MissionText, v.MissionCount, v.MissionTotal, v.Mission));

@@ -45,7 +45,7 @@ namespace Hollowtide.Game
             o.MaxRing = log.Ring;
             o.Tutorial = log.Tutorial;
             o.GuidedGame = log.GuidedGame;
-            o.GuidedId = log.GuidedId;
+            o.GuidedId = log.GuidedId; if (log.Rules > 0) o.Rules = log.Rules;   // FTT-371: what stands at load stands under the rules it was begun under
             var sim = Create(map, content, log.Seed, o);
             sim.World.LegacyBeltJoins = log.LegacyBelts;                    // 12 Nov: an old game replays with the joins it was built with...
             sim.beganUnderOldBelts = log.LegacyBelts;

@@ -2,7 +2,7 @@
 the barracks, and with no tower at all. Plays each case through `make style-night` (which holds the build lock) with the STYLE_BARRACKS options
 (tools/headless/StyleBase.cs), reads its "result:" and "balance:" lines and prints one table row per case.
 
-Usage: python3 -I content/barracks_balance.py [--nights 2,5,8] [--out <markdown file>]
+Usage: python3 -I content/barracks_balance.py [--nights 2,5,8] [--cases 1,2] [--out <markdown file>]
 Cases per night: towers alone (STYLE_BARRACKS=0), towers and barracks with the pond's 40 fish a minute, the same with 10 (one fishing machine),
 and barracks alone (no tower, 40 fish). The wave of a night is the abbey's own row for it, played on a copy of the abbey that opens at night."""
 import json
@@ -24,6 +24,7 @@ def main():
     args = sys.argv[1:]
     nights = [int(n) for n in (args[args.index("--nights") + 1] if "--nights" in args else "2,5,8").split(",")]
     out_path = args[args.index("--out") + 1] if "--out" in args else None
+    pick = [int(i) for i in args[args.index("--cases") + 1].split(",")] if "--cases" in args else list(range(len(CASES)))   # indexes into CASES, e.g. --cases 1 for towers + barracks with 40 fish
     work = os.path.join(ROOT, "tmp", "barracks-balance")
     os.makedirs(work, exist_ok=True)
     abbey = json.load(open(os.path.join(HERE, "maps", "abbey.json")))
@@ -39,7 +40,7 @@ def main():
         wave = os.path.join(work, f"night{n}.json")
         json.dump(night, open(wave, "w"))
         layout = os.path.join(HERE, "his-bases-priced", f"n{n}.json")
-        for label, extra in CASES:
+        for label, extra in [CASES[i] for i in pick]:
             while subprocess.run(["bash", os.path.join(ROOT, "tools", "quiet.sh")], capture_output=True).returncode != 0:   # make style-night refuses beside another heavy run (a build, his game): wait for it
                 time.sleep(30)
             env = dict(os.environ, **extra)

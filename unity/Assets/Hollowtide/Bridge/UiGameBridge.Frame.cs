@@ -657,7 +657,7 @@ namespace Hollowtide.Bridge
         {
             while (st.beltGaps.Count < s.GapCount) st.beltGaps.Add(new UiBelt());
             if (st.beltGaps.Count > s.GapCount) st.beltGaps.RemoveRange(s.GapCount, st.beltGaps.Count - s.GapCount);
-            for (int i = 0; i < s.GapCount; i++) { st.beltGaps[i].from = new Vector2(s.GapFromX[i], s.GapFromY[i]); st.beltGaps[i].to = new Vector2(s.GapToX[i], s.GapToY[i]); }
+            for (int i = 0; i < s.GapCount; i++) { st.beltGaps[i].from = new Vector2(s.GapFromX[i], s.GapFromY[i]); st.beltGaps[i].to = new Vector2(s.GapToX[i], s.GapToY[i]); st.beltGaps[i].id = s.GapId[i]; st.beltGaps[i].tier = s.GapTier[i]; st.beltGaps[i].bridge = s.GapBridge[i]; }
             st.wallGaps.Clear();
             for (int i = 0; i < s.WallGapCount; i++) st.wallGaps.Add(new Vector2(s.WallGapX[i], s.WallGapY[i]));
             int n = 0;

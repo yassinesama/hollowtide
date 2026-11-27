@@ -265,7 +265,7 @@ namespace Hollowtide.World
                 }
                 var rot = (dir.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(dir) : Quaternion.identity) * look.Turn;
                 var drawnAt = WorldKit.ToWorld(x, y, height);
-                MakerPass.StepNote(drawnAt);   // FTT-321: the step check sees every drawn belt item
+                MakerPass.StepNote(drawnAt, "belt " + (ItemNames != null && k < ItemNames.Count ? ItemNames[k] : k.ToString()));   // FTT-321: the step check sees every drawn belt item
                 if (beds.Count > 0) NoteEntry(new Vector2(x, y), k, drawnAt);
                 batches[k].Add(Matrix4x4.TRS(drawnAt, rot, look.Scale * ItemScale));
             }

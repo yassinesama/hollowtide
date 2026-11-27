@@ -377,19 +377,21 @@ namespace Hollowtide.World
         static bool stepOn; static Vector2 stepCentre; static float stepRadius;
         static int stepFrame = -1;
         static readonly List<Vector3> stepNow = new List<Vector3>(), stepPrev = new List<Vector3>();
+        static readonly List<string> stepNowTag = new List<string>(), stepPrevTag = new List<string>();
+        static int stepLogged;   // one log line per jump, the first 30 of a watch
 
         public static void StepWatch(Vector2 centre, float radius)
         {
-            stepOn = true; stepCentre = centre; stepRadius = radius; StepJumps = 0; StepMax = 0f; StepWhere = ""; stepNow.Clear(); stepPrev.Clear(); stepFrame = -1;
+            stepOn = true; stepCentre = centre; stepRadius = radius; StepJumps = 0; StepMax = 0f; StepWhere = ""; stepNow.Clear(); stepPrev.Clear(); stepNowTag.Clear(); stepPrevTag.Clear(); stepLogged = 0; stepFrame = -1;
         }
         public static void StepStop() { stepOn = false; }
 
-        public static void StepNote(Vector3 p)
+        public static void StepNote(Vector3 p, string tag = "piece")
         {
             if (!stepOn) return;
             if (Time.frameCount != stepFrame) StepRoll();
             if (PlantJump > 0f && InStepRegion(p)) { p += new Vector3(PlantJump, 0f, PlantJump); PlantJump = 0f; }   // along both ground axes: whichever way the belt runs, the piece lands off its line, clear of the next piece 0.75 m on (build 5: a half metre along it landed 0.09 m from a neighbour) }
-            stepNow.Add(p);
+            stepNow.Add(p); stepNowTag.Add(tag);
         }
 
         static bool InStepRegion(Vector3 p) => (new Vector2(p.x, p.z) - stepCentre).sqrMagnitude <= stepRadius * stepRadius;
@@ -397,21 +399,25 @@ namespace Hollowtide.World
         static void StepRoll()
         {
             if (stepPrev.Count > 0)
-                foreach (var p in stepNow)
+                for (int n = 0; n < stepNow.Count; n++)
                 {
+                    var p = stepNow[n];
                     if (!InStepRegion(p)) continue;
-                    float best = float.MaxValue;
-                    foreach (var q in stepPrev) best = Mathf.Min(best, (p - q).magnitude);
+                    float best = float.MaxValue; int near = -1;
+                    for (int j = 0; j < stepPrev.Count; j++) { float d = (p - stepPrev[j]).magnitude; if (d < best) { best = d; near = j; } }
                     if (best < float.MaxValue) StepMax = Mathf.Max(StepMax, Mathf.Min(best, 5f));
+                    if (best >= StepLimit && stepLogged++ < 30)
+                        Debug.Log($"step jump: {stepNowTag[n]} at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}), {best:0.00} m from the nearest piece a frame before ({(near >= 0 ? stepPrevTag[near] : "none")}), frame {Time.frameCount}, {Time.unscaledDeltaTime * 1000f:0} ms");
                     if (best >= StepLimit) { StepJumps++; StepWhere = $"a piece at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}) has nothing within {StepLimit} m of it one frame before (nearest {best:0.00} m)"; }
                 }
             stepPrev.Clear(); stepPrev.AddRange(stepNow); stepNow.Clear();
+            stepPrevTag.Clear(); stepPrevTag.AddRange(stepNowTag); stepNowTag.Clear();
             stepFrame = Time.frameCount;
         }
 
         static void Set(Transform t, Vector3 at, Quaternion turn, float size)
         {
-            if (size > 0.02f) StepNote(at);
+            if (size > 0.02f) StepNote(at, "machine " + t.name);
             t.SetPositionAndRotation(at, turn);
             bool show = size > 0.02f;
             if (t.gameObject.activeSelf != show) t.gameObject.SetActive(show);

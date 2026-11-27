@@ -41,7 +41,8 @@ namespace Hollowtide.World
             Check("a square is drawn round the selected tower", marks.ShownSquares >= 4, $"{marks.ShownSquares} square pieces drawn");
             Check("every corner of the selection square is at the tower's base height", marks.ShownSquares >= 4 && marks.ShownSquareHigh - marks.ShownSquareLow < 0.02f && Mathf.Abs(marks.ShownSquareLow - want) < 0.1f,
                   $"square pieces from {marks.ShownSquareLow:0.00} to {marks.ShownSquareHigh:0.00} m, the tower's base is {want:0.00} m, the ground outside its south side {dropH:0.00} m");
-            yield return PhotoAround(dir, "1-selected", WorldKit.ToWorld(at.x, at.y, want + 0.5f), 9f);
+            // ToWorld already adds the ground height under the tower (its plateau), so the middle of the picture is the tower itself, and the south and north sides look square at the cliff edge.
+            yield return PhotoAround(dir, "1-selected", WorldKit.ToWorld(at.x, at.y, 0.6f), 8f, 35f);
         }
     }
 }

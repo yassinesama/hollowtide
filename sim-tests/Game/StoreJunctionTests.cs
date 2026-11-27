@@ -50,20 +50,20 @@ namespace Hollowtide.Sim.Tests.Game
 
         public static IEnumerable<object[]> Doors()
         {
-            yield return new object[] { "storehouse", 2, "wood", "wood" };
-            yield return new object[] { "sawmill", 3, "wood", "wood" };
-            yield return new object[] { "combiner", 3, "wood", "stone" };
-            yield return new object[] { "arrow_tower", 2, "wood", "wood" };
+            yield return new object[] { "storehouse", "wood", "wood" };   // FTT-300: each kind's footprint is read from its row (sawmill and combiner went 2 by 1)
+            yield return new object[] { "sawmill", "wood", "wood" };
+            yield return new object[] { "combiner", "wood", "stone" };
+            yield return new object[] { "arrow_tower", "wood", "wood" };
         }
 
         [Theory]
         [MemberData(nameof(Doors))]
-        public void A_junction_at_a_buildings_door_lets_every_item_from_both_sides_in(string kind, int tiles, string westItem, string eastItem) =>
-            Assert.Equal(0, Left(kind, tiles, westItem, eastItem, World.RulesNow));
+        public void A_junction_at_a_buildings_door_lets_every_item_from_both_sides_in(string kind, string westItem, string eastItem) =>
+            Assert.Equal(0, Left(kind, westItem, eastItem, World.RulesNow));
 
         /// <summary>Before rules 140 the storehouse's door took nothing from the junction: all twelve stayed on the way (his jam).</summary>
         [Fact]
-        public void Under_rules_139_the_storehouse_door_jams() => Assert.Equal(12, Left("storehouse", 2, "wood", "wood", World.RulesStoreDoor - 1));
+        public void Under_rules_139_the_storehouse_door_jams() => Assert.Equal(12, Left("storehouse", "wood", "wood", World.RulesStoreDoor - 1));
 
         /// <summary>The storehouse still gives its stock out onto a belt drawn out of it, and none of it into the junction at its door.</summary>
         [Fact]
@@ -98,14 +98,15 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(0, intoItems);                                                       // nothing backed up into the belt at the junction
         }
 
-        static int Left(string kind, int tiles, string westItem, string eastItem, int rules)
+        static int Left(string kind, string westItem, string eastItem, int rules)
         {
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true, Rules = rules };
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
-            int x0 = 8, y0 = 8, door = y0 + tiles;
-            var b = sim.Apply(new PlaceBuilding(kind, G.Foot(x0, y0, tiles), 0));
+            var half = sim.World.FootHalf(sim.Content.Tables.FindBuilding(kind), 0);   // its footprint as its row gives it, at rotation 0
+            int x0 = 8, y0 = 8, door = y0 + (int)System.MathF.Round(2 * half.y / GameContent.TileSize);
+            var b = sim.Apply(new PlaceBuilding(kind, new Vec2(x0 * GameContent.TileSize + half.x, y0 * GameContent.TileSize + half.y), 0));
             Assert.True(b.Ok, b.ToString());
             var j = sim.Apply(new PlaceBuilding("belt_junction", T(x0, door), 0));
             Assert.True(j.Ok, j.ToString());

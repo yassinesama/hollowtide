@@ -70,6 +70,7 @@ walls: unity/Assets/Hollowtide/World/Game/WorldGame.Looks.cs x2
 walls: unity/Assets/Hollowtide/World/Game/WorldGame.cs x3
 
 ## Soldier kinds typed by name, per code file
+warrior: typed nowhere
 archer: typed nowhere
 knight: typed nowhere
 pyromancer: typed nowhere

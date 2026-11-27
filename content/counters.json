@@ -32,14 +32,14 @@
     "label": "Pyromancer",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 9.0,
+    "ring": 1,
+    "damagePerHit": 3.0,
     "multiplier": 1.5,
-    "hitsToKill": 7,
-    "secondsToKillOne": 4.4,
+    "hitsToKill": 20,
+    "secondsToKillOne": 10.0,
     "hurtsAtOnce": 5,
-    "crowdKillsPerMinute": 67.5,
-    "reason": "Pyromancer: 9 a hit against 60 hp, 7 hits, 4.4 s each, hurts 5 of a swarm at once"
+    "crowdKillsPerMinute": 30.0,
+    "reason": "Pyromancer: 3 a hit against 60 hp, 20 hits, 10 s each, hurts 5 of a swarm at once"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -305,19 +305,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 9.0,
-     "multiplier": 1.5,
-     "hitsToKill": 7,
-     "secondsToKillOne": 4.4,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 67.5
-    },
-    {
      "id": "arrow_tower+stun_arrow",
      "label": "Arrow tower with stun arrow",
      "kind": "tower",
@@ -332,19 +319,6 @@
      "ammoPerKill": 2.67,
      "ammoPerKillInSwarm": 2.67,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 4,
-     "secondsToKillOne": 5.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 12.0
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -379,19 +353,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 8,
-     "secondsToKillOne": 7.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 8.0
-    },
-    {
      "id": "arrow_tower+wood",
      "label": "Arrow tower with wood",
      "kind": "tower",
@@ -422,6 +383,58 @@
      "ammoPerKill": 2.0,
      "ammoPerKillInSwarm": 0.22,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 3.0,
+     "multiplier": 1.5,
+     "hitsToKill": 20,
+     "secondsToKillOne": 10.0,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 30.0
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 15,
+     "secondsToKillOne": 15.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 4.0
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 15,
+     "secondsToKillOne": 15.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 4.0
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 15,
+     "secondsToKillOne": 18.8,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 3.2
     },
     {
      "id": "volley_tower+wood",
@@ -472,14 +485,14 @@
     "label": "Archer",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 12.0,
+    "ring": 0,
+    "damagePerHit": 6.0,
     "multiplier": 1.5,
-    "hitsToKill": 4,
-    "secondsToKillOne": 3.3,
+    "hitsToKill": 7,
+    "secondsToKillOne": 8.3,
     "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 18.0,
-    "reason": "Archer: 12 a hit against 40 hp, 4 hits, 3.3 s each"
+    "crowdKillsPerMinute": 7.2,
+    "reason": "Archer: 6 a hit against 40 hp, 7 hits, 8.3 s each"
    },
    "bestHero": {
     "id": "hero:bow",
@@ -502,6 +515,7 @@
     "Volley tower with iron arrow: cannot reach it",
     "Volley tower with fire arrow: cannot reach it",
     "Volley tower with stun arrow: cannot reach it",
+    "Warrior: cannot reach it",
     "Knight: cannot reach it",
     "Pyromancer: cannot reach it",
     "Hero's sword: cannot reach it"
@@ -733,13 +747,13 @@
      "label": "Archer",
      "kind": "unit",
      "works": true,
-     "ring": 2,
-     "damagePerHit": 12.0,
+     "ring": 0,
+     "damagePerHit": 6.0,
      "multiplier": 1.5,
-     "hitsToKill": 4,
-     "secondsToKillOne": 3.3,
+     "hitsToKill": 7,
+     "secondsToKillOne": 8.3,
      "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 18.0
+     "crowdKillsPerMinute": 7.2
     },
     {
      "id": "catapult+stone",
@@ -780,6 +794,13 @@
      "id": "volley_tower+stun_arrow",
      "label": "Volley tower with stun arrow",
      "kind": "tower",
+     "works": false,
+     "why": "cannot reach it"
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
      "works": false,
      "why": "cannot reach it"
     },
@@ -837,13 +858,13 @@
     "kind": "unit",
     "works": true,
     "ring": 2,
-    "damagePerHit": 22.5,
+    "damagePerHit": 6.0,
     "multiplier": 1.5,
-    "hitsToKill": 14,
-    "secondsToKillOne": 16.7,
+    "hitsToKill": 50,
+    "secondsToKillOne": 50.0,
     "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 3.6,
-    "reason": "Knight: 22.5 a hit against 300 hp, 14 hits, 16.7 s each"
+    "crowdKillsPerMinute": 1.2,
+    "reason": "Knight: 6 a hit against 300 hp, 50 hits, 50 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -1000,19 +1021,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 22.5,
-     "multiplier": 1.5,
-     "hitsToKill": 14,
-     "secondsToKillOne": 16.7,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 3.6
-    },
-    {
      "id": "arrow_tower+fire_arrow",
      "label": "Arrow tower with fire arrow",
      "kind": "tower",
@@ -1109,19 +1117,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 50,
-     "secondsToKillOne": 33.3,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 9.0
-    },
-    {
      "id": "arrow_tower+arrow",
      "label": "Arrow tower with arrow",
      "kind": "tower",
@@ -1136,19 +1131,6 @@
      "ammoPerKill": 38.0,
      "ammoPerKillInSwarm": 38.0,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 38,
-     "secondsToKillOne": 37.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 1.6
     },
     {
      "id": "arrow_tower+wood",
@@ -1167,6 +1149,19 @@
      "fireLevel": 1
     },
     {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 6.0,
+     "multiplier": 1.5,
+     "hitsToKill": 50,
+     "secondsToKillOne": 50.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 1.2
+    },
+    {
      "id": "volley_tower+fire_arrow",
      "label": "Volley tower with fire arrow",
      "kind": "tower",
@@ -1181,6 +1176,45 @@
      "ammoPerKill": 30.0,
      "ammoPerKillInSwarm": 3.33,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 75,
+     "secondsToKillOne": 75.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.8
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 2.0,
+     "multiplier": 1.0,
+     "hitsToKill": 150,
+     "secondsToKillOne": 75.0,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 4.0
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 75,
+     "secondsToKillOne": 93.8,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.6
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -1263,13 +1297,13 @@
     "kind": "unit",
     "works": true,
     "ring": 2,
-    "damagePerHit": 22.5,
+    "damagePerHit": 6.0,
     "multiplier": 1.5,
-    "hitsToKill": 54,
-    "secondsToKillOne": 66.7,
+    "hitsToKill": 200,
+    "secondsToKillOne": 200.0,
     "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 0.9,
-    "reason": "Knight: 22.5 a hit against 1200 hp, 54 hits, 66.7 s each"
+    "crowdKillsPerMinute": 0.3,
+    "reason": "Knight: 6 a hit against 1200 hp, 200 hits, 200 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -1426,19 +1460,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 22.5,
-     "multiplier": 1.5,
-     "hitsToKill": 54,
-     "secondsToKillOne": 66.7,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.9
-    },
-    {
      "id": "arrow_tower+fire_arrow",
      "label": "Arrow tower with fire arrow",
      "kind": "tower",
@@ -1535,19 +1556,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 200,
-     "secondsToKillOne": 133.3,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 2.2
-    },
-    {
      "id": "arrow_tower+arrow",
      "label": "Arrow tower with arrow",
      "kind": "tower",
@@ -1562,19 +1570,6 @@
      "ammoPerKill": 150.0,
      "ammoPerKillInSwarm": 150.0,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 150,
-     "secondsToKillOne": 150.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.4
     },
     {
      "id": "arrow_tower+wood",
@@ -1593,6 +1588,19 @@
      "fireLevel": 1
     },
     {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 6.0,
+     "multiplier": 1.5,
+     "hitsToKill": 200,
+     "secondsToKillOne": 200.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.3
+    },
+    {
      "id": "volley_tower+fire_arrow",
      "label": "Volley tower with fire arrow",
      "kind": "tower",
@@ -1607,6 +1615,45 @@
      "ammoPerKill": 120.0,
      "ammoPerKillInSwarm": 13.33,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 300,
+     "secondsToKillOne": 300.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.2
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 2.0,
+     "multiplier": 1.0,
+     "hitsToKill": 600,
+     "secondsToKillOne": 300.0,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 1.0
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 300,
+     "secondsToKillOne": 375.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.2
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -1684,18 +1731,18 @@
     "reason": "Ballista mast with iron arrow: 570 a hit against 10500 hp, 19 hits, 55.3 s each, 19 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:knight",
-    "label": "Knight",
+    "id": "unit:warrior",
+    "label": "Warrior",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 15.0,
+    "ring": 0,
+    "damagePerHit": 4.0,
     "multiplier": 1.0,
-    "hitsToKill": 700,
-    "secondsToKillOne": 875.0,
+    "hitsToKill": 2625,
+    "secondsToKillOne": 2625.0,
     "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 0.1,
-    "reason": "Knight: 15 a hit against 10500 hp, 700 hits, 875 s each"
+    "crowdKillsPerMinute": 0.0,
+    "reason": "Warrior: 4 a hit against 10500 hp, 2625 hits, 2625 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -1900,19 +1947,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 700,
-     "secondsToKillOne": 875.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.1
-    },
-    {
      "id": "tesla_tower+silver",
      "label": "Lightning tower with silver",
      "kind": "tower",
@@ -1927,19 +1961,6 @@
      "ammoPerKill": 262.5,
      "ammoPerKillInSwarm": 43.75,
      "fireLevel": 3
-    },
-    {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1750,
-     "secondsToKillOne": 1166.7,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 0.3
     },
     {
      "id": "arrow_tower+arrow",
@@ -1972,19 +1993,6 @@
      "ammoPerKill": 131.5,
      "ammoPerKillInSwarm": 21.92,
      "fireLevel": 2
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1313,
-     "secondsToKillOne": 1312.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.0
     },
     {
      "id": "arrow_tower+wood",
@@ -2033,6 +2041,58 @@
      "ammoPerKill": 1050.0,
      "ammoPerKillInSwarm": 116.67,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2625,
+     "secondsToKillOne": 2625.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.0
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2625,
+     "secondsToKillOne": 2625.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.0
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 2.0,
+     "multiplier": 1.0,
+     "hitsToKill": 5250,
+     "secondsToKillOne": 2625.0,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 0.1
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2625,
+     "secondsToKillOne": 3281.2,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.0
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -2111,18 +2171,18 @@
     "reason": "Ballista mast with iron arrow: 570 a hit against 2400 hp, 5 hits, 12.6 s each, 5 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:knight",
-    "label": "Knight",
+    "id": "unit:warrior",
+    "label": "Warrior",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 15.0,
+    "ring": 0,
+    "damagePerHit": 4.0,
     "multiplier": 1.0,
-    "hitsToKill": 160,
-    "secondsToKillOne": 200.0,
+    "hitsToKill": 600,
+    "secondsToKillOne": 600.0,
     "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 0.3,
-    "reason": "Knight: 15 a hit against 2400 hp, 160 hits, 200 s each"
+    "crowdKillsPerMinute": 0.1,
+    "reason": "Warrior: 4 a hit against 2400 hp, 600 hits, 600 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -2373,19 +2433,6 @@
      "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
     },
     {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 160,
-     "secondsToKillOne": 200.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.3
-    },
-    {
      "id": "tesla_tower+silver",
      "label": "Lightning tower with silver",
      "kind": "tower",
@@ -2413,19 +2460,6 @@
       "note": null
      },
      "measuredLine": "measured: did not kill it in 120 s, 58 shots"
-    },
-    {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 400,
-     "secondsToKillOne": 266.7,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 1.1
     },
     {
      "id": "arrow_tower+arrow",
@@ -2484,19 +2518,6 @@
       "note": null
      },
      "measuredLine": "measured: did not kill it in 120 s, 17 shots"
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 300,
-     "secondsToKillOne": 300.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.2
     },
     {
      "id": "arrow_tower+wood",
@@ -2560,6 +2581,58 @@
      "ammoPerKillInSwarm": 26.67,
      "fireLevel": 1,
      "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 600,
+     "secondsToKillOne": 600.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.1
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 600,
+     "secondsToKillOne": 600.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.1
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 2.0,
+     "multiplier": 1.0,
+     "hitsToKill": 1200,
+     "secondsToKillOne": 600.0,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 0.5
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 600,
+     "secondsToKillOne": 750.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.1
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -2658,18 +2731,19 @@
     "reason": "Ballista mast with iron arrow: 570 a hit against 10500 hp, 19 hits, 55.3 s each, 19 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:pyromancer",
-    "label": "Pyromancer",
+    "id": "unit:warrior",
+    "label": "Warrior",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 6.0,
+    "ring": 0,
+    "damagePerHit": 4.0,
     "multiplier": 1.0,
-    "hitsToKill": 1750,
-    "secondsToKillOne": 1166.7,
-    "hurtsAtOnce": 5,
-    "crowdKillsPerMinute": 0.3,
-    "reason": "Pyromancer: 6 a hit against 10500 hp, 1750 hits, 1166.7 s each"
+    "hitsToKill": 2625,
+    "secondsToKillOne": 2625.0,
+    "hurtsAtOnce": 1,
+    "crowdKillsPerMinute": 0.0,
+    "unmeasured": "ask sim: its charge does 960 to what stands in front",
+    "reason": "Warrior: 4 a hit against 10500 hp, 2625 hits, 2625 s each"
    },
    "bestHero": {
     "id": "hero:bow",
@@ -2887,32 +2961,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 700,
-     "secondsToKillOne": 875.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.1,
-     "measured": {
-      "count": 1,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 0,
-      "hits": 0,
-      "ammoUsed": 0.0,
-      "reachedCore": 0,
-      "defenderFell": true,
-      "note": null
-     },
-     "measuredLine": "measured: did not kill it in 120 s, the defender fell"
-    },
-    {
      "id": "tesla_tower+silver",
      "label": "Lightning tower with silver",
      "kind": "tower",
@@ -2927,19 +2975,6 @@
      "ammoPerKill": 262.5,
      "ammoPerKillInSwarm": 43.75,
      "fireLevel": 3
-    },
-    {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1750,
-     "secondsToKillOne": 1166.7,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 0.3
     },
     {
      "id": "arrow_tower+arrow",
@@ -2972,19 +3007,6 @@
      "ammoPerKill": 131.5,
      "ammoPerKillInSwarm": 21.92,
      "fireLevel": 2
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1313,
-     "secondsToKillOne": 1312.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.0
     },
     {
      "id": "arrow_tower+wood",
@@ -3033,6 +3055,72 @@
      "ammoPerKill": 1050.0,
      "ammoPerKillInSwarm": 116.67,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2625,
+     "secondsToKillOne": 2625.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.0,
+     "unmeasured": "ask sim: its charge does 960 to what stands in front"
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2625,
+     "secondsToKillOne": 2625.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.0,
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 0,
+      "hits": 0,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, the defender fell"
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 2.0,
+     "multiplier": 1.0,
+     "hitsToKill": 5250,
+     "secondsToKillOne": 2625.0,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 0.1
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2625,
+     "secondsToKillOne": 3281.2,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.0
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -3113,18 +3201,19 @@
     "reason": "Ballista mast with iron arrow: 570 a hit against 10500 hp, 19 hits, 55.3 s each, 19 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:archer",
-    "label": "Archer",
+    "id": "unit:warrior",
+    "label": "Warrior",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 8.0,
+    "ring": 0,
+    "damagePerHit": 4.0,
     "multiplier": 1.0,
-    "hitsToKill": 1313,
-    "secondsToKillOne": 1312.5,
+    "hitsToKill": 2625,
+    "secondsToKillOne": 2625.0,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 0.0,
-    "reason": "Archer: 8 a hit against 10500 hp, 1313 hits, 1312.5 s each"
+    "unmeasured": "ask sim: its breath reaches 8 m, further than this one stands",
+    "reason": "Warrior: 4 a hit against 10500 hp, 2625 hits, 2625 s each"
    },
    "bestHero": {
     "id": "hero:bow",
@@ -3342,32 +3431,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 700,
-     "secondsToKillOne": 875.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.1,
-     "measured": {
-      "count": 1,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 0,
-      "hits": 0,
-      "ammoUsed": 0.0,
-      "reachedCore": 0,
-      "defenderFell": true,
-      "note": null
-     },
-     "measuredLine": "measured: did not kill it in 120 s, the defender fell"
-    },
-    {
      "id": "tesla_tower+silver",
      "label": "Lightning tower with silver",
      "kind": "tower",
@@ -3382,32 +3445,6 @@
      "ammoPerKill": 262.5,
      "ammoPerKillInSwarm": 43.75,
      "fireLevel": 3
-    },
-    {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1750,
-     "secondsToKillOne": 1166.7,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 0.3,
-     "measured": {
-      "count": 1,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 7,
-      "hits": 7,
-      "ammoUsed": 0.0,
-      "reachedCore": 0,
-      "defenderFell": true,
-      "note": null
-     },
-     "measuredLine": "measured: did not kill it in 120 s, 7 shots, the defender fell"
     },
     {
      "id": "arrow_tower+arrow",
@@ -3453,19 +3490,6 @@
       "note": null
      },
      "measuredLine": "measured: did not kill it in 120 s, 2 shots"
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1313,
-     "secondsToKillOne": 1312.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.0
     },
     {
      "id": "arrow_tower+wood",
@@ -3514,6 +3538,85 @@
      "ammoPerKill": 1050.0,
      "ammoPerKillInSwarm": 116.67,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2625,
+     "secondsToKillOne": 2625.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.0,
+     "unmeasured": "ask sim: its breath reaches 8 m, further than this one stands"
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2625,
+     "secondsToKillOne": 2625.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.0,
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 0,
+      "hits": 0,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, the defender fell"
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 2.0,
+     "multiplier": 1.0,
+     "hitsToKill": 5250,
+     "secondsToKillOne": 2625.0,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 0.1,
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 7,
+      "hits": 7,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, 7 shots, the defender fell"
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2625,
+     "secondsToKillOne": 3281.2,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.0
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -3596,18 +3699,19 @@
     "reason": "Ballista mast with iron arrow: 570 a hit against 1000 hp, 2 hits, 5.3 s each, 2 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:archer",
-    "label": "Archer",
+    "id": "unit:warrior",
+    "label": "Warrior",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 8.0,
+    "ring": 0,
+    "damagePerHit": 4.0,
     "multiplier": 1.0,
-    "hitsToKill": 125,
-    "secondsToKillOne": 125.0,
+    "hitsToKill": 250,
+    "secondsToKillOne": 250.0,
     "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 0.5,
-    "reason": "Archer: 8 a hit against 1000 hp, 125 hits, 125 s each"
+    "crowdKillsPerMinute": 0.2,
+    "unmeasured": "ask sim: its breath reaches 6 m, further than this one stands",
+    "reason": "Warrior: 4 a hit against 1000 hp, 250 hits, 250 s each"
    },
    "bestHero": {
     "id": "hero:bow",
@@ -3825,32 +3929,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 67,
-     "secondsToKillOne": 83.3,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.7,
-     "measured": {
-      "count": 1,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 30,
-      "hits": 30,
-      "ammoUsed": 0.0,
-      "reachedCore": 0,
-      "defenderFell": true,
-      "note": null
-     },
-     "measuredLine": "measured: did not kill it in 120 s, 30 shots, the defender fell"
-    },
-    {
      "id": "tesla_tower+silver",
      "label": "Lightning tower with silver",
      "kind": "tower",
@@ -3865,32 +3943,6 @@
      "ammoPerKill": 25.0,
      "ammoPerKillInSwarm": 4.17,
      "fireLevel": 3
-    },
-    {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 167,
-     "secondsToKillOne": 111.1,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 2.7,
-     "measured": {
-      "count": 1,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 3,
-      "hits": 3,
-      "ammoUsed": 0.0,
-      "reachedCore": 0,
-      "defenderFell": false,
-      "note": null
-     },
-     "measuredLine": "measured: did not kill it in 120 s, 3 shots"
     },
     {
      "id": "arrow_tower+arrow",
@@ -3923,19 +3975,6 @@
      "ammoPerKill": 12.5,
      "ammoPerKillInSwarm": 2.08,
      "fireLevel": 2
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 125,
-     "secondsToKillOne": 125.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.5
     },
     {
      "id": "arrow_tower+wood",
@@ -3984,6 +4023,85 @@
      "ammoPerKill": 100.0,
      "ammoPerKillInSwarm": 11.11,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 250,
+     "secondsToKillOne": 250.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.2,
+     "unmeasured": "ask sim: its breath reaches 6 m, further than this one stands"
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 250,
+     "secondsToKillOne": 250.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.2,
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 30,
+      "hits": 30,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, 30 shots, the defender fell"
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 2.0,
+     "multiplier": 1.0,
+     "hitsToKill": 500,
+     "secondsToKillOne": 250.0,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 1.2,
+     "measured": {
+      "count": 1,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 3,
+      "hits": 3,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": false,
+      "note": null
+     },
+     "measuredLine": "measured: did not kill it in 120 s, 3 shots"
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 250,
+     "secondsToKillOne": 312.5,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.2
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -4067,6 +4185,7 @@
    "bestUnit": null,
    "bestHero": null,
    "useless": [
+    "Warrior: Skull colossus takes no physical",
     "Archer: Skull colossus takes no pierce",
     "Knight: Skull colossus takes no physical",
     "Pyromancer: Skull colossus takes no fire",
@@ -4379,6 +4498,13 @@
      "fireLevel": 1
     },
     {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": false,
+     "why": "Skull colossus takes no physical"
+    },
+    {
      "id": "unit:archer",
      "label": "Archer",
      "kind": "unit",
@@ -4441,18 +4567,18 @@
     "reason": "Ballista mast with iron arrow: 570 a hit against 30000 hp, 53 hits, 158.1 s each, 53 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:knight",
-    "label": "Knight",
+    "id": "unit:warrior",
+    "label": "Warrior",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 15.0,
+    "ring": 0,
+    "damagePerHit": 4.0,
     "multiplier": 1.0,
-    "hitsToKill": 2000,
-    "secondsToKillOne": 2500.0,
+    "hitsToKill": 7500,
+    "secondsToKillOne": 7500.0,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 0.0,
-    "reason": "Knight: 15 a hit against 30000 hp, 2000 hits, 2500 s each"
+    "reason": "Warrior: 4 a hit against 30000 hp, 7500 hits, 7500 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -4657,19 +4783,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2000,
-     "secondsToKillOne": 2500.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.0
-    },
-    {
      "id": "tesla_tower+silver",
      "label": "Lightning tower with silver",
      "kind": "tower",
@@ -4684,19 +4797,6 @@
      "ammoPerKill": 750.0,
      "ammoPerKillInSwarm": 125.0,
      "fireLevel": 3
-    },
-    {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 5000,
-     "secondsToKillOne": 3333.3,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 0.1
     },
     {
      "id": "arrow_tower+arrow",
@@ -4729,19 +4829,6 @@
      "ammoPerKill": 375.0,
      "ammoPerKillInSwarm": 62.5,
      "fireLevel": 2
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 3750,
-     "secondsToKillOne": 3750.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.0
     },
     {
      "id": "arrow_tower+wood",
@@ -4790,6 +4877,58 @@
      "ammoPerKill": 3000.0,
      "ammoPerKillInSwarm": 333.33,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 7500,
+     "secondsToKillOne": 7500.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.0
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 7500,
+     "secondsToKillOne": 7500.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.0
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 2.0,
+     "multiplier": 1.0,
+     "hitsToKill": 15000,
+     "secondsToKillOne": 7500.0,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 0.0
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 7500,
+     "secondsToKillOne": 9375.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.0
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -4871,14 +5010,14 @@
     "label": "Archer",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 12.0,
+    "ring": 0,
+    "damagePerHit": 6.0,
     "multiplier": 1.5,
-    "hitsToKill": 8,
-    "secondsToKillOne": 7.5,
+    "hitsToKill": 15,
+    "secondsToKillOne": 18.7,
     "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 8.0,
-    "reason": "Archer: 12 a hit against 90 hp, 8 hits, 7.5 s each"
+    "crowdKillsPerMinute": 3.2,
+    "reason": "Archer: 6 a hit against 90 hp, 15 hits, 18.7 s each"
    },
    "bestHero": {
     "id": "hero:bow",
@@ -4901,6 +5040,7 @@
     "Volley tower with iron arrow: cannot reach it",
     "Volley tower with fire arrow: cannot reach it",
     "Volley tower with stun arrow: cannot reach it",
+    "Warrior: cannot reach it",
     "Knight: cannot reach it",
     "Pyromancer: cannot reach it",
     "Hero's sword: cannot reach it"
@@ -5132,13 +5272,13 @@
      "label": "Archer",
      "kind": "unit",
      "works": true,
-     "ring": 2,
-     "damagePerHit": 12.0,
+     "ring": 0,
+     "damagePerHit": 6.0,
      "multiplier": 1.5,
-     "hitsToKill": 8,
-     "secondsToKillOne": 7.5,
+     "hitsToKill": 15,
+     "secondsToKillOne": 18.7,
      "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 8.0
+     "crowdKillsPerMinute": 3.2
     },
     {
      "id": "catapult+stone",
@@ -5179,6 +5319,13 @@
      "id": "volley_tower+stun_arrow",
      "label": "Volley tower with stun arrow",
      "kind": "tower",
+     "works": false,
+     "why": "cannot reach it"
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
      "works": false,
      "why": "cannot reach it"
     },
@@ -5235,14 +5382,14 @@
     "label": "Archer",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 12.0,
+    "ring": 0,
+    "damagePerHit": 6.0,
     "multiplier": 1.5,
-    "hitsToKill": 15,
-    "secondsToKillOne": 15.0,
+    "hitsToKill": 30,
+    "secondsToKillOne": 37.5,
     "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 4.0,
-    "reason": "Archer: 12 a hit against 180 hp, 15 hits, 15 s each"
+    "crowdKillsPerMinute": 1.6,
+    "reason": "Archer: 6 a hit against 180 hp, 30 hits, 37.5 s each"
    },
    "bestHero": {
     "id": "hero:bow",
@@ -5265,6 +5412,7 @@
     "Volley tower with iron arrow: cannot reach it",
     "Volley tower with fire arrow: cannot reach it",
     "Volley tower with stun arrow: cannot reach it",
+    "Warrior: cannot reach it",
     "Knight: cannot reach it",
     "Pyromancer: cannot reach it",
     "Hero's sword: cannot reach it"
@@ -5496,13 +5644,13 @@
      "label": "Archer",
      "kind": "unit",
      "works": true,
-     "ring": 2,
-     "damagePerHit": 12.0,
+     "ring": 0,
+     "damagePerHit": 6.0,
      "multiplier": 1.5,
-     "hitsToKill": 15,
-     "secondsToKillOne": 15.0,
+     "hitsToKill": 30,
+     "secondsToKillOne": 37.5,
      "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 4.0
+     "crowdKillsPerMinute": 1.6
     },
     {
      "id": "catapult+stone",
@@ -5543,6 +5691,13 @@
      "id": "volley_tower+stun_arrow",
      "label": "Volley tower with stun arrow",
      "kind": "tower",
+     "works": false,
+     "why": "cannot reach it"
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
      "works": false,
      "why": "cannot reach it"
     },
@@ -5599,14 +5754,14 @@
     "label": "Pyromancer",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 9.0,
+    "ring": 1,
+    "damagePerHit": 3.0,
     "multiplier": 1.5,
-    "hitsToKill": 14,
-    "secondsToKillOne": 8.9,
+    "hitsToKill": 40,
+    "secondsToKillOne": 20.0,
     "hurtsAtOnce": 5,
-    "crowdKillsPerMinute": 33.8,
-    "reason": "Pyromancer: 9 a hit against 120 hp, 14 hits, 8.9 s each"
+    "crowdKillsPerMinute": 15.0,
+    "reason": "Pyromancer: 3 a hit against 120 hp, 40 hits, 20 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -5843,19 +5998,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 9.0,
-     "multiplier": 1.5,
-     "hitsToKill": 14,
-     "secondsToKillOne": 8.9,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 33.8
-    },
-    {
      "id": "arrow_tower+stun_arrow",
      "label": "Arrow tower with stun arrow",
      "kind": "tower",
@@ -5870,19 +6012,6 @@
      "ammoPerKill": 5.0,
      "ammoPerKillInSwarm": 5.0,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 8,
-     "secondsToKillOne": 10.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 6.0
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -5934,19 +6063,6 @@
      "unmeasured": "ask sim: swims only: needs water, not measured on the open field"
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 15,
-     "secondsToKillOne": 15.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 4.0
-    },
-    {
      "id": "arrow_tower+wood",
      "label": "Arrow tower with wood",
      "kind": "tower",
@@ -5977,6 +6093,58 @@
      "ammoPerKill": 4.0,
      "ammoPerKillInSwarm": 0.44,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 3.0,
+     "multiplier": 1.5,
+     "hitsToKill": 40,
+     "secondsToKillOne": 20.0,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 15.0
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 30,
+     "secondsToKillOne": 30.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 2.0
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 30,
+     "secondsToKillOne": 30.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 2.0
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 30,
+     "secondsToKillOne": 37.5,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 1.6
     },
     {
      "id": "volley_tower+wood",
@@ -6026,14 +6194,14 @@
     "label": "Pyromancer",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 9.0,
+    "ring": 1,
+    "damagePerHit": 3.0,
     "multiplier": 1.5,
-    "hitsToKill": 32,
-    "secondsToKillOne": 20.7,
+    "hitsToKill": 94,
+    "secondsToKillOne": 46.7,
     "hurtsAtOnce": 5,
-    "crowdKillsPerMinute": 14.5,
-    "reason": "Pyromancer: 9 a hit against 280 hp, 32 hits, 20.7 s each"
+    "crowdKillsPerMinute": 6.4,
+    "reason": "Pyromancer: 3 a hit against 280 hp, 94 hits, 46.7 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -6270,19 +6438,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 9.0,
-     "multiplier": 1.5,
-     "hitsToKill": 32,
-     "secondsToKillOne": 20.7,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 14.5
-    },
-    {
      "id": "arrow_tower+stun_arrow",
      "label": "Arrow tower with stun arrow",
      "kind": "tower",
@@ -6297,19 +6452,6 @@
      "ammoPerKill": 11.67,
      "ammoPerKillInSwarm": 11.67,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 19,
-     "secondsToKillOne": 23.3,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 2.6
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -6360,19 +6502,6 @@
      "fireLevel": 2
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 35,
-     "secondsToKillOne": 35.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 1.7
-    },
-    {
      "id": "arrow_tower+wood",
      "label": "Arrow tower with wood",
      "kind": "tower",
@@ -6403,6 +6532,58 @@
      "ammoPerKill": 9.5,
      "ammoPerKillInSwarm": 1.06,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 3.0,
+     "multiplier": 1.5,
+     "hitsToKill": 94,
+     "secondsToKillOne": 46.7,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 6.4
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 70,
+     "secondsToKillOne": 70.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.9
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 70,
+     "secondsToKillOne": 70.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.9
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 70,
+     "secondsToKillOne": 87.5,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.7
     },
     {
      "id": "volley_tower+wood",
@@ -6448,18 +6629,18 @@
     "reason": "Arrow tower with iron arrow: 48 a hit against 70 hp, 2 hits, 1 s each, 0.67 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:knight",
-    "label": "Knight",
+    "id": "unit:warrior",
+    "label": "Warrior",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 15.0,
+    "ring": 0,
+    "damagePerHit": 4.0,
     "multiplier": 1.0,
-    "hitsToKill": 5,
-    "secondsToKillOne": 5.8,
+    "hitsToKill": 18,
+    "secondsToKillOne": 17.5,
     "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 10.3,
-    "reason": "Knight: 15 a hit against 70 hp, 5 hits, 5.8 s each"
+    "crowdKillsPerMinute": 3.4,
+    "reason": "Warrior: 4 a hit against 70 hp, 18 hits, 17.5 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -6741,19 +6922,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 5,
-     "secondsToKillOne": 5.8,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 10.3
-    },
-    {
      "id": "volley_tower+fire_arrow",
      "label": "Volley tower with fire arrow",
      "kind": "tower",
@@ -6768,32 +6936,6 @@
      "ammoPerKill": 3.5,
      "ammoPerKillInSwarm": 0.39,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 12,
-     "secondsToKillOne": 7.8,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 38.6
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 9,
-     "secondsToKillOne": 8.8,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 6.9
     },
     {
      "id": "ballista_mast+wood",
@@ -6844,6 +6986,58 @@
      "fireLevel": 1
     },
     {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 18,
+     "secondsToKillOne": 17.5,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 3.4
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 18,
+     "secondsToKillOne": 17.5,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 3.4
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 2.0,
+     "multiplier": 1.0,
+     "hitsToKill": 35,
+     "secondsToKillOne": 17.5,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 17.1
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 18,
+     "secondsToKillOne": 21.9,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 2.7
+    },
+    {
      "id": "volley_tower+wood",
      "label": "Volley tower with wood",
      "kind": "tower",
@@ -6892,14 +7086,14 @@
     "label": "Pyromancer",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 9.0,
+    "ring": 1,
+    "damagePerHit": 3.0,
     "multiplier": 1.5,
-    "hitsToKill": 200,
-    "secondsToKillOne": 133.3,
+    "hitsToKill": 600,
+    "secondsToKillOne": 300.0,
     "hurtsAtOnce": 5,
-    "crowdKillsPerMinute": 2.2,
-    "reason": "Pyromancer: 9 a hit against 1800 hp, 200 hits, 133.3 s each"
+    "crowdKillsPerMinute": 1.0,
+    "reason": "Pyromancer: 3 a hit against 1800 hp, 600 hits, 300 s each"
    },
    "bestHero": null,
    "useless": [],
@@ -7102,45 +7296,6 @@
      "measuredLine": "measured: 0 of 10 in 120 s, 22 shots, the defender fell"
     },
     {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 9.0,
-     "multiplier": 1.5,
-     "hitsToKill": 200,
-     "secondsToKillOne": 133.3,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 2.2
-    },
-    {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 120,
-     "secondsToKillOne": 150.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.4,
-     "measured": {
-      "count": 10,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 14,
-      "hits": 14,
-      "ammoUsed": 0.0,
-      "reachedCore": 0,
-      "defenderFell": true,
-      "note": null
-     },
-     "measuredLine": "measured: 0 of 10 in 120 s, 14 shots, the defender fell"
-    },
-    {
      "id": "catapult+stone",
      "label": "Catapult with stone",
      "kind": "tower",
@@ -7155,32 +7310,6 @@
      "ammoPerKill": 22.5,
      "ammoPerKillInSwarm": 3.75,
      "fireLevel": 2
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 225,
-     "secondsToKillOne": 225.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.3,
-     "measured": {
-      "count": 10,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 20,
-      "hits": 20,
-      "ammoUsed": 0.0,
-      "reachedCore": 0,
-      "defenderFell": true,
-      "note": null
-     },
-     "measuredLine": "measured: 0 of 10 in 120 s, 20 shots, the defender fell"
     },
     {
      "id": "volley_tower+iron_arrow",
@@ -7198,6 +7327,19 @@
      "ammoPerKillInSwarm": 30.0,
      "fireLevel": 1,
      "unmeasured": "ask sim: its shield lets 0.25 of pierce through from the front (180 degrees); from behind it takes x1.5"
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 3.0,
+     "multiplier": 1.5,
+     "hitsToKill": 600,
+     "secondsToKillOne": 300.0,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 1.0
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -7259,6 +7401,72 @@
      "ammoPerKill": 300.0,
      "ammoPerKillInSwarm": 300.0,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 450,
+     "secondsToKillOne": 450.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.1,
+     "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5"
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 450,
+     "secondsToKillOne": 450.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.1,
+     "measured": {
+      "count": 10,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 14,
+      "hits": 14,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: 0 of 10 in 120 s, 14 shots, the defender fell"
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 450,
+     "secondsToKillOne": 562.5,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.1,
+     "measured": {
+      "count": 10,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 20,
+      "hits": 20,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: 0 of 10 in 120 s, 20 shots, the defender fell"
     },
     {
      "id": "arrow_tower+stun_arrow",
@@ -7441,13 +7649,13 @@
     "kind": "unit",
     "works": true,
     "ring": 2,
-    "damagePerHit": 22.5,
+    "damagePerHit": 6.0,
     "multiplier": 1.5,
-    "hitsToKill": 18,
-    "secondsToKillOne": 22.2,
+    "hitsToKill": 67,
+    "secondsToKillOne": 66.7,
     "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 2.7,
-    "reason": "Knight: 22.5 a hit against 400 hp, 18 hits, 22.2 s each"
+    "crowdKillsPerMinute": 0.9,
+    "reason": "Knight: 6 a hit against 400 hp, 67 hits, 66.7 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -7604,19 +7812,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 22.5,
-     "multiplier": 1.5,
-     "hitsToKill": 18,
-     "secondsToKillOne": 22.2,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 2.7
-    },
-    {
      "id": "arrow_tower+fire_arrow",
      "label": "Arrow tower with fire arrow",
      "kind": "tower",
@@ -7713,19 +7908,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 67,
-     "secondsToKillOne": 44.4,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 6.8
-    },
-    {
      "id": "arrow_tower+arrow",
      "label": "Arrow tower with arrow",
      "kind": "tower",
@@ -7740,19 +7922,6 @@
      "ammoPerKill": 50.0,
      "ammoPerKillInSwarm": 50.0,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 50,
-     "secondsToKillOne": 50.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 1.2
     },
     {
      "id": "arrow_tower+wood",
@@ -7771,6 +7940,19 @@
      "fireLevel": 1
     },
     {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 6.0,
+     "multiplier": 1.5,
+     "hitsToKill": 67,
+     "secondsToKillOne": 66.7,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.9
+    },
+    {
      "id": "volley_tower+fire_arrow",
      "label": "Volley tower with fire arrow",
      "kind": "tower",
@@ -7785,6 +7967,45 @@
      "ammoPerKill": 40.0,
      "ammoPerKillInSwarm": 4.44,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 100,
+     "secondsToKillOne": 100.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.6
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 2.0,
+     "multiplier": 1.0,
+     "hitsToKill": 200,
+     "secondsToKillOne": 100.0,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 3.0
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 100,
+     "secondsToKillOne": 125.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.5
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -7866,14 +8087,14 @@
     "label": "Pyromancer",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 9.0,
+    "ring": 1,
+    "damagePerHit": 3.0,
     "multiplier": 1.5,
-    "hitsToKill": 16,
-    "secondsToKillOne": 10.4,
+    "hitsToKill": 47,
+    "secondsToKillOne": 23.3,
     "hurtsAtOnce": 5,
-    "crowdKillsPerMinute": 28.9,
-    "reason": "Pyromancer: 9 a hit against 140 hp, 16 hits, 10.4 s each"
+    "crowdKillsPerMinute": 12.9,
+    "reason": "Pyromancer: 3 a hit against 140 hp, 47 hits, 23.3 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -8110,19 +8331,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 9.0,
-     "multiplier": 1.5,
-     "hitsToKill": 16,
-     "secondsToKillOne": 10.4,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 28.9
-    },
-    {
      "id": "arrow_tower+wood",
      "label": "Arrow tower with wood",
      "kind": "tower",
@@ -8153,19 +8361,6 @@
      "ammoPerKill": 4.0,
      "ammoPerKillInSwarm": 4.0,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 10,
-     "secondsToKillOne": 11.7,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 5.1
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -8200,19 +8395,6 @@
      "fireLevel": 2
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 18,
-     "secondsToKillOne": 17.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 3.4
-    },
-    {
      "id": "ballista_mast+wood",
      "label": "Ballista mast with wood",
      "kind": "tower",
@@ -8243,6 +8425,58 @@
      "ammoPerKill": 5.0,
      "ammoPerKillInSwarm": 0.56,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 3.0,
+     "multiplier": 1.5,
+     "hitsToKill": 47,
+     "secondsToKillOne": 23.3,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 12.9
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 35,
+     "secondsToKillOne": 35.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 1.7
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 35,
+     "secondsToKillOne": 35.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 1.7
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 35,
+     "secondsToKillOne": 43.8,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 1.4
     },
     {
      "id": "volley_tower+wood",
@@ -8292,14 +8526,14 @@
     "label": "Pyromancer",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 9.0,
+    "ring": 1,
+    "damagePerHit": 3.0,
     "multiplier": 1.5,
-    "hitsToKill": 9,
-    "secondsToKillOne": 5.9,
+    "hitsToKill": 27,
+    "secondsToKillOne": 13.3,
     "hurtsAtOnce": 5,
-    "crowdKillsPerMinute": 50.6,
-    "reason": "Pyromancer: 9 a hit against 80 hp, 9 hits, 5.9 s each"
+    "crowdKillsPerMinute": 22.5,
+    "reason": "Pyromancer: 3 a hit against 80 hp, 27 hits, 13.3 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -8536,19 +8770,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 9.0,
-     "multiplier": 1.5,
-     "hitsToKill": 9,
-     "secondsToKillOne": 5.9,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 50.6
-    },
-    {
      "id": "arrow_tower+wood",
      "label": "Arrow tower with wood",
      "kind": "tower",
@@ -8579,19 +8800,6 @@
      "ammoPerKill": 3.0,
      "ammoPerKillInSwarm": 3.0,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 6,
-     "secondsToKillOne": 6.7,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 9.0
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -8627,19 +8835,6 @@
      "unmeasured": "ask sim: a thrown shot lands where the enemy stood; fast ones walk out of it (Lead shot tech helps)"
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 10,
-     "secondsToKillOne": 10.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 6.0
-    },
-    {
      "id": "ballista_mast+wood",
      "label": "Ballista mast with wood",
      "kind": "tower",
@@ -8670,6 +8865,58 @@
      "ammoPerKill": 3.0,
      "ammoPerKillInSwarm": 0.33,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 3.0,
+     "multiplier": 1.5,
+     "hitsToKill": 27,
+     "secondsToKillOne": 13.3,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 22.5
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 20,
+     "secondsToKillOne": 20.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 3.0
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 20,
+     "secondsToKillOne": 20.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 3.0
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 20,
+     "secondsToKillOne": 25.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 2.4
     },
     {
      "id": "volley_tower+wood",
@@ -8715,18 +8962,18 @@
     "reason": "Ballista mast with iron arrow: 760 a hit against 600 hp, 1 hit, 2.4 s each, 1 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:knight",
-    "label": "Knight",
+    "id": "unit:warrior",
+    "label": "Warrior",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 15.0,
+    "ring": 0,
+    "damagePerHit": 4.0,
     "multiplier": 1.0,
-    "hitsToKill": 40,
-    "secondsToKillOne": 50.0,
+    "hitsToKill": 150,
+    "secondsToKillOne": 150.0,
     "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 1.2,
-    "reason": "Knight: 15 a hit against 600 hp, 40 hits, 50 s each"
+    "crowdKillsPerMinute": 0.4,
+    "reason": "Warrior: 4 a hit against 600 hp, 150 hits, 150 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -8979,19 +9226,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 40,
-     "secondsToKillOne": 50.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 1.2
-    },
-    {
      "id": "volley_tower+fire_arrow",
      "label": "Volley tower with fire arrow",
      "kind": "tower",
@@ -9008,19 +9242,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 100,
-     "secondsToKillOne": 66.7,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 4.5
-    },
-    {
      "id": "arrow_tower+arrow",
      "label": "Arrow tower with arrow",
      "kind": "tower",
@@ -9035,19 +9256,6 @@
      "ammoPerKill": 75.0,
      "ammoPerKillInSwarm": 75.0,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 75,
-     "secondsToKillOne": 75.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.8
     },
     {
      "id": "arrow_tower+wood",
@@ -9098,6 +9306,58 @@
      "fireLevel": 1
     },
     {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 150,
+     "secondsToKillOne": 150.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.4
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 150,
+     "secondsToKillOne": 150.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.4
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 2.0,
+     "multiplier": 1.0,
+     "hitsToKill": 300,
+     "secondsToKillOne": 150.0,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 2.0
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 150,
+     "secondsToKillOne": 187.5,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.3
+    },
+    {
      "id": "volley_tower+wood",
      "label": "Volley tower with wood",
      "kind": "tower",
@@ -9145,14 +9405,14 @@
     "label": "Pyromancer",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 9.0,
+    "ring": 1,
+    "damagePerHit": 3.0,
     "multiplier": 1.5,
-    "hitsToKill": 3,
-    "secondsToKillOne": 1.5,
+    "hitsToKill": 7,
+    "secondsToKillOne": 3.3,
     "hurtsAtOnce": 5,
-    "crowdKillsPerMinute": 202.5,
-    "reason": "Pyromancer: 9 a hit against 20 hp, 3 hits, 1.5 s each, hurts 5 of a swarm at once"
+    "crowdKillsPerMinute": 90.0,
+    "reason": "Pyromancer: 3 a hit against 20 hp, 7 hits, 3.3 s each, hurts 5 of a swarm at once"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -9389,19 +9649,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 9.0,
-     "multiplier": 1.5,
-     "hitsToKill": 3,
-     "secondsToKillOne": 1.5,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 202.5
-    },
-    {
      "id": "arrow_tower+stun_arrow",
      "label": "Arrow tower with stun arrow",
      "kind": "tower",
@@ -9416,19 +9663,6 @@
      "ammoPerKill": 1.0,
      "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 1.7,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 36.0
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -9480,19 +9714,6 @@
      "unmeasured": "ask sim: a thrown shot lands where the enemy stood; fast ones walk out of it (Lead shot tech helps)"
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 3,
-     "secondsToKillOne": 2.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 24.0
-    },
-    {
      "id": "arrow_tower+wood",
      "label": "Arrow tower with wood",
      "kind": "tower",
@@ -9523,6 +9744,58 @@
      "ammoPerKill": 1.0,
      "ammoPerKillInSwarm": 0.11,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 3.0,
+     "multiplier": 1.5,
+     "hitsToKill": 7,
+     "secondsToKillOne": 3.3,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 90.0
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 5,
+     "secondsToKillOne": 5.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 12.0
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 5,
+     "secondsToKillOne": 5.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 12.0
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 5,
+     "secondsToKillOne": 6.2,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 9.6
     },
     {
      "id": "volley_tower+wood",
@@ -9572,14 +9845,14 @@
     "label": "Pyromancer",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 9.0,
+    "ring": 1,
+    "damagePerHit": 3.0,
     "multiplier": 1.5,
-    "hitsToKill": 9,
-    "secondsToKillOne": 5.9,
+    "hitsToKill": 27,
+    "secondsToKillOne": 13.3,
     "hurtsAtOnce": 5,
-    "crowdKillsPerMinute": 50.6,
-    "reason": "Pyromancer: 9 a hit against 80 hp, 9 hits, 5.9 s each"
+    "crowdKillsPerMinute": 22.5,
+    "reason": "Pyromancer: 3 a hit against 80 hp, 27 hits, 13.3 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -9816,19 +10089,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 9.0,
-     "multiplier": 1.5,
-     "hitsToKill": 9,
-     "secondsToKillOne": 5.9,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 50.6
-    },
-    {
      "id": "arrow_tower+stun_arrow",
      "label": "Arrow tower with stun arrow",
      "kind": "tower",
@@ -9843,19 +10103,6 @@
      "ammoPerKill": 3.33,
      "ammoPerKillInSwarm": 3.33,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 6,
-     "secondsToKillOne": 6.7,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 9.0
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -9907,19 +10154,6 @@
      "unmeasured": "ask sim: a thrown shot lands where the enemy stood; fast ones walk out of it (Lead shot tech helps)"
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 10,
-     "secondsToKillOne": 10.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 6.0
-    },
-    {
      "id": "arrow_tower+wood",
      "label": "Arrow tower with wood",
      "kind": "tower",
@@ -9950,6 +10184,58 @@
      "ammoPerKill": 3.0,
      "ammoPerKillInSwarm": 0.33,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 3.0,
+     "multiplier": 1.5,
+     "hitsToKill": 27,
+     "secondsToKillOne": 13.3,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 22.5
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 20,
+     "secondsToKillOne": 20.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 3.0
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 20,
+     "secondsToKillOne": 20.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 3.0
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 20,
+     "secondsToKillOne": 25.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 2.4
     },
     {
      "id": "volley_tower+wood",
@@ -9999,14 +10285,14 @@
     "label": "Pyromancer",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 6.0,
+    "ring": 1,
+    "damagePerHit": 2.0,
     "multiplier": 1.0,
-    "hitsToKill": 4,
-    "secondsToKillOne": 2.6,
+    "hitsToKill": 12,
+    "secondsToKillOne": 5.8,
     "hurtsAtOnce": 5,
-    "crowdKillsPerMinute": 117.4,
-    "reason": "Pyromancer: 6 a hit against 23 hp, 4 hits, 2.6 s each, hurts 5 of a swarm at once"
+    "crowdKillsPerMinute": 52.2,
+    "reason": "Pyromancer: 2 a hit against 23 hp, 12 hits, 5.8 s each, hurts 5 of a swarm at once"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -10276,19 +10562,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 1.9,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 31.3
-    },
-    {
      "id": "volley_tower+fire_arrow",
      "label": "Volley tower with fire arrow",
      "kind": "tower",
@@ -10303,32 +10576,6 @@
      "ammoPerKill": 1.5,
      "ammoPerKillInSwarm": 0.17,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 6.0,
-     "multiplier": 1.0,
-     "hitsToKill": 4,
-     "secondsToKillOne": 2.6,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 117.4
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 3,
-     "secondsToKillOne": 2.9,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 20.9
     },
     {
      "id": "ballista_mast+wood",
@@ -10379,6 +10626,58 @@
      "fireLevel": 1
     },
     {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 6,
+     "secondsToKillOne": 5.8,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 10.4
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 6,
+     "secondsToKillOne": 5.8,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 10.4
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 2.0,
+     "multiplier": 1.0,
+     "hitsToKill": 12,
+     "secondsToKillOne": 5.8,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 52.2
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 6,
+     "secondsToKillOne": 7.2,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 8.3
+    },
+    {
      "id": "volley_tower+wood",
      "label": "Volley tower with wood",
      "kind": "tower",
@@ -10426,14 +10725,14 @@
     "label": "Pyromancer",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 9.0,
+    "ring": 1,
+    "damagePerHit": 3.0,
     "multiplier": 1.5,
-    "hitsToKill": 14,
-    "secondsToKillOne": 8.9,
+    "hitsToKill": 40,
+    "secondsToKillOne": 20.0,
     "hurtsAtOnce": 5,
-    "crowdKillsPerMinute": 33.8,
-    "reason": "Pyromancer: 9 a hit against 120 hp, 14 hits, 8.9 s each"
+    "crowdKillsPerMinute": 15.0,
+    "reason": "Pyromancer: 3 a hit against 120 hp, 40 hits, 20 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -10670,19 +10969,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 9.0,
-     "multiplier": 1.5,
-     "hitsToKill": 14,
-     "secondsToKillOne": 8.9,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 33.8
-    },
-    {
      "id": "arrow_tower+stun_arrow",
      "label": "Arrow tower with stun arrow",
      "kind": "tower",
@@ -10697,19 +10983,6 @@
      "ammoPerKill": 5.0,
      "ammoPerKillInSwarm": 5.0,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 8,
-     "secondsToKillOne": 10.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 6.0
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -10761,19 +11034,6 @@
      "unmeasured": "ask sim: a thrown shot lands where the enemy stood; fast ones walk out of it (Lead shot tech helps)"
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 15,
-     "secondsToKillOne": 15.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 4.0
-    },
-    {
      "id": "arrow_tower+wood",
      "label": "Arrow tower with wood",
      "kind": "tower",
@@ -10804,6 +11064,58 @@
      "ammoPerKill": 4.0,
      "ammoPerKillInSwarm": 0.44,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 3.0,
+     "multiplier": 1.5,
+     "hitsToKill": 40,
+     "secondsToKillOne": 20.0,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 15.0
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 30,
+     "secondsToKillOne": 30.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 2.0
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 30,
+     "secondsToKillOne": 30.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 2.0
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 30,
+     "secondsToKillOne": 37.5,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 1.6
     },
     {
      "id": "volley_tower+wood",
@@ -10854,14 +11166,14 @@
     "label": "Pyromancer",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 9.0,
+    "ring": 1,
+    "damagePerHit": 3.0,
     "multiplier": 1.5,
-    "hitsToKill": 3,
-    "secondsToKillOne": 1.9,
+    "hitsToKill": 9,
+    "secondsToKillOne": 4.2,
     "hurtsAtOnce": 5,
-    "crowdKillsPerMinute": 162.0,
-    "reason": "Pyromancer: 9 a hit against 25 hp, 3 hits, 1.9 s each, hurts 5 of a swarm at once"
+    "crowdKillsPerMinute": 72.0,
+    "reason": "Pyromancer: 3 a hit against 25 hp, 9 hits, 4.2 s each, hurts 5 of a swarm at once"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -11110,19 +11422,6 @@
      "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
     },
     {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 9.0,
-     "multiplier": 1.5,
-     "hitsToKill": 3,
-     "secondsToKillOne": 1.9,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 162.0
-    },
-    {
      "id": "arrow_tower+stun_arrow",
      "label": "Arrow tower with stun arrow",
      "kind": "tower",
@@ -11138,19 +11437,6 @@
      "ammoPerKillInSwarm": 1.33,
      "fireLevel": 1,
      "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
-    },
-    {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 2.1,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 28.8
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -11204,19 +11490,6 @@
      "unmeasured": "ask sim: a thrown shot lands where the enemy stood; fast ones walk out of it (Lead shot tech helps); it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 4,
-     "secondsToKillOne": 3.1,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 19.2
-    },
-    {
      "id": "arrow_tower+wood",
      "label": "Arrow tower with wood",
      "kind": "tower",
@@ -11249,6 +11522,58 @@
      "ammoPerKillInSwarm": 0.11,
      "fireLevel": 1,
      "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 3.0,
+     "multiplier": 1.5,
+     "hitsToKill": 9,
+     "secondsToKillOne": 4.2,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 72.0
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 7,
+     "secondsToKillOne": 6.2,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 9.6
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 7,
+     "secondsToKillOne": 6.2,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 9.6
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 7,
+     "secondsToKillOne": 7.8,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 7.7
     },
     {
      "id": "volley_tower+wood",
@@ -11299,14 +11624,14 @@
     "label": "Pyromancer",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 9.0,
+    "ring": 1,
+    "damagePerHit": 3.0,
     "multiplier": 1.5,
-    "hitsToKill": 17,
-    "secondsToKillOne": 11.1,
+    "hitsToKill": 50,
+    "secondsToKillOne": 25.0,
     "hurtsAtOnce": 5,
-    "crowdKillsPerMinute": 27.0,
-    "reason": "Pyromancer: 9 a hit against 150 hp, 17 hits, 11.1 s each"
+    "crowdKillsPerMinute": 12.0,
+    "reason": "Pyromancer: 3 a hit against 150 hp, 50 hits, 25 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -11543,19 +11868,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 9.0,
-     "multiplier": 1.5,
-     "hitsToKill": 17,
-     "secondsToKillOne": 11.1,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 27.0
-    },
-    {
      "id": "arrow_tower+stun_arrow",
      "label": "Arrow tower with stun arrow",
      "kind": "tower",
@@ -11570,19 +11882,6 @@
      "ammoPerKill": 6.33,
      "ammoPerKillInSwarm": 6.33,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 10,
-     "secondsToKillOne": 12.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 4.8
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -11633,19 +11932,6 @@
      "fireLevel": 2
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 19,
-     "secondsToKillOne": 18.8,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 3.2
-    },
-    {
      "id": "arrow_tower+wood",
      "label": "Arrow tower with wood",
      "kind": "tower",
@@ -11676,6 +11962,58 @@
      "ammoPerKill": 5.0,
      "ammoPerKillInSwarm": 0.56,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 3.0,
+     "multiplier": 1.5,
+     "hitsToKill": 50,
+     "secondsToKillOne": 25.0,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 12.0
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 38,
+     "secondsToKillOne": 37.5,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 1.6
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 38,
+     "secondsToKillOne": 37.5,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 1.6
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 38,
+     "secondsToKillOne": 46.9,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 1.3
     },
     {
      "id": "volley_tower+wood",
@@ -11725,14 +12063,14 @@
     "label": "Pyromancer",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 9.0,
+    "ring": 1,
+    "damagePerHit": 3.0,
     "multiplier": 1.5,
-    "hitsToKill": 5,
-    "secondsToKillOne": 3.0,
+    "hitsToKill": 14,
+    "secondsToKillOne": 6.7,
     "hurtsAtOnce": 5,
-    "crowdKillsPerMinute": 101.2,
-    "reason": "Pyromancer: 9 a hit against 40 hp, 5 hits, 3 s each, hurts 5 of a swarm at once"
+    "crowdKillsPerMinute": 45.0,
+    "reason": "Pyromancer: 3 a hit against 40 hp, 14 hits, 6.7 s each, hurts 5 of a swarm at once"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -11969,19 +12307,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 9.0,
-     "multiplier": 1.5,
-     "hitsToKill": 5,
-     "secondsToKillOne": 3.0,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 101.2
-    },
-    {
      "id": "arrow_tower+stun_arrow",
      "label": "Arrow tower with stun arrow",
      "kind": "tower",
@@ -11996,19 +12321,6 @@
      "ammoPerKill": 1.67,
      "ammoPerKillInSwarm": 1.67,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 3,
-     "secondsToKillOne": 3.3,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 18.0
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -12060,19 +12372,6 @@
      "unmeasured": "ask sim: a thrown shot lands where the enemy stood; fast ones walk out of it (Lead shot tech helps)"
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 5,
-     "secondsToKillOne": 5.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 12.0
-    },
-    {
      "id": "arrow_tower+wood",
      "label": "Arrow tower with wood",
      "kind": "tower",
@@ -12103,6 +12402,58 @@
      "ammoPerKill": 1.5,
      "ammoPerKillInSwarm": 0.17,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 3.0,
+     "multiplier": 1.5,
+     "hitsToKill": 14,
+     "secondsToKillOne": 6.7,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 45.0
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 10,
+     "secondsToKillOne": 10.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 6.0
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 10,
+     "secondsToKillOne": 10.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 6.0
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 10,
+     "secondsToKillOne": 12.5,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 4.8
     },
     {
      "id": "volley_tower+wood",
@@ -12152,14 +12503,14 @@
     "label": "Pyromancer",
     "kind": "unit",
     "works": true,
-    "ring": 2,
-    "damagePerHit": 9.0,
+    "ring": 1,
+    "damagePerHit": 3.0,
     "multiplier": 1.5,
-    "hitsToKill": 8,
-    "secondsToKillOne": 5.2,
+    "hitsToKill": 24,
+    "secondsToKillOne": 11.7,
     "hurtsAtOnce": 5,
-    "crowdKillsPerMinute": 57.9,
-    "reason": "Pyromancer: 9 a hit against 70 hp, 8 hits, 5.2 s each"
+    "crowdKillsPerMinute": 25.7,
+    "reason": "Pyromancer: 3 a hit against 70 hp, 24 hits, 11.7 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -12396,19 +12747,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:pyromancer",
-     "label": "Pyromancer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 9.0,
-     "multiplier": 1.5,
-     "hitsToKill": 8,
-     "secondsToKillOne": 5.2,
-     "hurtsAtOnce": 5,
-     "crowdKillsPerMinute": 57.9
-    },
-    {
      "id": "arrow_tower+stun_arrow",
      "label": "Arrow tower with stun arrow",
      "kind": "tower",
@@ -12423,19 +12761,6 @@
      "ammoPerKill": 3.0,
      "ammoPerKillInSwarm": 3.0,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:knight",
-     "label": "Knight",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 5,
-     "secondsToKillOne": 5.8,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 10.3
     },
     {
      "id": "volley_tower+stone_arrow",
@@ -12487,19 +12812,6 @@
      "unmeasured": "ask sim: a thrown shot lands where the enemy stood; fast ones walk out of it (Lead shot tech helps)"
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 2,
-     "damagePerHit": 8.0,
-     "multiplier": 1.0,
-     "hitsToKill": 9,
-     "secondsToKillOne": 8.8,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 6.9
-    },
-    {
      "id": "arrow_tower+wood",
      "label": "Arrow tower with wood",
      "kind": "tower",
@@ -12530,6 +12842,58 @@
      "ammoPerKill": 2.5,
      "ammoPerKillInSwarm": 0.28,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:pyromancer",
+     "label": "Pyromancer",
+     "kind": "unit",
+     "works": true,
+     "ring": 1,
+     "damagePerHit": 3.0,
+     "multiplier": 1.5,
+     "hitsToKill": 24,
+     "secondsToKillOne": 11.7,
+     "hurtsAtOnce": 5,
+     "crowdKillsPerMinute": 25.7
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 18,
+     "secondsToKillOne": 17.5,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 3.4
+    },
+    {
+     "id": "unit:knight",
+     "label": "Knight",
+     "kind": "unit",
+     "works": true,
+     "ring": 2,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 18,
+     "secondsToKillOne": 17.5,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 3.4
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 4.0,
+     "multiplier": 1.0,
+     "hitsToKill": 18,
+     "secondsToKillOne": 21.9,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 2.7
     },
     {
      "id": "volley_tower+wood",

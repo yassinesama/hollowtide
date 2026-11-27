@@ -20,7 +20,7 @@ NEW = {   # building or wall key: its new price (per tile for belts, per piece f
     "combiner": {"wood": 60, "block": 4}, "mason": {"wood": 60, "plank": 5},
     "point_maker": {"wood": 50, "block": 3}, "stick_maker": {"wood": 50, "block": 3},
     "mine": {"wood": 35, "plank": 5},
-    "barracks": {"wood": 70, "block": 18, "iron": 5}, "outpost": {"wood": 60, "block": 12, "iron": 5},
+    "barracks": {"wood": 90, "plank": 10}, "outpost": {"wood": 60, "block": 12, "iron": 5},
 }
 p = os.path.join(HERE, "buildings.json")
 s = open(p).read()

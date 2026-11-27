@@ -249,7 +249,7 @@ Plain names, as Yassine asked ("I understand nothing of the names"). Every row i
 - Crystal kiln: Lapis and coal in, frost crystal out.
 - Pot maker: Stone and coal in, fire pots out. Stone and lapis in, ice pots out.
 - Storehouse: Everything that arrives is yours to build with.
-- Barracks: Wood and iron in, archers out. Iron and stone, knights. Coal, fire mages.
+- Barracks: Feed it wood and it keeps a garrison: warriors, then archers, then fire mages. By day they wait inside, at night they run out and fight monsters near it. Fish keeps them out: one soldier per fish that came in during the last minute.
 - Hearthfire: Your fire. If monsters put it out, the run is over. Feed it wood to grow it.
 - Outpost: A small camp out in the dark. Lights a circle and shows what a nearby rift sends tonight.
 - Arrow tower: Shoots arrows. Plain arrows for runners, iron arrows for husks, fire arrows for ghosts.

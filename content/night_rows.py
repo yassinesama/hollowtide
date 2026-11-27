@@ -131,10 +131,16 @@ row("runner", 38, 0), dict(row("runner", 48, 30), follows="shield_husk", leaves=
 # 25 Nov target balance (his "make the necessary choices so that we actually get those numbers"): the night rows of nights 4 to 9 above
 # are the shape of the night, these multipliers are its size. Counts of the night's own rows are multiplied and rounded; bosses, the
 # day rows, the catapults (night 9's new threat stays 2) and the 3 runners that follow them are left alone (bosses are the rows with an
-# hpScale). Chosen with content/economy_time.py on his 18:23 base (21 arrow, 12 volley, 7 ballista, 6 camps, 4 on the belt) with armour 3
+# hpScale; FTT-361 keeps them so: his accepted boss lives, 27 Nov). Chosen with content/economy_time.py on his 18:23 base (21 arrow, 12 volley, 7 ballista, 6 camps, 4 on the belt) with armour 3
 # on the armoured kinds: kill 0.52 0.69 0.85 0.92 1.32 2.94 on nights 4 to 9 become 0.61 0.91 1.07 1.27 1.32 2.94 (tmp/target-balance/clock.sh).
 # Nights 1 to 3 untouched, nights 8 and 9 stay as they are: night 8 is already 1.32 and night 9 2.94, inside the shape asked for.
-SCALE = {4: 1.2, 5: 2.36, 6: 1.88, 7: 1.68, 8: 1.4}
+# 27 Nov (FTT-361 waves-fit-upgrades, his "size the wave in proportion to what can be done with upgrades"): the multipliers are now the
+# size factors of content/upgrade_plans.py times the ones before (3: x1.42, 4: x1.40, 5: x2.35, 6: x1.15, 7: x1.48, 8: x1.06;
+# found in a few passes, since the catapults and the shield giants are not scaled the same way). Nights 5, 6, 8 and 10 to 12 are held, with a
+# tenth to spare, by every plan that spends the same on upgrades (towers only, workshops only, mixed), and the base with neither upgrade
+# falls short. Nights 3, 4 and 7 climb as fast as the content check's step rule lets them (1.6 times the night before) and are still held
+# without upgrades. Night 9 is decided by its bosses (the towers-only plan loses it with any size of rows): open for him. Bosses keep their accepted life (his 27 Nov: the 22k ox of a scaled boss was not what he accepted).
+SCALE = {3: 1.42, 4: 1.68, 5: 5.54, 6: 2.16, 7: 2.48, 8: 1.48}
 
 
 def scale_rows(night, rows):
@@ -142,6 +148,19 @@ def scale_rows(night, rows):
     for r in rows if f else []:
         if "hpScale" not in r and r["enemy"] != "skeleton_catapult" and r.get("follows") != "skeleton_catapult":
             r["count"] = max(1, round(r["count"] * f))
+
+
+# 26 Nov (FTT-294, his "add fewer of them but way more tanky"): the shield giant has three times its life, so a night sends a third as
+# many as its rows say, at least one. FTT-294 cut them in the design file only, so this file wrote them back whole on its next run
+# (found 27 Nov, FTT-361); the cut lives here now, after the night's size factor.
+GIANT_SHARE = {"shield_husk": 1 / 3}
+
+
+def thin_giants(rows):
+    for r in rows:
+        if r["enemy"] in GIANT_SHARE:
+            r["count"] = max(1, round(r["count"] * GIANT_SHARE[r["enemy"]]))
+    return rows
 
 
 # 26 Nov (FTT-074, his "heavy runners", armour 4, life 80): from night 8 a share of each night's runner groups are heavy runners in
@@ -235,7 +254,7 @@ def main():
     for night, (rows, day_swap, day_rows) in NIGHTS.items():
         w = next(w for w in d["waves"] if w["night"] == night)
         scale_rows(night, rows)
-        rows = add_new_kinds(night, split_heavy(night, rows))
+        rows = thin_giants(add_new_kinds(night, split_heavy(night, rows)))
         w["rift_a"], w["rift_b"] = [], rows
         if day_rows is not None:
             w["day"] = {"rift_a": [], "rift_b": day_rows}

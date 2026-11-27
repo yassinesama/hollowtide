@@ -2394,10 +2394,11 @@ def main():
         # build_saw_table, build_lumber_camp, maker_deck and stump stay here, feel's builder imports them
         "storehouse_rack": build_rack("storehouse_rack"),
         # arrow_tower, arrow_tower_stone, catapult: built by feel since 17 Nov (Art/Feel/wood-set); their builders stay for reference
-        "mine": build_mine("mine"),
+        # mine, mine_stone, combiner, combiner_stone: built with all their steps by docs/art/wood-set/gather_headless.py since
+        # 27 Nov (the nodding pick, card FTT-338; the fletcher, FTT-299), so a rerun here cannot bring the old ones back;
+        # build_mine and build_combiner stay for reference
         "mason": build_mason("mason"),
         "forge": build_forge("forge"),
-        "combiner": build_combiner("combiner"),
         "outpost": build_outpost("outpost"),
         "unloader": build_unloader("unloader"),
         "hearthfire": build_hearthfire("hearthfire"),
@@ -2416,10 +2417,8 @@ def main():
         # catapult_stone: built by feel since 18 Nov (Art/Feel/wood-set), like the oak catapult
         "mason_stone": build_mason("mason", True),
         "forge_stone": build_forge("forge", True),
-        "combiner_stone": build_combiner("combiner", True),
         "outpost_stone": build_outpost("outpost", True),
         "storehouse_rack_stone": build_rack("storehouse_rack", True),
-        "mine_stone": build_mine("mine", True),
         "item_wood": build_wood("item_wood"),
         "item_plank": build_plank("item_plank"),
         "item_stone": build_stone("item_stone"),

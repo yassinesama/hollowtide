@@ -59,45 +59,45 @@
     "kind": "trap", "vs": {"swarm": 1.5, "sapper": 1.5, "armoured": 1.5, "giant": 0.5}, "level": 1, "ring": 0, "buildSeconds": 2, "cost": {"plank": 8}, "maxTiles": 0,
     "charges": 8, "bigCharges": 1, "bigRadius": 0.8, "damage": 20, "damageKind": "pierce", "stopSeconds": 0.6, "burnSeconds": 4, "pushDamage": 30
   },
-  "lumber_camp": {"hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "fewNodes": 3, "group": "gather", "key": "L",
+  "lumber_camp": {"handoverSeconds": 1.2, "hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "fewNodes": 3, "group": "gather", "key": "L",
     "displayName": "Lumber camp", "what": "Put it on a tree. It cuts that tree and puts the wood on a belt; when the tree is bare it pulls the closest full tree onto its spot.", "onNode": true, "pullTiles": 8,
     "kind": "extractor", "nodeKinds": ["woods"], "treesPerCamp": 8, "maxByLevel": [6, 12, 20], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 45}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 400, "tiles": 2,
     "secondsPerItem": 1.0, "workRadius": 8
   },
-  "mine": {"hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "fewNodes": 0, "group": "gather", "key": "I",
+  "mine": {"handoverSeconds": 0.9, "hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "fewNodes": 0, "group": "gather", "key": "I",
     "displayName": "Mine", "what": "Put it on top of a rock. It digs stone, iron ore, coal, copper or silver and puts it on a belt; when the rock is bare it pulls the closest full rock of its kind onto its spot.", "onNode": true, "pullTiles": 8,
     "kind": "extractor", "nodeKinds": ["quarry", "iron", "coal", "copper", "silver"], "maxByLevel": [6, 10, 16], "maxByLevelOn": ["quarry"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 35, "plank": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 400, "tiles": 2,
     "secondsPerItem": 6.0, "workRadius": 8
   },
 
-  "fishery": {"group": "gather", "hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "fewNodes": 0,
+  "fishery": {"handoverSeconds": 1.2, "group": "gather", "hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "fewNodes": 0,
     "displayName": "Fishing machine", "what": "Put it on a pond. It catches fish and puts them on a belt. It is dear.",
     "kind": "extractor", "nodeKinds": ["pond"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 120, "plank": 20}, "hp": 400, "tiles": 2,
     "secondsPerItem": 6.0, "workRadius": 8,
     "tiers": [{"name": "Plank", "price": {"wood": 15, "plank": 10}, "rateScale": 1.15, "hpScale": 1.25}, {"name": "Stone", "material": "stone", "price": {"block": 8}, "rateScale": 1.3, "hpScale": 1.6}, {"name": "Iron", "material": "iron", "price": {"iron": 12}, "rateScale": 1.5, "hpScale": 2.0}]
   },
-  "sawmill": {"repairShare": 0.5, "outputCap": 10, "group": "refine",
+  "sawmill": {"handoverSeconds": 0.4, "repairShare": 0.5, "outputCap": 10, "group": "refine",
     "displayName": "Sawmill", "what": "Two wood in, one plank out. Planks grow your fire. Belts go in on any side but the out side (the blue arrow).",
     "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 45}, "tiers": [{"name": "Plank", "price": {"wood": 15, "plank": 10}, "rateScale": 1.15, "hpScale": 1.25}, {"name": "Stone", "material": "stone", "price": {"block": 8}, "rateScale": 1.3, "hpScale": 1.6}, {"name": "Iron", "material": "iron", "price": {"iron": 12}, "rateScale": 1.5, "hpScale": 2.0}], "hp": 150, "tiles": 2, "depth": 1, "hopperMax": 10,
     "recipes": [
       {"in": {"wood": 2}, "out": {"plank": 1}, "seconds": 2.0}
     ]
   },
-  "mason": {"repairShare": 0.5, "outputCap": 10, "group": "refine",
+  "mason": {"handoverSeconds": 0.4, "repairShare": 0.5, "outputCap": 10, "group": "refine",
     "displayName": "Mason", "what": "Two stone in, one block out. Blocks build the strong things. Belts go in on any side but the out side (the blue arrow).",
-    "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 60, "plank": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 3, "hopperMax": 10,
+    "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 60, "plank": 5}, "tiers": [{"name": "Plank", "price": {"wood": 15, "plank": 10}, "rateScale": 1.15, "hpScale": 1.25}, {"name": "Stone", "material": "stone", "price": {"block": 8}, "rateScale": 1.3, "hpScale": 1.6}, {"name": "Iron", "material": "iron", "price": {"iron": 12}, "rateScale": 1.5, "hpScale": 2.0}], "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"stone": 2}, "out": {"block": 1}, "seconds": 2.0}
     ]
   },
-  "forge": {"repairShare": 0.5, "outputCap": 10, "group": "refine", "key": "N",
+  "forge": {"handoverSeconds": 0.5, "repairShare": 0.5, "outputCap": 10, "group": "refine", "key": "N",
     "displayName": "Iron forge", "what": "Iron ore and coal in, iron out. Belts go in on any side but the out side (the blue arrow).", 
-    "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 3, "ring": 1, "buildSeconds": 4, "cost": {"block": 12, "wood": 35}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 3, "hopperMax": 10,
+    "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 3, "ring": 1, "buildSeconds": 4, "cost": {"block": 12, "wood": 35}, "tiers": [{"name": "Plank", "price": {"wood": 15, "plank": 10}, "rateScale": 1.15, "hpScale": 1.25}, {"name": "Stone", "material": "stone", "price": {"block": 8}, "rateScale": 1.3, "hpScale": 1.6}, {"name": "Iron", "material": "iron", "price": {"iron": 12}, "rateScale": 1.5, "hpScale": 2.0}], "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"iron_ore": 1, "coal": 1}, "out": {"iron": 1}, "seconds": 2.0}
     ]
   },
-  "combiner": {"repairShare": 0.5, "group": "refine", "key": "O",
+  "combiner": {"handoverSeconds": 0.4, "repairShare": 0.5, "group": "refine", "key": "O",
     "displayName": "Arrow maker", "what": "Wood and a mineral in on any side, arrows out at the blue arrow. 3 wood and a stone make 3 stone arrows, 3 wood and an iron 3 iron arrows, 3 wood and a coal 3 fire arrows, 3 wood and a silver 3 stun arrows.", 
     "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 60, "plank": 10}, "tiers": [{"name": "Plank", "price": {"wood": 15, "plank": 10}, "rateScale": 1.15, "hpScale": 1.25}, {"name": "Stone", "material": "stone", "price": {"block": 8}, "rateScale": 1.3, "hpScale": 1.6}, {"name": "Iron", "material": "iron", "price": {"iron": 12}, "rateScale": 1.5, "hpScale": 2.0}], "hp": 150, "tiles": 2, "depth": 1, "hopperMax": 10, "outputCap": 20,
     "recipes": [

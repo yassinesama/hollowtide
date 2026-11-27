@@ -33,7 +33,7 @@ namespace Hollowtide.World
             // What it was before the saw made it (the log a plank stack was cut from): its width parts the two stacks.
             public string From;
             public float Along, OutSpeed, MadeAt, Work, Side, Born;
-            public Vector3 Entry; public bool HasEntry;   // where the belt item went in: the piece slides from there (EntrySeconds) to its place on the bed
+            public Vector3 Entry, Offset; public bool HasEntry, OffsetSet;   // where the belt item went in: the piece starts there and its offset to its place on the bed closes at EntrySpeed
             public bool Made, Split;   // Split: a bundle the saw has cut in two, its half logs A and B
             public bool Held;          // made, waiting at the working part until the sim says it really left (ItemOut)
             public float PoppedAt = -1f;   // real time the half logs turned into plank stacks (their bounce)
@@ -331,7 +331,13 @@ namespace Hollowtide.World
             // The combiner's two kinds slide together while the vise works.
             if (m.How == "joiner" && !p.Made) side *= 1f - 0.6f * Mathf.Clamp01(p.Work / WorkSeconds);
             at += across * side;
-            if (p.HasEntry && Time.time - p.Born < EntrySeconds) { float k = (Time.time - p.Born) / EntrySeconds; at = Vector3.Lerp(p.Entry, at, k * k * (3f - 2f * k)); }
+            if (p.HasEntry)
+            {
+                // The offset to where the belt item went in closes at a steady walking pace (a slow frame counts as 50 ms), so a piece never moves more than a few cm a frame.
+                if (!p.OffsetSet) { p.Offset = p.Entry - at; p.OffsetSet = true; }
+                else p.Offset = Vector3.MoveTowards(p.Offset, Vector3.zero, EntrySpeed * Mathf.Min(Time.deltaTime, 0.05f));
+                at += p.Offset;
+            }
             float size = 1f;
             if (m.How == "kiln")
                 size = p.Made ? Mathf.Clamp01((p.Along - m.Half) / DomeReach) : Mathf.Clamp01((m.Half - p.Along) / DomeReach);
@@ -364,7 +370,7 @@ namespace Hollowtide.World
         // piece's place is noted each frame, the belt items and the pieces riding the machine alike (BeltRenderer and MakerPass.Set call
         // StepNote). A piece inside the region whose place has no piece within a quarter tile of it in the frame before is a jump: counted,
         // the largest step kept, and said where. PlantJump moves one noted piece a half metre once, to prove the check goes red.
-        const float EntrySeconds = 0.35f;   // a piece slides from the belt's end to its place on the bed in this long
+        const float EntrySpeed = 1.5f;   // metres a second a piece slides from the belt's end to its place on the bed
         public const float StepLimit = 0.25f;
         public static int StepJumps; public static float StepMax; public static string StepWhere = "";
         public static float PlantJump;
@@ -456,6 +462,7 @@ namespace Hollowtide.World
             var piece = new Piece { A = a, Item = item, Side = side, Born = Time.time };
             var belts = Object.FindFirstObjectByType<BeltRenderer>();
             if (belts != null && belts.EntryOf(m.Root.position.x, m.Root.position.z, item, out var entry)) { piece.Entry = entry; piece.HasEntry = true; }
+            else if (m.Bed > 0f) { Drop(piece); return; }   // a machine with a bed and no belt item seen going in: show nothing rather than a piece that pops up at the lane's start
             m.Pieces.Add(piece);
         }
 

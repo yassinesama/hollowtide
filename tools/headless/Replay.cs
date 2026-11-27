@@ -10,7 +10,7 @@ namespace Hollowtide.Headless
     /// headless -- replay file.jsonl: a player's game from its command log (CommandLog), on the same map, ring and seed. Prints every
     /// refused command with its reason, then the layout (belt pieces with their links, forks, buildings) and the world hash.
     /// </summary>
-    static class Replay
+    static partial class Replay
     {
         public static int Run(string content, string file)
         {
@@ -44,6 +44,7 @@ namespace Hollowtide.Headless
                 sim = fromState;
                 Console.WriteLine($"started from the state at tick {sim.TickCount}");
             }
+            var nights = NightsAsked(log.Map); nights?.On(sim);           // FTT-343, Replay.Nights.cs: NIGHTS=<file>, one line per night
             Console.WriteLine($"replay {file}: map {log.Map}, ring {log.Ring}, seed {log.Seed}, {log.Commands.Count} commands, written by sim {log.SimCommit ?? "unstamped"} content {log.ContentCommit ?? "unstamped"}, replayed by sim {SimBuild.Commit}");
             if (log.SimCommit != null && log.SimCommit != "dev" && SimBuild.Commit != "dev" && log.SimCommit != SimBuild.Commit) Console.WriteLine("WARNING: another sim wrote this log; check out that commit to replay it exactly");
             int refused = 0;
@@ -118,6 +119,7 @@ namespace Hollowtide.Headless
                 his.World.LegacyBeltJoins = sim.World.LegacyBeltJoins;
                 his.World.Rules = sim.World.Rules;
                 sim = his;
+                nights?.On(sim);                                            // his game played with the count off
                 if (filler != null) filler = new Hollowtide.View.SnapshotFiller(sim);
                 Console.WriteLine($"RESYNC at tick {sim.TickCount}: on from his state");
             }
@@ -143,6 +145,7 @@ namespace Hollowtide.Headless
                     // REPLAY_BASES=file (22 Nov, bot-rules): his base as it meets each night (the end of dusk) as one his-layout line (his saves do not load on a newer sim)
                     if (basesOut != null && sim.State.Clock.Phase == Phase.Night && sim.State.Clock.Day > basesDay) { basesDay = sim.State.Clock.Day; var lay = StyleBase.LayoutOf(sim); lay["tick"] = sim.TickCount; lay["hard"] = new Newtonsoft.Json.Linq.JArray(SenseRules.CheckHard(sim, sim.State.Clock.Day, SenseRules.LiveRifts(sim, mapPath))); File.AppendAllText(basesOut, lay.ToString(Newtonsoft.Json.Formatting.None) + "\n"); }
                     var tickEvents = sim.Tick();
+                    nights?.After(sim, tickEvents);
                     if (NecroTrace.On || NecroTrace.Mill) NecroTrace.After(sim, tickEvents);   // 26 Nov, FTT-261: REPLAY_NECRO=1
                     foreach (var e in tickEvents)
                         if (e.Type == CoreEvents.ItemProduced) Made[e.Id] = (Made.TryGetValue(e.Id, out int n) ? n : 0) + (int)e.Amount;
@@ -155,7 +158,7 @@ namespace Hollowtide.Headless
                 if (!r.Ok) { refused++; Console.WriteLine($"t={tick / 20,5}s REFUSED {r.Reason}: {cmd}"); ourRefusals.Add($"{tick} {cmd.GetType().Name} {r.Reason}"); }
                 if (trace != null && tick >= trace.Value.t0 && tick <= trace.Value.t1) Trace(sim, tick, cmd, r, trace.Value);
             }
-            if (sim.Outcome == Outcome.Running) sim.Tick();
+            if (sim.Outcome == Outcome.Running) { var lastEvents = sim.Tick(); nights?.After(sim, lastEvents); }   // a lost night ends the game here too (the tick is played with no night file too)
             // 26 Nov, monsters-mill: REPLAY_MILL=1 with REPLAY_UPTO past the log's last command plays on with nobody at the controls to that tick (his screenshot came after his last command)
             while (NecroTrace.Mill && upTo > 0 && sim.TickCount < upTo && sim.Outcome == Outcome.Running) NecroTrace.After(sim, sim.Tick());
             // REPLAY_PROBE=file (13 Nov evening, the belt batch): each line of the file is a command line as the log writes them ({"tick":..,"cmd":..,"args":..});
@@ -239,6 +242,7 @@ namespace Hollowtide.Headless
             Hollowtide.Headless.StepSplit.Print(sim);
             if (after > 0) Console.WriteLine($"the run ended ({sim.Outcome}) at tick {sim.TickCount}; {after} later commands not played");
             Console.WriteLine($"{refused} refused of {log.Commands.Count}");
+            if (nights != null) Console.WriteLine($"nights: {nights.Written} written to {Environment.GetEnvironmentVariable("REPLAY_NIGHTS")}");
             if (compare != null) Console.WriteLine($"his saved states: {statesSame} the same as the replay, {statesApart} apart{(resync ? " (each time the replay went on from his)" : "")}, {compare.Count} not reached");
             if (compare != null) SameRefusals(file, ourRefusals);
             Layout(sim);
@@ -275,6 +279,7 @@ namespace Hollowtide.Headless
                 }
             }
             Console.WriteLine($"hash {sim.Hash():x16} after {sim.TickCount} ticks");
+            Console.WriteLine("parts " + sim.HashReport());   // FTT-343: which part two replays differ in (BotTests.ReplayNights.cs)
             return 0;
         }
 

@@ -320,6 +320,12 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - Armour: no new word. A unit's "resist" (DamageMultiplier) is the one way a unit takes less; the proposal's knight "armor 3" is for content to write as "resist": {"physical": ...}.
 - Not done: the card and the picture do not split knights from warriors (GarrisonLine.Alive and BuildingGarrisonInside count both).
 
+## Landed 27 Nov: FTT-346 hero-fish-edge (no rules level)
+
+- Row word on a node kind: "workFromEdge": true (Content.Nodes.cs, GameContent.NodeWorkFromEdge). Sent to such a node, the hero walks to the walkable tile nearest him in the first ring of tiles outside its circle (Sim.Hero.Bank.cs BankSpot), works it only from there and turns to its middle (AtBank). Other nodes keep their reach.
+- A walker stops 0.25 m short of where it was sent (World.Units step), so the bank spot is that far clear of the water (StopShort).
+- The live pond row does not write it yet: content's job (content/nodes.json "pond").
+
 ## Open
 
 - Next jobs: FTT-102, FTT-122, FTT-123.

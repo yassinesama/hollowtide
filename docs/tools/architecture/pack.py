@@ -164,14 +164,14 @@ def import_folder(root, folder, new_id=None):
 
 
 def copy_of_the_data(dest):
-    """A small copy of the repo: only the files a thing lives in and the check reads."""
+    """A small copy of the repo: only the files a thing lives in and the check reads (content's json and its scripts: the calculator rule runs economy.py)."""
     for rel in ("content", "docs/art/enemies/poses", "docs/tools/architecture", POSES_GAME, "unity/Assets/Hollowtide/UI/Resources/Icons",
                 os.path.dirname(LOOKS)):
         src = os.path.join(REPO, rel)
         if rel == "content":
             os.makedirs(os.path.join(dest, rel), exist_ok=True)
             for f in os.listdir(src):
-                if f.endswith(".json"):
+                if f.endswith((".json", ".py")):
                     shutil.copy(os.path.join(src, f), os.path.join(dest, rel, f))
         elif rel == os.path.dirname(LOOKS):
             os.makedirs(os.path.join(dest, rel), exist_ok=True)

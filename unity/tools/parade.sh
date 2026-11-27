@@ -55,6 +55,7 @@ perf            maps/test-flat-arena   -      -      -
 shots           maps/test-cliff-ramp   -      -      -
 cliffmelee      maps/test-cliff-ramp   -      -      -
 arrowcliff      maps/test-cliff-ramp   -      -      -
+selectcliff     maps/test-cliff-ramp   -      -      -
 hallcorners     maps/test-cliff-ramp   -      -      -
 cliffwall       maps/valley            small  front  -
 cliffpick       maps/valley            small  front  -

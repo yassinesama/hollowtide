@@ -139,6 +139,7 @@ namespace Hollowtide.World
                 "twoarchers" => TwoArchersScene(),
                 "bluearrow" => BlueArrowScene(),
                 "arrowcliff" => ArrowCliffScene(),
+                "selectcliff" => SelectCliffScene(),
                 "hallcorners" => HallCornersScene(),
                 "archerground" => ArcherGroundScene(),
                 "buildcap" => BuildCapScene(),

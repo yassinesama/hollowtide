@@ -1,6 +1,6 @@
 {
   "barracks": {
-    "level": 1,
+    "level": 2,
     "tiles": 3,
     "cost": {
       "wood": 90,
@@ -9,7 +9,7 @@
     "hp": 400,
     "hopperMax": 20,
     "maxByLevel": [
-      1,
+      0,
       2,
       3
     ],
@@ -50,7 +50,7 @@
       {
         "unit": "warrior",
         "max": 10,
-        "fromLevel": 1,
+        "fromLevel": 2,
         "in": {
           "wood": 10
         },
@@ -93,7 +93,7 @@
   "fish": {
     "item": {
       "fish": {
-        "level": 1,
+        "level": 2,
         "raw": true,
         "name": "fish",
         "plural": "fish"
@@ -115,7 +115,7 @@
         "nodeKinds": [
           "pond"
         ],
-        "level": 1,
+        "level": 2,
         "tiles": 2,
         "hp": 400,
         "cost": {

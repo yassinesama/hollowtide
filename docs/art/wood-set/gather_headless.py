@@ -1,11 +1,13 @@
-# The gather machines' four steps (cards sawmill-model FTT-298, fletcher-model FTT-299), in Blender's background mode:
+# The gather machines' and the barracks' four steps (cards sawmill-model FTT-298, fletcher-model FTT-299, barracks-model
+# FTT-309), in Blender's background mode:
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/gather_headless.py -- saw_table
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/gather_headless.py -- combiner
-# Builds wood, plank, stone and iron from build_gather_machines.py, refuses when a step's parts or joints differ from the wood
+#   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/gather_headless.py -- barracks
+# Builds wood, plank, stone and iron from build_gather_machines.py (build_barracks.py), refuses when a step's parts or joints differ from the wood
 # model's, writes the four files where the game reads them (and the fletcher's riding props), then the pictures at the play
 # camera's pitch: the four steps side by side (day and night), close on the long side at rest and at work, and two steps
 # between belts with an arrow tower beside them, from four sides, at rest and at work, on light and dark ground. The fletcher
-# also gets one picture at the game's opening camera (40 m away).
+# and the barracks also get one picture at the game's opening camera (40 m away).
 # GATHER_PICS_ONLY=1 skips the export. GATHER_OUT_DIR=<folder> writes the files there instead (while the build lock is held;
 # then copy each with unity/tools/with-lock.sh --no-grant cp). GATHER_SCENE_STEPS: the steps pictured between belts.
 import math
@@ -42,6 +44,21 @@ def fletcher_work(objs, at_work):
         objs[KIND + "_press"].location.z -= PRESS_TRAVEL
 
 
+def barracks_work(objs, at_work):
+    """At rest: doors shut, 7 shields, 4 bows and 2 lanterns shown. At work: doors open, the wheels and the bell turned, every
+    counter shown."""
+    if at_work:
+        objs[KIND + "_door_left"].rotation_euler.z = math.radians(-100.0)     # outwards, towards the camera (game -z)
+        objs[KIND + "_door_right"].rotation_euler.z = math.radians(100.0)
+        objs[KIND + "_wheel_1"].rotation_euler.y = math.radians(40.0)
+        objs[KIND + "_wheel_2"].rotation_euler.y = math.radians(-40.0)
+        objs[KIND + "_bell"].rotation_euler.x = math.radians(25.0)
+        return
+    for kind, shown, of in (("shield", 7, 10), ("bow", 4, 10), ("lantern", 2, 5)):
+        for k in range(shown, of):
+            objs["%s_%s_%02d" % (KIND, kind, k + 1)].hide_render = True
+
+
 # What differs between the machines: where the files go, the picture names, the pose at work, what rides through.
 MACHINES = {
     "saw_table": dict(
@@ -58,7 +75,15 @@ MACHINES = {
         riding=[(OAK + "item_wood.glb", oak.TOP, -1.7), (OAK + "item_wood.glb", BED_Y, -0.82), ("combiner_stick", BED_Y, -0.15),
                 ("combiner_stick_head", BED_Y, 0.42), (OAK + "item_stone_arrow.glb", BED_Y, 0.86), (OAK + "item_stone.glb", UPPER_Y, -0.86),
                 ("combiner_head", UPPER_Y, -0.52), (OAK + "item_stone_arrow.glb", oak.TOP, 1.8)],
-        tips=list(TIPS), scene_tips={"wood": "stone", "iron": "fire"}),
+        tips=list(TIPS), scene_tips={"wood": "stone", "iron": "fire"}, opening=-90.0),
+    "barracks": dict(
+        files={"wood": FEEL + "barracks.glb", "plank": FEEL + "barracks_plank.glb", "stone": FEEL + "barracks_stone.glb",
+               "iron": FEEL + "barracks_iron.glb"},
+        pics=ROOT + "docs/playtest/2026-11-26-barracks/", shown="barracks", work=barracks_work,
+        poses=("doors shut, 7 shields 4 bows 2 lanterns", "doors open, every counter shown"),
+        riding=[(OAK + "item_wood.glb", oak.TOP, 3.0), (OAK + "item_wood.glb", oak.TOP, 2.2)],
+        tips=None, scene_tips={}, sideways=False, gap=3.8, close=6.0, scene=9.0, belts=(2.0, 3.0), tower=(-2.9, 0.0, 2.9),
+        opening=0.0),
 }
 M = MACHINES[KIND]
 FILES, PICS_DIR = M["files"], M["pics"]
@@ -143,22 +168,23 @@ def place(path, gx, gy, gz, tag):
 
 def neighbours():
     """Two belt tiles in and two out along z, what rides in, through and out, an arrow tower beside it."""
-    for k, z in enumerate((-2.5, -1.5, 1.5, 2.5)):
+    for k, z in enumerate(M.get("belts", (-2.5, -1.5, 1.5, 2.5))):
         place(OAK + "belt_straight.glb", 0.0, 0.0, z, "belt%d" % k)
     for k, (path, y, z) in enumerate(M["riding"]):
         place(path, 0.0, y, z, "ride%d" % k)
-    place(FEEL + "arrow_tower.glb", -2.5, 0.0, 2.6, "tower")
+    place(FEEL + "arrow_tower.glb", *M.get("tower", (-2.5, 0.0, 2.6)), "tower")
 
 
 os.makedirs(PICS_DIR, exist_ok=True)
 name = M["shown"]
 cols = list(FILES)
-gap = 2.6
+gap = M.get("gap", 2.6)
+side_on = M.get("sideways", True)
 xs = [((len(cols) - 1) / 2 - i) * gap for i in range(len(cols))]
 clear()
 tips = M["tips"] or [None] * len(cols)
 for step, gx, tip in zip(cols, xs, tips):
-    stand(step, -gx, sideways=True, tip=tip)
+    stand(step, -gx, sideways=side_on, tip=tip)
 for when, night in (("day", False), ("night", True)):
     mood(night)
     sc.render.resolution_x, sc.render.resolution_y = 1900, 1000
@@ -170,9 +196,9 @@ close = []
 mood(False)
 for at_work in (False, True):        # close, the long side: the wheels in their holes, the bed, the tools at rest then at work
     clear()
-    stand("wood", 0.0, at_work=at_work, sideways=True)
+    stand("wood", 0.0, at_work=at_work, sideways=side_on)
     sc.render.resolution_x, sc.render.resolution_y = 1200, 900
-    camera(3.6 if KIND == "saw_table" else 4.4, 0.85, PITCH_46)
+    camera(M.get("close", 3.6 if KIND == "saw_table" else 4.4), 0.85, PITCH_46)
     p = PICS_DIR + "%s_close_%d.png" % (name, at_work)
     shoot(p)
     subprocess.run(["python3", W + "wood-set/label_picture.py", p, p, "860", "wood, %s@600" % M["poses"][at_work]], check=True)
@@ -190,7 +216,7 @@ for step in os.environ.get("GATHER_SCENE_STEPS", "wood iron").split():
             sc.render.resolution_x, sc.render.resolution_y = 900, 760
             sides = []
             for side, yaw in (("south", 0.0), ("east", -90.0), ("north", 180.0), ("west", 90.0)):
-                camera(7.0, 0.7, PITCH_46, yaw)
+                camera(M.get("scene", 7.0), 0.7, PITCH_46, yaw)
                 p = PICS_DIR + "%s_%s_%s.png" % (name, step, side)
                 shoot(p)
                 subprocess.run(["python3", W + "wood-set/label_picture.py", p, p, "725", "%s %s, %s@450" % (step, side, M["poses"][at_work])], check=True)
@@ -199,19 +225,19 @@ for step in os.environ.get("GATHER_SCENE_STEPS", "wood iron").split():
             subprocess.run(["python3", W + "ballista/strip.py", out] + sides, check=True)
             for p in sides:
                 os.remove(p)
-if KIND == "combiner":               # the game's opening camera: 40 m away, its pitch there, a 60 degree tall view
+if "opening" in M:                   # the game's opening camera: 40 m away, its pitch there, a 60 degree tall view
     clear()
     mood(False)
-    stand("wood", 0.0, tip="stone")
+    stand("wood", 0.0, tip="stone" if M["tips"] else None)
     neighbours()
     sc.render.resolution_x, sc.render.resolution_y = 3840, 2160      # a proof photo is twice the window's size
-    camera(40.0, 0.8, 68.0 - 34.0 * (110.0 - 40.0) / 102.0, -90.0)   # from the long side
+    camera(40.0, 0.8, 68.0 - 34.0 * (110.0 - 40.0) / 102.0, M["opening"])   # the fletcher from its long side, the barracks from its front
     cam.data.angle_y = math.radians(60.0)
-    p = PICS_DIR + "fletcher_opening_camera.png"
+    p = PICS_DIR + "%s_opening_camera.png" % name
     shoot(p)
-    crop = PICS_DIR + "fletcher_opening_camera_middle.png"     # the middle sixth of the same picture, pixels as rendered, no zoom
+    crop = PICS_DIR + "%s_opening_camera_middle.png" % name     # the middle sixth of the same picture, pixels as rendered, no zoom
     subprocess.run(["python3", "-c", "import sys; from PIL import Image; Image.open(sys.argv[1]).crop((1600, 900, 2240, 1260)).resize((1280, 720), Image.NEAREST).save(sys.argv[2])", p, crop], check=True)
-    subprocess.run(["python3", W + "wood-set/label_picture.py", p, p, "2060", "the fletcher at the game's opening camera, 40 m away@1920"], check=True)
+    subprocess.run(["python3", W + "wood-set/label_picture.py", p, p, "2060", "the %s at the game's opening camera, 40 m away@1920" % name], check=True)
     subprocess.run(["python3", W + "wood-set/label_picture.py", crop, crop, "670", "the middle of the same picture, each pixel drawn twice@640"], check=True)
 mood(False)
 print("PICTURES", PICS_DIR)

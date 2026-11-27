@@ -56,7 +56,9 @@ def case_colours(step):
 
 
 def frame_of(axis):
-    """Two unit vectors across an axis ("x" or "y"), and the axis itself, in game coordinates."""
+    """Two unit vectors across an axis ("x", "y" or "z"), and the axis itself, in game coordinates."""
+    if axis == "z":
+        return (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)
     if axis == "x":
         return (0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0)
     return (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, 1.0, 0.0)

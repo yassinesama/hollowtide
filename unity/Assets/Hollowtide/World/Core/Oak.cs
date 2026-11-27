@@ -56,10 +56,15 @@ namespace Hollowtide.World
 
         // An oak model under parent, at the parent's place and turn, every mesh in the palette material
         // (a tread mesh takes tread, when given). Null when the file is missing.
+        // 26 Nov (build 3 reds, FTT-320: bright magenta and a checker of palette cells on the sawmill's and the fletcher's beds): a model's own
+        // _tread part (the machines' bed_tread) was drawn in the palette, whose picture its tread UVs miss. With no tread asked for, a _tread
+        // part now takes the one shared plain belt tread.
+        static Material plainTread;
         public static GameObject Make(Transform parent, string file, Material tread = null)
         {
             var prefab = ArtTable.Model(file);
             if (prefab == null) return null;
+            if (tread == null) tread = plainTread != null ? plainTread : (plainTread = Tread());
             var go = Object.Instantiate(prefab, parent, false);
             go.name = file;
             var t = go.transform;

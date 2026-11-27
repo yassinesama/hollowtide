@@ -58,8 +58,8 @@ namespace Hollowtide.World
         // fletcher's 0.5 m) is higher than the belt (Top). The last belt piece before its mouth is drawn tilted up to the bed, and the one
         // after its out end tilted down from it, the pieces riding on it follow the slope. Only the tile touching the machine tilts: its far
         // end stays on the belt's own height, so the neighbours meet.
-        struct Bed { public Vector2 Centre, Half; public float Rise; }
-        struct Tilt { public Vector2 Centre, Way; public float Back, Front; }
+        struct Bed { public Vector2 Centre, Half; public float Rise, Reach; }
+        struct Tilt { public Vector2 Centre, Way, Far; public float Rise, Length; public bool Any => Rise > 0f; }
         readonly List<Bed> beds = new List<Bed>();
         readonly Dictionary<(int, int), Tilt> tilts = new Dictionary<(int, int), Tilt>();
         public readonly List<float> TiltSlopes = new List<float>();   // checks: each tilted piece's rise over its run, the way it was drawn
@@ -76,19 +76,23 @@ namespace Hollowtide.World
                 if (s.BuildingWrecked[b] || s.BuildingKind[b] < 0 || s.BuildingKind[b] >= BuildingNames.Count) continue;
                 float bed = LookTable.F(LookTable.Building(BuildingNames[s.BuildingKind[b]]), "bedMetres", 0f);
                 if (bed <= Top) continue;
-                beds.Add(new Bed { Centre = new Vector2(s.BuildingX[b], s.BuildingY[b]), Half = WorldKit.FootHalf(s, b), Rise = bed - Top });
+                // "bedReach": how far inside the footprint's edge the model's bed ends (the sawmill's and the fletcher's model is 2 m long in a 3 m
+                // footprint, so 0.5): the tilted belt piece is drawn that much longer so its end meets the bed with no gap.
+                float reach = LookTable.F(LookTable.Building(BuildingNames[s.BuildingKind[b]]), "bedReach", 0f);
+                beds.Add(new Bed { Centre = new Vector2(s.BuildingX[b], s.BuildingY[b]), Half = WorldKit.FootHalf(s, b), Rise = bed - Top, Reach = reach });
             }
         }
 
-        bool InBed(Vector2 p, out float rise)
+        bool InBed(Vector2 p, out float rise, out float reach)
         {
-            rise = 0f;
-            foreach (var b in beds) if (Mathf.Abs(p.x - b.Centre.x) <= b.Half.x && Mathf.Abs(p.y - b.Centre.y) <= b.Half.y) { rise = b.Rise; return true; }
+            rise = 0f; reach = 0f;
+            foreach (var b in beds) if (Mathf.Abs(p.x - b.Centre.x) <= b.Half.x && Mathf.Abs(p.y - b.Centre.y) <= b.Half.y) { rise = b.Rise; reach = b.Reach; return true; }
             return false;
         }
 
         // The height a tilted tile adds at a point of it: nothing at its far end, the bed's rise at the end that meets the machine.
-        static float TiltLift(in Tilt t, float x, float y) => Mathf.Lerp(t.Back, t.Front, Mathf.Clamp01(((x - t.Centre.x) * t.Way.x + (y - t.Centre.y) * t.Way.y) / RenderSnapshot.TileSize + 0.5f));
+        // (the tile runs from Far toward the machine for Length: its own tile and the reach into the footprint.)
+        static float TiltLift(in Tilt t, float x, float y) => t.Rise * Mathf.Clamp01(((x - t.Far.x) * t.Way.x + (y - t.Far.y) * t.Way.y) / t.Length);
 
         float ItemTilt(float x, float y)
         {
@@ -306,16 +310,26 @@ namespace Hollowtide.World
                 var scale = new Vector3(fit, 1f, fit);
                 // On the ground's slope (WorldKit.GroundTile, shared with ui's ghost): a belt up a ramp is one sloping line, no steps.
                 var bAt = new Vector2(s.BeltPosX[i], s.BeltPosY[i]);
-                var tilt = new Tilt { Centre = bAt, Way = SideVector(side) };
+                var tilt = new Tilt { Centre = bAt, Way = SideVector(side), Length = RenderSnapshot.TileSize };
+                float reach = 0f;
                 if (!s.BeltBridge[i])
                 {
-                    if (InBed(bAt + tilt.Way * RenderSnapshot.TileSize * 0.75f, out float up)) tilt.Front = up;
-                    if (InBed(bAt + SideVector(from) * RenderSnapshot.TileSize * 0.75f, out float down)) tilt.Back = down;
+                    // the machine ahead: the piece rises toward it; the machine behind (an out end): the piece falls away from it, so it rises toward `from`
+                    if (InBed(bAt + tilt.Way * RenderSnapshot.TileSize * 0.75f, out float up, out reach)) tilt.Rise = up;
+                    else if (InBed(bAt + SideVector(from) * RenderSnapshot.TileSize * 0.75f, out float down, out reach)) { tilt.Rise = down; tilt.Way = SideVector(from); }
                 }
-                if (tilt.Back > 0f || tilt.Front > 0f) TiltSlopes.Add(0f);   // filled below, once the piece is placed
-                if (tilt.Back > 0f || tilt.Front > 0f) tilts[(Mathf.FloorToInt(bAt.x / RenderSnapshot.TileSize), Mathf.FloorToInt(bAt.y / RenderSnapshot.TileSize))] = tilt;
-                placed[i] = tilt.Back > 0f || tilt.Front > 0f ? WorldKit.GroundTile((x, y) => Ground.At(x, y) + TiltLift(tilt, x, y), bAt, side * 90f, scale) : WorldKit.GroundTile(bAt, side * 90f, scale);
-                if (TiltSlopes.Count > 0 && (tilt.Back > 0f || tilt.Front > 0f)) { var al = placed[i].GetColumn(2); TiltSlopes[TiltSlopes.Count - 1] = al.y / Mathf.Sqrt(al.x * al.x + al.z * al.z); }
+                tilt.Length += reach; tilt.Far = bAt - tilt.Way * RenderSnapshot.TileSize * 0.5f;
+                if (tilt.Any) TiltSlopes.Add(0f);   // filled below, once the piece is placed
+                if (tilt.Any) tilts[(Mathf.FloorToInt(bAt.x / RenderSnapshot.TileSize), Mathf.FloorToInt(bAt.y / RenderSnapshot.TileSize))] = tilt;
+                if (tilt.Any)
+                {
+                    // longer toward the machine by the reach: its far end stays where it was, its near end meets the bed's end
+                    var stretched = new Vector3(fit, 1f, fit * tilt.Length / RenderSnapshot.TileSize);
+                    var mid = bAt + tilt.Way * (reach * 0.5f);
+                    placed[i] = WorldKit.GroundTile((x, y) => Ground.At(x, y) + TiltLift(tilt, x, y), mid, side * 90f, stretched, 0f, tilt.Length * 0.5f);
+                    var al = placed[i].GetColumn(2); TiltSlopes[TiltSlopes.Count - 1] = al.y / Mathf.Sqrt(al.x * al.x + al.z * al.z);
+                }
+                else placed[i] = WorldKit.GroundTile(bAt, side * 90f, scale);
                 startCap[i] = WorldKit.GroundTile(bAt, from * 90f, scale);   // the roller on the side items come in by
             }
             if (oak) FindStarts(s);

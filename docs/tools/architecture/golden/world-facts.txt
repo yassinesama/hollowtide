@@ -937,7 +937,7 @@ buildings belt_merge: {"hub": "merge", "made": "hub", "oak": "belt_merge", "oakM
 buildings belt_overflow: {"arrow": "belt_overflow_arrow_s_out", "hub": "junction", "oak": "belt_overflow", "oakMade": "side_arrows"}
 buildings belt_water: {"iconModel": "belt_water_straight"}
 buildings catapult: {"flash": "rock", "hex": "building_tower_catapult_blue", "interval": 2, "oak": "catapult", "tower": "arm", "wooden": true}
-buildings combiner: {"bedMetres": 0.5, "dipDelay": 0.2, "dipMetres": 0.3, "dipSeconds": 0.4, "dips": "combiner_press", "hex": "building_lumbermill_blue", "maker": "joiner", "oak": "combiner", "spins": "combiner_stick_blade:516,combiner_feather_wheel:172", "swings": "combiner_balance", "tapDegrees": -35, "taps": "combiner_hammer", "tipEnd": "_arrow", "tips": "combiner_tip_", "turns": "combiner_wheel_"}
+buildings combiner: {"bedMetres": 0.5, "bedReach": 0.5, "dipDelay": 0.2, "dipMetres": 0.3, "dipSeconds": 0.4, "dips": "combiner_press", "hex": "building_lumbermill_blue", "maker": "joiner", "oak": "combiner", "spins": "combiner_stick_blade:516,combiner_feather_wheel:172", "swings": "combiner_balance", "tapDegrees": -35, "taps": "combiner_hammer", "tipEnd": "_arrow", "tips": "combiner_tip_", "turns": "combiner_wheel_"}
 buildings flame_tower: {"flash": "flame", "hex": "building_tower_B_red", "oak": "flame_tower", "tower": "flame", "wooden": true}
 buildings forge: {"fireGlow": true, "hex": "building_blacksmith_blue", "maker": "smith", "oak": "forge", "smoke": true, "wooden": true}
 buildings frost_tower: {"flash": "frost", "hex": "building_tower_B_blue", "oak": "frost_tower", "still": true, "tower": "frost", "wooden": true}
@@ -951,7 +951,7 @@ buildings mine: {"gather": "ore", "hex": "building_mine_blue", "oak": "mine"}
 buildings outpost: {"hex": "tent", "made": "fenced_tent", "oak": "outpost"}
 buildings point_maker: {"iconBadge": "item_stone_point"}
 buildings pot_maker: {"hex": "building_tavern_blue", "oak": "pot_maker", "smoke": true}
-buildings sawmill: {"bedMetres": 0.5, "dipMetres": 0.33, "dipSeconds": 0.4, "dips": "saw_table_arm", "made": "saw_bench", "maker": "saw", "oak": "saw_table", "swings": "saw_table_balance", "turns": "saw_table_wheel_"}
+buildings sawmill: {"bedMetres": 0.5, "bedReach": 0.5, "dipMetres": 0.33, "dipSeconds": 0.4, "dips": "saw_table_arm", "made": "saw_bench", "maker": "saw", "oak": "saw_table", "swings": "saw_table_balance", "turns": "saw_table_wheel_"}
 buildings stake_trap: {"oak": "stake_trap", "trap": true}
 buildings stick_maker: {"iconBadge": "item_stick"}
 buildings storehouse: {"halves": {"arrowLength": 0.4, "arrowWidth": 0.3, "arrowZ": -0.74, "glowAlpha": 0.35, "halfX": 0.5, "in": [0.9, 0.15, 0.15], "lift": 0.03, "line": [1.0, 1.0, 1.0], "lineFrom": -0.97, "lineTo": 0.97, "lineWidth": 0.05, "out": [0.15, 0.45, 1.0]}, "hex": "building_market_blue", "oak": "storehouse_open", "showsStock": {"columns": 6, "perShelf": 12, "reach": 0.3, "shelf": "_shelf_", "sign": "_sign"}, "store": "crates", "wooden": true}

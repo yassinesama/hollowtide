@@ -10945,14 +10945,35 @@ namespace Hollowtide.World
             found(id, at);
         }
 
-        // A storehouse of one item with a belt from its edge to a machine's mouth, so the machine is fed the way the game feeds it.
-        IEnumerator FeedFrom(string item, Vector2 storePos, Vector2 beltFrom, Vector2 beltTo)
+        // Half the footprint of the building standing at a snapped centre (the rules' own picture, never a guessed size).
+        Vector2 HalfAt(Vector2 at)
+        {
+            for (int i = 0; i < Cur.BuildingCount; i++)
+                if (Vector2.Distance(new Vector2(Cur.BuildingX[i], Cur.BuildingY[i]), at) < 0.05f) return WorldKit.FootHalf(Cur, i);
+            return new Vector2(1.5f, 1.5f);
+        }
+
+        // The tile just outside a building's edge on one side (0 north, 1 east, 2 south, 3 west), the first or last tile of a belt that meets it.
+        Vector2 OutsideEdge(Vector2 at, int side, float tiles = 0f)
+        {
+            var h = HalfAt(at); var v = side == 0 ? Vector2.up : side == 1 ? Vector2.right : side == 2 ? Vector2.down : Vector2.left;
+            float reach = (side % 2 == 0 ? h.y : h.x) + 0.5f + tiles;
+            return at + v * reach;
+        }
+
+        // A storehouse of one item with a belt from the tile beside its edge to the tile beside a machine's mouth (mouth: the last belt tile, from
+        // OutsideEdge), so the machine is fed the way the game feeds it. 26 Nov (build 3 reds: the belt stopped short of the sawmill, 0 planks): both
+        // ends of the belt now come from the real footprints of the two buildings, the row of the mouth.
+        IEnumerator FeedFrom(string item, Vector2 storePos, Vector2 mouth)
         {
             int store = -1; Vector2 at = default;
             yield return StandBuilding("storehouse", storePos, 0, (i, p) => { store = i; at = p; });
             Check($"the {item} storehouse stands", store >= 0, $"id {store}");
             if (store < 0) yield break;
-            Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(beltFrom), RealSim.SnapTile(beltTo) } }, item + " belt");
+            var from = OutsideEdge(at, mouth.x > at.x ? 1 : 3);
+            from.y = mouth.y;
+            Debug.Log($"parade {scene}: {item} belt from ({from.x:0.0}, {from.y:0.0}) to ({mouth.x:0.0}, {mouth.y:0.0}), store half {HalfAt(at).x:0.0} x {HalfAt(at).y:0.0}");
+            Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(from), RealSim.SnapTile(mouth) } }, item + " belt");
             yield return new WaitForSeconds(1f);
             string verdict = null;
             runner.Send(new Hollowtide.Game.DebugFillStore(store, item, 600), (ok, reason) => verdict = ok ? "ok" : reason);
@@ -10989,7 +11010,7 @@ namespace Hollowtide.World
             System.Action<int, string, Vector3> count = (b, item, p) => { if (b == sawId) made++; };
             FeelHooks.BuildingProduced += count;
             int dipsBefore = MakerPass.DipsStarted; MakerPass.DipDeepest = 0f;
-            yield return FeedFrom("wood", b0, new Vector2(b0.x + 2.5f, saw.y), new Vector2(saw.x - 1.5f, saw.y));
+            yield return FeedFrom("wood", b0, OutsideEdge(saw, 3));
             Send(new SetSpeed { speed = 1 }, "run");
             // The arm is photographed at the bottom of one dip: the clock stops on that very frame (the pause by speed comes late).
             yield return WaitFor(() => MakerPass.ArmDepthNow > 0.3f, 90f);
@@ -11039,8 +11060,8 @@ namespace Hollowtide.World
             System.Action<int, string, Vector3> count = (b, item, p) => { if (b == fId) made++; };
             FeelHooks.BuildingProduced += count;
             int dipsBefore = MakerPass.DipsStarted; MakerPass.DipDeepest = 0f;
-            yield return FeedFrom("wood", f + new Vector2(-9f, 0f), new Vector2(f.x - 6.5f, f.y + 0.5f), new Vector2(f.x - 1f, f.y + 0.5f));
-            yield return FeedFrom("stone", f + new Vector2(9f, 0f), new Vector2(f.x + 6.5f, f.y - 0.5f), new Vector2(f.x + 1f, f.y - 0.5f));
+            yield return FeedFrom("wood", f + new Vector2(-9f, 0f), OutsideEdge(f, 3));
+            yield return FeedFrom("stone", f + new Vector2(9f, 0f), OutsideEdge(f, 1));
             Send(new SetSpeed { speed = 1 }, "run");
             yield return WaitFor(() => MakerPass.ArmDepthNow > 0.27f, 90f);
             Time.timeScale = 0f;
@@ -11088,16 +11109,21 @@ namespace Hollowtide.World
             yield return StandBuilding("combiner", b0 + new Vector2(8f, 10f), 0, (i, p) => { fId = i; f = p; });
             Check("both machines stand", sawId >= 0 && fId >= 0, $"sawmill {sawId}, fletcher {fId}");
             if (sawId < 0 || fId < 0) yield break;
-            yield return FeedFrom("wood", b0, new Vector2(b0.x + 2.5f, saw.y), new Vector2(saw.x - 1.5f, saw.y));
-            Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(new Vector2(saw.x + 1.5f, saw.y)), RealSim.SnapTile(new Vector2(saw.x + 4.5f, saw.y)) } }, "sawmill out belt");
-            yield return FeedFrom("wood", f + new Vector2(-9f, 0f), new Vector2(f.x - 6.5f, f.y + 0.5f), new Vector2(f.x - 1f, f.y + 0.5f));
-            Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(new Vector2(f.x, f.y - 1.5f)), RealSim.SnapTile(new Vector2(f.x, f.y - 4.5f)) } }, "fletcher out belt");
+            yield return FeedFrom("wood", b0, OutsideEdge(saw, 3));
+            Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(OutsideEdge(saw, 1)), RealSim.SnapTile(OutsideEdge(saw, 1, 3f)) } }, "sawmill out belt");
+            yield return FeedFrom("wood", f + new Vector2(-9f, 0f), OutsideEdge(f, 3));
+            Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(OutsideEdge(f, 2)), RealSim.SnapTile(OutsideEdge(f, 2, 3f)) } }, "fletcher out belt");
             yield return new WaitForSeconds(3f);
             var belts = Object.FindFirstObjectByType<BeltRenderer>();
             Check("belt pieces are tilted at the machines' ends", belts != null && belts.TiltedPieces >= 4, $"{(belts != null ? belts.TiltedPieces : -1)} tilted pieces (2 per machine wanted)");
-            float want = (0.5f - BeltRenderer.Top) / 0.98f;
+            float want = (0.5f - BeltRenderer.Top) / (0.98f * 1.5f);   // the piece is 1 m and 0.5 m of reach longer (row word bedReach)
             bool allRight = belts != null && belts.TiltSlopes.Count > 0 && belts.TiltSlopes.TrueForAll(sl => Mathf.Abs(Mathf.Abs(sl) - want) < 0.03f);
             Check("each tilted piece rises the bed's height over one tile", allRight, belts == null ? "no belt renderer" : $"slopes {string.Join(", ", belts.TiltSlopes.ConvertAll(sl => sl.ToString("0.00")))}, wanted about {want:0.00}");
+            // The machines' own bed parts (model nodes named *_bed_tread) must wear the belt tread, never the colour palette (build 3: magenta and a checker).
+            int beds = 0, onPalette = 0; var palette = Oak.Palette();
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                if (r.name.EndsWith("_bed_tread")) { beds++; if (r.sharedMaterial == palette) onPalette++; }
+            Check("the machines' bed parts wear the belt tread, not the palette", beds >= 2 && onPalette == 0, $"{beds} bed parts, {onPalette} on the palette");
             yield return PhotoAround(dir, "1-sawmill-ends", WorldKit.ToWorld(saw.x, saw.y, 0.4f), 8f);
             yield return PhotoAround(dir, "2-fletcher-ends", WorldKit.ToWorld(f.x, f.y, 0.4f), 8f);
         }

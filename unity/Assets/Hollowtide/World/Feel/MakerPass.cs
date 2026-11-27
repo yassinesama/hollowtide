@@ -396,7 +396,7 @@ namespace Hollowtide.World
         {
             if (!stepOn) return;
             if (Time.frameCount != stepFrame) StepRoll();
-            if (PlantJump > 0f && InStepRegion(p)) { p += new Vector3(PlantJump, 0f, PlantJump); PlantJump = 0f; }   // along both ground axes: whichever way the belt runs, the piece lands off its line, clear of the next piece 0.75 m on (build 5: a half metre along it landed 0.09 m from a neighbour) }
+            if (PlantJump > 0f && InStepRegion(p) && !tag.StartsWith("choreo")) { p += new Vector3(PlantJump, 0f, PlantJump); PlantJump = 0f; }   // along both ground axes: whichever way the belt runs, the piece lands off its line, clear of the next piece 0.75 m on (build 5: a half metre along it landed 0.09 m from a neighbour) }
             stepNow.Add(p); stepNowTag.Add(tag);
         }
 

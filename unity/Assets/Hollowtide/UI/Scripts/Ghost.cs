@@ -187,6 +187,13 @@ namespace Hollowtide.UI
             }
         }
 
+        // checks (FTT-374): the lowest and the highest height of any piece of the last finished frame, for the scene that proves a selection square holds one height.
+        public void ShownHeights(out float lowest, out float highest)
+        {
+            lowest = float.MaxValue; highest = float.MinValue;
+            foreach (var p in shown) { float y = p.m.GetColumn(3).y; if (y < lowest) lowest = y; if (y > highest) highest = y; }
+        }
+
         public void End()
         {
             Over?.End();

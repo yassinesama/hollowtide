@@ -909,7 +909,7 @@ namespace Hollowtide.UI
             foreach (var t in joinedTiles)
                 if (Picked.At(s, t, Catalog, false).kind != Picked.Kind.Building) marks.Square(t, PlacementTool.Tile * 0.9f, green);
             var bld = joinedBuilding != 0 ? s.buildings.Find(x => x.id == joinedBuilding) : null;
-            if (bld != null) { var row = Catalog.Row(bld.kind); marks.Square(bld.pos, (row != null ? row.size : PlacementTool.Tile) + 0.4f, green); }
+            if (bld != null) { var row = Catalog.Row(bld.kind); { float size = row != null && row.size > 0f ? row.size : PlacementTool.Tile; marks.SquareLevel(bld.pos, size + 0.4f, Ghost.FootHeight(bld.pos, size / 2f), green); } }   // FTT-374: at the building's base, not down a cliff
         }
 
         void FarMessageFrame(UiState s)

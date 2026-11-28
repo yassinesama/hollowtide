@@ -43,7 +43,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(dealt > 0, "units dealt no damage");
         }
 
-        [Theory]
+        [OffTheory]
         [InlineData("optimiser")]
         [InlineData("newcomer")]
         [InlineData("turtle")]

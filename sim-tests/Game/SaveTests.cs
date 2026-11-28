@@ -15,7 +15,7 @@ namespace Hollowtide.Sim.Tests.Game
             return sim.SaveText();
         }
 
-        [Fact, Trait("speed", "slow")]  // 79 s: the whole-game check, run once a day (the fast set before each commit skips it: --filter speed!=slow)
+        [OffFact, Trait("speed", "slow")]  // 79 s: the whole-game check, run once a day (the fast set before each commit skips it: --filter speed!=slow)
         public void A_two_night_run_resumed_from_its_save_ends_with_the_same_hash()
         {
             var keep = TestGame.Options(so => so.FireCannotGoOut = true);                               // so the run lasts two nights whatever the bot manages

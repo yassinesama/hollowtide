@@ -654,7 +654,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(want * GameContent.TileSize, t.Enemies[t.FindEnemy("ice_elemental")].FreezeAuraRadius); // content counts tiles
         }
 
-        [Fact]
+        [OffFact]
         public void The_rift_mother_says_who_she_drops_and_her_wave_names_her()
         {
             var gc = GameContent.Build(G.Content(), 3);

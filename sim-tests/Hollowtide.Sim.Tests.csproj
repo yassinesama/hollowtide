@@ -8,6 +8,9 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- 28 Nov (FTT-434): in a whole run the tests that make many objects ran 5 to 8 times slower than alone (the film test 17 s alone,
+         130 s in the run): twelve test threads shared one memory cleaner. The server cleaner gives each core its own. -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />

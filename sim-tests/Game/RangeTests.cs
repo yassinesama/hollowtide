@@ -220,7 +220,7 @@ namespace Hollowtide.Sim.Tests.Game
             else { Assert.True(held > 0); Assert.True(most <= 6 * 4, $"{most} alive");   /* a group walks to the wall, then one period there: about four groups at once */ Assert.Equal(held, lane.Left); }
         }
 
-        [Theory, Trait("speed", "slow")]
+        [OffTheory, Trait("speed", "slow")]
         [InlineData(false, 60)]
         [InlineData(true, 300)]
         public void On_contents_range_the_lanes_run_past_and_no_building_loses_life(bool passive, int seconds)

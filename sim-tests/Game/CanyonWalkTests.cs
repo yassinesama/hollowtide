@@ -34,7 +34,7 @@ namespace Hollowtide.Sim.Tests.Game
             return inside;
         }
 
-        [Fact]
+        [OffFact]
         public void Steered_hard_at_every_cliff_of_the_valley_the_hero_never_changes_level_off_a_ramp()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));

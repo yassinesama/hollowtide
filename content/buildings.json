@@ -66,7 +66,7 @@
   },
   "mine": {"nodeReachTiles": 1, "handoverSeconds": 0.9, "hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "fewNodes": 0, "group": "gather", "key": "I",
     "displayName": "Mine", "what": "Put it on top of a rock. It digs stone, iron ore, coal, copper or silver and puts it on a belt; when the rock is bare it pulls the closest full rock of its kind onto its spot.", "onNode": true, "pullTiles": 8,
-    "kind": "extractor", "nodeKinds": ["quarry", "iron", "coal", "copper", "silver"], "maxByLevel": [6, 10, 16], "maxByLevelOn": ["quarry"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 35, "plank": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 400, "tiles": 2,
+    "kind": "extractor", "nodeKinds": ["quarry", "iron", "coal", "copper", "silver"], "maxByLevel": [6, 10, 16], "maxByLevelOn": ["quarry"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 35, "plank": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}, "rateScale": 1.3}], "hp": 400, "tiles": 2,
     "secondsPerItem": 6.0, "workRadius": 8
   },
 

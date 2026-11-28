@@ -18,7 +18,7 @@ namespace Hollowtide.Sim.Tests.Game
         readonly ITestOutputHelper output;
         public BuildingMatrixTests(ITestOutputHelper output) { this.output = output; }
 
-        static Hollowtide.Game.Sim New(MapData map = null)
+        internal static Hollowtide.Game.Sim New(MapData map = null)
         {
             var o = TestGame.Options(so => { so.StartLevel = 99; so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; });
             var sim = Hollowtide.Game.Sim.Create(map ?? G.Map(), G.Content(), 1, o);
@@ -28,21 +28,21 @@ namespace Hollowtide.Sim.Tests.Game
             return sim;
         }
 
-        static IEnumerable<BuildingKind> Kinds(Hollowtide.Game.Sim sim)
+        internal static IEnumerable<BuildingKind> Kinds(Hollowtide.Game.Sim sim)
             => sim.Content.Tables.Buildings.Where(k => !k.Retired && k.Name != "hearthfire" && k.Removable);
 
-        static void EmptyPile(Hollowtide.Game.Sim sim)
+        internal static void EmptyPile(Hollowtide.Game.Sim sim)
         {
             for (int i = 0; i < sim.Content.Tables.Items.Count; i++) { int n = sim.World.PileOf(i); if (n > 0) sim.World.AddToPile(i, -n); }
         }
 
-        static void GivePrice(Hollowtide.Game.Sim sim, Cost c)
+        internal static void GivePrice(Hollowtide.Game.Sim sim, Cost c)
         {
             for (int i = 0; c != null && i < c.Items.Length; i++) sim.World.AddToPile(c.Items[i], (int)Math.Ceiling(c.Counts[i]));
         }
 
         /// <summary>A place the kind can stand: beside a node it works for an extractor, else a ring round the fire. The first Check that passes.</summary>
-        static Vec2? Spot(Hollowtide.Game.Sim sim, BuildingKind k, int rotation, out string why)
+        internal static Vec2? Spot(Hollowtide.Game.Sim sim, BuildingKind k, int rotation, out string why)
         {
             why = "no spot";
             var cands = new List<Vec2>();
@@ -77,9 +77,9 @@ namespace Hollowtide.Sim.Tests.Game
             return null;
         }
 
-        static ref Building B(Hollowtide.Game.Sim sim, int id) { sim.World.Buildings.TryResolve(id, out int s); return ref sim.World.Buildings.items[s]; }
+        internal static ref Building B(Hollowtide.Game.Sim sim, int id) { sim.World.Buildings.TryResolve(id, out int s); return ref sim.World.Buildings.items[s]; }
 
-        static bool Finish(Hollowtide.Game.Sim sim, int id, int seconds = 90)
+        internal static bool Finish(Hollowtide.Game.Sim sim, int id, int seconds = 90)
         {
             for (int t = 0; t < 20 * seconds; t++)
             {
@@ -120,20 +120,27 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(lines.Count == 0, $"{lines.Count} kinds miss something:\n" + string.Join("\n", lines));
         }
 
+        /// <summary>A new game where this kind can stand, and its row. 27 Nov, FTT-313: a gather building whose node kind the first map does not
+        /// have (the fishing machine's pond is on the abbey only) is tried on the abbey, which has every node kind.</summary>
+        internal static Hollowtide.Game.Sim NewFor(string name, out BuildingKind k)
+        {
+            var sim = New();
+            var t = sim.Content.Tables;
+            k = t.Buildings[t.FindBuilding(name)];
+            var kk = k;
+            if (k.Role == BuildingRole.Extractor && !sim.Map.Nodes.Any(n => { int nk = t.NodeKinds.Find(n.Kind); return nk >= 0 && kk.Works(nk); }))
+            {
+                sim = New(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json")));
+                k = sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding(name)];
+            }
+            return sim;
+        }
+
         List<string> Row(string name)
         {
             var miss = new List<string>();
-            var sim = New();
+            var sim = NewFor(name, out var k);
             var t = sim.Content.Tables;
-            var k = t.Buildings[t.FindBuilding(name)];
-            // 27 Nov, FTT-313: a gather building whose node kind the first map does not have (the fishing machine's pond is on the abbey only) is
-            // tried on the abbey, which has every node kind
-            if (k.Role == BuildingRole.Extractor && !sim.Map.Nodes.Any(n => { int nk = t.NodeKinds.Find(n.Kind); return nk >= 0 && k.Works(nk); }))
-            {
-                sim = New(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json")));
-                t = sim.Content.Tables;
-                k = t.Buildings[t.FindBuilding(name)];
-            }
             // 1. placed from an empty pile plus its price, which it takes exactly
             EmptyPile(sim);
             GivePrice(sim, k.Cost);

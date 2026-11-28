@@ -605,6 +605,17 @@ namespace Hollowtide.Sim.Tests.Game
             Pass(sim, "planks", 120);
             At(sim, "plankFire");
             var toFire = sim.RouteBelt(mill, FirstOf(sim, "hearthfire"));
+            if (!toFire.Ok)
+            {
+                var mp = B(sim, mill).Pos; var fp = B(sim, FirstOf(sim, "hearthfire")).Pos;
+                output.WriteLine($"  PROBE sawmill at {mp} turn {B(sim, mill).Rotation}, fire at {fp}, route {toFire.Reason}");
+                foreach (var l in sim.BuildingLinks(mill)) output.WriteLine($"  PROBE link {(l.Out ? "out" : "in")} side {l.Side} other kind {l.OtherKind} id {l.OtherId}");
+                var wr = sim.World;
+                for (int i = 0; i < wr.Buildings.High; i++)
+                    if (wr.Buildings.IsAlive(i) && Vec2.Dist(wr.Buildings.Items[i].Pos, mp) < 7 && wr.Buildings.Items[i].Id != mill) output.WriteLine($"  PROBE building {sim.State.BuildingKindName(wr.Buildings.Items[i].Kind)} at {wr.Buildings.Items[i].Pos}");
+                for (int i = 0; i < wr.BeltPieces.High; i++)
+                    if (wr.BeltPieces.IsAlive(i) && Vec2.Dist(wr.BeltPieces.Items[i].Pos, mp) < 7) output.WriteLine($"  PROBE belt at {wr.BeltPieces.Items[i].Pos} in {wr.BeltPieces.Items[i].In} out {wr.BeltPieces.Items[i].Out}");
+            }
             Assert.True(toFire.Ok, "planks to the fire: " + toFire.Reason);
             Assert.True(sim.Apply(new PlaceBelt(toFire.Points.ToList()) { PressedOn = mill, ReleasedOn = FirstOf(sim, "hearthfire") }).Ok);
             Pass(sim, "plankFire", 120);

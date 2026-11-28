@@ -582,7 +582,9 @@
     "sim/Game/Parts/Sim.Fire.cs",
     "sim/Game/Sim.Checklist.cs",
     "sim/Game/Sim.Opening.cs",
-    "sim/Game/Tutorial.cs"
+    "sim/Game/Tutorial.MissionItem.cs",
+    "sim/Game/Tutorial.cs",
+    "sim/View/RenderSnapshot.Tutorial.cs"
    ]
   },
   {

@@ -31,6 +31,9 @@ if [ ! -d "$REL/unity/Library" ] && [ -d "$ROOT/unity/Library" ]; then
   say "first build: the import cache starts as a copy of this repository's (instant on APFS)"
   cp -cR "$ROOT/unity/Library" "$REL/unity/Library" 2>/dev/null || cp -R "$ROOT/unity/Library" "$REL/unity/Library"
 fi
+# The folders a build writes into, which git does not hold (28 Nov: the first build of a new copy failed in 7 s, the save guard's start
+# mark and Unity's log had no folder).
+mkdir -p "$REL/unity/build" "$REL/unity/Logs"
 say "building $COMMIT in $REL (exactly the commit, nothing from the shared tree)"
 # This repository's pass_side.sh, pointed at the copy (PASS_ROOT): an older commit's own pass_side typed this repository's path and
 # built the shared tree (28 Nov, the first release build). The tools it calls inside the copy are the commit's own.

@@ -1976,3 +1976,6 @@ His words while playing: "it should be able to be built next to trees, not on it
 
 ### 28 Nov: tests and proof builds run while he plays (his call)
 His words: "Unblock by letting doing things in parallel to my game." Tests, the commit gate and proof builds no longer wait for his game to close. They stay muted, take no focus, go one heavy run at a time through the build lock, and never swap into his game while it is open.
+
+### 28 Nov: a refiner blocks, nothing rides through (his overrule of the lead's 154 call)
+His words: "154, wtf is that? It blocks and that's it. We have filters and other things to avoid clogging." From the next rules level a refiner never passes a thing it cannot take out of its exit; the entry belt waits. Filters and junctions are the player's tools against clogging. The junction rule of 155 stays, as he put it: "it should simply stop feeding and pass to other parts if available" (the Codex fix makes it try every other open way, FTT-466).

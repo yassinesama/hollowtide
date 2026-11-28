@@ -53,7 +53,8 @@ namespace Hollowtide.Sim.Tests.Game
             // The real gallery map is made from the live rules (a pond, 1 by 2 refiners): it only makes sense on live content (make sim-on-live-content).
             if (Fixtures.ContentDir == Fixtures.FrozenContentDir || Fixtures.ContentDir == Fixtures.PlankContentDir) return;
             var map = MapData.FromFile(Path.Combine(Fixtures.LiveContentDir, "maps", "test-gallery.json"));
-            var sim = G.New(o: TestGame.Options(), map: map);
+            // Built from the live rows' files as the game and Catalog.LayLive do (G.New starts from the test starter's content, whose storehouse is 4 across, the live one 2).
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.LiveContentDir), 1, TestGame.Options());
             int before = sim.State.PileByItem.ToArray().Sum();
             G.Run(sim, 20 * 60);
             int gained = sim.State.PileByItem.ToArray().Sum() - before;

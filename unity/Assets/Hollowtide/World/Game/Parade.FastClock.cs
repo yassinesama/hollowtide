@@ -46,8 +46,11 @@ namespace Hollowtide.World
             {
                 at += FastStep;
                 runner.PacedClockTo(at);
+                // BehindTicks alone can still hold the picture from before the clock moved (a stale zero), so first wait for two whole passes of
+                // the sim thread: the one running now may have read the old clock, the next one reads the new.
+                int passes = runner.LoopsDone;
                 float since = Time.realtimeSinceStartup;
-                while (runner.BehindTicks > 0.01f && Time.realtimeSinceStartup - since < CatchUpLimitSeconds) System.Threading.Thread.Sleep(1);
+                while ((runner.LoopsDone < passes + 2 || runner.BehindTicks > 0.01f) && Time.realtimeSinceStartup - since < CatchUpLimitSeconds) System.Threading.Thread.Sleep(1);
                 yield return null;
             }
             runner.EndPacedClock();

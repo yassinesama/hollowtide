@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Puts the web build online for the phone: Cloudflare Pages, project "hollowtide".
+"""Puts the web build online: Cloudflare Pages, project "hollowtide". Laptop only since 28 Nov (FTT-446, his call); the iPhone parts
+below (touch mode, home screen app and note, phone canvas, iPhone memory check) are kept and come back with --phone.
 
 Steps, each one logged:
 1. Copies unity/build/web-main to unity/build/web (the folder that goes online).
@@ -15,7 +16,8 @@ Steps, each one logged:
    to a playing replay; a crash or too much memory stops here, nothing goes up.
 7. wrangler pages deploy, creating the project first if it does not exist.
 
-Usage: python3 -I game/tools/web_deploy.py [--no-upload] [--no-phone-check]
+Usage: python3 -I game/tools/web_deploy.py [--no-upload] [--phone] [--no-check]
+  the laptop check (desktop Chrome, LAPTOP_MAP=abbey by default) runs before an upload; --phone runs the iPhone check instead
 """
 import os
 import re
@@ -240,8 +242,16 @@ def ship_records():
     say(f"records: {len(rows)} shipped, {total / 1e6:.0f} MB")
 
 
-def phone_check():
-    """Serves the ready folder on a free local port and runs the iPhone memory check on it (pictures in tmp/web-phone)."""
+# 28 Nov (FTT-446, his call: "laptop only for now ... no need to remove the iPhone part, just turn it off, we might want it working on
+# phone too later"): the iPhone parts (touch mode, the home screen app and its note, the phone canvas, the iPhone memory check) are
+# all kept and come back with --phone. Without it the page is the laptop page and the laptop check runs before any upload.
+PHONE = "--phone" in sys.argv
+
+
+def page_check():
+    """Serves the ready folder on a free local port and plays it (game/tools/phone_memory_check.py): the laptop check in desktop
+    Chrome on LAPTOP_MAP (abbey), or with --phone the iPhone memory check in WebKit at iPhone size. Pictures in tmp/web-laptop or
+    tmp/web-phone."""
     import functools
     import http.server
     import threading
@@ -251,9 +261,14 @@ def phone_check():
     handler.log_message = lambda *a: None
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    say(f"iPhone memory check: WebKit at iPhone size on http://127.0.0.1:{server.server_port}/, menu to a playing replay")
+    url = f"http://127.0.0.1:{server.server_port}/index.html"
     try:
-        return phone_memory_check.check(f"http://127.0.0.1:{server.server_port}/index.html", os.path.join(REPO, "tmp", "web-phone"))
+        if PHONE:
+            say(f"iPhone memory check: WebKit at iPhone size on {url}, menu to a playing replay")
+            return "iPhone memory check", phone_memory_check.check(url, os.path.join(REPO, "tmp", "web-phone"))
+        game_map = os.environ.get("LAPTOP_MAP", "abbey")
+        say(f"laptop check: desktop Chrome on {url}?map={game_map}, the game started and playing, memory and frame time")
+        return "laptop check", phone_memory_check.laptop(url, os.path.join(REPO, "tmp", "web-laptop"), game_map)
     finally:
         server.shutdown()
 
@@ -352,23 +367,32 @@ def main():
 </script>
 """
     import json
+    # The laptop page: noindex only. The phone head, touch mode and covers stay in the code above, and so does the debug box: a phone
+    # aid (no console there) that opens on the first console error, and Unity's shader warnings at start opened it over half the
+    # game in the laptop check (28 Nov). A laptop has its own console.
+    if not PHONE:
+        head_extra = """<meta name="robots" content="noindex, nofollow">
+"""
     cut = cut_big_build_files()
     if cut:
         head_extra += JOIN_PARTS % json.dumps(cut)
     page = page.replace("</head>", head_extra + "</head>", 1)
-    # Unity's mobile viewport, plus viewport-fit=cover so the page may use the space round the notch.
-    page = page.replace("user-scalable=no, shrink-to-fit=yes'", "user-scalable=no, shrink-to-fit=yes, viewport-fit=cover'")
-    page = re.sub(r"<body([^>]*)>", lambda m: "<body" + m.group(1) + ">" + tap, page, count=1)
-    # 24 Nov (screens): the page goes phone size (canvas filling the screen) only for an iPhone, iPad, iPod or Android user agent;
-    # a touch screen with another one got the desktop canvas (1600 x 900) as a band across an upright screen. A coarse pointer counts too.
-    old = "if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {"
-    if old not in page:
-        raise SystemExit("web deploy: Unity's phone test line not found in index.html; the page template changed")
-    page = page.replace(old, "if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches) {", 1)
+    if PHONE:
+        # Unity's mobile viewport, plus viewport-fit=cover so the page may use the space round the notch.
+        page = page.replace("user-scalable=no, shrink-to-fit=yes'", "user-scalable=no, shrink-to-fit=yes, viewport-fit=cover'")
+        page = re.sub(r"<body([^>]*)>", lambda m: "<body" + m.group(1) + ">" + tap, page, count=1)
+        # 24 Nov (screens): the page goes phone size (canvas filling the screen) only for an iPhone, iPad, iPod or Android user agent;
+        # a touch screen with another one got the desktop canvas (1600 x 900) as a band across an upright screen. A coarse pointer counts too.
+        old = "if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {"
+        if old not in page:
+            raise SystemExit("web deploy: Unity's phone test line not found in index.html; the page template changed")
+        page = page.replace(old, "if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches) {", 1)
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(page)
-
-    say("writing the home screen manifest (full screen, sideways)")
-    open(os.path.join(OUT, "manifest.webmanifest"), "w").write("""{
+    if not PHONE:
+        say("laptop page: no touch mode, no home screen app (--phone puts them back)")
+    else:
+        say("writing the home screen manifest (full screen, sideways)")
+        open(os.path.join(OUT, "manifest.webmanifest"), "w").write("""{
   "name": "Hollowtide", "short_name": "Hollowtide",
   "start_url": "index.html?touch=1", "scope": "./",
   "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "landscape",
@@ -379,8 +403,8 @@ def main():
   ]
 }
 """)
-    draw_icon(os.path.join(OUT, "icon-180.png"), 180)
-    draw_icon(os.path.join(OUT, "icon-512.png"), 512)
+        draw_icon(os.path.join(OUT, "icon-180.png"), 180)
+        draw_icon(os.path.join(OUT, "icon-512.png"), 512)
 
     # 24 Nov (his word through design: only records on the web): no films go up unless --films is asked; Replays on the web lists
     # the command records alone.
@@ -429,9 +453,10 @@ def main():
     # 21 Nov (the live game crashed on his iPhone at each replay load: Safari kills a page that takes too much memory): the
     # folder is served here and played in real WebKit at iPhone size, from the menu to a playing replay, and nothing goes up
     # when the game's memory passes the limit or the page crashes (game/tools/phone_memory_check.py says why).
-    if "--no-phone-check" not in sys.argv:
-        ok, line = phone_check()
-        say(("iPhone memory check passed: " if ok else "iPhone memory check FAILED, nothing uploaded: ") + line)
+    # 28 Nov (FTT-446): the laptop check by default, the iPhone check with --phone. --no-check (or the old --no-phone-check) skips it.
+    if "--no-check" not in sys.argv and "--no-phone-check" not in sys.argv:
+        name, (ok, line) = page_check()
+        say((f"{name} passed: " if ok else f"{name} FAILED, nothing uploaded: ") + line)
         if not ok:
             return 1
 

@@ -15,7 +15,15 @@ the limit (HEAP_LIMIT_MB, 1000 by default: the number we start with, to tune onc
 
 Usage: python3 -I game/tools/phone_memory_check.py <page url> <out folder> [heap limit MB]
 Writes memory.csv (second, step, game memory MB), console.txt and the pictures into the out folder.
+
+28 Nov (FTT-446, his call: laptop only for now, the iPhone parts kept but off): the same check has a laptop mode, the default of
+web_deploy.py. --laptop opens the page with ?map=<map> in desktop Chrome (Playwright's Chromium, 1440 x 900, mouse, no touch), waits
+for that map's game to start and its rules to step ("sim started: ... map maps/<map>", then a "perf:" line with steps), and prints
+the game's memory and frame time (the game's own "perf:" lines: average and p95 frame time). It fails when the page crashed, the game
+never started or never stepped, or the memory went over the limit.
+    python3 -I game/tools/phone_memory_check.py --laptop <page url> <out folder> [map, default abbey] [heap limit MB]
 """
+import re
 import csv
 import os
 import sys
@@ -114,7 +122,69 @@ def check(url, out, limit_mb=1000, first_wait=45):
     return True, f"game memory peak {peak[2]} MB ({peak[1]}), under the {limit_mb} MB limit; by step: {steps}"
 
 
+PERF = re.compile(r"perf: (\d+) frames, ([\d.]+) ms average, p95 ([\d.]+).*?, (\d+) steps")
+
+
+def laptop(url, out, map_name="abbey", limit_mb=1500, play_seconds=40, first_wait=90):
+    """The laptop check: (passed, one line). The game on map_name in desktop Chrome, from load to its rules stepping."""
+    os.makedirs(out, exist_ok=True)
+    log, rows, crashed = [], [], []
+    start = time.time()
+    sep = "&" if "?" in url else "?"
+    with sync_playwright() as p:
+        # The Mac's graphics chip (Metal through ANGLE): without it headless Chrome draws in software, and the first proof measured
+        # 5 frames a second, a number about the software drawer, not about his laptop (28 Nov).
+        browser = p.chromium.launch(args=["--enable-gpu", "--use-angle=metal", "--ignore-gpu-blocklist"])
+        page = browser.new_context(viewport={"width": 1440, "height": 900}).new_page()
+        page.add_init_script(KEEP)
+        page.on("console", lambda m: log.append(f"{time.time() - start:.0f} {m.text}"))
+        page.on("crash", lambda: crashed.append(f"{time.time() - start:.0f}"))
+        page.goto(f"{url}{sep}map={map_name}")
+
+        def heap():
+            try:
+                rows.append((round(time.time() - start), "game", round(page.evaluate(HEAP) / 1048576)))
+            except Exception:
+                pass
+
+        started = lambda: any("sim started:" in line and f"maps/{map_name}" in line for line in log)
+        end = time.time() + first_wait
+        while time.time() < end and not crashed and not started():
+            heap(); time.sleep(1)
+        page.screenshot(path=os.path.join(out, "1-started.png"))
+        seen = len(log)
+        end = time.time() + play_seconds
+        while time.time() < end and not crashed:
+            heap(); time.sleep(1)
+        page.screenshot(path=os.path.join(out, "2-playing.png"))
+        browser.close()
+    with open(os.path.join(out, "console.txt"), "w") as f:
+        f.write("\n".join(log))
+    perf = [m for line in log[seen:] for m in [PERF.search(line)] if m]
+    stepping = [m for m in perf if int(m.group(4)) > 0]
+    peak = max((r[2] for r in rows), default=0)
+    avg = sum(float(m.group(2)) for m in stepping) / len(stepping) if stepping else 0
+    p95 = max((float(m.group(3)) for m in stepping), default=0)
+    numbers = f"memory peak {peak} MB, frame time {avg:.1f} ms on average (about {1000 / avg:.0f} frames a second), worst p95 {p95:.0f} ms" if avg else f"memory peak {peak} MB"
+    if crashed:
+        return False, f"the page crashed at {crashed[0]} s; {numbers}"
+    if not started():
+        return False, f"the game on maps/{map_name} never started (no 'sim started' line in {first_wait} s), see {out}; {numbers}"
+    if not stepping:
+        return False, f"the game started but its rules never stepped in {play_seconds} s, see {out}; {numbers}"
+    if peak > limit_mb:
+        return False, f"{numbers}: over the {limit_mb} MB limit"
+    return True, f"maps/{map_name} plays in desktop Chrome: {numbers}"
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--laptop":
+        a = sys.argv[2:]
+        if len(a) < 2:
+            sys.exit(__doc__)
+        ok, line = laptop(a[0], a[1], a[2] if len(a) > 2 else "abbey", int(a[3]) if len(a) > 3 else 1500)
+        print(("laptop check passed: " if ok else "laptop check FAILED: ") + line)
+        sys.exit(0 if ok else 1)
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     ok, line = check(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 1000)

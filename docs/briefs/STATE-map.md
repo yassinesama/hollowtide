@@ -121,3 +121,12 @@ The sawmill and the Fletcher (id still combiner) are 2 by 1: row words tiles 2, 
 - A new step needs its icon: make icons, Unity grant, shift-audit runs it.
 - All 26 bar letters are taken: a new building gets none (add it to NoLetter in BarKeyTests.cs) and is reached by its group number.
 - Open: waves-fit-upgrades (fight) resizes waves for the steps.
+
+## Fight coverage tests, 28 Nov (FTT-440)
+
+Twelve tests in sim-tests/Coverage/Fight/ (TrapRulesTests.cs, WallClipTests.cs, TrapScene.cs as the one starting scene), commit 3f403858. Tests only; every one seen red on a broken copy and green on the real code.
+
+- The fight files were already near 96% of lines run in a full suite run (baseline 1714 tests), so what is left is small: World.Traps.cs lines 17 to 33 and Sim.Traps.cs lines 21 to 33 (the old pre rules 37 trap check, only reachable on old saves), World.Traps.cs 241 to 244 (a pushed trap breaking on a wall), Sim.NightTrials.cs (25 lines), World.EnemyAttacks.cs 66 to 86 and World.Combat.cs 307 to 311 splitter hit (enemy blows on a belt fork), GameHooks.Domes.cs 225 to 235, World.Bosses.cs (16 lines). None of those is covered yet.
+- Gotcha: the player's Remove command answers no_target for a trap (Sim.Orders.cs DoRemove omits the trap kind), so World.RemoveTrap's refund cannot be reached from the game. Tests call World.Remove directly. Possible bug, owner: core.
+- Method that kept the shared tree clean: copy sim and sim-tests to a scratch folder, apply the break there with an exact text replacement, run under the build lock. A break that is a constant condition fails the build (unreachable code is an error); use a condition on a real field. A rule guarded twice (ClipSegment's early miss) needs both guards broken to show red.
+- The test history wrapper deletes a run's coverage file after ingesting it and the Makefile already passes --results-directory, so a coverage run kept for reading must call dotnet test itself under unity/tools/with-lock.sh --no-grant.

@@ -43,7 +43,8 @@ def standing(m):
 
 class Gallery(unittest.TestCase):
     def test_every_building_of_the_rules_stands_on_the_map(self):
-        missing = sorted(k for k, v in rules().items() if isinstance(v, dict) and k not in NOT_PLACED and k not in standing(gallery()))
+        # A building whose group is "hidden" is off the build menu (FTT-431, fishing off for now) and the maker leaves it out too.
+        missing = sorted(k for k, v in rules().items() if isinstance(v, dict) and k not in NOT_PLACED and v.get("group") != "hidden" and k not in standing(gallery()))
         self.assertEqual(missing, [], f"on the rules, not on the gallery map: {missing}")
 
     def test_every_standing_thing_has_its_name_label(self):

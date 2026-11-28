@@ -5,13 +5,13 @@
   "menuLine": "Every building standing and working in rows, each with its name, to look at.",
   "menuOrder": 5,
   "width": 112,
-  "height": 112,
+  "height": 88,
   "origin": "centre",
   "maxRing": 3,
   "hearthfire": {
     "pos": [
       52,
-      52
+      40
     ]
   },
   "startRevealRadius": 112,
@@ -32,7 +32,7 @@
       "kind": "woods",
       "pos": [
         -44,
-        44
+        32
       ],
       "radius": 1.0,
       "amount": 5000,
@@ -43,7 +43,7 @@
       "kind": "woods",
       "pos": [
         -44,
-        46
+        34
       ],
       "radius": 1.0,
       "amount": 400,
@@ -54,7 +54,7 @@
       "kind": "woods",
       "pos": [
         -42,
-        44
+        32
       ],
       "radius": 1.0,
       "amount": 400,
@@ -65,7 +65,7 @@
       "kind": "woods",
       "pos": [
         -42,
-        46
+        34
       ],
       "radius": 1.0,
       "amount": 400,
@@ -76,73 +76,73 @@
       "kind": "quarry",
       "pos": [
         -32,
-        44
+        32
       ],
       "radius": 2.5,
       "amount": 5000,
       "purity": 1.0
     },
     {
-      "id": "gal_fishery",
-      "kind": "pond",
+      "id": "gal_src_2",
+      "kind": "woods",
       "pos": [
         -20,
-        44
+        41
       ],
-      "radius": 2.5,
+      "radius": 1.0,
       "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_2_0",
+      "kind": "woods",
+      "pos": [
+        -20,
+        43
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_2_1",
+      "kind": "woods",
+      "pos": [
+        -18,
+        41
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_2_2",
+      "kind": "woods",
+      "pos": [
+        -18,
+        43
+      ],
+      "radius": 1.0,
+      "amount": 400,
       "purity": 1.0
     },
     {
       "id": "gal_src_3",
-      "kind": "woods",
+      "kind": "quarry",
       "pos": [
         -8,
-        53
+        41
       ],
-      "radius": 1.0,
+      "radius": 2.5,
       "amount": 5000,
       "purity": 1.0
     },
     {
-      "id": "gal_src_3_0",
-      "kind": "woods",
-      "pos": [
-        -8,
-        55
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_3_1",
-      "kind": "woods",
-      "pos": [
-        -6,
-        53
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_3_2",
-      "kind": "woods",
-      "pos": [
-        -6,
-        55
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
       "id": "gal_src_4",
-      "kind": "quarry",
+      "kind": "iron",
       "pos": [
         4,
-        53
+        41
       ],
       "radius": 2.5,
       "amount": 5000,
@@ -150,10 +150,10 @@
     },
     {
       "id": "gal_src_5",
-      "kind": "iron",
+      "kind": "coal",
       "pos": [
         16,
-        53
+        41
       ],
       "radius": 2.5,
       "amount": 5000,
@@ -161,13 +161,46 @@
     },
     {
       "id": "gal_src_6",
-      "kind": "coal",
+      "kind": "woods",
       "pos": [
         28,
-        53
+        41
       ],
-      "radius": 2.5,
+      "radius": 1.0,
       "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_6_0",
+      "kind": "woods",
+      "pos": [
+        28,
+        43
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_6_1",
+      "kind": "woods",
+      "pos": [
+        30,
+        41
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_6_2",
+      "kind": "woods",
+      "pos": [
+        30,
+        43
+      ],
+      "radius": 1.0,
+      "amount": 400,
       "purity": 1.0
     },
     {
@@ -175,7 +208,7 @@
       "kind": "woods",
       "pos": [
         40,
-        53
+        41
       ],
       "radius": 1.0,
       "amount": 5000,
@@ -186,7 +219,7 @@
       "kind": "woods",
       "pos": [
         40,
-        55
+        43
       ],
       "radius": 1.0,
       "amount": 400,
@@ -197,7 +230,7 @@
       "kind": "woods",
       "pos": [
         42,
-        53
+        41
       ],
       "radius": 1.0,
       "amount": 400,
@@ -208,7 +241,7 @@
       "kind": "woods",
       "pos": [
         42,
-        55
+        43
       ],
       "radius": 1.0,
       "amount": 400,
@@ -219,7 +252,7 @@
       "kind": "woods",
       "pos": [
         -44,
-        29
+        17
       ],
       "radius": 1.0,
       "amount": 5000,
@@ -230,7 +263,7 @@
       "kind": "woods",
       "pos": [
         -44,
-        31
+        19
       ],
       "radius": 1.0,
       "amount": 400,
@@ -241,7 +274,7 @@
       "kind": "woods",
       "pos": [
         -42,
-        29
+        17
       ],
       "radius": 1.0,
       "amount": 400,
@@ -252,7 +285,7 @@
       "kind": "woods",
       "pos": [
         -42,
-        31
+        19
       ],
       "radius": 1.0,
       "amount": 400,
@@ -263,7 +296,7 @@
       "kind": "woods",
       "pos": [
         -32,
-        29
+        17
       ],
       "radius": 1.0,
       "amount": 5000,
@@ -274,7 +307,7 @@
       "kind": "woods",
       "pos": [
         -32,
-        31
+        19
       ],
       "radius": 1.0,
       "amount": 400,
@@ -285,7 +318,7 @@
       "kind": "woods",
       "pos": [
         -30,
-        29
+        17
       ],
       "radius": 1.0,
       "amount": 400,
@@ -296,7 +329,7 @@
       "kind": "woods",
       "pos": [
         -30,
-        31
+        19
       ],
       "radius": 1.0,
       "amount": 400,
@@ -307,7 +340,7 @@
       "kind": "woods",
       "pos": [
         -20,
-        29
+        17
       ],
       "radius": 1.0,
       "amount": 5000,
@@ -318,7 +351,7 @@
       "kind": "woods",
       "pos": [
         -20,
-        31
+        19
       ],
       "radius": 1.0,
       "amount": 400,
@@ -329,7 +362,7 @@
       "kind": "woods",
       "pos": [
         -18,
-        29
+        17
       ],
       "radius": 1.0,
       "amount": 400,
@@ -340,7 +373,7 @@
       "kind": "woods",
       "pos": [
         -18,
-        31
+        19
       ],
       "radius": 1.0,
       "amount": 400,
@@ -351,7 +384,7 @@
       "kind": "woods",
       "pos": [
         -8,
-        29
+        17
       ],
       "radius": 1.0,
       "amount": 5000,
@@ -362,7 +395,7 @@
       "kind": "woods",
       "pos": [
         -8,
-        31
+        19
       ],
       "radius": 1.0,
       "amount": 400,
@@ -373,7 +406,7 @@
       "kind": "woods",
       "pos": [
         -6,
-        29
+        17
       ],
       "radius": 1.0,
       "amount": 400,
@@ -384,7 +417,7 @@
       "kind": "woods",
       "pos": [
         -6,
-        31
+        19
       ],
       "radius": 1.0,
       "amount": 400,
@@ -395,7 +428,7 @@
       "kind": "woods",
       "pos": [
         4,
-        29
+        17
       ],
       "radius": 1.0,
       "amount": 5000,
@@ -406,7 +439,7 @@
       "kind": "woods",
       "pos": [
         4,
-        31
+        19
       ],
       "radius": 1.0,
       "amount": 400,
@@ -417,7 +450,7 @@
       "kind": "woods",
       "pos": [
         6,
-        29
+        17
       ],
       "radius": 1.0,
       "amount": 400,
@@ -428,7 +461,7 @@
       "kind": "woods",
       "pos": [
         6,
-        31
+        19
       ],
       "radius": 1.0,
       "amount": 400,
@@ -439,7 +472,7 @@
       "kind": "woods",
       "pos": [
         16,
-        29
+        17
       ],
       "radius": 1.0,
       "amount": 5000,
@@ -450,7 +483,7 @@
       "kind": "woods",
       "pos": [
         16,
-        31
+        19
       ],
       "radius": 1.0,
       "amount": 400,
@@ -461,7 +494,7 @@
       "kind": "woods",
       "pos": [
         18,
-        29
+        17
       ],
       "radius": 1.0,
       "amount": 400,
@@ -472,7 +505,7 @@
       "kind": "woods",
       "pos": [
         18,
-        31
+        19
       ],
       "radius": 1.0,
       "amount": 400,
@@ -483,7 +516,7 @@
       "kind": "woods",
       "pos": [
         28,
-        29
+        17
       ],
       "radius": 1.0,
       "amount": 5000,
@@ -494,7 +527,7 @@
       "kind": "woods",
       "pos": [
         28,
-        31
+        19
       ],
       "radius": 1.0,
       "amount": 400,
@@ -505,7 +538,7 @@
       "kind": "woods",
       "pos": [
         30,
-        29
+        17
       ],
       "radius": 1.0,
       "amount": 400,
@@ -516,7 +549,7 @@
       "kind": "woods",
       "pos": [
         30,
-        31
+        19
       ],
       "radius": 1.0,
       "amount": 400,
@@ -527,7 +560,7 @@
       "kind": "woods",
       "pos": [
         40,
-        29
+        17
       ],
       "radius": 1.0,
       "amount": 5000,
@@ -538,7 +571,7 @@
       "kind": "woods",
       "pos": [
         40,
-        31
+        19
       ],
       "radius": 1.0,
       "amount": 400,
@@ -549,7 +582,7 @@
       "kind": "woods",
       "pos": [
         42,
-        29
+        17
       ],
       "radius": 1.0,
       "amount": 400,
@@ -560,7 +593,7 @@
       "kind": "woods",
       "pos": [
         42,
-        31
+        19
       ],
       "radius": 1.0,
       "amount": 400,
@@ -571,7 +604,7 @@
       "kind": "woods",
       "pos": [
         -44,
-        5
+        -7
       ],
       "radius": 1.0,
       "amount": 5000,
@@ -582,7 +615,7 @@
       "kind": "woods",
       "pos": [
         -44,
-        7
+        -5
       ],
       "radius": 1.0,
       "amount": 400,
@@ -593,7 +626,7 @@
       "kind": "woods",
       "pos": [
         -42,
-        5
+        -7
       ],
       "radius": 1.0,
       "amount": 400,
@@ -604,7 +637,7 @@
       "kind": "woods",
       "pos": [
         -42,
-        7
+        -5
       ],
       "radius": 1.0,
       "amount": 400,
@@ -615,7 +648,7 @@
       "kind": "woods",
       "pos": [
         -32,
-        5
+        -7
       ],
       "radius": 1.0,
       "amount": 5000,
@@ -626,7 +659,7 @@
       "kind": "woods",
       "pos": [
         -32,
-        7
+        -5
       ],
       "radius": 1.0,
       "amount": 400,
@@ -637,7 +670,7 @@
       "kind": "woods",
       "pos": [
         -30,
-        5
+        -7
       ],
       "radius": 1.0,
       "amount": 400,
@@ -648,7 +681,7 @@
       "kind": "woods",
       "pos": [
         -30,
-        7
+        -5
       ],
       "radius": 1.0,
       "amount": 400,
@@ -659,7 +692,7 @@
       "kind": "woods",
       "pos": [
         -20,
-        5
+        -7
       ],
       "radius": 1.0,
       "amount": 5000,
@@ -670,7 +703,7 @@
       "kind": "woods",
       "pos": [
         -20,
-        7
+        -5
       ],
       "radius": 1.0,
       "amount": 400,
@@ -681,7 +714,7 @@
       "kind": "woods",
       "pos": [
         -18,
-        5
+        -7
       ],
       "radius": 1.0,
       "amount": 400,
@@ -692,7 +725,7 @@
       "kind": "woods",
       "pos": [
         -18,
-        7
+        -5
       ],
       "radius": 1.0,
       "amount": 400,
@@ -703,7 +736,7 @@
       "kind": "woods",
       "pos": [
         -8,
-        5
+        -7
       ],
       "radius": 1.0,
       "amount": 5000,
@@ -714,7 +747,7 @@
       "kind": "woods",
       "pos": [
         -8,
-        7
+        -5
       ],
       "radius": 1.0,
       "amount": 400,
@@ -725,7 +758,7 @@
       "kind": "woods",
       "pos": [
         -6,
-        5
+        -7
       ],
       "radius": 1.0,
       "amount": 400,
@@ -736,51 +769,51 @@
       "kind": "woods",
       "pos": [
         -6,
-        7
+        -5
       ],
       "radius": 1.0,
       "amount": 400,
       "purity": 1.0
     },
     {
-      "id": "gal_src_20",
+      "id": "gal_src_21",
       "kind": "woods",
       "pos": [
-        4,
-        5
+        16,
+        -7
       ],
       "radius": 1.0,
       "amount": 5000,
       "purity": 1.0
     },
     {
-      "id": "gal_src_20_0",
+      "id": "gal_src_21_0",
       "kind": "woods",
       "pos": [
-        4,
-        7
+        16,
+        -5
       ],
       "radius": 1.0,
       "amount": 400,
       "purity": 1.0
     },
     {
-      "id": "gal_src_20_1",
+      "id": "gal_src_21_1",
       "kind": "woods",
       "pos": [
-        6,
-        5
+        18,
+        -7
       ],
       "radius": 1.0,
       "amount": 400,
       "purity": 1.0
     },
     {
-      "id": "gal_src_20_2",
+      "id": "gal_src_21_2",
       "kind": "woods",
       "pos": [
-        6,
-        7
+        18,
+        -5
       ],
       "radius": 1.0,
       "amount": 400,
@@ -791,7 +824,7 @@
       "kind": "woods",
       "pos": [
         28,
-        5
+        -7
       ],
       "radius": 1.0,
       "amount": 5000,
@@ -802,7 +835,7 @@
       "kind": "woods",
       "pos": [
         28,
-        7
+        -5
       ],
       "radius": 1.0,
       "amount": 400,
@@ -813,7 +846,7 @@
       "kind": "woods",
       "pos": [
         30,
-        5
+        -7
       ],
       "radius": 1.0,
       "amount": 400,
@@ -824,7 +857,7 @@
       "kind": "woods",
       "pos": [
         30,
-        7
+        -5
       ],
       "radius": 1.0,
       "amount": 400,
@@ -835,7 +868,7 @@
       "kind": "woods",
       "pos": [
         40,
-        5
+        -7
       ],
       "radius": 1.0,
       "amount": 5000,
@@ -846,7 +879,7 @@
       "kind": "woods",
       "pos": [
         40,
-        7
+        -5
       ],
       "radius": 1.0,
       "amount": 400,
@@ -857,7 +890,7 @@
       "kind": "woods",
       "pos": [
         42,
-        5
+        -7
       ],
       "radius": 1.0,
       "amount": 400,
@@ -868,51 +901,7 @@
       "kind": "woods",
       "pos": [
         42,
-        7
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_24",
-      "kind": "woods",
-      "pos": [
-        -44,
-        -19
-      ],
-      "radius": 1.0,
-      "amount": 5000,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_24_0",
-      "kind": "woods",
-      "pos": [
-        -44,
-        -17
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_24_1",
-      "kind": "woods",
-      "pos": [
-        -42,
-        -19
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_24_2",
-      "kind": "woods",
-      "pos": [
-        -42,
-        -17
+        -5
       ],
       "radius": 1.0,
       "amount": 400,
@@ -921,23 +910,23 @@
   ],
   "water": [
     {
-      "id": "gal_pond_24",
+      "id": "gal_pond_23",
       "polygon": [
         [
-          -47,
-          -25
+          37,
+          -13
         ],
         [
-          -40,
-          -25
+          44,
+          -13
         ],
         [
-          -40,
-          -29
+          44,
+          -17
         ],
         [
-          -47,
-          -29
+          37,
+          -17
         ]
       ]
     }
@@ -946,24 +935,24 @@
   "forest": [],
   "plateaus": [
     {
-      "id": "gal_step_23",
+      "id": "gal_step_22",
       "height": 3,
       "polygon": [
         [
-          36,
-          0
-        ],
-        [
-          45,
-          0
-        ],
-        [
-          45,
+          24,
           -12
         ],
         [
-          36,
+          33,
           -12
+        ],
+        [
+          33,
+          -24
+        ],
+        [
+          24,
+          -24
         ]
       ]
     }
@@ -978,7 +967,7 @@
         "kind": "lumber_camp",
         "pos": [
           -44,
-          44
+          32
         ],
         "rotation": 0
       },
@@ -986,7 +975,7 @@
         "kind": "storehouse",
         "pos": [
           -44,
-          38
+          26
         ],
         "rotation": 0
       },
@@ -994,7 +983,7 @@
         "kind": "mine",
         "pos": [
           -32,
-          44
+          32
         ],
         "rotation": 0
       },
@@ -1002,255 +991,239 @@
         "kind": "storehouse",
         "pos": [
           -32,
-          38
-        ],
-        "rotation": 0
-      },
-      {
-        "kind": "fishery",
-        "pos": [
-          -20,
-          44
-        ],
-        "rotation": 0
-      },
-      {
-        "kind": "storehouse",
-        "pos": [
-          -20,
-          38
+          26
         ],
         "rotation": 0
       },
       {
         "kind": "lumber_camp",
         "pos": [
-          -8,
-          53
+          -20,
+          41
         ],
         "rotation": 0
       },
       {
         "kind": "sawmill",
         "pos": [
-          -7.5,
-          44
+          -19.5,
+          32
         ],
         "rotation": 0
       },
       {
         "kind": "storehouse",
         "pos": [
-          -8,
-          38
+          -20,
+          26
         ],
         "rotation": 0
       },
       {
         "kind": "mine",
         "pos": [
-          4,
-          53
+          -8,
+          41
         ],
         "rotation": 0
       },
       {
         "kind": "mason",
         "pos": [
-          4.5,
-          44
+          -7.5,
+          32
         ],
         "rotation": 0
       },
       {
         "kind": "storehouse",
         "pos": [
-          4,
-          38
+          -8,
+          26
         ],
         "rotation": 0
       },
       {
         "kind": "mine",
         "pos": [
-          16,
-          53
+          4,
+          41
         ],
         "rotation": 0
       },
       {
         "kind": "forge",
         "pos": [
-          16.5,
-          44
+          4.5,
+          32
         ],
         "rotation": 0
       },
       {
         "kind": "storehouse",
         "pos": [
-          16,
-          38
+          4,
+          26
         ],
         "rotation": 0
       },
       {
         "kind": "mine",
         "pos": [
-          28,
-          53
+          16,
+          41
         ],
         "rotation": 0
       },
       {
         "kind": "combiner",
         "pos": [
-          28.5,
-          44
+          16.5,
+          32
         ],
         "rotation": 0
       },
       {
         "kind": "storehouse",
         "pos": [
-          28,
-          38
+          16,
+          26
         ],
         "rotation": 0
       },
       {
         "kind": "lumber_camp",
         "pos": [
-          40,
-          53
+          28,
+          41
         ],
         "rotation": 0
       },
       {
         "kind": "belt_junction",
         "pos": [
-          40.5,
-          44.5
+          28.5,
+          32.5
         ],
         "rotation": 0
       },
       {
         "kind": "storehouse",
         "pos": [
-          40,
-          38
+          28,
+          26
         ],
         "rotation": 0
       },
       {
         "kind": "lumber_camp",
         "pos": [
-          -44,
-          29
+          40,
+          41
         ],
         "rotation": 0
       },
       {
         "kind": "belt_overflow",
         "pos": [
-          -43.5,
-          20.5
+          40.5,
+          32.5
         ],
         "rotation": 0
       },
       {
         "kind": "storehouse",
         "pos": [
-          -44,
-          14
+          40,
+          26
         ],
         "rotation": 0
       },
       {
         "kind": "lumber_camp",
         "pos": [
-          -32,
-          29
+          -44,
+          17
         ],
         "rotation": 0
       },
       {
         "kind": "belt_gate",
         "pos": [
-          -31.5,
-          20.5
+          -43.5,
+          8.5
         ],
         "rotation": 0
       },
       {
         "kind": "storehouse",
         "pos": [
-          -32,
-          14
+          -44,
+          2
         ],
         "rotation": 0
       },
       {
         "kind": "lumber_camp",
         "pos": [
-          -20,
-          29
+          -32,
+          17
         ],
         "rotation": 0
       },
       {
         "kind": "belt_filter",
         "pos": [
-          -19.5,
-          20.5
+          -31.5,
+          8.5
         ],
         "rotation": 0
       },
       {
         "kind": "storehouse",
         "pos": [
-          -20,
-          14
+          -32,
+          2
         ],
         "rotation": 0
       },
       {
         "kind": "lumber_camp",
         "pos": [
-          -8,
-          29
+          -20,
+          17
         ],
         "rotation": 0
       },
       {
         "kind": "watcher",
         "pos": [
-          -6.5,
-          19.5
+          -18.5,
+          7.5
         ],
         "rotation": 90
       },
       {
         "kind": "storehouse",
         "pos": [
-          -8,
-          14
+          -20,
+          2
         ],
         "rotation": 0
       },
       {
         "kind": "lumber_camp",
         "pos": [
-          4,
-          29
+          -8,
+          17
         ],
         "rotation": 0
       },
       {
         "kind": "arrow_tower",
         "pos": [
-          4,
-          20
+          -8,
+          8
         ],
         "rotation": 0,
         "fill": 1.0
@@ -1258,16 +1231,16 @@
       {
         "kind": "lumber_camp",
         "pos": [
-          16,
-          29
+          4,
+          17
         ],
         "rotation": 0
       },
       {
         "kind": "tesla_tower",
         "pos": [
-          16,
-          20
+          4,
+          8
         ],
         "rotation": 0,
         "fill": 1.0
@@ -1275,16 +1248,16 @@
       {
         "kind": "lumber_camp",
         "pos": [
-          28,
-          29
+          16,
+          17
         ],
         "rotation": 0
       },
       {
         "kind": "catapult",
         "pos": [
-          28,
-          20
+          16,
+          8
         ],
         "rotation": 0,
         "fill": 1.0
@@ -1292,16 +1265,16 @@
       {
         "kind": "lumber_camp",
         "pos": [
-          40,
-          29
+          28,
+          17
         ],
         "rotation": 0
       },
       {
         "kind": "ballista_mast",
         "pos": [
-          40,
-          20
+          28,
+          8
         ],
         "rotation": 0,
         "fill": 1.0
@@ -1309,16 +1282,16 @@
       {
         "kind": "lumber_camp",
         "pos": [
-          -44,
-          5
+          40,
+          17
         ],
         "rotation": 0
       },
       {
         "kind": "volley_tower",
         "pos": [
-          -44,
-          -4
+          40,
+          8
         ],
         "rotation": 0,
         "fill": 1.0
@@ -1326,56 +1299,56 @@
       {
         "kind": "lumber_camp",
         "pos": [
-          -32,
-          5
+          -44,
+          -7
         ],
         "rotation": 0
       },
       {
         "kind": "barracks",
         "pos": [
+          -44,
+          -16
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
           -32,
-          -4
-        ],
-        "rotation": 0
-      },
-      {
-        "kind": "lumber_camp",
-        "pos": [
-          -20,
-          5
-        ],
-        "rotation": 0
-      },
-      {
-        "kind": "storehouse",
-        "pos": [
-          -20,
-          -4
-        ],
-        "rotation": 0
-      },
-      {
-        "kind": "lumber_camp",
-        "pos": [
-          -8,
-          5
-        ],
-        "rotation": 0
-      },
-      {
-        "kind": "storehouse",
-        "pos": [
-          -8,
           -7
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          -32,
+          -16
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          -20,
+          -7
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          -20,
+          -18
         ],
         "rotation": 0
       },
       {
         "kind": "unloader",
         "pos": [
-          -8,
-          -4
+          -20,
+          -16
         ],
         "rotation": 0,
         "item": "wood"
@@ -1383,16 +1356,32 @@
       {
         "kind": "lumber_camp",
         "pos": [
-          4,
-          5
+          -8,
+          -7
         ],
         "rotation": 0
       },
       {
         "kind": "outpost",
         "pos": [
-          4,
-          -4
+          -8,
+          -16
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          16,
+          -7
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          16,
+          -22
         ],
         "rotation": 0
       },
@@ -1400,7 +1389,7 @@
         "kind": "lumber_camp",
         "pos": [
           28,
-          5
+          -7
         ],
         "rotation": 0
       },
@@ -1408,7 +1397,7 @@
         "kind": "storehouse",
         "pos": [
           28,
-          -10
+          -22
         ],
         "rotation": 0
       },
@@ -1416,7 +1405,7 @@
         "kind": "lumber_camp",
         "pos": [
           40,
-          5
+          -7
         ],
         "rotation": 0
       },
@@ -1424,23 +1413,7 @@
         "kind": "storehouse",
         "pos": [
           40,
-          -10
-        ],
-        "rotation": 0
-      },
-      {
-        "kind": "lumber_camp",
-        "pos": [
-          -44,
-          -19
-        ],
-        "rotation": 0
-      },
-      {
-        "kind": "storehouse",
-        "pos": [
-          -44,
-          -34
+          -22
         ],
         "rotation": 0
       }
@@ -1450,344 +1423,334 @@
       [
         [
           -43.5,
-          43.5
+          31.5
         ],
         [
           -43.5,
-          39.5
+          27.5
         ]
       ],
       [
         [
           -31.5,
-          43.5
+          31.5
         ],
         [
           -31.5,
-          39.5
+          27.5
         ]
       ],
       [
         [
           -19.5,
-          43.5
+          40.5
         ],
         [
           -19.5,
-          39.5
+          33.5
+        ]
+      ],
+      [
+        [
+          -19.5,
+          30.5
+        ],
+        [
+          -19.5,
+          27.5
         ]
       ],
       [
         [
           -7.5,
-          52.5
+          40.5
         ],
         [
           -7.5,
-          45.5
-        ]
-      ],
-      [
-        [
-          -7.5,
-          42.5
-        ],
-        [
-          -7.5,
-          39.5
-        ]
-      ],
-      [
-        [
-          4.5,
-          52.5
-        ],
-        [
-          4.5,
-          45.5
-        ]
-      ],
-      [
-        [
-          4.5,
-          42.5
-        ],
-        [
-          4.5,
-          39.5
-        ]
-      ],
-      [
-        [
-          16.5,
-          52.5
-        ],
-        [
-          16.5,
-          45.5
-        ]
-      ],
-      [
-        [
-          16.5,
-          42.5
-        ],
-        [
-          16.5,
-          39.5
-        ]
-      ],
-      [
-        [
-          28.5,
-          52.5
-        ],
-        [
-          28.5,
-          45.5
-        ]
-      ],
-      [
-        [
-          28.5,
-          42.5
-        ],
-        [
-          28.5,
-          39.5
-        ]
-      ],
-      [
-        [
-          40.5,
-          52.5
-        ],
-        [
-          40.5,
-          44.5
-        ]
-      ],
-      [
-        [
-          40.5,
-          44.5
-        ],
-        [
-          40.5,
-          39.5
-        ]
-      ],
-      [
-        [
-          -43.5,
-          28.5
-        ],
-        [
-          -43.5,
-          20.5
-        ]
-      ],
-      [
-        [
-          -43.5,
-          20.5
-        ],
-        [
-          -43.5,
-          15.5
-        ]
-      ],
-      [
-        [
-          -31.5,
-          28.5
-        ],
-        [
-          -31.5,
-          20.5
-        ]
-      ],
-      [
-        [
-          -31.5,
-          20.5
-        ],
-        [
-          -31.5,
-          15.5
-        ]
-      ],
-      [
-        [
-          -19.5,
-          28.5
-        ],
-        [
-          -19.5,
-          20.5
-        ]
-      ],
-      [
-        [
-          -19.5,
-          20.5
-        ],
-        [
-          -19.5,
-          15.5
+          33.5
         ]
       ],
       [
         [
           -7.5,
-          28.5
+          30.5
         ],
         [
           -7.5,
-          15.5
+          27.5
         ]
       ],
       [
         [
           4.5,
-          28.5
+          40.5
         ],
         [
           4.5,
-          20.5
+          33.5
+        ]
+      ],
+      [
+        [
+          4.5,
+          30.5
+        ],
+        [
+          4.5,
+          27.5
         ]
       ],
       [
         [
           16.5,
-          28.5
+          40.5
         ],
         [
           16.5,
-          20.5
+          33.5
+        ]
+      ],
+      [
+        [
+          16.5,
+          30.5
+        ],
+        [
+          16.5,
+          27.5
         ]
       ],
       [
         [
           28.5,
-          28.5
+          40.5
         ],
         [
           28.5,
-          22.5
+          32.5
+        ]
+      ],
+      [
+        [
+          28.5,
+          32.5
+        ],
+        [
+          28.5,
+          27.5
         ]
       ],
       [
         [
           40.5,
-          28.5
+          40.5
         ],
         [
           40.5,
-          20.5
+          32.5
+        ]
+      ],
+      [
+        [
+          40.5,
+          32.5
+        ],
+        [
+          40.5,
+          27.5
         ]
       ],
       [
         [
           -43.5,
-          4.5
+          16.5
         ],
         [
           -43.5,
-          -3.5
+          8.5
+        ]
+      ],
+      [
+        [
+          -43.5,
+          8.5
+        ],
+        [
+          -43.5,
+          3.5
         ]
       ],
       [
         [
           -31.5,
-          4.5
+          16.5
         ],
         [
           -31.5,
-          -1.5
+          8.5
+        ]
+      ],
+      [
+        [
+          -31.5,
+          8.5
+        ],
+        [
+          -31.5,
+          3.5
         ]
       ],
       [
         [
           -19.5,
-          4.5
+          16.5
         ],
         [
           -19.5,
-          -1.5
+          3.5
+        ]
+      ],
+      [
+        [
+          -7.5,
+          16.5
+        ],
+        [
+          -7.5,
+          8.5
         ]
       ],
       [
         [
           4.5,
-          4.5
+          16.5
         ],
         [
           4.5,
-          -2.5
+          8.5
+        ]
+      ],
+      [
+        [
+          16.5,
+          16.5
+        ],
+        [
+          16.5,
+          10.5
         ]
       ],
       [
         [
           28.5,
-          4.5
+          16.5
         ],
         [
           28.5,
-          -8.5
-        ]
-      ],
-      [
-        [
-          23.5,
-          -3.5
-        ],
-        [
-          33.5,
-          -3.5
+          8.5
         ]
       ],
       [
         [
           40.5,
-          4.5
+          16.5
         ],
         [
           40.5,
-          -8.5
+          8.5
         ]
       ],
       [
         [
           -43.5,
-          -19.5
+          -7.5
         ],
         [
           -43.5,
-          -23.5
+          -13.5
+        ]
+      ],
+      [
+        [
+          -31.5,
+          -7.5
+        ],
+        [
+          -31.5,
+          -13.5
+        ]
+      ],
+      [
+        [
+          -7.5,
+          -7.5
+        ],
+        [
+          -7.5,
+          -14.5
+        ]
+      ],
+      [
+        [
+          16.5,
+          -7.5
+        ],
+        [
+          16.5,
+          -20.5
+        ]
+      ],
+      [
+        [
+          11.5,
+          -15.5
+        ],
+        [
+          21.5,
+          -15.5
+        ]
+      ],
+      [
+        [
+          28.5,
+          -7.5
+        ],
+        [
+          28.5,
+          -20.5
+        ]
+      ],
+      [
+        [
+          40.5,
+          -7.5
+        ],
+        [
+          40.5,
+          -11.5
         ]
       ],
       {
         "points": [
           [
-            -43.5,
-            -24.5
+            40.5,
+            -12.5
           ],
           [
-            -43.5,
-            -29.5
+            40.5,
+            -17.5
           ]
         ],
         "kind": "belt_water"
       },
       [
         [
-          -43.5,
-          -30.5
+          40.5,
+          -18.5
         ],
         [
-          -43.5,
-          -32.5
+          40.5,
+          -20.5
         ]
       ]
     ],
@@ -1796,12 +1759,12 @@
       {
         "kind": "stake_trap",
         "from": [
-          12,
-          -4
+          0,
+          -16
         ],
         "to": [
-          20,
-          -4
+          8,
+          -16
         ]
       }
     ]
@@ -1812,7 +1775,7 @@
       "label": "Lumber camp",
       "pos": [
         -44,
-        31
+        19
       ]
     },
     {
@@ -1820,167 +1783,159 @@
       "label": "Mine",
       "pos": [
         -32,
-        31
-      ]
-    },
-    {
-      "kind": "fishery",
-      "label": "Fishing machine",
-      "pos": [
-        -20,
-        31
+        19
       ]
     },
     {
       "kind": "sawmill",
       "label": "Sawmill",
       "pos": [
-        -8,
-        31
+        -20,
+        19
       ]
     },
     {
       "kind": "mason",
       "label": "Mason",
       "pos": [
-        4,
-        31
+        -8,
+        19
       ]
     },
     {
       "kind": "forge",
       "label": "Iron forge",
       "pos": [
-        16,
-        31
+        4,
+        19
       ]
     },
     {
       "kind": "combiner",
       "label": "Arrow maker",
       "pos": [
-        28,
-        31
+        16,
+        19
       ]
     },
     {
       "kind": "belt_junction",
       "label": "Junction",
       "pos": [
-        40,
-        31
+        28,
+        19
       ]
     },
     {
       "kind": "belt_overflow",
       "label": "Overflow junction",
       "pos": [
-        -44,
-        7
+        40,
+        19
       ]
     },
     {
       "kind": "belt_gate",
       "label": "Belt gate",
       "pos": [
-        -32,
-        7
+        -44,
+        -5
       ]
     },
     {
       "kind": "belt_filter",
       "label": "Filter",
       "pos": [
-        -20,
-        7
+        -32,
+        -5
       ]
     },
     {
       "kind": "watcher",
       "label": "Watcher",
       "pos": [
-        -8,
-        7
+        -20,
+        -5
       ]
     },
     {
       "kind": "arrow_tower",
       "label": "Arrow tower",
       "pos": [
-        4,
-        7
+        -8,
+        -5
       ]
     },
     {
       "kind": "tesla_tower",
       "label": "Lightning tower",
       "pos": [
-        16,
-        7
+        4,
+        -5
       ]
     },
     {
       "kind": "catapult",
       "label": "Catapult",
       "pos": [
-        28,
-        7
+        16,
+        -5
       ]
     },
     {
       "kind": "ballista_mast",
       "label": "Ballista mast",
       "pos": [
-        40,
-        7
+        28,
+        -5
       ]
     },
     {
       "kind": "volley_tower",
       "label": "Volley tower",
       "pos": [
-        -44,
-        -17
+        40,
+        -5
       ]
     },
     {
       "kind": "barracks",
       "label": "Barracks",
       "pos": [
-        -32,
-        -17
+        -44,
+        -29
       ]
     },
     {
       "kind": "storehouse",
       "label": "Storehouse",
       "pos": [
-        -20,
-        -17
+        -32,
+        -29
       ]
     },
     {
       "kind": "unloader",
       "label": "Unloader",
       "pos": [
-        -8,
-        -17
+        -20,
+        -29
       ]
     },
     {
       "kind": "outpost",
       "label": "Outpost",
       "pos": [
-        4,
-        -17
+        -8,
+        -29
       ]
     },
     {
       "kind": "stake_trap",
       "label": "Stake trap",
       "pos": [
-        16,
-        -17
+        4,
+        -29
       ],
       "ground": "trap row"
     },
@@ -1988,8 +1943,8 @@
       "kind": "belt_bridge",
       "label": "Belt bridge",
       "pos": [
-        28,
-        -17
+        16,
+        -29
       ],
       "ground": "crossing belt"
     },
@@ -1997,8 +1952,8 @@
       "kind": "belt_elevator",
       "label": "Belt elevator",
       "pos": [
-        40,
-        -17
+        28,
+        -29
       ],
       "ground": "cliff step"
     },
@@ -2006,8 +1961,8 @@
       "kind": "belt_water",
       "label": "Water belt",
       "pos": [
-        -44,
-        -41
+        40,
+        -29
       ],
       "ground": "pond"
     }

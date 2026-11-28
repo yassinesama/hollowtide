@@ -204,7 +204,7 @@ def gallery():
             buildings.append({"kind": kind, "pos": [x, y], "rotation": 0, "fill": 1.0})
             belts.append([[x + 0.5, sy - 0.5], [x + 0.5, y + (2.5 if kind == "catapult" else 0.5)]])
         elif kind == "unloader":
-            buildings.append({"kind": "storehouse", "pos": [x, y - 3], "rotation": 0})   # an unloader works off the store it touches (the store is 4 across, the unloader 2)
+            buildings.append({"kind": "storehouse", "pos": [x, y - 2], "rotation": 0})   # an unloader works off the store it touches (both are 2 across now, so their centres are 2 apart; at 3 a tile of ground lay between them and the rules said no_store)
             buildings.append({"kind": kind, "pos": [x, y], "rotation": 0, "item": "wood"})
         else:
             buildings.append({"kind": kind, "pos": [x, y], "rotation": 0})

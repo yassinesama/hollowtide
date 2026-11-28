@@ -85,5 +85,22 @@ namespace Hollowtide.UI.Check
             Assert.False(KeyHintPlan.Pressed(0.5f));
             Assert.True(KeyHintPlan.Pressed(KeyHintPlan.Period + 0.1f));
         }
+
+        // FTT-479: a step that allows "focus" keeps the Focus first row on the screen; every other step still hides it.
+        [Fact]
+        public void A_step_that_allows_focus_keeps_the_focus_row_and_other_steps_hide_it()
+        {
+            Assert.True(KeyHintPlan.StepKeepsPanel("FocusRow", new List<string> { "hero:gather", "focus" }));
+            Assert.False(KeyHintPlan.StepKeepsPanel("FocusRow", new List<string> { "hero:gather", "units:call" }));
+            Assert.False(KeyHintPlan.StepKeepsPanel("FocusRow", null));
+        }
+
+        [Fact]
+        public void The_focus_token_keeps_only_the_focus_row_and_no_other_hidden_panel()
+        {
+            var allow = new List<string> { "focus", "hero:weapon" };
+            foreach (var panel in new[] { "Minimap", "Group", "GroupList", "Stamps", "PileMenu", "AdminPanel", "EnemyCard", "night holder" })
+                Assert.False(KeyHintPlan.StepKeepsPanel(panel, allow), panel);
+        }
     }
 }

@@ -12,6 +12,17 @@ namespace Hollowtide.UI
     {
         public const string WeaponPoint = "hero:weapon";
 
+        // FTT-479 (his play, 28 Nov: step 13 says "under Focus first, pick Flyers" and the Focus first box was not on the screen): a panel the
+        // guided spotlight hides whole stays when the step allows the token that names it. The panel, then its token.
+        static readonly KeyValuePair<string, string>[] PanelTokens = { new KeyValuePair<string, string>("FocusRow", "focus") };
+
+        public static bool StepKeepsPanel(string panel, ICollection<string> allow)
+        {
+            if (allow == null) return false;
+            foreach (var kv in PanelTokens) if (kv.Key == panel && allow.Contains(kv.Value)) return true;
+            return false;
+        }
+
         public struct Hint
         {
             public string key;      // the drawn key: "Tab", or a bar item's group number "1"

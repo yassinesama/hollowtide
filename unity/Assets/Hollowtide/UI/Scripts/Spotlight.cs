@@ -35,7 +35,6 @@ namespace Hollowtide.UI
                 case "pause building": return "card:pause";
                 case "rebuild": return "card:rebuild";
                 case "grow": return "core:grow";
-                case "recall": return "hero:recall";
                 case "weapon": return "hero:weapon";
                 case "call": case "release": return "hero:call";
                 case "tech": case "admin": case "fullscreen": case "night holder": case "hit": return "never";   // hit: the red alert badge
@@ -119,7 +118,7 @@ namespace Hollowtide.UI
             }
             wasGuided = true;
             layer.SetAsLastSibling();
-            foreach (var name in Never) Hide(Find(name)?.gameObject);
+            foreach (var name in Never) if (!KeyHintPlan.StepKeepsPanel(name, t.allow)) Hide(Find(name)?.gameObject);   // FTT-479: a step that allows "focus" keeps the Focus first row
             if (!HeroShown(t)) Hide(Find("HeroPanel")?.gameObject);
             // The red "stopped buildings" badge is not a button of its own: hidden by name (12 Nov, a "1" showed on a step).
             var strip = Find("TopStrip");

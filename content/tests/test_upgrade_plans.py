@@ -99,6 +99,14 @@ class BossesKeepTheirLife(unittest.TestCase):
             got = sorted((b["enemy"], b.get("hpScale", 1.0)) for b in built[night].get("bosses", []))
             self.assertEqual(got, want, f"night {night}")
 
+    def test_the_abbey_night_9_necromancer_has_12000_life(self):
+        """His answer of 28 Nov (FTT-400): 15000 to 12000. Towers alone still lose night 9 (the calculator's cliff is near 10000), so it
+        stays a boss night the hero helps with (OPEN_FOR_HIM)."""
+        live = E.load_rows(CONTENT, "abbey")
+        night = next(w for w in live["map"]["waves"]["nights"] if w["night"] == 9)
+        lives = [live["enemies"]["necromancer"]["hp"] * b.get("hpScale", 1.0) for b in night.get("bosses", []) if b["enemy"] == "necromancer"]
+        self.assertEqual(lives, [12000])
+
     def test_the_calculator_keeps_boss_life_when_it_sizes_a_night(self):
         rows, ctx, _n, _i = context()
         n = next(w["night"] for w in rows["map"]["waves"]["nights"] if w.get("bosses"))

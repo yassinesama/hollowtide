@@ -55,12 +55,14 @@ NIGHTS = {
     # 24 Nov (design, his rule of 21 Nov "each night a bit bigger, no jump"): the old night 9 sent 312 runners against night 8's 128.
     # As night 8 a bit bigger, the new threat two skeleton catapults; the necromancer uses the Abbey night 9 health scale. The catapults alone reach
     # the wall at 168 s with nothing behind them, which the map check refuses, so the old night 9's 3 runners that follow them stay
+    # 28 Nov (FTT-400, his answer): the necromancer 15000 to 12000 life (hpScale 0.5 to 0.4). The upgrade calculator still has the towers
+    # only plan lose night 9 (its edge is near 10000), so night 9 stays a boss night the hero helps with (OPEN_FOR_HIM in test_upgrade_plans.py).
     9: ([dict(row("runner", 3, 80), follows="skeleton_catapult"),
 row("runner", 38, 0), dict(row("runner", 48, 30), follows="shield_husk", leaves="with"),
          dict(row("runner", 52, 60), follows="shield_husk", leaves="after"), dict(row("bone_archer", 13, 40), follows="shield_husk"),
          row("exploder", 11, 45), row("husk", 5, 45), row("shield_husk", 5, 20), row("bone_drakeling", 9, 50),
          row("bat", 7, 30), row("bat", 7, 70), row("carrion_kite", 5, 80), row("skeleton_catapult", 2, 80),
-         {"enemy": "necromancer", "count": 1, "hpScale": 0.5}, {"enemy": "ember_drake", "count": 1, "hpScale": 1.0}], {}, None),
+         {"enemy": "necromancer", "count": 1, "hpScale": 0.4}, {"enemy": "ember_drake", "count": 1, "hpScale": 1.0}], {}, None),
     # 26 Nov (design, FTT-110 follow up). First night10-soften (ebe6d39a) cut the four runner groups of nights 10 to 12 to x0.38, x0.5
     # and x0.63 so every night stayed within 1.6 times the one before; design reversed it the same night (the cut was too deep against his
     # 25 Nov scale-up and his words that monsters die too fast): the runner groups are as he tuned them again. What stays: the two cloggers

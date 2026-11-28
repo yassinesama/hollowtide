@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "watchbuilds" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_watchbuilds = Scene("watchbuilds", "maps/valley", "small", "-", "-", p => p.WatchBuilds());
+
         IEnumerator WatchBuilds()
         {
             var hud = Object.FindFirstObjectByType<HollowtideUI>();

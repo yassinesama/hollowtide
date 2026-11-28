@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "ghostground" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_ghostground = Scene("ghostground", "maps/abbey", "proof", "-", "420", p => p.GhostGroundScene());
+
         // ghostground -map maps/abbey (19 Nov, Yassine: "Still the ghost on slope isn't doing well. Fix that."; ghostslope only read the
         // footprint height number at one ramp spot with four tools): every placing tool (junction 1x1, trap, tower 2x2, sawmill 3x3, wall
         // drag, belt drag, gate) at a ramp tile, the tile at its top and at its foot, a cliff edge (half up, half down), the new west and

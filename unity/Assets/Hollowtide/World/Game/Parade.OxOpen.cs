@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "oxopen" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_oxopen = Scene("oxopen", "maps/test-flat-arena", "proof", "-", "-", p => p.OxOpenScene());
+
         // 19 Nov (design, sim rules 50): case A, a palisade across open flat ground and an ox straight in front of it with a clear run:
         // the first thing it does is charge, and the charge lands on the wall. Charges and charge hits counted from the game's events,
         // pictured at the contact.

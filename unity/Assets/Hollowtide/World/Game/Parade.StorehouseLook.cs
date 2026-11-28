@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "storehouselook" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_storehouselook = Scene("storehouselook", "maps/test-flat-arena", "proof", "-", "-", p => p.StorehouseLookScene());
+
         // ---------- the storehouse shows its stock (26 Nov, card FTT-095) ----------
         // Three storehouses side by side, each filled through the rules' DebugFillStore (so the pile follows): wood at empty, half and full,
         // then stone and stone arrows half full, then the wood one filled and photographed at every step (wood, plank, stone, iron).

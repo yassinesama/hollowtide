@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "southgate" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_southgate = Scene("southgate", "maps/abbey", "proof", "-", "-", p => p.SouthGateScene());
+
         // 18 Nov (Yassine: "the south wall is weird", his 22:13 shot: the abbey's south gate drawn as two gates side by side): the
         // abbey's own south gate from the play camera, closed (nobody near), open (one of ours at it), hurt (runners at it) and burning
         // (bone archers' fire arrows at night). Checked: one bar, so one gate model, for that gate.

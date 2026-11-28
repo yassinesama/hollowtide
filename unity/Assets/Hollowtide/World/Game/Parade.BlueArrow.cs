@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "bluearrow" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_bluearrow = Scene("bluearrow", "maps/abbey", "-", "-", "-", p => p.BlueArrowScene());  // 23 Nov: sends blue archers (first does not) and has gatherable pines
+
         // 18 Nov (sim 86b6817a, rules 33: wooden walls take the fire arrow and burn): a palisade, bone archers beyond it; a fire arrow
         // drawn flying at the wall and the wall piece drawn burning (the burning list feel draws from). Pictured. Runs once in the pass
         // that adds it, then in FULL.

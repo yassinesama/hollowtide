@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "undotakedown" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_undotakedown = Scene("undotakedown", "maps/test-flat-arena", "proof", "-", "-", p => p.UndoTakeDownScene());
+
         // ---------- undo after a take down (26 Nov, card FTT-258, 37c7f168) ----------
         // With the real tools and the scripted mouse: lay a belt, put a storehouse down, take the storehouse down, wait until it is
         // gone, Undo. The storehouse must be back where it stood, and the belt must be exactly as it was (the old bug undid the belt).

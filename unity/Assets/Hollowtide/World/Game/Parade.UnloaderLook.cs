@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "unloaderlook" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_unloaderlook = Scene("unloaderlook", "maps/test-flat-arena", "-", "-", "-", p => p.UnloaderLookScene());  // 26 Nov (FTT-119): one unloader and its steps on open ground
+
         // ---------- the unloader's look (26 Nov, card FTT-119) ----------
         // One unloader beside a storehouse, drawn from art's unloader_hall models: pictured from four sides at each step (wood, plank,
         // stone, iron), the item sign on its board. Upgraded with the real button's order (UpgradeBuilding), each step awaited.

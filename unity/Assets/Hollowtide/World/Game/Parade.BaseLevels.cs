@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "baselevels" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_baselevels = Scene("baselevels", "maps/abbey", "proof", "-", "-", p => p.BaseLevelsScene());
+
         // 18 Nov (feel f26c0bf4): the main base at levels 1, 2 and 3 in the abbey with a belt joined on its south side (the camera's side), its door rolled up.
         IEnumerator BaseLevelsScene()
         {

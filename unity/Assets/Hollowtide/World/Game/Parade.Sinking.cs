@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "sinking" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_sinking = Scene("sinking", "maps/abbey", "-", "-", "-", p => p.SinkingScene());
+
         IEnumerator SinkingScene()
         {
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);

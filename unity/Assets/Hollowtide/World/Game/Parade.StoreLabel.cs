@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "storelabel" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_storelabel = Scene("storelabel", "maps/test-flat-arena", "proof", "-", "-", p => p.StoreLabelScene());
+
         // ---------- the label over a storehouse (26 Nov, card FTT-253) ----------
         // Two storehouses of one kind (wood), a quarter and three quarters full: each label must show its OWN count with the wood icon,
         // never the town total. Four sides of each, label in the picture.

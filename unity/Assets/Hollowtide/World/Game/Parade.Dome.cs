@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "dome" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_dome = Scene("dome", "maps/test-flat-arena", "proof", "-", "-", p => p.DomeScene());
+
         IEnumerator DomeScene()
         {
             string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/dome" : "../../../../Logs/dome");

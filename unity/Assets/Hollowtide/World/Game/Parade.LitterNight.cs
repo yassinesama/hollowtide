@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "litternight" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_litternight = Scene("litternight", "maps/test-flat-arena", "proof", "-", "150", p => p.LitterNightScene());
+
         // litternight (19 Nov, design: the battlefield's cost): a thousand runners at loaded arrow towers, 25 s each with the litter on
         // (arrows and bodies kept) and off (the old 1.2 s arrows and 3 s bodies); frame times from Time.unscaledDeltaTime, then a dawn,
         // pictured: the field at the night's end and the same field at dawn.

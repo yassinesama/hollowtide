@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "twoarchers" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_twoarchers = Scene("twoarchers", "maps/test-flat-arena", "proof", "-", "-", p => p.TwoArchersScene());
+
         IEnumerator TwoArchersScene()
         {
             // parade limit: 90

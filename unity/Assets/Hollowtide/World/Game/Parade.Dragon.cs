@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "dragon" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_dragon = Scene("dragon", "maps/test-flat-arena", "proof", "-", "-", p => p.DragonScene());
+
         // dragon (19 Nov, feel d99ab24a, the winged bone dragon, 8 m): by day it walks on (BossArrived by day: its own roar asked,
         // sim efec262c), breathes on a wooden storehouse, pictured from the side and from his camera; then again at night.
         IEnumerator DragonScene()

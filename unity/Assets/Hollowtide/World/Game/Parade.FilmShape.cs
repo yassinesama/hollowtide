@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "filmshape" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_filmshape = Scene("filmshape", "maps/test-flat-arena", "-", "-", "-", p => p.FilmShapeScene());
+
         // ---------- the film's new shape (23 Nov, f179fa3f: every card's numbers in the picture) ----------
         // Round 72's two films (the full game, the towers alone) open and play past night 1; an older film (round 60) is refused
         // with its plain line at once, never a hang.

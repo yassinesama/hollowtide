@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "exploder" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_exploder = Scene("exploder", "maps/test-flat-arena", "proof", "-", "-", p => p.ExploderScene());
+
         // 19 Nov (sim rules 54, feel b11895b2): exploders running at a palisade on flat ground; pictured running (TNT on the body), at
         // the fuse (the laugh) and at the blast; fuses and blasts counted from the game's events.
         IEnumerator ExploderScene()

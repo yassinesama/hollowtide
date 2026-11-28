@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "lookaround" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_lookaround = Scene("lookaround", "maps/abbey", "proof", "-", "-", p => p.LookAroundScene());
+
         // lookaround -map maps/abbey (19 Nov, Yassine: no decor pines, no small rocks): his camera on the monsters' road, a mountain foot and
         // the new west ground, revealed, by day, for the eye.
         IEnumerator LookAroundScene()

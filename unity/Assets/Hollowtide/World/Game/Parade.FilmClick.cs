@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "filmclick" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_filmclick = Scene("filmclick", "maps/test-flat-arena", "-", "-", "-", p => p.FilmClickScene());
+
         // ---------- clicks in a film (23 Nov, card replay-click; screens 4868b4c7) ----------
         // A film read like the game: a click on a tower and on a lumber camp opens each one's card, a box dragged over a few
         // buildings opens the group panel with no action buttons (nobody gives orders in a film). Then a shield giant found by

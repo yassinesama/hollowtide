@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "wallheights" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_wallheights = Scene("wallheights", "maps/test-flat-arena", "proof", "-", "-", p => p.WallHeightsScene());
+
         // wallheights (20 Nov, his words on the ram pictures: "this wall looks very small compared to enemies ... increase it ... by 30% at
         // least, same for other walls; the iron one must follow, it is the highest"): every wall kind the player builds laid side by side,
         // a runner beside each, pictured from four sides; each kind drawn "wallTall" times its model's height (2 percent), the ironbound

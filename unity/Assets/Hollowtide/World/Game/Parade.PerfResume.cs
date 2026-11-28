@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "perfresume" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_perfresume = Scene("perfresume", "maps/valley", "-", "-", "-", p => p.PerfResumeScene());
+
         // His slow winter game measured (14 Nov, Yassine: "you should have the snapshot of the last game to play ... just so we can measure what's
         // the issue"). The fixture is that game's own save text (docs/playtest/replays/2026-11-14-winter-slow-valley.jsonl, valley seed 2, day 7,
         // winter, end tick 33858): replayed with his waves to its end on whatever sim this build carries (enemy places drift on Mono, the

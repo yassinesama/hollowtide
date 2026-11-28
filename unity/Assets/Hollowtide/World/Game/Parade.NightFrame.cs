@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "nightframe" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_nightframe = Scene("nightframe", "maps/test-flat-arena", "-", "-", "300", p => p.NightFrame());
+
         // ---------- what a frame costs on a big night base at 3 times speed (13 Nov, design) ----------
         // 20 Nov (shift-audit: red on every side build, "1 recorded games, none playable"): it took the last night of a recorded game, but
         // every side build is the quick build, where no recording is playable. The scene now builds its own big base by orders (a ring of

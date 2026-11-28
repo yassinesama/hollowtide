@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "perfswitches" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_perfswitches = Scene("perfswitches", "maps/valley", "proof", "front", "300", p => p.PerfSwitchesScene());
+
         // perfswitches -savefile <his save .txt> [-window 8] (15 Nov, Yassine: "I can't accept tests that take 30 min"; design: every render switch
         // in one launch, under 3 minutes): his save loaded, the game stopped (speed 0, so every window draws the same scene), the camera
         // fixed on the base at his distance, each switch on its own for one window: baseline, ssao off, msaa off, render scale 0.75, the

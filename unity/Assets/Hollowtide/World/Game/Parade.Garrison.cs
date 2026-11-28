@@ -12,6 +12,10 @@ namespace Hollowtide.World
     // rules' own picture (snapshot BuildingGarrisonInside, BuildingDoorOpen, BuildingBellRinging, UnitBarracks), never worked out here.
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_garrisonday = Scene("garrisonday", "maps/test-flat-arena", "proof", "-", "330", p => p.GarrisonDayScene());  // 27 Nov (FTT-310): the scene makes 13 soldiers first, then plays its day, dusk or night
+        internal static readonly bool Scene_garrisondusk = Scene("garrisondusk", "maps/test-flat-arena", "proof", "-", "330", p => p.GarrisonDuskScene());  // 27 Nov (FTT-310): the scene makes 13 soldiers first, then plays its day, dusk or night
+        internal static readonly bool Scene_garrisonnight = Scene("garrisonnight", "maps/test-flat-arena", "proof", "-", "330", p => p.GarrisonNightScene());  // 27 Nov (FTT-310): the scene makes 13 soldiers first, then plays its day, dusk or night
+
         int UnitKindOf(string name) { var n = runner.Sim.UnitNames; for (int i = 0; i < n.Count; i++) if (n[i] == name) return i; return -1; }
 
         int IndexOfBuilding(int id) { for (int i = 0; i < Cur.BuildingCount; i++) if (Cur.BuildingId[i] == id) return i; return -1; }

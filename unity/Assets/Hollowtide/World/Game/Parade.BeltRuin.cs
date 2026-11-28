@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "beltruin" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_beltruin = Scene("beltruin", "maps/test-flat-arena", "proof", "-", "150", p => p.BeltRuinScene());  // 26 Nov (FTT-316): destroyed belt pieces drawn as ruins in their shapes, then rebuilt
+
         // FTT-316 (26 Nov, rules 142: a destroyed belt piece stays as a ruin): a belt with a turn, and a second belt crossing it over a bridge.
         // A straight piece, the turn and the bridge piece are destroyed: each is drawn in place as a broken piece in its own shape (the
         // snapshot's Gap rows), four sides; then all are rebuilt in one go (RebuildAll over the ruins' ids) and the belt is whole again.

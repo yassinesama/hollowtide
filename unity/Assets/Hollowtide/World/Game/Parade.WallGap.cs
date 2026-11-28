@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "wallgap" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_wallgap = Scene("wallgap", "maps/test-flat-arena", "proof", "-", "150", p => p.WallGapScene());  // 26 Nov (FTT-292): red marks on the holes of a wall line, none once built over
+
         // FTT-292 (26 Nov, his "there was a hole in my wall I could not see with my eyes"): a wall line with a one tile gap and another with a
         // diagonal gap (two ends meeting across a corner), as the rules list them (WallGapCount). Each is marked in red from the normal
         // camera height, four sides; then both are built over and no mark is left. Walls stand on whole metre edges (a tile is 1 m).

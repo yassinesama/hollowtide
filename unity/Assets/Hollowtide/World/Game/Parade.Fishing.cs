@@ -10,6 +10,9 @@ namespace Hollowtide.World
     // scenes of the fishing. Both run on the abbey, whose one pond lies north east of the fire. The dips are counted against the rules' own produced events.
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_fishingdip = Scene("fishingdip", "maps/abbey", "proof", "-", "330", p => p.FishingDipScene());  // 27 Nov (FTT-315): ten fish from a fishing machine on the abbey pond, the rod dips once for each
+        internal static readonly bool Scene_herofishing = Scene("herofishing", "maps/abbey", "proof", "-", "200", p => p.HeroFishingScene());  // 27 Nov (FTT-315): the hero gathers fish at the pond and carries them
+
         // The pond of the map (its node id and place); false when the map has none.
         bool PondOf(out int id, out Vector2 at)
         {

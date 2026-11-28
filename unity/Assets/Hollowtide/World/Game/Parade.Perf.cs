@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "perf" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_perf = Scene("perf", "maps/test-flat-arena", "-", "-", "-", p => p.PerfScene());
+
         // The perf log in the real app (14 Nov, Yassine: "add the logs about memory and cpu usage everywhere"): 40 s of play, then
         // <run>.perf.jsonl must hold a header and at least 6 samples with every field, frame and memory above 0, the frame's parts under the
         // frame, one memory sample; Player.log must have its perf lines; the UI's perf numbers must be filled. The last sample is printed.

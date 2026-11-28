@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "filmsmooth" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_filmsmooth = Scene("filmsmooth", "maps/test-flat-arena", "proof", "-", "-", p => p.FilmSmoothScene());
+
         // ---------- a film plays smoothly (22 Nov, replay-belts) ----------
         // He saw belt items going back and forth in the strong bot's film and monsters stuttering: a film keeps one frame in four
         // ticks and each was shown for four ticks. Plays a busy stretch of a film at 1 and 4 times speed and measures what is drawn,

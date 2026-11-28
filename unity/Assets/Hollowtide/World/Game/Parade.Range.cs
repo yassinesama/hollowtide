@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "range" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_range = Scene("range", "maps/abbey", "proof", "-", "-", p => p.RangeScene());
+
         // range -map maps/range (19 Nov, ordered by him: lanes of monsters walking west to east past his raised strips, new ones every
         // 20 s, gone at the east end): the map bare (no mountain, prop or forest drawn), lanes known to ui, monsters spawned and leaving,
         // an arrow tower on the first strip shooting and counted; the frame time with every lane walking; a picture.

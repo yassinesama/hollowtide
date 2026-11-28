@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "magestep" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_magestep = Scene("magestep", "maps/guided-wood", "proof", "front", "200", p => p.MageStepScene());
+
         // magestep -replay <ui bench's guided-run-guided-wood-seed7.jsonl> (16 Nov, content 6fe6a5e, design): the guided wood game played
         // on screen from ui's bench commands to its fire mage step (about tick 1400, the bench moves the mage at 1450), paused at 1420
         // and pictured with the HUD: ui's arrow over the pyromancer and the place by the gate.

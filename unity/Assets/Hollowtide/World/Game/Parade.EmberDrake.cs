@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "emberdrake" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_emberdrake = Scene("emberdrake", "maps/abbey", "proof", "-", "-", p => p.EmberDrakeScene());
+
         IEnumerator EmberDrakeScene()
         {
             string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/emberdrake" : "../../../../Logs/emberdrake");

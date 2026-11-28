@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "gap" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_gap = Scene("gap", "maps/test-flat-arena", "proof", "-", "-", p => p.GapScene());
+
         // 19 Nov night (sim rules 63: runners take a way round up to 30 tiles rather than break a wall): a palisade across flat ground
         // with a 3 m hole in it, 30 runners: they go through the hole, not at the wall. Counted: runners past the wall's line, blows on it.
         IEnumerator GapScene()

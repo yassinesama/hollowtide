@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "siegepush" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_siegepush = Scene("siegepush", "maps/test-flat-arena", "proof", "-", "130", p => p.SiegePushScene());
+
         // refinersides (19 Nov, sim rules 78, 0bcad941): a maker takes on three sides and gives out at the front only. A belt led into
         // each side of a refiner: three taken, the front refused; the placing ghost pictured for its in and out arrows.
         // siegepush (19 Nov, sim 7ec37942 rules 79): a catapult lobbing from out of reach holds, then rolls forward in steps and ends inside

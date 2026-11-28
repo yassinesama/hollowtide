@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "drakewood" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_drakewood = Scene("drakewood", "maps/test-flat-arena", "proof", "-", "-", p => p.DrakeWoodScene());
+
         // 19 Nov night (sim rules 64, cd0d1ea1): the ember drake at a wooden face: a palisade with a row of stake traps before it. Its
         // sweeping flame lights the wooden pieces in front of it at once; they burn down in 10 s, and the stakes burn and go. Counted from
         // the game's events (CaughtFire on walls, TrapBurning, WallDestroyed, TrapGone burnt), pictured lit and after.

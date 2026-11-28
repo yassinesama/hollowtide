@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "restart" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_restart = Scene("restart", "maps/test-flat-arena", "-", "-", "-", p => p.RestartScene());
+
         IEnumerator RestartScene()
         {
             var first = WorldGame.Current;

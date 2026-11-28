@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "startmenu" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_startmenu = Scene("startmenu", "maps/test-flat-arena", "proof", "-", "-", p => p.StartMenuScene());
+
         // ---------- the start menu's Tests row (26 Nov, card FTT-266) ----------
         // The menu is opened over the running stand-in; the Tests row must list every map the content offers, in the maps' menuOrder
         // (the bridge's TestMaps order), two-gates among them and first, each with its one line in the list the menu is given.

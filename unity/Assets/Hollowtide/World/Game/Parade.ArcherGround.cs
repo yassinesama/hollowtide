@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "archerground" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_archerground = Scene("archerground", "maps/test-flat-arena", "proof", "-", "-", p => p.ArcherGroundScene());
+
         // archerground (23 Nov, design: the smallest scene for the blue archer's crossbow under the ground, before any more fixes): one
         // red and one blue archer on flat ground, 20 m out, a stone wall and a sawmill 7 m ahead of them to shoot at (so they stand,
         // aim and reload). Each is measured 8 s as a LIVE body (camera close) and 8 s as the BAKED crowd body (camera far): every

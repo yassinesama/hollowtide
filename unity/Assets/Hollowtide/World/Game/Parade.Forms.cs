@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "forms" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_forms = Scene("forms", "maps/abbey", "proof", "front", "200", p => p.FormsScene());
+
         // forms -map maps/abbey (16 Nov, monster forms; design: "the form must read from PLAY HEIGHT on the abbey at real night"):
         // the same group of 12 runners in the clearing at full night, pictured from his play height as a night, a full moon and a blood
         // moon body (CrowdRenderer.FormOverride: the sim gives one form a night), then the three side by side, then one close from

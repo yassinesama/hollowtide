@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "lake" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_lake = Scene("lake", "maps/test-frozen-lake", "-", "-", "-", p => p.Lake());
+
         IEnumerator Lake()
         {
             Send(new DebugSetSeason { season = "Winter" }, "winter");

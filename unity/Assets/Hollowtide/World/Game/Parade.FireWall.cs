@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "firewall" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_firewall = Scene("firewall", "maps/test-flat-arena", "proof", "front", "-", p => p.FireWallScene());
+
         IEnumerator FireWallScene()
         {
             // 18 Nov, sim's layout (ArcherOrderTests, ring 16): a building or unit in range comes before any wall and archers shoot over

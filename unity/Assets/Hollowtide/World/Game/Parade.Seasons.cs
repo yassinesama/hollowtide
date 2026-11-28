@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "seasons" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_seasons = Scene("seasons", "maps/abbey", "proof", "-", "-", p => p.SeasonsScene());
+
         // 18 Nov (feel 50e04560's trees): the abbey's forest through the year, the same view: summer, early autumn (yellowing), late
         // autumn (orange, thinning, leaves on the ground and falling), winter (bare). The season's progress is set for the picture.
         IEnumerator SeasonsScene()

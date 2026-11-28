@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "attackedloop" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_attackedloop = Scene("attackedloop", "maps/test-flat-arena", "proof", "-", "-", p => p.AttackedLoopScene());
+
         // ---------- the "attacked" sound loop (26 Nov, card attacked-sound-hook, for FTT-269) ----------
         // Monsters hit a stone wall: the loop's rule (SoundPlayer.AnyHittingStructure) must be true while any of them attacks it, and false
         // once the last attacker is dead. The loop "fight.pulse" itself is listed if it plays (its row comes from art).

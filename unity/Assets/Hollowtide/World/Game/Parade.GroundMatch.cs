@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "groundmatch" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_groundmatch = Scene("groundmatch", "maps/abbey", "proof", "-", "-", p => p.GroundMatchScene());
+
         // groundmatch -map maps/abbey (19 Nov, his "teleporting belt": the sim had a ramp where the screen drew a plateau edge; his 13:11 shot
         // shows a dark wedge where the raised ground's top is drawn across a notch of its outline): every cell's centre, the drawn terrain
         // height (a test-only ray on the terrain meshes) against the sim's own height (level and ramp rise, Ground.SimHeight). Fails beyond

@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "hallcorners" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_hallcorners = Scene("hallcorners", "maps/test-cliff-ramp", "-", "-", "-", p => p.HallCornersScene());
+
         // 23 Nov (design: the white ball hangs on the fire's hall's corner post at level 3): the hall's four corners at levels 1, 2 and 3,
         // by night (four pictures each, from outside the corner) and once by day, with every round thing near the hall named.
         IEnumerator HallCornersScene()

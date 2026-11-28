@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "newmonsters" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_newmonsters = Scene("newmonsters", "maps/test-flat-arena", "proof", "-", "150", p => p.NewMonstersScene());  // 26 Nov (FTT-214): the wraith, hoard rat and war drummer, four sides walking and winding up
+
         // ---------- the necromancer's meteor (22 Nov, necro-meteor) ----------
         // A necromancer comes at the fire; over its 3 s wind-up its meteor grows over it (stones in from a ring, then the ball swells and
         // glows; WorldGame.Windup from the rules' Charge01), it is thrown from that ball and lands with its stones thrown out burning.

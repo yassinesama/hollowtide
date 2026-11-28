@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "buildcap" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_buildcap = Scene("buildcap", "maps/first", "-", "-", "-", p => p.BuildCapScene());  // 23 Nov: needs woods for four lumber camps; the flat arena has none
+
         // twoarchers (cards two-archers and baby-runner, 23 Nov): runner, baby runner, red archer and blue archer in one row, 2.5 m apart,
         // pictured from four sides. The baby runner and the blue archer are "like" rows (their parent's look at the ratio of the content
         // sizes); the red archer is the bone archer with its blue hood repainted, the blue one keeps the blue.

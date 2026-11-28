@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "towerlevels" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_towerlevels = Scene("towerlevels", "maps/test-flat-arena", "proof", "front", "-", p => p.TowerLevelsScene());
+
         // 18 Nov (feel cf2dc17c and 46e8e0b2): a level 2 (stone) and a level 3 (iron) arrow tower and ballista side by side, fed and
         // shooting at runners; pictured mid shot with their loaded ammo part and missiles visible. Runs once, then in FULL.
         IEnumerator TowerLevelsScene()

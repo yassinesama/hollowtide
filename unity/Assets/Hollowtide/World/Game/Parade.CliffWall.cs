@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "cliffwall" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_cliffwall = Scene("cliffwall", "maps/valley", "small", "front", "-", p => p.CliffWallScene());
+
         // A wall at a cliff (13 Nov, his stone wall up the face; 14 Nov, his valley wall ending in a pier up the rock): see below.
         IEnumerator CliffWallScene()
         {

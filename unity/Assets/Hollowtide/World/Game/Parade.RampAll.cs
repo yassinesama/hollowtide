@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "rampall" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_rampall = Scene("rampall", "maps/abbey", "-", "-", "-", p => p.RampAllScene());
+
         // 19 Nov (feel 3373f910): the ram carrier walking at a stone wall on flat ground: its walk, the step back of its wind up and
         // the head landing on the wall pictured; its blows counted from the game's events.
         // rampall -map maps/abbey (20 Nov, his ask: the stone base on ramps for EVERY building): each kind the build bar places as one

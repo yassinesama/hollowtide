@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "cliffpick" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_cliffpick = Scene("cliffpick", "maps/valley", "small", "front", "-", p => p.CliffPickScene());
+
         // 26 Nov (shot-gate-drag, his wall left a hole at a cliff from some camera angles): the ground pick on a cliff FACE must give the
         // tile at the foot from every side. The valley's cliff beside the wall's last leg (x -15, y 12.5, high ground to the east):
         // (1) the real camera is aimed at the face's middle from the four compass sides and its screen centre picked; all four picks

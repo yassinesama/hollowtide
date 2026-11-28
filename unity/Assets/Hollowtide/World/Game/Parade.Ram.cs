@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "ram" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_ram = Scene("ram", "maps/test-flat-arena", "proof", "-", "-", p => p.RamScene());
+
         IEnumerator RamScene()
         {
             string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/ram" : "../../../../Logs/ram");

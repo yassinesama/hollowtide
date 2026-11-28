@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "ghostslope" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_ghostslope = Scene("ghostslope", "maps/abbey", "proof", "-", "-", p => p.GhostSlopeScene());
+
         IEnumerator GhostSlopeScene()
         {
             string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/ghostslope" : "../../../../Logs/ghostslope");

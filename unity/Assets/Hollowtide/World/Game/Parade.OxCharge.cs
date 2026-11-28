@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "oxcharge" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_oxcharge = Scene("oxcharge", "maps/abbey", "proof", "-", "-", p => p.OxChargeScene());
+
         // 18 Nov (sim 7bc05388, rules 38: an ox with its charge ready charges any wall within reach, its road only picks which): an ox
         // walking at a short palisade with an open end beside it. Pictured mid charge; its charges (ChargeStarted) and plain blows (its
         // strikes) counted from the game's events.

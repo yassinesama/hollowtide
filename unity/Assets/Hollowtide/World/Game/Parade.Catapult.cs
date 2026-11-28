@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "catapult" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_catapult = Scene("catapult", "maps/test-flat-arena", "proof", "-", "-", p => p.CatapultScene());
+
         // 19 Nov (sim rules 55, feel 4e8716b8): a bone catapult pushed at an arrow tower behind a stone wall: it stops out of the
         // tower's reach (logged against the tower's range) and throws; pictured pushed, at the throw and at the rock's landing.
         IEnumerator CatapultScene()

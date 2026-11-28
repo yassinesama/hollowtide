@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "shots" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_shots = Scene("shots", "maps/test-cliff-ramp", "-", "-", "-", p => p.Shots());
+
         IEnumerator Shots()
         {
             Send(new DebugRevealAll { on = true }, "reveal");

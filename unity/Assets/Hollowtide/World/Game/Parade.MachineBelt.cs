@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "machinebelt" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_machinebelt = Scene("machinebelt", "maps/test-flat-arena", "proof", "-", "200", p => p.MachineBeltScene());  // 26 Nov (FTT-320): belt ends tilt up to the bed of a machine and down from its out end
+
         // FTT-320 (26 Nov, his "a piece rides in and out with no hop"): a sawmill and a fletcher, each with a belt into its mouth and a belt out
         // of its out end. The belt piece before each mouth is drawn tilted up to the bed (0.5 m, the belt is 0.24), and the one after its out end
         // tilted down; their slope is the bed's rise over one tile. Four sides at each machine. The items ride the same slope (the same lift).

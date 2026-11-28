@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "abbeyfirst" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_abbeyfirst = Scene("abbeyfirst", "maps/abbey", "proof", "front", "480", p => p.AbbeyFirstScene());
+
         // abbeyfirst -map maps/abbey (16 Nov, design: the jam map as he starts it, sim 6d27391's abbey keys): a new game, no help. Says in
         // plain lines: the phase it opens in, the prebuilt base and units, which rift each new enemy came out of on the opening night and
         // on night 1, whether the opening ends when cleared, the top bar's night count; pictures at the start, at the opening's crowd, at

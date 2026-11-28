@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "gatelevels" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_gatelevels = Scene("gatelevels", "maps/test-flat-arena", "proof", "-", "-", p => p.GateLevelsScene());
+
         // 18 Nov (design: a gate drawn as one gate across all its tiles, in the material of its level): each wall kind in its own row,
         // a gate laid into it 1, 2 and 4 tiles wide, then upgraded to the row's gate level; every piece's kind logged and each row pictured.
         IEnumerator GateLevelsScene()

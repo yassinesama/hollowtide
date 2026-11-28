@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "barshots" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_barshots = Scene("barshots", "maps/abbey", "proof", "front", "360", p => p.BarShotsScene());
+
         // barshots -map maps/abbey (17 Nov, Yassine: "where are the other towers"; the ballista and the sawmill sat behind Take down):
         // every level 1 building of content is in a bar group other than Tools (the smoke's gate), then the real bar's group buttons
         // pressed through their own click (Towers, Refine) and pictured open, and a sawmill's card pictured with its text above its buttons.

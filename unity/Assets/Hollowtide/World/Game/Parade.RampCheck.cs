@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "rampcheck" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_rampcheck = Scene("rampcheck", "maps/abbey", "proof", "front", "300", p => p.RampCheckScene());
+
         // rampcheck -map maps/abbey (16 Nov, his picture of the hook plateau: the hero stepped on from the side and jumped metres
         // up, and the sides looked like a green wall): says what the world built for each plateau (its drawn rims, their points,
         // how many edges are ramp), then walks the hero from the clearing up the ramp onto the top and pictures him halfway up,

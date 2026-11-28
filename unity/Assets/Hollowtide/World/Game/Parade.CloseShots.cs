@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "closeshots" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_closeshots = Scene("closeshots", "maps/valley", "proof", "front", "300", p => p.CloseShotsScene());
+
         // closeshots -savefile <his save .txt> (14 Nov, batching steps 2 and 4: nobody had seen the batched buildings and walls up close):
         // his save loaded as perfresume does, then pictures in unity/Logs/closeshots (or -shotdir): the Hearthfire and the buildings round
         // it close in from two sides, a wall close in, and at night the thickest crowd on screen. Speed 0 for the day pictures.

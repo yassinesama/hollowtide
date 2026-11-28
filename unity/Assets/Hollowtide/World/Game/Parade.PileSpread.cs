@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "pilespread" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_pilespread = Scene("pilespread", "maps/test-flat-arena", "proof", "-", "-", p => p.PileSpreadScene());
+
         // 19 Nov night (sim rules 72, design batch 30): 80 runners at a 40 m stone wall spread along it in one row (sim: one row 27 m
         // long, never 3 deep) and nobody climbs; pictured from above. The short wall that still stacks and climbs is the pile scene.
         IEnumerator PileSpreadScene()

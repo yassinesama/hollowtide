@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "towerstep" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_towerstep = Scene("towerstep", "maps/test-flat-arena", "-", "-", "-", p => p.TowerStepScene());
+
         // towerstep (19 Nov, design: the guided opening's tower step; ui c23238dc RoadCells, sim 2f27839e towerCovers and 6dcccc89 TutWhy):
         // guided-wood jumped to its "volley" step. RoadCells must be filled and lie on the monsters' roads; a volley tower placed as far
         // from the road as the build area allows: on a towerCovers step the reason "too_far_from_road" shows and the step stays open; then

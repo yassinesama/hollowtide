@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "beltramp" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_beltramp = Scene("beltramp", "maps/abbey", "proof", "-", "-", p => p.BeltRampScene());
+
         // beltramp -map maps/abbey (19 Nov, Yassine: "the ghost of belt in the slopes are wrong and look at the build"): a belt laid from a
         // ramp's foot up to its top along the slope; every drawn piece's two ends (its middle plus or minus half a tile along its way) must
         // be within 3 cm of the drawn ground and of the next piece's end. The worst is pictured.

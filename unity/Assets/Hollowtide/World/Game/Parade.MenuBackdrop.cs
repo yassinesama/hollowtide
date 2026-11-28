@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "menubackdrop" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_menubackdrop = Scene("menubackdrop", "maps/abbey", "proof", "-", "-", p => p.MenuBackdropScene());
+
         // menubackdrop -map maps/abbey (19 Nov): the start menu's still picture, the abbey's base at dusk from above, no HUD, written to
         // Logs/menubackdrop/menu_backdrop.png (copied by hand into World/Resources/World/menu_backdrop.png, where ui loads it).
         IEnumerator MenuBackdropScene()

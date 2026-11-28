@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "bloodmoon" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_bloodmoon = Scene("bloodmoon", "maps/abbey", "proof", "-", "-", p => p.BloodMoonScene());
+
         // 19 Nov night (design, batch 29): a catapult spawned OUT of reach behind a closed stone wall (the batch 28 setup, 23 m from the
         // tower, its spot 22 m): it should walk up to a spot in reach and throw over the wall. Reported apart: is sim's fix needed?
         // 19 Nov (Yassine via design: "Aerial attack spotted" for bats and kites, ui 5104715d, world ceb9f493): bats sent at the base in

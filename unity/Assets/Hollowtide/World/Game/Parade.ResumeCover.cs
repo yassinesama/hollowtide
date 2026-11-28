@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "resumecover" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_resumecover = Scene("resumecover", "maps/abbey", "proof", "-", "-", p => p.ResumeCoverScene());
+
         // 19 Nov (Yassine: a loading screen when resuming until it catches up): resumecover -savefile <a check copy>: Continue's own
         // path (ContinueSave) on the copy; every frame the world draws before the reveal must be under the loading screen. Pictures
         // while covered and right after the reveal.

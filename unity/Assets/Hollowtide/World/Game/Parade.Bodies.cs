@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "bodies" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_bodies = Scene("bodies", "maps/test-flat-arena", "-", "-", "-", p => p.Bodies());
+
         IEnumerator Bodies()
         {
             // Every building kind the sim knows has a model of its own, never the plain box (the sweep of 12 Nov: a check that

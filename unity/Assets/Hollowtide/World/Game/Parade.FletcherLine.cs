@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "fletcherline" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_fletcherline = Scene("fletcherline", "maps/test-flat-arena", "proof", "-", "300", p => p.FletcherLineScene());  // 26 Nov (FTT-319): the press of the fletcher acts once per arrow, the sign shows the tip
+
         // FTT-319 (26 Nov, his "sticks below, heads above, a press per arrow, the roof sign shows the arrow in work"): a fletcher fed wood from a
         // storehouse on its west and stone from one on its east makes 9 stone arrows. The press must act once for each (against the rules'
         // produced events), the stick saw and feather wheel turn only while it works, the sign shows the stone tip (and the model has the

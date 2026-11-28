@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "sawmillcut" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_sawmillcut = Scene("sawmillcut", "maps/test-flat-arena", "proof", "-", "240", p => p.SawmillCutScene());  // 26 Nov (FTT-301): the arm of the sawmill dips once per plank the rules make
+
         // FTT-301 (26 Nov, his "the machine moves at the rhythm at which it produces, one hit for each thing produced"): a sawmill fed by a
         // belt from a wood storehouse makes 10 planks (then its full output stops it). The arm must come down once for each, counted against
         // the rules' own produced events; the wheels turn only while it works and stand still once it stalls. Four sides, arm up and down.

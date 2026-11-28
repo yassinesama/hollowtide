@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "walkbuild" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_walkbuild = Scene("walkbuild", "maps/abbey", "proof", "front", "360", p => p.WalkBuildScene());
+
         // walkbuild -map maps/abbey (17 Nov, sim 338ab6d rules 25, ui c0b10c4): a tower ordered far from the hero is queued and he walks to
         // it (its ghost and his path pictured), then it is built once he is there; a far wall piece, dented by runners, ordered repaired and
         // mended when he reaches it; the level goal bars at the top right pictured. Each step logs what it sent and what came back.

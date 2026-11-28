@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "riftwake" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_riftwake = Scene("riftwake", "maps/abbey", "proof", "-", "-", p => p.RiftWakeScene());
+
         // 18 Nov (sim 1bffd715): a rift asleep until its opensNight (the abbey's rift_a, night 10 since 20 Nov) wakes at that dawn.
         // Pictured asleep, then the nights skipped to its waking (RiftWoke), pictured as it opens with the warning plate up.
         IEnumerator RiftWakeScene()

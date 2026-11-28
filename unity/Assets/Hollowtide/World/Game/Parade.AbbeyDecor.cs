@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "abbeydecor" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_abbeydecor = Scene("abbeydecor", "maps/abbey", "proof", "front", "200", p => p.AbbeyDecorScene());
+
         // abbeydecor -map maps/abbey -repomaps <copy>/content/maps (16 Nov, the abbey's decoration before it goes to content): the copy's
         // abbey.json carries unity/tools/abbey_decor.py's props; day light, no HUD, pictures from play height round the clearing (the
         // cathedral north, the trees on the cliffs) and one wide.

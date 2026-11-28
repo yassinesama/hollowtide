@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "openingshot" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_openingshot = Scene("openingshot", "maps/test-flat-arena", "proof", "-", "-", p => p.OpeningShotScene());
+
         // ---------- the opening glide (26 Nov, card FTT-270) ----------
         // A new game (the menu's Play) opens with the camera over a rift, sliding to the fire: stills at the start, the middle and near
         // the end, the glide ends by itself in about its content length, a skip ends it at once, and a test map's start never glides.

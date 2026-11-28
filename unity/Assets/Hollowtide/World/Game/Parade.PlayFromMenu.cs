@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "play" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_play = Scene("play", "maps/test-flat-arena", "-", "-", "-", p => p.PlayFromMenu());
+
         IEnumerator PlayFromMenu()
         {
             // A check run never touches his saved game (SaveSlot is off for -mute and -map launches); said, not assumed.

@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "leaks" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_leaks = Scene("leaks", "maps/test-belt-lab", "small", "-", "480", p => p.LeakScene());
+
         // The belt lab (content's test-belt-lab, 13 Nov night): Yassine's belt gestures, each judged by items arriving at the
         // storehouse (14, -5) and by what is drawn.
         // 1. a mine on the coal, a belt routed from it to the storehouse (start to end): coal reaches the pile;

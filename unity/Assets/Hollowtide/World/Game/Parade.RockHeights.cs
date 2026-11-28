@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "rockheights" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_rockheights = Scene("rockheights", "maps/abbey", "-", "-", "-", p => p.RockHeightsScene());  // 26 Nov (FTT-089): needs rock peaks; on the flat arena it found 0 and went red
+
         // 19 Nov night (sim, design: his palisade at (16..24, -32) on the abbey closes the pass in the sim, both ends rock cells, yet his
         // picture shows open grass there): the sim's rock and woods cells (Grid: Mountain, Forest) drawn as red dots over the ground at
         // that spot, and the whole map compared: a sim rock cell with no drawn rock over it, and drawn rock (WorldGame.RockTopAt, the

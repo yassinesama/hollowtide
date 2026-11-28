@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "uiscreens" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_uiscreens = Scene("uiscreens", "maps/abbey", "proof", "front", "240", p => p.UiScreensScene());
+
         // 18 Nov (the ember tree, the book, the advice quests): the tree screen open, the book on the rift ox's page with its portrait
         // playing, and the advice line as the sim fires it (or, after 40 s of no advice, the bridge's own ShowAdvice, said so). Pictured.
         IEnumerator UiScreensScene()

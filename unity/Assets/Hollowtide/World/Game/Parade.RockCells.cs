@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "rockcells" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_rockcells = Scene("rockcells", "maps/abbey", "proof", "-", "-", p => p.RockCellsScene());
+
         IEnumerator RockCellsScene()
         {
             string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/rockcells" : "../../../../Logs/rockcells");

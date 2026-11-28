@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "shock" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_shock = Scene("shock", "maps/test-flat-arena", "proof", "-", "-", p => p.ShockScene());
+
         // ---------- the lightning tower's shock and zapped shots (26 Nov, cards FTT-250 and FTT-272) ----------
         // A lightning tower with its feed meets runners: a shocked monster is drawn with the shock (four sides), then a necromancer's meteor
         // and a catapult's stone come in range and are zapped in the air; each zap asks the ShotZapped sound row (by projectile).

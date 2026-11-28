@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "duskglow" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_duskglow = Scene("duskglow", "maps/valley", "proof", "front", "300", p => p.DuskGlowScene());
+
         // Tonight's portal at dusk (its warning light growing), then the first ranks walking out once night falls. Tonight's rift; on a
         // boss night the sim names none (-1): the first with a wave written for tonight.
         // duskglow -savefile <his save .txt> (15 Nov): one picture of tonight's portal at dusk, its warning light at half strength or more.

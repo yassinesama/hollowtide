@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "cliffmelee" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_cliffmelee = Scene("cliffmelee", "maps/test-cliff-ramp", "-", "-", "-", p => p.CliffMelee());
+
         IEnumerator CliffMelee()
         {
             Send(new DebugBuildRadius { tiles = 80f }, "radius");

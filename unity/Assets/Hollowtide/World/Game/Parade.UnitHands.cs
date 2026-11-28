@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "units" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_units = Scene("units", "maps/test-flat-arena", "-", "-", "300", p => p.UnitHands());
+
         IEnumerator UnitHands()
         {
             var unitNames = new[] { "archer", "knight", "pyromancer" };

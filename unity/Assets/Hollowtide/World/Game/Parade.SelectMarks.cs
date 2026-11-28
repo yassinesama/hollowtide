@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "selectmarks" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_selectmarks = Scene("selectmarks", "maps/test-flat-arena", "proof", "front", "300", p => p.SelectMarksScene());
+
         // selectmarks -map maps/test-flat-arena (17 Nov, Yassine: the main base's green square was far smaller than the building, "why
         // doesn't it automatically use the size of the building?"): the main base selected at each of its 5 drawn levels, then an arrow
         // tower and a router (one tile), each pictured with the HUD and logged with its catalog size against its drawn footprint

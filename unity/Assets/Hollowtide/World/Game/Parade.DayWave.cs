@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "daywave" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_daywave = Scene("daywave", "maps/abbey", "proof", "front", "600", p => p.DayWaveScene());
+
         // daywave -map maps/abbey -repomaps (16 Nov, sim f0ec112, rules 19; design's three shots): day 1's wave from the map's "day"
         // row walking in daylight, the night strip with "Enemies left", and the end of night panel after a night ended by clearing it.
         IEnumerator DayWaveScene()

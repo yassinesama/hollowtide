@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "spots" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_spots = Scene("spots", "maps/abbey", "-", "-", "-", p => p.SpotsScene());  // PARADE_MAP picks another map
+
         // ---------- places of a map pictured from four sides (22 Nov, map's cards grey-floor and level1-slope) ----------
         // -spots "name@x,y,distance;name@x,y,distance" (parade.sh passes PARADE_SPOTS; the map is maps/abbey unless PARADE_MAP says
         // another): by day, no waves, the fog lifted and no monster left, each place is taken with PhotoAround into Logs/spots, files

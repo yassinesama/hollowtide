@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "nightmend" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_nightmend = Scene("nightmend", "maps/test-flat-arena", "proof", "-", "-", p => p.NightMendScene());
+
         // nightmend (card night-repair, rules 101): a tower and a stone wall dented by runners at night, then repaired. At night the
         // repair is a mend site (SiteMend): the tower stands whole the whole time with a scaffold and a tapping hammer and a green bar
         // over it, the wall stands with its hammer, and both end whole. Needs limits "nightWorkSlow" above 1, or the repair is instant.

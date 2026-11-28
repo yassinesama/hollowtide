@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "legs" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_legs = Scene("legs", "maps/test-flat-arena", "-", "-", "-", p => p.Legs());
+
         IEnumerator Legs()
         {
             var hero = WorldGame.Current.Hero;

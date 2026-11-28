@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "replayloop" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_replayloop = Scene("replayloop", "maps/abbey", "proof", "front", "720", p => p.ReplayLoopScene());
+
         // replayloop -map maps/abbey -repomaps <copy>/content/maps (16 Nov, design: prove his tuning loop for real). The game reads its maps
         // from a copy of the repo's (parade.sh makes it, so his abbey.json is never written), so night trials and the live/ link are on as in
         // his own start; live/ is <copy>/live. Night 1 is played to its dawn at 3x, then night 1's row in the copy's abbey.json is changed

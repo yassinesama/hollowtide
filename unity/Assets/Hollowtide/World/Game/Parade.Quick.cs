@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "quick" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_quick = Scene("quick", "maps/test-flat-arena", "proof", "-", "-", p => p.QuickScene());
+
         // A second run in the same app (13 Nov night: the world's landing lights were destroyed with the first run and every frame of
         // his night 6 threw in the draw; no check ever started a second run). A landing flash in the first run, Play again, then
         // flashes and a few seconds of drawing in the second: the scene's "no exceptions" check fails on any draw step that throws.

@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "replay" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_replay = Scene("replay", "maps/test-flat-arena", "-", "-", "300", p => p.ReplayScene());
+
         IEnumerator ReplayScene()
         {
             Check("save off", !SaveSlot.Enabled, $"save slot {(SaveSlot.Enabled ? "ON" : "off for this run")}");

@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "catapultthrow" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_catapultthrow = Scene("catapultthrow", "maps/test-flat-arena", "proof", "-", "200", p => p.CatapultThrowScene());
+
         // 19 Nov night (sim rules 68, Yassine: the catapult throws whole runners over the wall): a stone wall, a bone catapult and 6
         // runners south of it; runners are loaded, fly the high arc tumbling and land inside, then fight. Counted from the game's events.
         IEnumerator CatapultThrowScene()

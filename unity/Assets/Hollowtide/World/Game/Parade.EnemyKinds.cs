@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "enemykinds" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_enemykinds = Scene("enemykinds", "maps/abbey", "proof", "-", "180", p => p.EnemyKindsScene());
+
         // enemykinds -map maps/abbey (19 Nov, Yassine: "why are we rebuilding the same things over and over?"): every enemy kind in content,
         // whatever draws it, through one list: clickable at its drawn body, its bar above its head, its circle at its feet (walkers), over
         // the rock when it flies over a ridge, a body left where it falls, and nothing left at dawn. One line per kind that misses any.

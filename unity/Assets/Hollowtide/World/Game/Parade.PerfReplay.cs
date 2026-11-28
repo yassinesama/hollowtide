@@ -10,6 +10,9 @@ namespace Hollowtide.World
     // The "perfstress" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_perfreplay = Scene("perfreplay", "maps/valley", "small", "-", "1500", p => p.PerfReplayScene());
+        internal static readonly bool Scene_perfstress = Scene("perfstress", "maps/test-flat-arena", "proof", "-", "-", p => p.PerfReplayScene(stress: true));
+
         // perfstress (14 Nov, Yassine: "the same as the last night but double the wave, so probably 4k"): the same replay, then dusk of his last
         // night with every swarm of that night doubled (DebugWaveMultiplier 2), measured 5 minutes through the attack. Run with -enemycap 4500.
         IEnumerator PerfReplayScene(bool stress = false)

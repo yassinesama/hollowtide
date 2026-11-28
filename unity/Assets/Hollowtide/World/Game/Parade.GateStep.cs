@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "gatestep" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_gatestep = Scene("gatestep", "maps/test-flat-arena", "-", "-", "-", p => p.GateStepScene());
+
         // 19 Nov night (design: the guided gate step stuck, ui took the gate off the bar): guided-wood jumped to its "gate" step (sim
         // d0cffcd9 DebugTutorialStep), a palisade laid, Make gate pressed on one of its pieces through the card's command, and the step
         // must complete (the tutorial moves past it), or this fails.

@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "wavepanel" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_wavepanel = Scene("wavepanel", "maps/abbey", "proof", "-", "-", p => p.WavePanelScene());
+
         // 18 Nov (ui bdbf8b72, design): ui's one wave panel at the top centre, at 1600 x 900: by day with tonight known, at dusk with its
         // banner, in a night fight with enemies left, and with an advice line, to judge by eye that nothing overlaps.
         IEnumerator WavePanelScene()

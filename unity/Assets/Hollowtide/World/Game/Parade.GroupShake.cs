@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "groupshake" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_groupshake = Scene("groupshake", "maps/valley", "proof", "front", "300", p => p.GroupShakeScene());
+
         // groupshake -savefile <his save .txt> (15 Nov, Yassine: his group panel shakes while the hero walks toward a box of whole buildings;
         // design wants the proof on his real game): his save, 5 whole buildings far from the hero picked as a box picks them (ui.GroupOf),
         // the hero sent toward them, then for 3 s every frame: the hero's place, the panel's box, its layout and the game's answers to

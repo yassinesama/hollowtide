@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "abbeyground" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_abbeyground = Scene("abbeyground", "maps/abbey", "proof", "-", "150", p => p.AbbeyGroundScene());
+
         // abbeyground -map maps/abbey (19 Nov, content 9c524696: his drawing's raised ground west of the first south wall and east of the
         // clearing): the raised cells found from the ground's own heights, one picture of each side from his camera (40 m, yaw 0), revealed.
         IEnumerator AbbeyGroundScene()

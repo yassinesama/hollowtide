@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "screen" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_screen = Scene("screen", "maps/test-flat-arena", "small", "front", "-", p => p.ScreenScene());
+
         // The screen guard (13 Nov, Yassine: "at each resize it should check the resolution and fix it"). parade.sh opens this scene
         // with graphics, in a 960 x 540 window behind the others (never fullscreen: it would cover his screen). Checks: the first
         // frame drew at the size asked; then, guard on and told the display is only 800 x 450 (FrameCap.TestDisplay; macOS is

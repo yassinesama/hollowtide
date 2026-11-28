@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "beltselect" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_beltselect = Scene("beltselect", "maps/test-flat-arena", "-", "-", "-", p => p.BeltSelectScene());  // 26 Nov (FTT-221): a belt run clicked, selected with its card open, four sides
+
         // ---------- the belt card (26 Nov, card FTT-221) ----------
         // One straight belt run with a corner on open ground. A real mouse click (scripted input, as his hand) on a middle tile selects
         // it; checks: the click picked a belt tile of that run and the card is open on it. Pictured with the card on screen, from four

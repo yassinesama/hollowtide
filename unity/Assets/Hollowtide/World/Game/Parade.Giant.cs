@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "giant" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_giant = Scene("giant", "maps/test-flat-arena", "proof", "-", "-", p => p.GiantScene());
+
         // 19 Nov night (feel 903dc2a3, Yassine's bone giant): the shield husk with runners under its dome at a stone wall, by day and at
         // night: its walk, the shield raised on DomeUp, the club smash on the wall; raises and smashes counted from the game's events.
         IEnumerator GiantScene()

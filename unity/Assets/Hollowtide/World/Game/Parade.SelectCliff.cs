@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // canyon floor under its outer corner. The height read is what the ui really drew (Ghost.ShownSquareLow and High), never worked out here.
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_selectcliff = Scene("selectcliff", "maps/test-cliff-ramp", "-", "-", "-", p => p.SelectCliffScene());
+
         IEnumerator SelectCliffScene()
         {
             string dir = ShotDir("selectcliff");

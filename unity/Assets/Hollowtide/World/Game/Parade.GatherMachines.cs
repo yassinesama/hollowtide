@@ -10,6 +10,10 @@ namespace Hollowtide.World
     // machine beside its trees or ore on the abbey into its own hopper (no belt), and counts the machine's moves against the rules' own produced events.
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_lumbermachine = Scene("lumbermachine", "maps/abbey", "proof", "-", "300", p => p.LumberMachineScene());  // 27 Nov (FTT-339): the lumber camp crane pulls once for each wood the rules gather, the axe bites, no worker walks
+        internal static readonly bool Scene_lumberspeed = Scene("lumberspeed", "maps/abbey", "proof", "-", "300", p => p.LumberSpeedScene());  // 27 Nov (FTT-368): the lumber camp and its belt at game speed x3, no wood hidden more than 3 m from the exit
+        internal static readonly bool Scene_minemachine = Scene("minemachine", "maps/abbey", "proof", "-", "300", p => p.MineMachineScene());  // 27 Nov (FTT-339): the mine pick nods once for each ore the rules gather, no worker walks
+
         // The node nearest the hearth that this test accepts; false when the map has none.
         bool NodeNear(System.Func<string, bool> kindOk, out Vector2 at)
         {

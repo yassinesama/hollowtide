@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "bigdome" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_bigdome = Scene("bigdome", "maps/test-flat-arena", "proof", "-", "-", p => p.BigDomeScene());
+
         // 19 Nov (sim rules 49, Yassine: a transparent light blue dome with a small rise): a shield husk and runners walk at an arrow
         // tower; the dome rises (pictured), arrows stop on it (pictured, counted from Bounced on a sheltering monster).
         // FTT-326 (26 Nov, his "the giant shield is kind of useless; dome two to three times wider so many monsters are protected"): two giants

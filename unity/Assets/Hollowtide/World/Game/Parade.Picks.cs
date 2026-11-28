@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "picks" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_picks = Scene("picks", "maps/test-flat-arena", "-", "-", "-", p => p.Picks());
+
         IEnumerator Picks()
         {
             // 19 Nov (design: the posed kinds had no click box since they were added): every enemy kind in content, one at a time,

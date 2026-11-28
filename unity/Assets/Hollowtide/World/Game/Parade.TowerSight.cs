@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "towersight" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_towersight = Scene("towersight", "maps/test-flat-arena", "proof", "-", "-", p => p.TowerSightScene());
+
         // towersight (21 Nov; first asked as "towers shoot over walls", then his call: tower heights are fixed and shots pass through
         // walls, so it is now a picture and a record): every tower kind on the bar (the catalog's tower rows, no name list) in a row 3 m behind an ironbound wall, the
         // tallest wall, runners piled at its far side; each tower's shots are seen where they are first drawn (their muzzle, or the start

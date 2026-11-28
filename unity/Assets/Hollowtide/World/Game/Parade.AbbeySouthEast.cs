@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "abbeyse" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_abbeyse = Scene("abbeyse", "maps/abbey", "proof", "-", "-", p => p.AbbeySouthEastScene());
+
         // 19 Nov night (content 121f50df, design): the abbey's moved south rift and its east corridor, drawn: a picture from above of the
         // south east corner; then a bone catapult from the rift must walk to within reach of an arrow tower at the corridor's top and
         // shoot it, never standing on the dead soil when it throws.

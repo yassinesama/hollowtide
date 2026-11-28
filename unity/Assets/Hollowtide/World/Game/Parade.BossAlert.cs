@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "bossalert" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_bossalert = Scene("bossalert", "maps/test-flat-arena", "proof", "-", "-", p => p.BossAlertScene());
+
         IEnumerator BossAlertScene()
         {
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null && UiGameBridge.Current != null, 30f);

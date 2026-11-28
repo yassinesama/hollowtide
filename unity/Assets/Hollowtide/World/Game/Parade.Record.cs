@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "record" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_record = Scene("record", "maps/test-flat-arena", "-", "-", "300", p => p.RecordScene());
+
         IEnumerator RecordScene()
         {
             // parade limit: 1200 (a whole night 8 game is about 77600 ticks, played from its commands to each jump)

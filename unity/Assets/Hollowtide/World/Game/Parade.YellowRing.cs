@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "yellowring" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_yellowring = Scene("yellowring", "maps/abbey", "proof", "front", "120", p => p.YellowRingScene());  // 26 Nov (FTT-295): the aura ring shows only when asked for, always thin
+
         // FTT-295 (26 Nov, his "the yellow circle is still around", a thick band in his night 9 shot): in normal play no yellow range ring is
         // drawn; asked for (the hero picked, a tower placed, a skill aimed: AuraWanted) the hero's ring shows and is as thin as ever, the
         // same 0.1 m at any radius; let go and it fades away. Pictures from four sides of the hero with it on and off.

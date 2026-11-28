@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "fire" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_fire = Scene("fire", "maps/test-walled-ring", "-", "-", "-", p => p.Fire());
+
         IEnumerator Fire()
         {
             foreach (var item in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = item, count = 200 }, "give");

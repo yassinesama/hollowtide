@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "lookshots" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_lookshots = Scene("lookshots", "maps/valley", "proof", "front", "300", p => p.LookShotsScene());
+
         // lookshots -savefile <his save .txt> [-shotdir dir] (15 Nov, design: pictures of the look panel before he gets it): his save, the camera
         // on the base at 30 m (inside the shadow reach), the F4 panel open, then pictures with three switches off and with five views alone,
         // each with its frame time and draw calls; then everything back and checked back, and his F4 choice put back as it was.

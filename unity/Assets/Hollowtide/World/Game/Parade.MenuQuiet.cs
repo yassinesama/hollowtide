@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "menuquiet" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_menuquiet = Scene("menuquiet", "maps/test-flat-arena", "proof", "-", "-", p => p.MenuQuietScene());
+
         // menuquiet (19 Nov, Yassine: "The menu shouldn't load shit, it should just be an image"; the 12:04 freeze): a running game left by
         // Back to menu. While the menu is up the world must skip every draw step, its camera off, and the frames cost almost nothing.
         IEnumerator MenuQuietScene()

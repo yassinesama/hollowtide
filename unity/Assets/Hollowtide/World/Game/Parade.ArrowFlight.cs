@@ -10,6 +10,9 @@ namespace Hollowtide.World
     // The "arrowstun" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_arrowfire = Scene("arrowfire", "maps/test-flat-arena", "proof", "-", "240", p => p.ArrowFlightScene("fire_arrow", "wraith", 1, "fireArrow", "fireBolt", "fireVolley"));  // 26 Nov (FTT-214): the fire arrow from three towers, in the air and on the wraith
+        internal static readonly bool Scene_arrowstun = Scene("arrowstun", "maps/test-flat-arena", "proof", "-", "240", p => p.ArrowFlightScene("stun_arrow", "war_drummer", 8, "stunArrow", "stunBolt", "stunVolley"));  // 26 Nov (FTT-214): the stun arrow from three towers, in the air and on the war drummer
+
         // FTT-214: the fire and the stun arrow. An arrow tower is loaded with one kind (the rules' DebugKeepHoppers keeps it topped up),
         // a monster stands in its reach, and four sides are taken of the arrow in the air, then of the monster burning or stunned (the
         // fire arrow at a wraith, which only fire hurts; the stun arrow at a war drummer). Not yet run: see the card.

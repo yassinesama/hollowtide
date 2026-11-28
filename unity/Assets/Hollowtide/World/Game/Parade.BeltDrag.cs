@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "beltdrag" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_beltdrag = Scene("beltdrag", "maps/test-belt-lab", "small", "front", "300", p => p.BeltDragScene());
+
         // His drag on the REAL bridge (13 Nov night: ui's bend test passed on the fake game, but in his game every drag reached the
         // sim as a straight two point line). The UI's own scripted mouse, one tile a frame: press, 4 tiles east, 3 north, release.
         // Twice: pressed on a mine (on the lab's quarry), and pressed on open ground. Each must reach the sim as 3 points (ui logs

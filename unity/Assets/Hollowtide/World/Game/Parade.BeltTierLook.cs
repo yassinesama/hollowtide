@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "belttierlook" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_belttierlook = Scene("belttierlook", "maps/test-flat-arena", "-", "-", "-", p => p.BeltTierLookScene());  // 26 Nov (FTT-222): a belt run per step (wood, plank, stone, iron), four sides each
+
         // ---------- the belt ladder's looks (26 Nov, card FTT-222) ----------
         // Four straight belt runs with a corner each, side by side on open ground: wood (not upgraded), then plank, stone and iron, each run
         // taken up with the real button's order (UpgradeBeltRun) and awaited. Checks: the step's game files are in the art table (the art

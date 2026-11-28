@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "filmvideo" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_filmvideo = Scene("filmvideo", "maps/test-flat-arena", "video", "-", "-", p => p.FilmVideoScene());
+
         // ---------- a whole film made into a video for his phone (24 Nov, design) ----------
         // He wants to watch a film on his iPhone away from this Mac. -filmvideo "<film id>:<out.mp4>" (parade.sh passes PARADE_FILMVIDEO;
         // the default film is the brain that passed night 8, the default file Logs/filmvideo/<film id>.mp4): the whole film from its

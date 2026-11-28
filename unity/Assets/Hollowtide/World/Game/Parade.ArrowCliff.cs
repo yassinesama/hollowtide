@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "arrowcliff" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_arrowcliff = Scene("arrowcliff", "maps/test-cliff-ramp", "-", "-", "-", p => p.ArrowCliffScene());
+
         // 23 Nov (Yassine: "can you see the arrow going through the map somehow? That's what I don't want"; rules 112): an archer
         // under the plateau of the cliff test map shoots an arrow tower at its edge. The arrow flies the rules' own flight
         // (MapView.ShotHeight), so no drawn arrow ever dips under the ground; paused in flight and taken from four sides, east and

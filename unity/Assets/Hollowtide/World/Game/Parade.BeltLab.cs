@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "beltlab" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_beltlab = Scene("beltlab", "maps/test-belt-lab", "small", "front", "300", p => p.BeltLabScene());
+
         IEnumerator BeltLabScene()
         {
             if (runner.MapName != "maps/test-belt-lab") { Check("belt lab map", false, "run on maps/test-belt-lab, not " + runner.MapName); yield break; }

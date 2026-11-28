@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "baselooks" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_baselooks = Scene("baselooks", "maps/test-flat-arena", "proof", "front", "300", p => p.BaseLooksScene());
+
         // baselooks -map maps/test-flat-arena (16 Nov, Yassine's main base, design wants one picture per level from play height before any
         // polish): the Hearthfire shown at each of its 5 looks (WorldGame.CoreStage), from the game's own camera at play distance, two
         // sides; then the ember drake beside a wooden wall, pictured while it breathes (BossLook's "boss breath" line), so its 0.6 size reads.

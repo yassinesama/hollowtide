@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "snow" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_snow = Scene("snow", "maps/test-flat-arena", "small", "front", "-", p => p.SnowScene());
+
         // Winter snow patches (13 Nov, Yassine: "all the buildings and unit with some snow residuals on them to show it's winter",
         // after the flat caps hid what each building was). A sawmill, an arrow tower, a palisade and an archer, a knight and a
         // pyromancer, pictured in summer and then in winter from the same camera (snow-summer.png, snow-winter.png beside the

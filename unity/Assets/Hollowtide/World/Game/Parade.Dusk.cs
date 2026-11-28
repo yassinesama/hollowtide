@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "dusk" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_dusk = Scene("dusk", "maps/valley", "small", "front", "-", p => p.DuskScene());
+
         // The dusk hitch (13 Nov night, Yassine: "the dusk announce almost made my laptop crash"). On the valley with a built base
         // (towers, camps, sawmills, a crowd of units), at 3x: 4 s of day, then the phase set to dusk, then 6 s. The worst frame and
         // the average of each part are logged with the instances drawn; a dusk frame over 100 ms fails. Graphics on (parade.sh).

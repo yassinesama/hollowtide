@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "enemyselect" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_enemyselect = Scene("enemyselect", "maps/test-flat-arena", "proof", "-", "-", p => p.EnemySelectScene());
+
         // 19 Nov night (Yassine: the circle at the feet of the one he clicked, so he knows which one it is in the crowd): 40 runners at
         // a palisade, one clicked through the card; pictured from the game camera.
         IEnumerator EnemySelectScene()

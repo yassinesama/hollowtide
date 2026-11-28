@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "filmshot" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_filmshot = Scene("filmshot", "maps/test-flat-arena", "proof", "-", "-", p => p.FilmShotScene());
+
         // ---------- a film's monster pictured from four sides at a chosen moment (22 Nov, card enemy-stuck) ----------
         // His shot of the strong bot's abbey film at 49:08: rams held below the gate behind a line of archers. The rules changed (rules 97),
         // so the same seed played again is a new film, and the two are compared by picture. -filmshot <film id>:<when>:<kind words>

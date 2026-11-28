@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "looks" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_looks = Scene("looks", "maps/abbey", "proof", "-", "-", p => p.LooksScene());
+
         // 18 Nov (Yassine's reference pictures): the same abbey view by day, with the finishing look off, then on. Day and night.
         IEnumerator LooksScene()
         {

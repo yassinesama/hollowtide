@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "meteor" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_meteor = Scene("meteor", "maps/test-flat-arena", "-", "-", "-", p => p.MeteorScene());  // 26 Nov (FTT-093): fixed spots picked from this map (the abbey has no open grass far from its base)
+
         IEnumerator MeteorScene()
         {
             // parade limit: 120

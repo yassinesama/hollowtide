@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "perfquick" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_perfquick = Scene("perfquick", "maps/valley", "proof", "front", "300", p => p.PerfQuickScene());
+
         // perfquick -savefile <his save .txt> [-window 20] (15 Nov, design: perfresume in under 2 minutes): his save at speed 1 as he plays it,
         // three tagged windows: day on the base at his distance, night with the camera on the thickest crowd, morning back on the base.
         IEnumerator PerfQuickScene()

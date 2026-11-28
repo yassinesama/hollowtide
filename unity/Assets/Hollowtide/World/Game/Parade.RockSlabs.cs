@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "rockslabs" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_rockslabs = Scene("rockslabs", "maps/abbey", "proof", "front", "120", p => p.RockSlabsScene());  // 26 Nov (FTT-291): low rocks on the rock cells no peak covers
+
         // FTT-291 (26 Nov, his "never use that grey tile"): every rock cell no peak covers is drawn as a low rock of its own. The abbey keeps
         // 52 such cells (the strip beside the east ramp, two caps by the west walls). The scene says how many were filled, and shoots the
         // first one and the one farthest from it from four sides, low and close, to see rocks and no flat grey slab.

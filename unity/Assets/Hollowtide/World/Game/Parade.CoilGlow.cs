@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "coilglow" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_coilglow = Scene("coilglow", "maps/test-flat-arena", "proof", "-", "120", p => p.CoilGlowScene());  // 26 Nov (coil-glow-drummer-scale): the lightning tower charged, four sides
+
         // Card coil-glow-drummer-scale: the lightning tower (its new coil look) charged and firing at a lone runner on the flat arena,
         // four sides at the charged moment. Look for the glow round the top ball and the arcs jumping between the copper rings.
         IEnumerator CoilGlowScene()

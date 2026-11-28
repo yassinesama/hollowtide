@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "idle" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_idle = Scene("idle", "maps/test-flat-arena", "-", "-", "-", p => p.IdleWords());
+
         IEnumerator IdleWords()
         {
             Send(new DebugBuildRadius { tiles = 80f }, "radius");

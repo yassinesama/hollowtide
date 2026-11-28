@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "cast" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_cast = Scene("cast", "maps/test-flat-arena", "proof", "front", "1200", p => p.CastScene());
+
         // cast -map maps/test-flat-arena (16 Nov, Yassine: "I never saw the armored husk or the bats", then "all the character so I can
         // see"): every enemy kind in content, every unit kind and the hero with the bow and with the sword, one at a time on flat ground,
         // the camera always 16 m away so sizes compare: <kind>-stand, -walk and -attack pictures in unity/Logs/cast, then all-together.png

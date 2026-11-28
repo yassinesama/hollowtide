@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "pausequiet" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_pausequiet = Scene("pausequiet", "maps/test-flat-arena", "-", "-", "-", p => p.PauseQuietScene());
+
         // pausequiet (19 Nov, Yassine: "When I pause the game, why is it still pumping GPU and all?"; "just stop moving where we were,
         // like a debug mode"): the player's pacing in this scripted run (FrameCap.PlayerPacing). 10 s each: playing; paused with his mouse
         // moving; paused and untouched. Per phase the process CPU, the pictures drawn and the wall clock (the machine recorder's gpu busy

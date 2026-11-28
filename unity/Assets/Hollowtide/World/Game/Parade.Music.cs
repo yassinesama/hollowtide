@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "music" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_music = Scene("music", "maps/test-flat-arena", "-", "-", "-", p => p.MusicScene());
+
         // Day music in turns (13 Nov, Yassine: more day music of the same kind): the day music row plays one of its tracks; when
         // that track ends a different one starts. The end is forced (SoundPlayer.EndTrack) so the check does not wait minutes.
         IEnumerator MusicScene()

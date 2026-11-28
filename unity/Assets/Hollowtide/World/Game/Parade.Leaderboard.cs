@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "leaderboard" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_leaderboard = Scene("leaderboard", "maps/abbey", "proof", "-", "300", p => p.LeaderboardScene());  // 21 Nov (screens): only an abbey run counts on the board
+
         // leaderboard -map maps/abbey (21 Nov, card leaderboard): a board with a few runs already in it, then a real loss (bosses at
         // night until the fire goes out), the end of run screen, a name typed, Menu, the menu's board with the new run lit, then the
         // file read again as a reopened game would. A muted run keeps its board in check-board/, never on his. Four pictures.

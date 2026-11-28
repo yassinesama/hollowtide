@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "hisgate" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_hisgate = Scene("hisgate", "maps/abbey", "proof", "-", "300", p => p.HisGateScene());
+
         // 18 Nov (content 24d409ed brings the ember drake on night 6): the drake (the bone dragon's model at 0.6, tinted ember) at a stone
         // wall north of the base, pictured while it breathes; its FireBreath reach logged, shorter than its full cone when the wall stops it.
         // 18 Nov (Yassine: "the gate of the iron wall is bugged", his 23:11 shot): hisgate -savefile <a check copy of his slot>: his game

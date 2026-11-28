@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "fullmoon" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_fullmoon = Scene("fullmoon", "maps/abbey", "proof", "-", "-", p => p.FullMoonScene());
+
         // 19 Nov (sim rules 56): a full moon night: dusk set before the abbey's first full moon night, the moon rising and the night
         // light pictured, the FullMoonRose event counted (its howl plays from it, muted here).
         IEnumerator FullMoonScene()

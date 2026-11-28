@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "holeopen" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_holeopen = Scene("holeopen", "maps/abbey", "proof", "front", "300", p => p.HoleOpenScene());
+
         // 19 Nov night (design, sim 3c28fd00: runners leave the pile when a hole opens; content 121f50df moved the south rift, so his
         // night 2 save no longer loads): a fresh abbey game, a palisade across the new east corridor (x 38 to 53) at y -30, 30 runners
         // from the corridor's south; once they pile at it, its middle piece is taken out and they must use the hole (counted crossing).

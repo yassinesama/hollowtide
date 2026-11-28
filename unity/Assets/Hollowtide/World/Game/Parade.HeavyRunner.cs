@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "heavyrunner" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_heavyrunner = Scene("heavyrunner", "maps/test-flat-arena", "proof", "-", "-", p => p.HeavyRunnerScene());
+
         // ---------- the heavy runner's clips (26 Nov, card FTT-255) ----------
         // Heavy runners run, then strike a stone wall. Fails on any crowd bake complaint ("has no clip ...") or on a runner that never
         // arrives. Four sides of the runners while they run and again at the wall.

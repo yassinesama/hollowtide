@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "hitsound" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_hitsound = Scene("hitsound", "maps/test-flat-arena", "-", "-", "-", p => p.HitSoundScene());
+
         // Hit sounds by target (13 Nov, sound for his hit sounds): an arrow (pierce) on an enemy plays EnemyHit.pierce, a blade
         // (physical) on an enemy EnemyHit.physical, and the same blows on a wall or a building keep Hit.<kind>, never EnemyHit.
         // The keys come from SoundPlayer's own routing (HitKey); a row sound has not delivered yet is stood in (TestRow), said in the line.

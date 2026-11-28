@@ -10,6 +10,8 @@ namespace Hollowtide.World
     // The "gates" proof scene, moved out of Parade.cs unchanged (27 Nov, FTT-392: one file per scene so workers stop queueing on one file).
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_gates = Scene("gates", "maps/test-flat-arena", "proof", "front", "-", p => p.GatesScene());
+
         // 18 Nov (Yassine was not sure the belt gate works): proved in the app, a picture each. A) a gate on a plain belt running east:
         // open, items pass; closed, items stop and queue behind it. B) his case: wood into an overflow junction whose front goes through
         // the gate to the tower line, the rest to storage; closed, all to storage; open, to the towers first. Runs once, then in FULL.

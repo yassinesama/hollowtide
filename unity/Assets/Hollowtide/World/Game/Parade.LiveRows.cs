@@ -14,6 +14,8 @@ namespace Hollowtide.World
     // file a's numbers; (b) a new game on the bad file keeps the built-in numbers. The save goes to a file of the scene's own, never his.
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_liverows = Scene("liverows", "maps/abbey", "proof", "-", "300", p => p.LiveRowsScene());  // 27 Nov (FTT-355): a new game takes a live numbers file, a save keeps its own, a file for other rules is refused
+
         const string LiveKind = "runner";
 
         IEnumerator LiveRowsScene()

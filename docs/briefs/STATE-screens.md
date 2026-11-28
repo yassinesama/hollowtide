@@ -56,3 +56,9 @@ Drop the cloth and keep only the lantern on a short pole, the colour on the glas
 - New bar tool "Upgrade belts" (PlaceMode.UpgradeBelts, row "upgrade_belts" in the Tools group of UiCatalog), swept like Repair: PlacementTool.UpgradeBeltsFrame sends UpgradeBuilding on each belt tile passed (one tile one step, paid per tile), the cursor names the price or the refusal. BarRow.IsTool is now the one list of the UI's own tools.
 - ui-check 719 green and ui-compile 0 errors; not compiled in Unity, not played. Needs the belt tiers in content (belt-tier-icons) before any tile can step. No key assigned to the tool yet.
 - Also FTT-221: the selected belt's run is lit (HollowtideUI.SelectedBeltIds, WorldGame.SelectedBeltIds), commits f9b0e111 and a594a7ac.
+
+## cover-screens FTT-442 (28 Nov)
+- 14 new tests in UI/Check~/CoverScreensWordsTests.cs and CoverScreensDataTests.cs, each seen red with its rule broken and green after. ui-check 791 to 805; screen lines run 95.3% to 97.1%.
+- To measure: add coverlet.collector 6.0.0 to the check project for one run, with IncludeTestAssembly=true (the test assembly holds the screen files, coverlet skips it otherwise); undo before commit.
+- Still not run by any test: BeltGesture.cs (38 lines, the drag into a port and the flick route) and BlueprintPlan.cs (12 lines, the open last belt tile). Next worker: start there. Five TilePlanTests were red before this card (not mine).
+

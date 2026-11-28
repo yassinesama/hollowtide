@@ -13,6 +13,7 @@ WORDS = {
     "range": {"menu": False},
     "test-belt-lab": {"menuLine": "Try belts: deposits on one side, a storehouse on the other, free building, no enemies.", "menuOrder": 4},
     "test-cliff-ramp": {"menuLine": "A cliff with a ramp, to try belts and walking on slopes."},
+    "test-gallery": {"menuLine": "Every building standing and working in rows, each with its name, to look at.", "menuOrder": 5},
     "test-flat-arena": {"menuLine": "A flat empty field, the plain ground for trying things."},
     "test-frozen-lake": {"menuLine": "A frozen lake, to try ice and water."},
     "test-walled-ring": {"menuLine": "A ring of walls, to try walls and attacks on them."},

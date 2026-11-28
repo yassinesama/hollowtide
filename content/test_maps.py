@@ -105,8 +105,82 @@ def belt_lab():
     return m
 
 
+def gallery():
+    """FTT-419, his order 27 Nov: every building of the rules standing and working on one review map, no enemies, no fog. Made from
+    content/buildings.json, so a new row stands on it the next time this runs (the test fails until it does). One bay per building, 12
+    tiles apart in rows by group, each bay with a source above (a camp on trees, or a mine on its rock) whose belt runs into the
+    building, and a storehouse below it takes what it hands on. "gallery" lists each bay's kind, label (the building's name) and place."""
+    rules = json.load(open(os.path.join(HERE, "buildings.json")))
+    order = ["gather", "refine", "belts", "towers", "store"]
+    skip = {"walls", "hearthfire", "belt", "belt_bridge", "belt_elevator", "belt_water"}   # the belt is every line; the other three need a cliff, a gap or a lake
+    kinds = [k for g in order for k, v in rules.items() if isinstance(v, dict) and v.get("group") == g and k not in skip]
+    kinds += [k for k, v in rules.items() if isinstance(v, dict) and k not in skip and k not in kinds and k != "walls" and v.get("group") not in ("hidden",)]
+    kinds += [k for k in ("belt_bridge", "belt_elevator", "belt_water") if k in rules]
+    per_row, step, rowh = 8, 12, 24
+    rows = -(-len(kinds) // per_row)
+    width, height = per_row * step + 16, rows * rowh + 16
+    m = base("Test: gallery", [width // 2 - 4, height // 2 - 4], [])
+    m.update({"width": width, "height": height, "dayOnly": True, "buildAnywhere": True, "endlessPile": True, "startRevealRadius": max(width, height)})
+    m["startPile"] = {"wood": 1500, "stone": 300, "block": 300, "iron": 300, "coal": 200, "plank": 300}
+    nodes, buildings, belts, label = [], [], [], []
+    ore = {"mine": "quarry", "sawmill": "woods", "mason": "quarry", "forge": "iron", "combiner": "coal"}
+    for i, kind in enumerate(kinds):
+        r, c = divmod(i, per_row)
+        x = int(-width / 2 + 12 + c * step)
+        y = int(height / 2 - 12 - r * rowh)
+        row = rules[kind]
+        label.append({"kind": kind, "label": row.get("displayName") or kind, "pos": [x, y - 13]})
+        if kind in ("stake_trap", "belt_bridge", "belt_elevator", "belt_water"):
+            continue   # not a prebuilt building (a trap, a bridge over a gap, a lift on a cliff, a belt on a lake): labelled, not yet standing
+        feed = ore.get(kind, "woods")
+        src = "mine" if feed != "woods" else "lumber_camp"
+        sy = y + 9
+        if kind in ("lumber_camp", "mine", "fishery"):
+            src = None
+            nodes.append({"id": f"gal_{kind}", "kind": {"lumber_camp": "woods", "mine": "quarry", "fishery": "pond"}[kind], "pos": [x, y], "radius": 2.5 if kind != "lumber_camp" else 1.0, "amount": 5000, "purity": 1.0})
+            if kind == "lumber_camp":
+                nodes += [{"id": f"gal_{kind}_{n}", "kind": "woods", "pos": [x + dx, y + dy], "radius": 1.0, "amount": 400, "purity": 1.0} for n, (dx, dy) in enumerate([(0, 2), (2, 0), (2, 2)])]
+            buildings.append({"kind": kind, "pos": [x, y], "rotation": 0})
+            belts.append([[x + 0.5, y - 0.5], [x + 0.5, y - 4.5]])
+            buildings.append({"kind": "storehouse", "pos": [x, y - 6], "rotation": 0})
+            continue
+        if src:
+            nodes.append({"id": f"gal_src_{i}", "kind": feed, "pos": [x, sy], "radius": 1.0 if feed == "woods" else 2.5, "amount": 5000, "purity": 1.0})
+            if feed == "woods":
+                nodes += [{"id": f"gal_src_{i}_{n}", "kind": "woods", "pos": [x + dx, sy + dy], "radius": 1.0, "amount": 400, "purity": 1.0} for n, (dx, dy) in enumerate([(0, 2), (2, 0), (2, 2)])]
+            buildings.append({"kind": src, "pos": [x, sy], "rotation": 0})
+        if row.get("kind") == "refiner":
+            buildings.append({"kind": kind, "pos": [x + 0.5, y], "rotation": 0})
+            belts.append([[x + 0.5, sy - 0.5], [x + 0.5, y + 1.5]])   # a belt ends on the tile in front of the refiner's entry end
+            belts.append([[x + 0.5, y - 1.5], [x + 0.5, y - 4.5]])
+            buildings.append({"kind": "storehouse", "pos": [x, y - 6], "rotation": 0})
+        elif row.get("watcher"):
+            buildings.append({"kind": kind, "pos": [x + 1.5, y - 0.5], "rotation": 90})   # beside a straight belt, its front towards the belt
+            belts.append([[x + 0.5, sy - 0.5], [x + 0.5, y - 4.5]])
+            buildings.append({"kind": "storehouse", "pos": [x, y - 6], "rotation": 0})
+        elif row.get("shape") == "junction":
+            buildings.append({"kind": kind, "pos": [x + 0.5, y + 0.5], "rotation": 0})
+            belts.append([[x + 0.5, sy - 0.5], [x + 0.5, y + 0.5]])
+            belts.append([[x + 0.5, y + 0.5], [x + 0.5, y - 4.5]])
+            buildings.append({"kind": "storehouse", "pos": [x, y - 6], "rotation": 0})
+        elif row.get("kind") == "tower":
+            buildings.append({"kind": kind, "pos": [x, y], "rotation": 0, "fill": 1.0})
+            belts.append([[x + 0.5, sy - 0.5], [x + 0.5, y + (2.5 if kind == "catapult" else 0.5)]])
+        elif kind == "unloader":
+            buildings.append({"kind": "storehouse", "pos": [x, y - 3], "rotation": 0})   # an unloader works off the store it touches (the store is 4 across, the unloader 2)
+            buildings.append({"kind": kind, "pos": [x, y], "rotation": 0, "item": "wood"})
+        else:
+            buildings.append({"kind": kind, "pos": [x, y], "rotation": 0})
+            if row.get("kind") in ("barracks", "outpost", "storehouse"):
+                belts.append([[x + 0.5, sy - 0.5], [x + 0.5, y + (1.5 if kind == "outpost" else 2.5)]])
+    m["nodes"] = nodes
+    m["prebuilt"] = {"buildings": buildings, "splitters": [], "belts": belts, "walls": []}
+    m["gallery"] = label
+    return m
+
+
 MAPS = {"test-flat-arena": flat_arena, "test-cliff-ramp": cliff_ramp, "test-frozen-lake": frozen_lake,
-        "test-walled-ring": walled_ring, "test-belt-lab": belt_lab}
+        "test-walled-ring": walled_ring, "test-belt-lab": belt_lab, "test-gallery": gallery}
 
 if __name__ == "__main__":
     for name, make in MAPS.items():

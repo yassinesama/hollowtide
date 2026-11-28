@@ -1,0 +1,1710 @@
+{
+  "lengthsIn": "tiles",
+  "tileMetres": 1,
+  "name": "Test: gallery",
+  "menuLine": "Every building standing and working in rows, each with its name, to look at.",
+  "menuOrder": 5,
+  "width": 112,
+  "height": 112,
+  "origin": "centre",
+  "maxRing": 3,
+  "hearthfire": {
+    "pos": [
+      52,
+      52
+    ]
+  },
+  "startRevealRadius": 112,
+  "fireClearTiles": 4,
+  "startLevel": 3,
+  "startPile": {
+    "wood": 1500,
+    "stone": 300,
+    "block": 300,
+    "iron": 300,
+    "coal": 200,
+    "plank": 300
+  },
+  "riftsAlwaysVisible": true,
+  "nodes": [
+    {
+      "id": "gal_lumber_camp",
+      "kind": "woods",
+      "pos": [
+        -44,
+        44
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_lumber_camp_0",
+      "kind": "woods",
+      "pos": [
+        -44,
+        46
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_lumber_camp_1",
+      "kind": "woods",
+      "pos": [
+        -42,
+        44
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_lumber_camp_2",
+      "kind": "woods",
+      "pos": [
+        -42,
+        46
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_mine",
+      "kind": "quarry",
+      "pos": [
+        -32,
+        44
+      ],
+      "radius": 2.5,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_fishery",
+      "kind": "pond",
+      "pos": [
+        -20,
+        44
+      ],
+      "radius": 2.5,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_3",
+      "kind": "woods",
+      "pos": [
+        -8,
+        53
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_3_0",
+      "kind": "woods",
+      "pos": [
+        -8,
+        55
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_3_1",
+      "kind": "woods",
+      "pos": [
+        -6,
+        53
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_3_2",
+      "kind": "woods",
+      "pos": [
+        -6,
+        55
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_4",
+      "kind": "quarry",
+      "pos": [
+        4,
+        53
+      ],
+      "radius": 2.5,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_5",
+      "kind": "iron",
+      "pos": [
+        16,
+        53
+      ],
+      "radius": 2.5,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_6",
+      "kind": "coal",
+      "pos": [
+        28,
+        53
+      ],
+      "radius": 2.5,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_7",
+      "kind": "woods",
+      "pos": [
+        40,
+        53
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_7_0",
+      "kind": "woods",
+      "pos": [
+        40,
+        55
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_7_1",
+      "kind": "woods",
+      "pos": [
+        42,
+        53
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_7_2",
+      "kind": "woods",
+      "pos": [
+        42,
+        55
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_8",
+      "kind": "woods",
+      "pos": [
+        -44,
+        29
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_8_0",
+      "kind": "woods",
+      "pos": [
+        -44,
+        31
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_8_1",
+      "kind": "woods",
+      "pos": [
+        -42,
+        29
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_8_2",
+      "kind": "woods",
+      "pos": [
+        -42,
+        31
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_9",
+      "kind": "woods",
+      "pos": [
+        -32,
+        29
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_9_0",
+      "kind": "woods",
+      "pos": [
+        -32,
+        31
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_9_1",
+      "kind": "woods",
+      "pos": [
+        -30,
+        29
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_9_2",
+      "kind": "woods",
+      "pos": [
+        -30,
+        31
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_10",
+      "kind": "woods",
+      "pos": [
+        -20,
+        29
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_10_0",
+      "kind": "woods",
+      "pos": [
+        -20,
+        31
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_10_1",
+      "kind": "woods",
+      "pos": [
+        -18,
+        29
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_10_2",
+      "kind": "woods",
+      "pos": [
+        -18,
+        31
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_11",
+      "kind": "woods",
+      "pos": [
+        -8,
+        29
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_11_0",
+      "kind": "woods",
+      "pos": [
+        -8,
+        31
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_11_1",
+      "kind": "woods",
+      "pos": [
+        -6,
+        29
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_11_2",
+      "kind": "woods",
+      "pos": [
+        -6,
+        31
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_12",
+      "kind": "woods",
+      "pos": [
+        4,
+        29
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_12_0",
+      "kind": "woods",
+      "pos": [
+        4,
+        31
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_12_1",
+      "kind": "woods",
+      "pos": [
+        6,
+        29
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_12_2",
+      "kind": "woods",
+      "pos": [
+        6,
+        31
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_13",
+      "kind": "woods",
+      "pos": [
+        16,
+        29
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_13_0",
+      "kind": "woods",
+      "pos": [
+        16,
+        31
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_13_1",
+      "kind": "woods",
+      "pos": [
+        18,
+        29
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_13_2",
+      "kind": "woods",
+      "pos": [
+        18,
+        31
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_14",
+      "kind": "woods",
+      "pos": [
+        28,
+        29
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_14_0",
+      "kind": "woods",
+      "pos": [
+        28,
+        31
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_14_1",
+      "kind": "woods",
+      "pos": [
+        30,
+        29
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_14_2",
+      "kind": "woods",
+      "pos": [
+        30,
+        31
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_15",
+      "kind": "woods",
+      "pos": [
+        40,
+        29
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_15_0",
+      "kind": "woods",
+      "pos": [
+        40,
+        31
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_15_1",
+      "kind": "woods",
+      "pos": [
+        42,
+        29
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_15_2",
+      "kind": "woods",
+      "pos": [
+        42,
+        31
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_16",
+      "kind": "woods",
+      "pos": [
+        -44,
+        5
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_16_0",
+      "kind": "woods",
+      "pos": [
+        -44,
+        7
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_16_1",
+      "kind": "woods",
+      "pos": [
+        -42,
+        5
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_16_2",
+      "kind": "woods",
+      "pos": [
+        -42,
+        7
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_17",
+      "kind": "woods",
+      "pos": [
+        -32,
+        5
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_17_0",
+      "kind": "woods",
+      "pos": [
+        -32,
+        7
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_17_1",
+      "kind": "woods",
+      "pos": [
+        -30,
+        5
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_17_2",
+      "kind": "woods",
+      "pos": [
+        -30,
+        7
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_18",
+      "kind": "woods",
+      "pos": [
+        -20,
+        5
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_18_0",
+      "kind": "woods",
+      "pos": [
+        -20,
+        7
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_18_1",
+      "kind": "woods",
+      "pos": [
+        -18,
+        5
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_18_2",
+      "kind": "woods",
+      "pos": [
+        -18,
+        7
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_19",
+      "kind": "woods",
+      "pos": [
+        -8,
+        5
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_19_0",
+      "kind": "woods",
+      "pos": [
+        -8,
+        7
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_19_1",
+      "kind": "woods",
+      "pos": [
+        -6,
+        5
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_19_2",
+      "kind": "woods",
+      "pos": [
+        -6,
+        7
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_20",
+      "kind": "woods",
+      "pos": [
+        4,
+        5
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_20_0",
+      "kind": "woods",
+      "pos": [
+        4,
+        7
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_20_1",
+      "kind": "woods",
+      "pos": [
+        6,
+        5
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_20_2",
+      "kind": "woods",
+      "pos": [
+        6,
+        7
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    }
+  ],
+  "water": [],
+  "mountains": [],
+  "forest": [],
+  "plateaus": [],
+  "rifts": [],
+  "dayOnly": true,
+  "buildAnywhere": true,
+  "endlessPile": true,
+  "prebuilt": {
+    "buildings": [
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          -44,
+          44
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          -44,
+          38
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "mine",
+        "pos": [
+          -32,
+          44
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          -32,
+          38
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "fishery",
+        "pos": [
+          -20,
+          44
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          -20,
+          38
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          -8,
+          53
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "sawmill",
+        "pos": [
+          -7.5,
+          44
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          -8,
+          38
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "mine",
+        "pos": [
+          4,
+          53
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "mason",
+        "pos": [
+          4.5,
+          44
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          4,
+          38
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "mine",
+        "pos": [
+          16,
+          53
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "forge",
+        "pos": [
+          16.5,
+          44
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          16,
+          38
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "mine",
+        "pos": [
+          28,
+          53
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "combiner",
+        "pos": [
+          28.5,
+          44
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          28,
+          38
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          40,
+          53
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "belt_junction",
+        "pos": [
+          40.5,
+          44.5
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          40,
+          38
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          -44,
+          29
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "belt_overflow",
+        "pos": [
+          -43.5,
+          20.5
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          -44,
+          14
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          -32,
+          29
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "belt_gate",
+        "pos": [
+          -31.5,
+          20.5
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          -32,
+          14
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          -20,
+          29
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "belt_filter",
+        "pos": [
+          -19.5,
+          20.5
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          -20,
+          14
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          -8,
+          29
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "watcher",
+        "pos": [
+          -6.5,
+          19.5
+        ],
+        "rotation": 90
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          -8,
+          14
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          4,
+          29
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "arrow_tower",
+        "pos": [
+          4,
+          20
+        ],
+        "rotation": 0,
+        "fill": 1.0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          16,
+          29
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "tesla_tower",
+        "pos": [
+          16,
+          20
+        ],
+        "rotation": 0,
+        "fill": 1.0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          28,
+          29
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "catapult",
+        "pos": [
+          28,
+          20
+        ],
+        "rotation": 0,
+        "fill": 1.0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          40,
+          29
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "ballista_mast",
+        "pos": [
+          40,
+          20
+        ],
+        "rotation": 0,
+        "fill": 1.0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          -44,
+          5
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "volley_tower",
+        "pos": [
+          -44,
+          -4
+        ],
+        "rotation": 0,
+        "fill": 1.0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          -32,
+          5
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "barracks",
+        "pos": [
+          -32,
+          -4
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          -20,
+          5
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          -20,
+          -4
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          -8,
+          5
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          -8,
+          -7
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "unloader",
+        "pos": [
+          -8,
+          -4
+        ],
+        "rotation": 0,
+        "item": "wood"
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          4,
+          5
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "outpost",
+        "pos": [
+          4,
+          -4
+        ],
+        "rotation": 0
+      }
+    ],
+    "splitters": [],
+    "belts": [
+      [
+        [
+          -43.5,
+          43.5
+        ],
+        [
+          -43.5,
+          39.5
+        ]
+      ],
+      [
+        [
+          -31.5,
+          43.5
+        ],
+        [
+          -31.5,
+          39.5
+        ]
+      ],
+      [
+        [
+          -19.5,
+          43.5
+        ],
+        [
+          -19.5,
+          39.5
+        ]
+      ],
+      [
+        [
+          -7.5,
+          52.5
+        ],
+        [
+          -7.5,
+          45.5
+        ]
+      ],
+      [
+        [
+          -7.5,
+          42.5
+        ],
+        [
+          -7.5,
+          39.5
+        ]
+      ],
+      [
+        [
+          4.5,
+          52.5
+        ],
+        [
+          4.5,
+          45.5
+        ]
+      ],
+      [
+        [
+          4.5,
+          42.5
+        ],
+        [
+          4.5,
+          39.5
+        ]
+      ],
+      [
+        [
+          16.5,
+          52.5
+        ],
+        [
+          16.5,
+          45.5
+        ]
+      ],
+      [
+        [
+          16.5,
+          42.5
+        ],
+        [
+          16.5,
+          39.5
+        ]
+      ],
+      [
+        [
+          28.5,
+          52.5
+        ],
+        [
+          28.5,
+          45.5
+        ]
+      ],
+      [
+        [
+          28.5,
+          42.5
+        ],
+        [
+          28.5,
+          39.5
+        ]
+      ],
+      [
+        [
+          40.5,
+          52.5
+        ],
+        [
+          40.5,
+          44.5
+        ]
+      ],
+      [
+        [
+          40.5,
+          44.5
+        ],
+        [
+          40.5,
+          39.5
+        ]
+      ],
+      [
+        [
+          -43.5,
+          28.5
+        ],
+        [
+          -43.5,
+          20.5
+        ]
+      ],
+      [
+        [
+          -43.5,
+          20.5
+        ],
+        [
+          -43.5,
+          15.5
+        ]
+      ],
+      [
+        [
+          -31.5,
+          28.5
+        ],
+        [
+          -31.5,
+          20.5
+        ]
+      ],
+      [
+        [
+          -31.5,
+          20.5
+        ],
+        [
+          -31.5,
+          15.5
+        ]
+      ],
+      [
+        [
+          -19.5,
+          28.5
+        ],
+        [
+          -19.5,
+          20.5
+        ]
+      ],
+      [
+        [
+          -19.5,
+          20.5
+        ],
+        [
+          -19.5,
+          15.5
+        ]
+      ],
+      [
+        [
+          -7.5,
+          28.5
+        ],
+        [
+          -7.5,
+          15.5
+        ]
+      ],
+      [
+        [
+          4.5,
+          28.5
+        ],
+        [
+          4.5,
+          20.5
+        ]
+      ],
+      [
+        [
+          16.5,
+          28.5
+        ],
+        [
+          16.5,
+          20.5
+        ]
+      ],
+      [
+        [
+          28.5,
+          28.5
+        ],
+        [
+          28.5,
+          22.5
+        ]
+      ],
+      [
+        [
+          40.5,
+          28.5
+        ],
+        [
+          40.5,
+          20.5
+        ]
+      ],
+      [
+        [
+          -43.5,
+          4.5
+        ],
+        [
+          -43.5,
+          -3.5
+        ]
+      ],
+      [
+        [
+          -31.5,
+          4.5
+        ],
+        [
+          -31.5,
+          -1.5
+        ]
+      ],
+      [
+        [
+          -19.5,
+          4.5
+        ],
+        [
+          -19.5,
+          -1.5
+        ]
+      ],
+      [
+        [
+          4.5,
+          4.5
+        ],
+        [
+          4.5,
+          -2.5
+        ]
+      ]
+    ],
+    "walls": []
+  },
+  "gallery": [
+    {
+      "kind": "lumber_camp",
+      "label": "Lumber camp",
+      "pos": [
+        -44,
+        31
+      ]
+    },
+    {
+      "kind": "mine",
+      "label": "Mine",
+      "pos": [
+        -32,
+        31
+      ]
+    },
+    {
+      "kind": "fishery",
+      "label": "Fishing machine",
+      "pos": [
+        -20,
+        31
+      ]
+    },
+    {
+      "kind": "sawmill",
+      "label": "Sawmill",
+      "pos": [
+        -8,
+        31
+      ]
+    },
+    {
+      "kind": "mason",
+      "label": "Mason",
+      "pos": [
+        4,
+        31
+      ]
+    },
+    {
+      "kind": "forge",
+      "label": "Iron forge",
+      "pos": [
+        16,
+        31
+      ]
+    },
+    {
+      "kind": "combiner",
+      "label": "Arrow maker",
+      "pos": [
+        28,
+        31
+      ]
+    },
+    {
+      "kind": "belt_junction",
+      "label": "Junction",
+      "pos": [
+        40,
+        31
+      ]
+    },
+    {
+      "kind": "belt_overflow",
+      "label": "Overflow junction",
+      "pos": [
+        -44,
+        7
+      ]
+    },
+    {
+      "kind": "belt_gate",
+      "label": "Belt gate",
+      "pos": [
+        -32,
+        7
+      ]
+    },
+    {
+      "kind": "belt_filter",
+      "label": "Filter",
+      "pos": [
+        -20,
+        7
+      ]
+    },
+    {
+      "kind": "watcher",
+      "label": "Watcher",
+      "pos": [
+        -8,
+        7
+      ]
+    },
+    {
+      "kind": "arrow_tower",
+      "label": "Arrow tower",
+      "pos": [
+        4,
+        7
+      ]
+    },
+    {
+      "kind": "tesla_tower",
+      "label": "Lightning tower",
+      "pos": [
+        16,
+        7
+      ]
+    },
+    {
+      "kind": "catapult",
+      "label": "Catapult",
+      "pos": [
+        28,
+        7
+      ]
+    },
+    {
+      "kind": "ballista_mast",
+      "label": "Ballista mast",
+      "pos": [
+        40,
+        7
+      ]
+    },
+    {
+      "kind": "volley_tower",
+      "label": "Volley tower",
+      "pos": [
+        -44,
+        -17
+      ]
+    },
+    {
+      "kind": "barracks",
+      "label": "Barracks",
+      "pos": [
+        -32,
+        -17
+      ]
+    },
+    {
+      "kind": "storehouse",
+      "label": "Storehouse",
+      "pos": [
+        -20,
+        -17
+      ]
+    },
+    {
+      "kind": "unloader",
+      "label": "Unloader",
+      "pos": [
+        -8,
+        -17
+      ]
+    },
+    {
+      "kind": "outpost",
+      "label": "Outpost",
+      "pos": [
+        4,
+        -17
+      ]
+    },
+    {
+      "kind": "stake_trap",
+      "label": "Stake trap",
+      "pos": [
+        16,
+        -17
+      ]
+    },
+    {
+      "kind": "belt_bridge",
+      "label": "Belt bridge",
+      "pos": [
+        28,
+        -17
+      ]
+    },
+    {
+      "kind": "belt_elevator",
+      "label": "Belt elevator",
+      "pos": [
+        40,
+        -17
+      ]
+    },
+    {
+      "kind": "belt_water",
+      "label": "Water belt",
+      "pos": [
+        -44,
+        -41
+      ]
+    }
+  ]
+}

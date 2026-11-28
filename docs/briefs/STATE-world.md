@@ -1,22 +1,19 @@
-# STATE-world (feed-the-towers-world), 27 Nov 2026
+# STATE-world (feed-the-towers-world), 28 Nov 2026 evening
 
-Landed this stretch: FTT-315 fishing machine (belt circle sized to belt speed, commit eca0c8a8), FTT-339 gather-machine-motion (lumber camp crane and axe, mine nodding pick, no walking workers), garrison-bridge for FTT-311 (commits 6f93d752 and 118063eb). Nothing was run in Unity by me; shift-audit's builds show the scenes. Build 26 was green for liverows, fishingdip and lumbermachine.
-
-Gather machines (FTT-339): the look row words are maker "gather" and ownMotion true (OakMotion and WorkLayer skip them). Crane words: crane, craneRope, craneHook, craneReel, pullSeconds, treeHeight, ropeLong. Tap words: tapAxis, tapDelay. Piece words: pieceSeconds, hookDrop, mostHeld. Pieces reuse RodMade, RodOut and RodPlace in MakerPass.Rod.cs and end at the ItemOut belt place. Code: MakerPass.Gather.cs. Proof scenes lumbermachine and minemachine (Parade.GatherMachines.cs), setup proved first by sim-tests GatherMachineSetupTests. Lessons: the crane cycle must be shorter than the item interval; a feel-code look in BuildingLooks beats any oak model (CampLooks); the abbey has camps and mines of its own, so counters are per building id.
-
-Garrison bridge (FTT-311): Bridge/GarrisonFill.cs copies the barracks card from RenderSnapshot.BuildingCards into UiBuilding (garrisonLines, fishLastMinute, fishFeeds, garrisonAlive, garrisonToCome); alertRing comes from the row (UiGameBridge.cs); SetGarrisonWanted is mapped in RealSim.cs. Tests: GarrisonFillTests in make ui-check. Why note: docs/why/GarrisonFill.md (approved). The garrisonday card picture comes in the final build run, the lead attaches it.
+Landed lately: FTT-367 camp and mine smash once per item; FTT-372 the four refiners drawn as art2's one-belt-wide line models (<kind>_line, parts found by _<word>, tools with axis from MOVES, work point by the row word workZ) and a thing a refiner passes straight through (ItemArrived Other 1) rides from the back edge to the exit tile; FTT-401 the new camp and mine without a crane (axe and pick about their own x, up +110; the mine shows chunk, ore, load and heap of the node it works through the row words oreParts and oreOf, MakerPass.Ore.cs); FTT-405 no building hides a belt item (Hide, HideRiding, FollowSpots gone): a made thing rides to the HandoverTile over the handover time (MakerPass HandAt, HandWrapped keeps a thing at its tile once the rules' share moved to the next one), lands at the belt item's height; FTT-410 beltwatch builds its own base on the abbey, speed aware step limit (MakerPass.StepRate), planted jump per stretch, rules step test; FTT-384 the belt elevator drawn (WorldGame.Elevators.cs, why note docs/why/LiftLook.md, scene elevator); FTT-463 a storehouse shows only as many arrow tubs as it has front spots, the most plentiful kinds.
 
 OPEN
-- Two dark poles above the trees in the 1-rope-out-east picture of lumbermachine: not camp parts (no part over 4 m) and not the clear-view props; layer not found (looks like a ballista mast or flag poles). Note is on FTT-339.
-- Mine rock ore tint (mine_rock per ore): the glTF tint property is unknown.
-- The tree is not carried; only the crane rope reaches it.
-- Green disc under the hero in herofishing: with art and core.
-- FTT-246 blank heavy_runner icon, FTT-291 and FTT-292 frame times (older, see the board).
-- Owed: docs/flow.d2 and make flow for the new scenes and tools (lumbermachine, minemachine, GatherMachineSetupTests, GarrisonFill); make data-model for the new look words.
+- FTT-405 (his priority): belt pops at the belt_junction, the sawmill and the arrow tower in beltwatch (about 690 jumps of 0.3 m or more, all in the drawing; rules never move an item more than 0.6 m in a tick). The items sit on ramp belts at ground height 2.9 to 3.6. Next step: compare BeltRenderer.ItemTilt (per tile Tilt table) with the rules' ramp path of an item; look at the jump pictures in the release build logs (hollowtide-release/unity/Logs/beltwatch). Minemachine jump at the mine exit (1.2 to 1.7 m) is the same family.
+- FTT-384 elevator: the up line works in the elevator scene; the down line lays 0 elevators until core's downhill rule (FTT-462). The scene logs the rules' cliff edges and ticks (a paused game after the drag is restarted by the scene). Not done: sawmill _slab slide, combiner _tip_* choice, ore lumps slide and bin tip of the mine, fish rod ride proof (fishing is off).
+- FTT-372 refiners: the real picture of the four _line models in the game and the sawmillcut arm and wheel numbers (sawmillcut was green on 61b2e6d5).
+- Owed: docs/flow.d2 and make flow for the new scenes (beltwatch, elevator, GatherMachines) and tools; the scene lines of beltwatch and elevator sit in Parade.Registry.cs, move each into its own scene file when you next edit it (map's note).
+- Old: two dark poles in 1-rope-out-east, FTT-246 blank heavy_runner icon, FTT-291 and 292 frame times.
 
 Gotchas
-- Commit by explicit path, one owner per commit (the gate refuses mixed owners, for example Bridge plus UI Check files). A new non-partial shared class needs a docs/why note with shift-audit's yes first.
-- Never save under unity/ while shift-audit's build runs (they message done). Use make compile-light and make ui-compile only. Wait out .git/index.lock in a loop, never delete it.
-- B5b: no JToken in drawing code, read rows through LookTable. Anything an Editor-assembly file calls must be public.
-- Proof scenes: test setup in a rules test first, fixed accepted spots on the flat arena; no apostrophes in parade.sh rows.
-- sim/ comes only from core through a sync.
+- Commit by explicit path, one owner per commit; card key first. The facts golden for a by-path commit: bash docs/tools/architecture/facts_of_index.sh <your paths> (it writes and stages the golden), never world_facts.py --write alone (it reads other sessions' unfinished files).
+- A new non-partial shared class needs a docs/why note with shift-audit's yes first (LiftLook was one). B5b: no JToken in drawing code, read rows through LookTable.
+- Builds now compile a clean copy of a commit (FTT-451): only committed code reaches a proof or his game. Never leave uncommitted drawing code you have not proven; a half done change in the tree once failed his build.
+- Hold saves under unity/ only when shift-audit says a build is compiling; use make compile-light (waits while a build holds the lock).
+- Proof scenes: ask shift-audit for a run with the scenes named; read the logs in hollowtide-release/unity/Logs/parade. A scene that does not move (0 sim steps) or hangs may be a loaded Mac, rerun it alone before blaming a commit.
+- sim/ and Bridge/Sim come only from core through a sync, never edit. Use python3 for file edits (macOS sed -i fails). No apostrophes in parade.sh rows.
+- Art is splitting Looks.json, MakerPass.cs and LookTable.cs (FTT-413): stay off them until art says done.

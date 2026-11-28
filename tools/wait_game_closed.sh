@@ -4,13 +4,22 @@
 # Usage: tools/wait_game_closed.sh [max seconds, default 3600]
 # 26 Nov (FTT-089): make sim-test had no such wait. Matches the app's own program path (ps comm), as pass_side.sh does, so a
 # shell whose command line only mentions the name does not count.
+# 28 Nov (shift-audit): when his game was open, it must then stay closed for GAME_SETTLE seconds (60) before this returns. He
+# restarted his game, a queued proof run slipped into the few seconds between, took its build grant, and was stopped 6 s later.
 max="${1:-3600}"
+settle="${GAME_SETTLE:-60}"
 games() { ps -Ao pid=,comm= | awk '$2 ~ /Hollowtide(UI)?\.app\/Contents\/MacOS\/Hollowtide(UI)?$/'; }
 waited=0
-while [ -n "$(games)" ]; do
-  if [ "$waited" -ge "$max" ]; then echo "$(date +%H:%M:%S) his game is still open after $max s, giving up"; exit 1; fi
-  [ $((waited % 300)) -eq 0 ] && echo "$(date +%H:%M:%S) his game is open, waiting for it to close"
-  sleep 15; waited=$((waited + 15))
+while :; do
+  while [ -n "$(games)" ]; do
+    if [ "$waited" -ge "$max" ]; then echo "$(date +%H:%M:%S) his game is still open after $max s, giving up"; exit 1; fi
+    [ $((waited % 300)) -eq 0 ] && echo "$(date +%H:%M:%S) his game is open, waiting for it to close"
+    sleep 15; waited=$((waited + 15))
+  done
+  [ "$waited" -eq 0 ] && exit 0
+  # It was open: it must stay closed for the settle time, else wait again.
+  calm=0
+  while [ "$calm" -lt "$settle" ] && [ -z "$(games)" ]; do sleep 5; calm=$((calm + 5)); waited=$((waited + 5)); done
+  if [ "$calm" -ge "$settle" ]; then echo "$(date +%H:%M:%S) his game closed and stayed closed $settle s (waited $waited s)"; exit 0; fi
+  echo "$(date +%H:%M:%S) his game opened again within $settle s, waiting again"
 done
-[ "$waited" -gt 0 ] && echo "$(date +%H:%M:%S) his game closed after $waited s"
-exit 0

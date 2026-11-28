@@ -81,6 +81,20 @@ namespace Hollowtide.World
             yield return host.StartCoroutine(AskSim(sim => Lay(sim, downFrom, downTo, u3, s4), a => downLaid = a));
             Check("the up line is laid", upLaid != null && upLaid.StartsWith("laid"), upLaid ?? "no answer");
             Check("the down line is laid", downLaid != null && downLaid.StartsWith("laid"), downLaid ?? "no answer");
+            // Where each line meets a cliff in the rules' own grid (what the rules need to lay an elevator), and whether the game runs: the last red read 0 elevators with the game standing still.
+            if (runner.Sim is RealSim real2)
+            {
+                var g = real2.Sim.World.Grid; var line = new[] { ("up", upFrom, upTo), ("down", downFrom, downTo) };
+                foreach (var (name, a, b) in line)
+                {
+                    var step = (b - a).normalized * tile; int cliffs = 0, tiles = Mathf.RoundToInt((b - a).magnitude / tile);
+                    for (int k = 0; k < tiles; k++) { var c0 = a + step * k; var c1 = a + step * (k + 1); if (g.CliffBetween(g.CellOf(c0.x, c0.y), g.CellOf(c1.x, c1.y))) cliffs++; }
+                    Debug.Log($"parade {scene}: the {name} line from ({a.x:0.0}, {a.y:0.0}) to ({b.x:0.0}, {b.y:0.0}): {tiles} tiles, {cliffs} cliff edges in the rules' grid");
+                }
+            }
+            int tick0 = Cur.Tick; yield return new WaitForSeconds(2f);
+            Debug.Log($"parade {scene}: the game ran {Cur.Tick - tick0} ticks in two seconds, {Cur.ElevatorCount} elevators, {Cur.BeltCount} belt tiles");
+            if (Cur.Tick - tick0 < 5) Send(new SetSpeed { speed = 1 }, "the game was standing still: speed 1");
             yield return WaitFor(() => Cur.ElevatorCount >= 2, 15f);
             int ups = 0, downs = 0;
             for (int n = 0; n < Cur.ElevatorCount; n++) if (Cur.ElevatorUp[n]) ups++; else downs++;

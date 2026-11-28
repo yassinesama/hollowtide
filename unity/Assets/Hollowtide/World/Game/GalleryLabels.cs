@@ -13,7 +13,12 @@ namespace Hollowtide.World
         const float FrameMargin = 1.15f;      // the frame is this much wider than the bays' box
         const float MetresPerDistance = 1.0f; // camera distance per metre of the box's longer side
 
-        readonly List<(string text, Vector2 at, TextMesh mesh)> labels = new List<(string, Vector2, TextMesh)>();
+        // FTT-455 (his picture: the names were tiny white text, unreadable at the starting camera): each name stands on a dark plate and is kept
+        // PixelHeight tall on the screen whatever the camera distance, never smaller than it was drawn first.
+        const float PixelHeight = 26f, PlatePad = 0.25f;   // PlatePad: the plate's margin, in text heights
+
+        sealed class Label { public string text; public Vector2 at; public TextMesh mesh; public float lineHeight; public Transform plate; }
+        readonly List<Label> labels = new List<Label>();
         CameraRig rig;
         bool framed;
 
@@ -33,8 +38,9 @@ namespace Hollowtide.World
                 mesh.text = text; mesh.font = font; mesh.fontSize = 64; mesh.characterSize = 0.07f;
                 mesh.anchor = TextAnchor.LowerCenter; mesh.alignment = TextAlignment.Center;
                 mesh.color = new Color(1f, 0.95f, 0.75f);
-                go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
-                me.labels.Add((text, at, mesh));
+                var renderer = go.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = font.material;
+                me.labels.Add(new Label { text = text, at = at, mesh = mesh });
             }
         }
 
@@ -56,14 +62,40 @@ namespace Hollowtide.World
             return ((lo + hi) * 0.5f, Mathf.Max(size.x, size.y) * FrameMargin);
         }
 
+        // Once the text has a size: a dark plate behind it, a little wider and taller than the words. False while the size is still unknown.
+        static bool AddPlate(Label l)
+        {
+            var size = l.mesh.GetComponent<MeshRenderer>().localBounds.size;   // the text's own size before any scaling
+            if (size.y < 0.001f) return false;
+            float h = size.y;
+            l.lineHeight = h;
+            var plate = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Destroy(plate.GetComponent<Collider>());
+            plate.name = "gallery plate " + l.text;
+            plate.transform.SetParent(l.mesh.transform, false);
+            // The text is anchored at its lower middle, so the plate is centred half a height above the anchor, a hair behind the text.
+            plate.transform.localPosition = new Vector3(0f, h * 0.5f, 0.02f);
+            plate.transform.localScale = new Vector3(size.x + h * PlatePad * 2f, h * (1f + PlatePad * 2f), 1f);
+            var mat = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.05f, 0.05f, 0.07f, 0.85f), renderQueue = 2990 };
+            plate.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            l.plate = plate.transform;
+            return true;
+        }
+
         void LateUpdate()
         {
             var cam = Camera.main;
             if (cam == null) return;
-            foreach (var (_, at, mesh) in labels)
+            foreach (var l in labels)
             {
-                mesh.transform.position = WorldKit.ToWorld(at.x, at.y, LabelHeight);
-                mesh.transform.rotation = cam.transform.rotation;
+                if (l.plate == null && !AddPlate(l)) continue;   // the text's mesh is built a frame after it is made
+                var t = l.mesh.transform;
+                t.position = WorldKit.ToWorld(l.at.x, l.at.y, LabelHeight);
+                t.rotation = cam.transform.rotation;
+                // Metres one screen pixel spans at the label, then the scale that makes a line PixelHeight pixels tall (never below 1).
+                float metresPerPixel = cam.orthographic ? 2f * cam.orthographicSize / Screen.height
+                    : 2f * Vector3.Distance(cam.transform.position, t.position) * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / Screen.height;
+                t.localScale = Vector3.one * Mathf.Max(1f, PixelHeight * metresPerPixel / l.lineHeight);
             }
             if (!framed && rig != null) Frame();
         }

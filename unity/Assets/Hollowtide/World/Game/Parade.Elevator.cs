@@ -46,6 +46,10 @@ namespace Hollowtide.World
             if (s1 <= 0 || u1 <= 0 || s2 <= 0 || s3 <= 0 || u3 <= 0 || s4 <= 0) yield break;
             var upFrom = RealSim.SnapTile(OutsideEdge(q1, side)); var upTo = RealSim.SnapTile(OutsideEdge(p2, back));
             var downFrom = RealSim.SnapTile(OutsideEdge(q3, back)); var downTo = RealSim.SnapTile(OutsideEdge(p4, side));
+            // The buildings stand on whole metres (2 by 2), the cliff line on tile middles: each line is set on the cliff line's own column (or row), or it runs a tile beside the cliff and crosses none.
+            bool across = Mathf.Abs(way.x) > Mathf.Abs(way.y);
+            Vector2 OnLine(Vector2 p, Vector2 line) => across ? new Vector2(p.x, line.y) : new Vector2(line.x, p.y);
+            upFrom = OnLine(upFrom, foot); upTo = OnLine(upTo, foot); downFrom = OnLine(downFrom, f2); downTo = OnLine(downTo, f2);
 
             // 2. The ghost while dragging the up line (held, never released, then cancelled): nothing is laid.
             var hud = Object.FindFirstObjectByType<HollowtideUI>();

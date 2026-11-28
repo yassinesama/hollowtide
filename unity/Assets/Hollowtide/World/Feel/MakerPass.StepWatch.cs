@@ -61,7 +61,7 @@ namespace Hollowtide.World
                     if (best < float.MaxValue) StepMax = Mathf.Max(StepMax, Mathf.Min(best, 5f));
                     if (best >= limit && stepLogged++ < 30)
                         Debug.Log($"step jump: {stepNowTag[n]} at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}), {best:0.00} m from the nearest piece a frame before ({(near >= 0 ? stepPrevTag[near] : "none")}), frame {Time.frameCount}, {Time.unscaledDeltaTime * 1000f:0} ms");
-                    if (best >= limit) { StepJumps++; StepAt = p; StepWhere = $"a piece at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}) has nothing within {limit:0.00} m of it one frame before (nearest {best:0.00} m{(near >= 0 ? $", from ({stepPrev[near].x:0.00}, {stepPrev[near].y:0.00}, {stepPrev[near].z:0.00}) {stepPrevTag[near]}, this one {stepNowTag[n]}" : "")})"; }
+                    if (best >= limit) { StepJumps++; StepAt = p; StepWhere = $"a piece at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}) has nothing within {limit:0.00} m of it one frame before (nearest {best:0.00} m{(near >= 0 ? $", from ({stepPrev[near].x:0.00}, {stepPrev[near].y:0.00}, {stepPrev[near].z:0.00}) {stepPrevTag[near]}, this one {stepNowTag[n]}, ground {Ground.At(stepPrev[near].x, stepPrev[near].z):0.00} before and {Ground.At(p.x, p.z):0.00} now" : "")})"; }
                 }
             stepPrev.Clear(); stepPrev.AddRange(stepNow); stepNow.Clear();
             stepPrevTag.Clear(); stepPrevTag.AddRange(stepNowTag); stepNowTag.Clear();

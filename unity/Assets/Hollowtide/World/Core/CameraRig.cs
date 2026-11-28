@@ -54,11 +54,8 @@ namespace Hollowtide.World
             if (EdgePan && !NoEdgePan && Input.mousePresent && Input.touchCount == 0 && Application.isFocused && Screen.fullScreen)
             {
                 var m = Input.mousePosition;
-                if (m.x >= 0 && m.y >= 0 && m.x <= Screen.width && m.y <= Screen.height)
-                {
-                    if (m.x < 6) move.x -= 1; else if (m.x > Screen.width - 6) move.x += 1;
-                    if (m.y < 6) move.z -= 1; else if (m.y > Screen.height - 6) move.z += 1;
-                }
+                var edge = Hollowtide.UI.SideMath.EdgePan(m.x, m.y, Screen.width, Screen.height);   // FTT-471: one rule for the four edges
+                move.x += edge.x; move.z += edge.z;
             }
             if (move != Vector3.zero) Unlock();
             // H finds the hero: back to following him, and a jump there at once, even with a build tool in hand (11 Nov).

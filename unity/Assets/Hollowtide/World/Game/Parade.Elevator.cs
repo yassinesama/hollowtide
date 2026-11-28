@@ -14,6 +14,7 @@ namespace Hollowtide.World
     // Pictures: four sides at rest and four mid ride (front and back square to the cliff face), the ghost while dragging.
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_elevator = Scene("elevator", "maps/abbey", "proof", "-", "400", p => p.ElevatorScene());
         IEnumerator ElevatorScene()
         {
             string dir = ShotDir("elevator");
@@ -158,7 +159,7 @@ namespace Hollowtide.World
         {
             var pts = new List<Hollowtide.Core.Vec2> { new Hollowtide.Core.Vec2(from.x, from.y), new Hollowtide.Core.Vec2(to.x, to.y) };
             var r = sim.Apply(new Hollowtide.Game.PlaceBelt(pts) { PressedOn = pressedOn, ReleasedOn = releasedOn });
-            return r.Ok ? $"laid, {r.Elevators} elevator" : $"refused {r.Reason} from ({from.x}, {from.y}) to ({to.x}, {to.y})";
+            return r.Ok && r.LaidUpTo.HasValue ? $"cut short at ({r.LaidUpTo.Value.x:0.0}, {r.LaidUpTo.Value.y:0.0}): the rules lay a hand drawn line up to the tile before one they refuse" : r.Ok ? $"laid, {r.Elevators} elevator" : $"refused {r.Reason} from ({from.x}, {from.y}) to ({to.x}, {to.y})";
         }
 
         // 0 north (+y), 1 east, 2 south, 3 west, as OutsideEdge takes it.
@@ -205,6 +206,7 @@ namespace Hollowtide.World
             if (!grid.CliffBetween(grid.CellOf(foot.x, foot.y), grid.CellOf(up.x, up.y))) return false;
             float low = Ground.At(foot.x, foot.y), high = Ground.At(foot.x + way.x * tile, foot.y + way.y * tile);
             if (Mathf.Abs((high - low) / tile - 3f) > 0.1f) return false;
+            for (int k = -10; k <= 11; k++) { var t = foot + way * (k * tile); if (grid.tree[grid.CellOf(t.x, t.y)]) return false; }   // a tree on the column cuts a hand drawn line short (the rules lay it up to the tile before): the abbey has two on the column the scene first chose
             for (int k = 1; k <= 10; k++) { var p = foot - way * (k * tile); if (Mathf.Abs(Ground.At(p.x, p.y) - low) > 0.02f) return false; }
             for (int k = 2; k <= 10; k++) { var p = foot + way * (k * tile); if (Mathf.Abs(Ground.At(p.x, p.y) - high) > 0.02f) return false; }
             return true;

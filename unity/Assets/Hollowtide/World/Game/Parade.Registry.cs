@@ -32,8 +32,6 @@ namespace Hollowtide.World
 
         // Scenes whose function still sits in Parade.cs, or whose file another session was changing on 28 Nov. A line moves into its scene's own
         // file whenever its owner next works there (a name registered twice fails at once, on the first scene run). Nothing new is added here.
-        internal static readonly bool Scene_beltwatch = Scene("beltwatch", "maps/abbey", "proof", "-", "400", p => p.BeltWatchScene());
-        internal static readonly bool Scene_elevator = Scene("elevator", "maps/abbey", "proof", "-", "400", p => p.ElevatorScene());
         internal static readonly bool Scene_pile = Scene("pile", "maps/test-flat-arena", "proof", "-", "-", p => p.PileScene());
         internal static readonly bool Scene_pileiron = Scene("pileiron", "maps/test-flat-arena", "proof", "-", "-", p => p.PileIronScene());
         internal static readonly bool Scene_saveplay = Scene("saveplay", "maps/valley", "proof", "front", "300", p => p.SavePlayScene());

@@ -13,6 +13,7 @@ namespace Hollowtide.World
     // drawer left out (a hide spot), and prints where each failure is (the nearest building kind and belt tile) with a picture there. It runs in every proof build.
     public sealed partial class Parade
     {
+        internal static readonly bool Scene_beltwatch = Scene("beltwatch", "maps/abbey", "proof", "-", "400", p => p.BeltWatchScene());
         string BeltPlace(Vector3 at)
         {
             var c = Cur; int b = -1, t = -1; float bd = 4f * 4f, td = 1.5f * 1.5f;

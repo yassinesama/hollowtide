@@ -93,3 +93,10 @@ A second rules worker (sim/, sim-tests/) beside feed-the-towers-core. Same rules
 - The picture has no item ids: continuity is checked by matching ItemPrev to the old tick's places, and every old place must be some item's prev.
 - The frozen abbey has no pond, its stone nodes are "quarry", and belt_merge and belt_elevator are unknown kinds there.
 - The repo's commit-msg hook refuses AI attribution lines: plain messages.
+
+## Landed 28 Nov: FTT-432, the rules cut into parts (no rules change)
+- docs/design/rules-parts.json: 14 parts plus bots and shared; every file under sim/Core, sim/Game, sim/View and sim-tests once (test data folders once each, as shared). Made from file names by word rules, with a few overrides; the generator is not in the repo.
+- Sim.cs 369, World.cs 404, State.cs 225 lines. Part files are in sim/Game/Parts and sim/Core/Parts (the lead narrowed the card's touches to those folders, so they are new files, not the existing topic files).
+- The move was done by a script that reads whole members (comments above them included) and proves every source line lands in one output. Commits e99aa620 (State), 9bb98053 (Sim), aa1e8f68 (World).
+- B16 counts header lines of a new file: turn #nullable enable on where the moved code passes it, else the gate refuses a pure split.
+- The full suite on the shared tree had 17 red (MoneyMatrixTests, untracked, and TowerTierTests) from other sessions' unfinished files; on a worktree of HEAD plus only these files it was 1710 green.

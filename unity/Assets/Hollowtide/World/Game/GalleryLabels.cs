@@ -10,7 +10,8 @@ namespace Hollowtide.World
     public sealed class GalleryLabels : MonoBehaviour
     {
         const float LabelHeight = 4.5f;       // metres above the ground at the bay's middle
-        const float FrameMargin = 1.15f;      // the frame is this much wider than the bays' box
+        const float FrameMargin = 1.35f;      // the frame is this much wider than the bays' box (room for the last name beside the minimap)
+        const float LowerBy = 0.14f;          // the box sits this share of its side lower on the screen: the top strip and the Tonight panel cover the top
         const float MetresPerDistance = 1.0f; // camera distance per metre of the box's longer side
 
         // FTT-455 (his picture: the names were tiny white text, unreadable at the starting camera): each name stands on a dark plate and is kept
@@ -122,7 +123,7 @@ namespace Hollowtide.World
             float distance = side * MetresPerDistance;
             rig.MaxDistance = Mathf.Max(rig.MaxDistance, distance * 1.3f);
             rig.Bounds = new Rect(middle.x - side, middle.y - side, side * 2f, side * 2f);
-            rig.Jump(WorldKit.ToWorld(middle.x, middle.y), distance);
+            rig.Jump(WorldKit.ToWorld(middle.x, middle.y + side * LowerBy), distance);   // aiming further north puts the bays lower on the screen
         }
     }
 }

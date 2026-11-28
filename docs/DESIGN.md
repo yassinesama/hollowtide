@@ -1973,3 +1973,6 @@ His words while playing the tutorial: "Wtf is that shift + h, remove that, telep
 
 ### 28 Nov: camps and mines stand beside their resource, gather from afar (his call)
 His words while playing: "it should be able to be built next to trees, not on it now. Since it gathers from afar", and on the distance "a little more, like the old lumber jack had" (the old camp worked trees up to 8 tiles away). A lumber camp or mine may not cover a tree or rock; it gathers nodes of its kind within 8 tiles. Card gather-beside.
+
+### 28 Nov: tests and proof builds run while he plays (his call)
+His words: "Unblock by letting doing things in parallel to my game." Tests, the commit gate and proof builds no longer wait for his game to close. They stay muted, take no focus, go one heavy run at a time through the build lock, and never swap into his game while it is open.

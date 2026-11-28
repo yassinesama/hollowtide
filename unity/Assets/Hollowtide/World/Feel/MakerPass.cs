@@ -59,6 +59,7 @@ namespace Hollowtide.World
             public Transform Hang; public Quaternion HangRest; public float HookDrop;   // FTT-315: a part that keeps hanging straight down while its parent swings (a fishing line), and how far the hook hangs below it (row words "hangs", "hookDrop")
             public Vector3 TapAxis = Vector3.right; public float TapDelay;   // FTT-339: the axis the tapping part swings about and how long after the item it starts (row words "tapAxis", "tapDelay")
             public List<LaneTool> Lt;   // FTT-372: a laned refiner's tools in pairs (row "laneTools", MakerPass.Lanes.cs)
+            public List<OrePart> Ores; public string OreNode = "?";   // FTT-401, MakerPass.Ore.cs
             public float HandLast = -1f; public int HandWrapped; public Vector2 HandKeep; public bool HasKeep; public float Spot; public float HandShare = -1f, HandSeconds; public Vector2 HandTile; public Crane Cr; public int Node; public float PieceWait; public int HeldMax = MostHeld;   // PieceWait: seconds after the item is made before its drawn piece leaves the machine (row word "pieceSeconds", else the dip)
             //   // FTT-339: a gather machine's crane (row words "crane"...) and the node the rules say it works now
             public Choreo Fl;   // FTT-328: a whole cycle played from the rules' progress (the row's "choreo" block), null for a maker without one
@@ -204,6 +205,7 @@ namespace Hollowtide.World
             float spot = m.Spot, exit = m.Half * 2f;
             bool working = false;
             if (m.Fl != null) ChoreoLeave(m);
+            if (m.Ores != null) OreShow(m);
             // One queue a lane: an item stops at the spot, or Spacing behind the one ahead of it in its lane.
             ahead[0] = ahead[1] = ahead[2] = float.MaxValue;
             foreach (var p in m.Pieces)
@@ -284,6 +286,7 @@ namespace Hollowtide.World
             if (taps != null) { m.Tap = Oak.FindPart(m.Root, taps); if (m.Tap != null) { m.TapRest = m.Tap.localRotation; m.TapDegrees = LookTable.F(row, "tapDegrees", -35f); m.TapDelay = LookTable.F(row, "tapDelay", 0f); m.TapAxis = AxisOf(FeelKinds.Word(kind, "tapAxis")); m.TapUp = LookTable.F(row, "tapUp", 0f); m.TapDown = TapDownOf(LookTable.S(row, "tapDown")); } }
             CraneParts(m, kind);
             LaneParts(m, kind);
+            OreParts(m, kind);
             string hangs = FeelKinds.Word(kind, "hangs");
             if (hangs != null) { m.Hang = Oak.Find(m.Root, hangs); if (m.Hang != null) m.HangRest = Quaternion.Inverse(m.Root.rotation) * m.Hang.rotation; m.HookDrop = LookTable.F(row, "hookDrop", 0.6f); }
             if (m.Hang == null) m.HookDrop = LookTable.F(row, "hookDrop", 0f);   // a gather machine's chute: its piece starts this far below the machine's middle (negative: above)

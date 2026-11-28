@@ -77,7 +77,7 @@ namespace Hollowtide.World
             if (speed != 1) Send(new SetSpeed { speed = speed }, $"game speed x{speed}");
             var home = WorldKit.ToWorld(at.x, at.y, 1.0f);
             WatchFrom(home);
-            int made = 0, dry = 0, pulled = 0; Vector3 pulledFrom = default; int pulledNode = 0;
+            int made = 0, dry = 0, pulled = 0; Vector3 pulledFrom = default; int pulledNode = 0; bool moved = false;
             System.Action<int, string, Vector3> count = (b, item, p) => { if (b == id) made++; };
             System.Action<int, string, Vector3, int> emptied = (node, item, p, by) => { if (by == id) dry++; };
             System.Action<int, int, Vector3, Vector3> pull = (node, by, from, to) => { if (by == id) { pulled++; pulledFrom = from; pulledNode = node; } };
@@ -92,21 +92,17 @@ namespace Hollowtide.World
             Time.timeScale = 1f;
             if (crane)
             {
-                // The tree runs out (the woods row holds 40 wood), then the hook comes for the next full one.
+                // The tree runs out (the woods row holds 40 wood), then (rules 151) the camp works the next full tree beside it: the node it works changes.
+                int workedBefore = WorkNodeOf(id);
                 yield return WaitFor(() => dry >= 1, 240f);
                 Time.timeScale = 0f;
                 yield return PhotoAround(dir, "2-tree-empty", home, 6f);
                 WatchFrom(home);
                 Time.timeScale = 1f;
-                yield return WaitFor(() => pulled >= 1 && MakerPass.RopeFlying, 60f);
+                yield return WaitFor(() => { int n = WorkNodeOf(id); return n > 0 && n != workedBefore; }, 90f);
+                moved = WorkNodeOf(id) != workedBefore && WorkNodeOf(id) > 0;
                 Time.timeScale = 0f;
-                var aim = Vector3.Lerp(home, pulledFrom, 0.5f) + Vector3.up * 1.4f;
-                yield return PhotoAround(dir, "3-hook-out", aim, 9f, 40f);
-                WatchFrom(home);
-                Time.timeScale = 1f;
-                yield return WaitFor(() => !WorldGame.TreeRides.ContainsKey(pulledNode) && !MakerPass.RopeFlying, 60f);
-                Time.timeScale = 0f;
-                yield return PhotoAround(dir, "4-tree-set", home, 6f);
+                yield return PhotoAround(dir, "3-next-tree", home, 6f);
                 WatchFrom(home);
                 Time.timeScale = 1f;
             }
@@ -119,11 +115,17 @@ namespace Hollowtide.World
             FeelHooks.BuildingProduced -= count; FeelHooks.NodeDry -= emptied; FeelHooks.NodePulled -= pull;
             int hits = (MakerPass.HitsBy.TryGetValue(id, out int h1) ? h1 : 0) - hitsBefore, pulls = (MakerPass.PullsBy.TryGetValue(id, out int p1) ? p1 : 0) - pullsBefore;
             Check("one smash for each item the rules gathered, counted from the game's own events", made >= 8 && hits == made, $"{made} items, {hits} hits");
-            if (crane) Check("one hook pull for each tree the rules pulled, and each pulled tree was an emptied one (the rules' NodePulled and NodeDry)", pulled >= 1 && pulls == pulled && dry >= pulled && dry - pulled <= 1, $"{dry} trees emptied, {pulled} pulled by the rules, {pulls} hook pulls drawn");
-            if (crane) Check("each hook pull reaches the tree it pulls (the drawn rope end gets within a metre of the hook point 1.8 m up the trunk)", MakerPass.RopePullsDone >= 1 && MakerPass.RopeWorst < 1f, $"{MakerPass.RopePullsDone} pulls, worst approach {MakerPass.RopeWorst:0.00} m");
+            if (crane) Check("when its tree is empty the camp works the next full tree beside it (the rules' node it works changes, no hook)", dry >= 1 && moved, $"{dry} trees emptied, camp moved on: {moved}");
             Check("no worker walks to the trees or rocks", WorkLayer.WorkersShown == 0, $"{WorkLayer.WorkersShown} workers drawn");
             if (speed != 1) Send(new SetSpeed { speed = 1 }, "normal speed");
             Check("nothing jumps between frames (under a quarter tile)", MakerPass.StepJumps == 0, $"{MakerPass.StepJumps} jumps, largest step {MakerPass.StepMax:0.00} m {MakerPass.StepWhere}");
+        }
+
+        // The node a building works now (the picture's BuildingWorkNode), 0 for none.
+        int WorkNodeOf(int building)
+        {
+            for (int i = 0; i < Cur.BuildingCount; i++) if (Cur.BuildingId[i] == building) return Cur.BuildingWorkNode[i];
+            return 0;
         }
 
         // A building placed and stood at once, or refused at once (its verdict says why): id -1 when it did not stand.

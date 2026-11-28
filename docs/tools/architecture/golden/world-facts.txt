@@ -102,6 +102,7 @@ unity/Assets/Hollowtide/World/Game/WorldGame.Shock.cs: arcs x1, body x1, burst x
 unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs: arm_l x3, arm_r x4, forearm_l x1, forearm_r x1, mace x1, shin_l x2, shin_r x2, staff x1, thigh_l x2, thigh_r x2, torso x5
 unity/Assets/Hollowtide/World/Feel/MakerPass.Choreo.cs: choreo x1
 unity/Assets/Hollowtide/World/Feel/MakerPass.Lanes.cs: laneTools x1
+unity/Assets/Hollowtide/World/Feel/MakerPass.Ore.cs: oreOf x2
 unity/Assets/Hollowtide/World/Feel/StoreLooks.cs: shaft x1, tip x1, tub x3
 unity/Assets/Hollowtide/World/Feel/TowerFlash.cs: arrow x1, flame x1, frost x1, holy x1, rock x1, spark x1
 unity/Assets/Hollowtide/World/Editor/IconRender.cs: belt x1, color x1, cycle x2, hub x1, icon x1, iconStack x1, material x1, model x1, part x1, plank_fence x1, portrait x1, poses x2, retired x2, saw_bench x1, size x2, stump x1, tiers x1, tint x1, unload_bench x1, walls x1, wheel_bench x1
@@ -1063,9 +1064,9 @@ buildings harpoon_pier: {"crew": "harpoon", "oak": "harpoon_pier"}
 buildings hearthfire: {"fire": true, "made": "fire", "model": "hearthfire", "plain": true, "tiles": 2}
 buildings holy_tower: {"flash": "holy", "hex": "building_tower_B_yellow", "interval": 2, "oak": "holy_tower", "still": true, "tower": "holy", "wooden": true}
 buildings kiln: {"fireGlow": true, "hex": "building_home_A_blue", "maker": "kiln", "oak": "kiln", "smoke": true}
-buildings lumber_camp: {"crane": "lumber_camp_turn", "craneHook": "lumber_camp_hook", "craneReel": "lumber_camp_reel", "craneRope": "lumber_camp_rope", "dipSeconds": 0.9, "gather": "wood", "hookDrop": -0.7, "made": "stump", "maker": "gather", "mostHeld": 5, "oak": "lumber_camp", "ownMotion": true, "pieceSeconds": 0.3, "pullSeconds": 3.0, "ropeLong": 0.45, "tapAxis": "z", "tapUp": -110, "taps": "lumber_camp_axe"}
+buildings lumber_camp: {"dipSeconds": 0.9, "gather": "wood", "hangs": "lumber_camp_slide", "made": "stump", "maker": "gather", "mostHeld": 5, "oak": "lumber_camp", "ownMotion": true, "pieceSeconds": 0.3, "tapAxis": "x", "tapUp": 110, "taps": "lumber_camp_axe"}
 buildings mason: {"dipSeconds": 0.4, "laneTools": {"scroll": "tread:0.9", "slide": "stamp:-0.3:y", "spin": "grind:240:y", "swing": "rocker:36:z"}, "made": "wheel_bench", "maker": "wheel", "oak": "mason_line", "workZ": 0.1}
-buildings mine: {"dipSeconds": 0.6, "gather": "ore", "hookDrop": -0.5, "maker": "gather", "mostHeld": 5, "oak": "mine", "ownMotion": true, "pieceSeconds": 0.3, "tapAxis": "z", "tapDown": "11,7,0", "tapUp": 75, "taps": "mine_hammer"}
+buildings mine: {"dipSeconds": 0.6, "gather": "ore", "hangs": "mine_bin", "maker": "gather", "mostHeld": 5, "oak": "mine", "oreOf": {"coal": "coal", "copper": "copper", "iron": "iron_ore", "quarry": "stone", "silver": "silver"}, "oreParts": "mine_chunk,mine_ore,mine_load,mine_heap", "ownMotion": true, "pieceSeconds": 0.3, "tapAxis": "x", "tapDown": "11,7,0", "tapUp": 110, "taps": "mine_hammer"}
 buildings outpost: {"hex": "tent", "made": "fenced_tent", "oak": "outpost"}
 buildings point_maker: {"iconBadge": "item_stone_point"}
 buildings pot_maker: {"hex": "building_tavern_blue", "oak": "pot_maker", "smoke": true}

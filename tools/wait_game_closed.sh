@@ -4,11 +4,11 @@
 # Usage: tools/wait_game_closed.sh [max seconds, default 3600]
 # 26 Nov (FTT-089): make sim-test had no such wait. Matches the app's own program path (ps comm), as pass_side.sh does, so a
 # shell whose command line only mentions the name does not count.
-# 28 Nov (shift-audit): when his game was open, it must then stay closed for GAME_SETTLE seconds (60) before this returns. He
-# restarted his game, a queued proof run slipped into the few seconds between, took its build grant, and was stopped 6 s later.
+# 28 Nov (shift-audit): when his game was open, it must then stay closed for GAME_SETTLE seconds (60) before this returns, so a
+# restart of his game is not taken for the end of his session. Our own proof app in unity/build/mac-side is never his game.
 max="${1:-3600}"
 settle="${GAME_SETTLE:-60}"
-games() { ps -Ao pid=,comm= | awk '$2 ~ /Hollowtide(UI)?\.app\/Contents\/MacOS\/Hollowtide(UI)?$/'; }
+games() { ps -Ao pid=,comm= | awk '$2 ~ /Hollowtide(UI)?\.app\/Contents\/MacOS\/Hollowtide(UI)?$/ && $2 !~ /\/unity\/build\/mac-side\//'; }
 waited=0
 while :; do
   while [ -n "$(games)" ]; do

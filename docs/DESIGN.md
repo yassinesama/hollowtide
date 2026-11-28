@@ -1955,3 +1955,6 @@ His words: "forget the fish for now, you can turn it off from the choice of buil
 
 ### 28 Nov: laptop web only (his call)
 His words: "Forget about iPhone game. Only make sure works for laptop. And optimised for web playing." Later he added: "no need to remove the iPhone part, just turn it off. We might want it working on phone too later." So the phone check, touch mode and home screen app stay in the code, switched off; a laptop Chrome check takes the phone check's place; the web build is measured and tuned for laptop play.
+
+### 28 Nov: slow tests with no catch turned off (his call)
+From the commit history, these long tests show no sign of ever catching a bug, so they are turned off (kept in the code, out of the normal run, a hand target runs them): the film read-back test, the rift mother test, the content range test, the two-night save and resume test, the canyon walk test, the bot family test. Night 10 crowd, the save generations and cliff placing tests stay: they caught bugs. Card FTT-434; the failure history (FTT-449) decides the next ones.

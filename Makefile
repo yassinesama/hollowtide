@@ -359,7 +359,9 @@ tested_trx = d=$$($(RECORD_TESTS) dir); $(2); rc=$$?; $(RECORD_TESTS) trx "$$d" 
 
 # The fast set, before every sim commit (about 1 min 20 s): everything but the tests marked speed=slow.
 sim-fast:
-	@$(call tested_trx,rules tests fast (make sim-fast),$(LOCK_ONLY) $(GUARD) caffeinate -i $(DOTNET) test sim-tests $(TRX_TO) --filter "speed!=slow")
+	@h=$$($(TESTS_STAMP) sim tree-hash); \
+	$(call tested_trx,rules tests fast (make sim-fast),$(LOCK_ONLY) $(GUARD) caffeinate -i $(DOTNET) test sim-tests $(TRX_TO) --filter "speed!=slow") || exit 1; \
+	$(call stamp_if_same,sim,$$h,sim sim-tests content)
 
 # The content gate (19 Nov, shift-audit): the rules tests read a frozen copy of the content, so this runs the same tests on the LIVE
 # content folder. Content runs it before landing a change to rows or maps; a red here is the content's, not the code's.
@@ -369,7 +371,9 @@ sim-on-live-content:
 
 # shift-ui's plain dotnet checks (no Unity, no build): every building's ghost arrows against the sim's sockets.
 ui-check:
-	@$(call tested_trx,screen tests (make ui-check),$(DOTNET) test "unity/Assets/Hollowtide/UI/Check~/Hollowtide.UI.Check.csproj" $(TRX_TO))
+	@h=$$($(TESTS_STAMP) ui tree-hash); \
+	$(call tested_trx,screen tests (make ui-check),$(DOTNET) test "unity/Assets/Hollowtide/UI/Check~/Hollowtide.UI.Check.csproj" $(TRX_TO)) || exit 1; \
+	$(call stamp_if_same,ui,$$h,UI and Bridge and sim and content)
 
 # shift-ui's compile of UI/Scripts and UI/Test against Unity's dlls (no Unity run, about 30 s): run before every "ready for a cycle".
 ui-compile:
@@ -500,6 +504,10 @@ bots-guard:
 # file of tools/headless, sim and content, when none changed during the run (docs/tools/architecture/bots_stamp.sh). The commit gate
 # lets a commit whose own files hash the same through with no run and no lock: test first, then commit.
 BOTS_STAMP := bash docs/tools/architecture/bots_stamp.sh
+# The one test stamp for every area (FTT-448): ui-check and sim-fast leave one too when they pass, so the commit gate lets a commit of
+# exactly those files through with no run. stamp_if_same <area>,<hash before the run>,<folders in words>.
+TESTS_STAMP := bash docs/tools/architecture/tests_stamp.sh
+stamp_if_same = if [ "$$($(TESTS_STAMP) $(1) tree-hash)" = "$(2)" ]; then $(TESTS_STAMP) $(1) write $(2) "make on the folder" && echo "$(1) stamp: $(2) written; a commit of exactly these files ($(3) as in the folder now) passes the gate with no run"; else echo "$(1) stamp: not written, a file of $(3) changed during the run"; fi
 bots-test:
 	@h=$$($(BOTS_STAMP) tree-hash); \
 	$(MAKE) --no-print-directory bots-build || exit 1; \

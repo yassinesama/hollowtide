@@ -32,14 +32,15 @@ namespace Hollowtide.World
             public float Rise, Stretch, Phase, WheelTurn;
             public bool Up;
             public readonly List<float> Rides = new List<float>(), LastRides = new List<float>();
+            public readonly List<float> RidesDrawn = new List<float>();   // the places the riders are DRAWN at (the smoothed ride), what the plates follow; Rides is the rules' own, for the counts
+            public Material Tread; public float TreadPhase;   // FTT-384: one tread material for each elevator, so each scrolls its own way
         }
 
         readonly Dictionary<int, LiftLook> liftLooks = new Dictionary<int, LiftLook>();
         readonly HashSet<int> liftSeen = new HashSet<int>();
         readonly List<int> liftGone = new List<int>();
         InstancedBatch[] plateBatches, liftItems;
-        Material plateMat, liftTread;
-        float liftTreadPhase;
+        Material plateMat;
 
         // For the scenes: elevators drawn, plates drawn, things riding in the rules' picture and things this pass drew on their way, things
         // that came onto an elevator and that left one since the run began, the elevators drawn with no tower model (a missing file), and
@@ -78,16 +79,13 @@ namespace Hollowtide.World
             float tile = RenderSnapshot.TileSize;
             float speed = belts.Speed * cur.BeltSpeedScale / u;       // in the frame's units a second
             float spacing = BeltSpacing() / u;
-            liftTread ??= Oak.Tread();
-            liftTreadPhase = Mathf.Repeat(liftTreadPhase - WorldKit.GameDt * belts.Speed * cur.BeltSpeedScale / tile, 1f);
-            liftTread.SetTextureOffset("_BaseMap", new Vector2(0f, liftTreadPhase));
             EnsurePlateBatches(files);
             foreach (var b in plateBatches) b?.Clear();
             for (int n = 0; n < cur.ElevatorCount; n++)
             {
                 int id = cur.ElevatorId[n];
                 liftSeen.Add(id);
-                if (!liftLooks.TryGetValue(id, out var look)) liftLooks[id] = look = new LiftLook();
+                if (!liftLooks.TryGetValue(id, out var look)) { liftLooks[id] = look = new LiftLook(); look.Tread = Oak.Tread(); }
                 var foot = new Vector2(cur.ElevatorFootX[n], cur.ElevatorFootY[n]);
                 var top = new Vector2(cur.ElevatorTopX[n], cur.ElevatorTopY[n]);
                 float rise = (Ground.At(top.x, top.y) - Ground.At(foot.x, foot.y)) / u;
@@ -104,10 +102,12 @@ namespace Hollowtide.World
                 bool still = BeltStoppedById(cur, cur.ElevatorId[n]) || BeltStoppedById(cur, cur.ElevatorTailId[n]);
                 float step = still ? 0f : speed * WorldKit.GameDt * (look.Up ? 1f : -1f);
                 look.Phase += step;
+                look.TreadPhase = Mathf.Repeat(look.TreadPhase - (still ? 0f : (look.Up ? 1f : -1f)) * WorldKit.GameDt * belts.Speed * cur.BeltSpeedScale / tile, 1f);   // the tread scrolls the way its own plates go, and rests when they rest
+                look.Tread.SetTextureOffset("_BaseMap", new Vector2(0f, look.TreadPhase));
                 look.WheelTurn += step / LiftR * Mathf.Rad2Deg;
                 if (look.FootWheel != null) look.FootWheel.localRotation = look.FootWheelRest * Quaternion.Euler(-look.WheelTurn, 0f, 0f);   // about x, from art's rest
                 if (look.HeadWheel != null) look.HeadWheel.localRotation = look.HeadWheelRest * Quaternion.Euler(-look.WheelTurn, 0f, 0f);
-                look.Rides.Clear();
+                look.Rides.Clear(); look.RidesDrawn.Clear();
                 ElevatorsDrawn++;
                 // The seam: the path's two ends against the middle of the two outer tile edges, in metres.
                 var inEdge = WorldKit.ToWorld(foot.x - way.x / way.magnitude * tile * 0.5f, foot.y - way.y / way.magnitude * tile * 0.5f, LiftTop * u);
@@ -127,7 +127,7 @@ namespace Hollowtide.World
             foreach (var b in liftItems) b?.Draw();
             liftGone.Clear();
             foreach (var kv in liftLooks) if (!liftSeen.Contains(kv.Key)) liftGone.Add(kv.Key);
-            foreach (int id in liftGone) { if (liftLooks[id].Root != null) Destroy(liftLooks[id].Root.gameObject); liftLooks.Remove(id); }
+            foreach (int id in liftGone) { if (liftLooks[id].Root != null) Destroy(liftLooks[id].Root.gameObject); if (liftLooks[id].Tread != null) Destroy(liftLooks[id].Tread); liftLooks.Remove(id); }
         }
 
         // The belt's spacing (content's belt row), set where the belt's speed is set (WorldGame.cs, from the catalog).
@@ -151,7 +151,7 @@ namespace Hollowtide.World
             if (files == null) return;
             GameObject Part(string file, Vector3 at, float tall)
             {
-                var go = Oak.Make(look.Root, StepFile(file, tier), liftTread) ?? Oak.Make(look.Root, file, liftTread);   // a step with no file: the wood one
+                var go = Oak.Make(look.Root, StepFile(file, tier), look.Tread) ?? Oak.Make(look.Root, file, look.Tread);   // a step with no file: the wood one
                 if (go == null) return null;
                 go.transform.localPosition = at; go.transform.localScale = new Vector3(1f, tall, 1f);
                 return go;
@@ -258,7 +258,7 @@ namespace Hollowtide.World
                 bool onLead = ride * total < 1f + cur.ElevatorRise[n];
                 float late = (1f - alpha) * moved2d * (onLead ? 1f + cur.ElevatorRise[n] : 1f) / total;
                 float r = ride - late;                                   // may go below 0: still on the belt before, drawn in line
-                look.Rides.Add(ride);
+                look.Rides.Add(ride); look.RidesDrawn.Add(r);
                 float len = PathLength(rise);
                 float d = look.Up ? r * len : (1f - r) * len;
                 var p = look.Root.TransformPoint(PathPoint(d, rise));
@@ -299,7 +299,7 @@ namespace Hollowtide.World
             float rise = look.Rise, len = PathLength(rise);
             float up = Mathf.Max(0f, rise - LiftR), loop = 2f * up + 2f * Mathf.PI * LiftR;
             carryAt.Clear();
-            foreach (float ride in look.Rides)
+            foreach (float ride in look.RidesDrawn)
             {
                 float d = look.Up ? ride * len : (1f - ride) * len;
                 if (!OnPlate(d, rise)) continue;

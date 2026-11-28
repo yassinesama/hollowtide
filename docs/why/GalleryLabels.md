@@ -6,4 +6,4 @@
 4. Who plugs in: WorldGame calls GalleryLabels.For once per run with the map name and the camera rig; any map file with a "gallery" list gets it, no kind or map is named in code.
 5. Check: sim-tests GalleryMapTests reads the typed Gallery list; a map with no list draws nothing; the B5b count (JSON parsed by hand in drawing code) stays at its ceiling.
 
-Approved: shift-audit, <date>
+Approved: shift-audit, 28 Nov 2026 (FTT-424: one small component for a map's "gallery" list, read from the rules' typed MapRow through ContentSource.Map; no second reader of the map file, no map or kind named in code)

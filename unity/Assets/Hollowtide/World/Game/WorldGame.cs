@@ -651,6 +651,7 @@ namespace Hollowtide.World
             planks.Color = new Color(0.55f, 0.36f, 0.2f, 1f); planks.Size = 0.22f; planks.Reach = 1.6f; planks.Fall = 0.8f; planks.Life = 0.7f;
             marks = Add<GroundMarks>("ground marks");
             guide = new GuideMarks(transform);   // the guided start's place and thing (12 Nov)
+            GalleryLabels.For(gameObject, runner.MapName, rig);   // FTT-424: a map with a "gallery" list shows each bay's name and opens framed on all of them
             siteBars = Add<SiteBars>("site bars");
             if (crowd != null) crowd.Marks = marks;
             units.Marks = marks;   // after marks exists (13 Nov: set before it, units had none, so no burning flames)

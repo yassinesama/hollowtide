@@ -452,6 +452,14 @@ namespace Hollowtide.Game
         public string MenuLine;
         public bool InMenu = true;
         public float MenuOrder = 100f;
+        /// <summary>One bay of a review gallery map: the building kind standing there, the player's name for it (the label to draw over it) and its middle in map metres.</summary>
+        public readonly struct GalleryBay
+        {
+            public readonly string Kind, Label; public readonly float X, Y;
+            public GalleryBay(string kind, string label, float x, float y) { Kind = kind; Label = label; X = x; Y = y; }
+        }
+        /// <summary>FTT-424: the bays a review map lists under "gallery", for the screens to label; empty on every other map.</summary>
+        public readonly List<GalleryBay> Gallery = new List<GalleryBay>();
 
         public static readonly float DefaultPlateauHeight = Hollowtide.Core.Grid.DefaultLevelHeight;   // one number: the rules grid's
         static readonly string NoName = new MapData().Name;
@@ -463,6 +471,9 @@ namespace Hollowtide.Game
             if (m.Raw?["plateaus"] is JArray plateaus)
                 foreach (var p in plateaus) r.PlateauHeights.Add(p is JObject po ? J.F(po, "height", DefaultPlateauHeight) : DefaultPlateauHeight);
             foreach (var n in m.Nodes) if (n.Tree != null && n.Name != null) (r.NodeTree ??= new Dictionary<string, string>())[n.Name] = n.Tree;   // 23 Nov: read once, by MapData
+            if (m.Raw?["gallery"] is JArray bays)
+                foreach (var bay in bays)
+                    if (bay is JObject bo && bo["pos"] is JArray at && at.Count >= 2) r.Gallery.Add(new GalleryBay(J.S(bo, "kind") ?? "", J.S(bo, "label") ?? J.S(bo, "kind") ?? "", (float)at[0], (float)at[1]));
             if (m.Raw is JObject raw) { r.MenuLine = J.S(raw, "menuLine"); r.InMenu = J.B(raw, "menu", true); r.MenuOrder = J.F(raw, "menuOrder", 100f); }
             return r;
         }

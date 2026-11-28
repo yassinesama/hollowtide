@@ -23,6 +23,20 @@ namespace Hollowtide.Sim.Tests.Game
               ""belts"": [ [ [0.5, 8.5], [0.5, -4.5] ] ] } }";
 
         [Fact]
+        public void The_maps_gallery_list_comes_typed_in_its_row_for_the_screens_labels()   // FTT-424
+        {
+            string json = OneBay.Replace("\"prebuilt\":", "\"gallery\": [ { \"kind\": \"lumber_camp\", \"label\": \"Lumber camp\", \"pos\": [-44, 31] }, { \"kind\": \"mine\", \"label\": \"Mine\", \"pos\": [-32.5, 7] } ], \"prebuilt\":");
+            var row = MapRow.Of(MapData.FromJson(json, "maps/test-gallery-bay"));
+            Assert.Equal(2, row.Gallery.Count);
+            Assert.Equal("lumber_camp", row.Gallery[0].Kind);
+            Assert.Equal("Lumber camp", row.Gallery[0].Label);
+            Assert.Equal(-44f, row.Gallery[0].X);
+            Assert.Equal(31f, row.Gallery[0].Y);
+            Assert.Equal(-32.5f, row.Gallery[1].X);
+            Assert.Empty(MapRow.Of(MapData.FromJson(OneBay, "maps/test-gallery-bay")).Gallery);
+        }
+
+        [Fact]
         public void A_bay_of_a_camp_a_belt_and_a_storehouse_stands_and_delivers_on_any_content()
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true }, map: MapData.FromJson(OneBay, "maps/test-gallery-bay"));

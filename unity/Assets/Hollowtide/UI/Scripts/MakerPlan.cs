@@ -18,6 +18,25 @@ namespace Hollowtide.UI
         public static (bool itemIcon, string text) StoreCounter(string item, int count, int max) =>
             (item != null, Math.Max(0, count) + (max > 0 ? " / " + max : ""));
 
+        // FTT-455 (his picture of the gallery: the big "22 / 60" boxes covered the stores beside and behind): a store's counter is drawn at the
+        // biggest size that lies over no OTHER building. A building is its upright line on the screen, from its foot to its top. The label
+        // stands on bottom and is width wide and height tall at scale 1; the sizes are tried big first, then smaller, and never below the last.
+        public static readonly float[] StoreLabelSteps = { 1.7f, 1.35f, 1f, 0.75f };
+
+        public static float StoreLabelScale(int selfId, float cx, float bottom, float width, float height, IList<(int id, float x, float foot, float top)> others)
+        {
+            foreach (var scale in StoreLabelSteps)
+            {
+                float half = width * scale * 0.5f, top = bottom + height * scale;
+                bool covers = false;
+                if (others != null)
+                    foreach (var o in others)
+                        if (o.id != selfId && o.x >= cx - half && o.x <= cx + half && Math.Max(o.foot, bottom) <= Math.Min(o.top, top)) { covers = true; break; }
+                if (!covers) return scale;
+            }
+            return StoreLabelSteps[StoreLabelSteps.Length - 1];
+        }
+
         // A stock at its cap is full (drawn amber: the belt backs up there).
         public static bool Full(int count, int cap) => cap > 0 && count >= cap;
 

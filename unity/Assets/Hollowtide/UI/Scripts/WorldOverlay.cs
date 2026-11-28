@@ -287,6 +287,7 @@ namespace Hollowtide.UI
             counters.Begin(); bars.Begin(); waves.Begin(); alarms.Begin(); floatLabels.Begin(); warnings.Begin(); locks.Begin();
             if (cam == null) { End(); return; }
             bool night = s.clock.phase == UiPhase.Night;
+            FillBodies(s);
             foreach (var b in s.buildings) BuildingLabels(s, b, night);
             BeltRuinLabels(s);
             HealthBars(s);
@@ -381,7 +382,19 @@ namespace Hollowtide.UI
         }
 
         // The counter over a building: what that store itself holds (its one kind), else what its hoppers hold, the ammo fired last kept bright.
-        const float StoreLabelScale = 1.7f;
+        // Each building's upright line on the canvas this frame (foot to top), for the store counters to keep clear of.
+        readonly List<(int id, float x, float foot, float top)> bodies = new List<(int, float, float, float)>();
+        void FillBodies(UiState s)
+        {
+            bodies.Clear();
+            foreach (var b in s.buildings)
+            {
+                if (b.wrecked) continue;
+                var row = catalog.Row(b.kind);
+                if (!ToCanvas(Ghost.Ground(b.pos, 0f), out var foot, 400f) || !ToCanvas(Ghost.Ground(b.pos, (row != null ? row.height : 2f) + 0.4f), out var top, 400f)) continue;
+                bodies.Add((b.id, foot.x, foot.y, top.y));
+            }
+        }
         void CounterOver(UiState s, UiBuilding b, BarRow row, Vector2 cp)
         {
             var c = counters.Take();
@@ -390,8 +403,10 @@ namespace Hollowtide.UI
             c.icon.rectTransform.localScale = Vector3.one;
             for (int k = 0; k < 2; k++) c.icons2[k].rectTransform.localScale = Vector3.one;
             // A store's label is the big obvious one (his words, 26 Nov): its own "72 / 150" with its kind's icon, drawn 1.7 times the size.
+            // FTT-455: a store's counter shrinks until it lies over no other building (MakerPlan.StoreLabelScale).
+            float storeScale = row.showsPile ? MakerPlan.StoreLabelScale(b.id, cp.x, cp.y + 8f, 86f, 20f, bodies) : 1f;
             c.rect.sizeDelta = row.showsPile ? new Vector2(86, 20) : new Vector2(58 + extra * 58, 20);
-            c.rect.localScale = row.showsPile ? new Vector3(StoreLabelScale, StoreLabelScale, 1f) : Vector3.one;
+            c.rect.localScale = row.showsPile ? new Vector3(storeScale, storeScale, 1f) : Vector3.one;
             c.text.rectTransform.sizeDelta = new Vector2(row.showsPile ? 64 : 38, 0);
             for (int k = 0; k < 2; k++)
             {
@@ -407,7 +422,7 @@ namespace Hollowtide.UI
                     var w = warnings.Take();
                     w.text.text = line;
                     w.rect.sizeDelta = new Vector2(w.text.preferredWidth + 34, 22);
-                    w.rect.anchoredPosition = cp + new Vector2(0, 8 + 20 * StoreLabelScale + 8);   // above the big store label
+                    w.rect.anchoredPosition = cp + new Vector2(0, 8 + 20 * storeScale + 8);   // above the store label
                 }
             }
             if (row.showsPile)

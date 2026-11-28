@@ -35,7 +35,10 @@ def standing(m):
     kinds = {b["kind"] for b in m.get("prebuilt", {}).get("buildings", [])}
     kinds |= {w["kind"] for w in m.get("prebuilt", {}).get("walls", [])}
     kinds |= {"belt"} if m.get("prebuilt", {}).get("belts") else set()
-    return kinds | {g["kind"] for g in m.get("gallery", [])}
+    # The four that are not a building on flat ground stand on their own ground: a trap row, a pond, a cliff step, a crossing belt.
+    pre = m.get("prebuilt", {})
+    feature = {"trap row": bool(pre.get("traps")), "pond": bool(m.get("water")), "cliff step": bool(m.get("plateaus")), "crossing belt": len(pre.get("belts", [])) > 1}
+    return kinds | {g["kind"] for g in m.get("gallery", []) if feature.get(g.get("ground"))}
 
 
 class Gallery(unittest.TestCase):

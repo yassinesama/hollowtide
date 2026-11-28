@@ -105,6 +105,40 @@ def belt_lab():
     return m
 
 
+GROUND = ("stake_trap", "belt_bridge", "belt_elevator", "belt_water")
+
+
+def ground(m, kind, x, y, i, entry):
+    """FTT-419: the four things that are not a building on flat ground get their ground, so they stand and work like the rest. A source camp
+    on trees feeds a belt down the bay (x + 0.5) into a storehouse at (x, y - 6), as the other bays have, and the ground is round that belt:
+    a pond the belt crosses (water belt), a cliff step it climbs (elevator), a second belt it crosses (bridge). The stake trap is a row of
+    stakes with nothing to feed."""
+    pre = m.setdefault("prebuilt", {"buildings": [], "splitters": [], "belts": [], "walls": []})
+    if kind == "stake_trap":
+        pre.setdefault("traps", []).append({"kind": kind, "from": [x - 4, y], "to": [x + 4, y]})
+        entry["ground"] = "trap row"
+        return
+    sy = y + 9
+    m["nodes"] += [{"id": f"gal_src_{i}", "kind": "woods", "pos": [x, sy], "radius": 1.0, "amount": 5000, "purity": 1.0}] + \
+        [{"id": f"gal_src_{i}_{n}", "kind": "woods", "pos": [x + dx, sy + dy], "radius": 1.0, "amount": 400, "purity": 1.0} for n, (dx, dy) in enumerate([(0, 2), (2, 0), (2, 2)])]
+    pre["buildings"] += [{"kind": "lumber_camp", "pos": [x, sy], "rotation": 0}, {"kind": "storehouse", "pos": [x, y - 6], "rotation": 0}]
+    if kind == "belt_water":
+        # land belt to the shore, a water belt over the pond (its shore tiles at both ends), land belt on to the store
+        m["water"].append({"id": f"gal_pond_{i}", "polygon": [[x - 3, y + 3], [x + 4, y + 3], [x + 4, y - 1], [x - 3, y - 1]]})
+        pre["belts"] += [[[x + 0.5, sy - 0.5], [x + 0.5, y + 4.5]], {"points": [[x + 0.5, y + 3.5], [x + 0.5, y - 1.5]], "kind": "belt_water"}, [[x + 0.5, y - 2.5], [x + 0.5, y - 4.5]]]
+        entry["ground"] = "pond"
+        return
+    pre["belts"].append([[x + 0.5, sy - 0.5], [x + 0.5, y - 4.5]])
+    if kind == "belt_water":
+        pass
+    elif kind == "belt_elevator":
+        m["plateaus"].append({"id": f"gal_step_{i}", "height": 3, "polygon": [[x - 4, y + 4], [x + 5, y + 4], [x + 5, y - 8], [x - 4, y - 8]]})
+        entry["ground"] = "cliff step"
+    else:
+        pre["belts"].append([[x - 4.5, y + 0.5], [x + 5.5, y + 0.5]])   # a second line straight across the first: the crossing is the bridge
+        entry["ground"] = "crossing belt"
+
+
 def gallery():
     """FTT-419, his order 27 Nov: every building of the rules standing and working on one review map, no enemies, no fog. Made from
     content/buildings.json, so a new row stands on it the next time this runs (the test fails until it does). One bay per building, 12
@@ -123,6 +157,8 @@ def gallery():
     m.update({"width": width, "height": height, "dayOnly": True, "buildAnywhere": True, "endlessPile": True, "startRevealRadius": max(width, height)})
     m["startPile"] = {"wood": 1500, "stone": 300, "block": 300, "iron": 300, "coal": 200, "plank": 300}
     nodes, buildings, belts, label = [], [], [], []
+    m["nodes"] = nodes
+    m["prebuilt"] = {"buildings": buildings, "splitters": [], "belts": belts, "walls": []}
     ore = {"mine": "quarry", "sawmill": "woods", "mason": "quarry", "forge": "iron", "combiner": "coal"}
     for i, kind in enumerate(kinds):
         r, c = divmod(i, per_row)
@@ -130,8 +166,9 @@ def gallery():
         y = int(height / 2 - 12 - r * rowh)
         row = rules[kind]
         label.append({"kind": kind, "label": row.get("displayName") or kind, "pos": [x, y - 13]})
-        if kind in ("stake_trap", "belt_bridge", "belt_elevator", "belt_water"):
-            continue   # not a prebuilt building (a trap, a bridge over a gap, a lift on a cliff, a belt on a lake): labelled, not yet standing
+        if kind in GROUND:
+            ground(m, kind, x, y, i, label[-1])
+            continue
         feed = ore.get(kind, "woods")
         src = "mine" if feed != "woods" else "lumber_camp"
         sy = y + 9
@@ -173,8 +210,6 @@ def gallery():
             buildings.append({"kind": kind, "pos": [x, y], "rotation": 0})
             if row.get("kind") in ("barracks", "outpost", "storehouse"):
                 belts.append([[x + 0.5, sy - 0.5], [x + 0.5, y + (1.5 if kind == "outpost" else 2.5)]])
-    m["nodes"] = nodes
-    m["prebuilt"] = {"buildings": buildings, "splitters": [], "belts": belts, "walls": []}
     m["gallery"] = label
     return m
 

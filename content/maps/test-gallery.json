@@ -785,12 +785,189 @@
       "radius": 1.0,
       "amount": 400,
       "purity": 1.0
+    },
+    {
+      "id": "gal_src_22",
+      "kind": "woods",
+      "pos": [
+        28,
+        5
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_22_0",
+      "kind": "woods",
+      "pos": [
+        28,
+        7
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_22_1",
+      "kind": "woods",
+      "pos": [
+        30,
+        5
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_22_2",
+      "kind": "woods",
+      "pos": [
+        30,
+        7
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_23",
+      "kind": "woods",
+      "pos": [
+        40,
+        5
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_23_0",
+      "kind": "woods",
+      "pos": [
+        40,
+        7
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_23_1",
+      "kind": "woods",
+      "pos": [
+        42,
+        5
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_23_2",
+      "kind": "woods",
+      "pos": [
+        42,
+        7
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_24",
+      "kind": "woods",
+      "pos": [
+        -44,
+        -19
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_24_0",
+      "kind": "woods",
+      "pos": [
+        -44,
+        -17
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_24_1",
+      "kind": "woods",
+      "pos": [
+        -42,
+        -19
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_src_24_2",
+      "kind": "woods",
+      "pos": [
+        -42,
+        -17
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
     }
   ],
-  "water": [],
+  "water": [
+    {
+      "id": "gal_pond_24",
+      "polygon": [
+        [
+          -47,
+          -25
+        ],
+        [
+          -40,
+          -25
+        ],
+        [
+          -40,
+          -29
+        ],
+        [
+          -47,
+          -29
+        ]
+      ]
+    }
+  ],
   "mountains": [],
   "forest": [],
-  "plateaus": [],
+  "plateaus": [
+    {
+      "id": "gal_step_23",
+      "height": 3,
+      "polygon": [
+        [
+          36,
+          0
+        ],
+        [
+          45,
+          0
+        ],
+        [
+          45,
+          -12
+        ],
+        [
+          36,
+          -12
+        ]
+      ]
+    }
+  ],
   "rifts": [],
   "dayOnly": true,
   "buildAnywhere": true,
@@ -1218,6 +1395,54 @@
           -4
         ],
         "rotation": 0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          28,
+          5
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          28,
+          -10
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          40,
+          5
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          40,
+          -10
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "lumber_camp",
+        "pos": [
+          -44,
+          -19
+        ],
+        "rotation": 0
+      },
+      {
+        "kind": "storehouse",
+        "pos": [
+          -44,
+          -34
+        ],
+        "rotation": 0
       }
     ],
     "splitters": [],
@@ -1501,9 +1726,85 @@
           4.5,
           -2.5
         ]
+      ],
+      [
+        [
+          28.5,
+          4.5
+        ],
+        [
+          28.5,
+          -8.5
+        ]
+      ],
+      [
+        [
+          23.5,
+          -3.5
+        ],
+        [
+          33.5,
+          -3.5
+        ]
+      ],
+      [
+        [
+          40.5,
+          4.5
+        ],
+        [
+          40.5,
+          -8.5
+        ]
+      ],
+      [
+        [
+          -43.5,
+          -19.5
+        ],
+        [
+          -43.5,
+          -23.5
+        ]
+      ],
+      {
+        "points": [
+          [
+            -43.5,
+            -24.5
+          ],
+          [
+            -43.5,
+            -29.5
+          ]
+        ],
+        "kind": "belt_water"
+      },
+      [
+        [
+          -43.5,
+          -30.5
+        ],
+        [
+          -43.5,
+          -32.5
+        ]
       ]
     ],
-    "walls": []
+    "walls": [],
+    "traps": [
+      {
+        "kind": "stake_trap",
+        "from": [
+          12,
+          -4
+        ],
+        "to": [
+          20,
+          -4
+        ]
+      }
+    ]
   },
   "gallery": [
     {
@@ -1680,7 +1981,8 @@
       "pos": [
         16,
         -17
-      ]
+      ],
+      "ground": "trap row"
     },
     {
       "kind": "belt_bridge",
@@ -1688,7 +1990,8 @@
       "pos": [
         28,
         -17
-      ]
+      ],
+      "ground": "crossing belt"
     },
     {
       "kind": "belt_elevator",
@@ -1696,7 +1999,8 @@
       "pos": [
         40,
         -17
-      ]
+      ],
+      "ground": "cliff step"
     },
     {
       "kind": "belt_water",
@@ -1704,7 +2008,8 @@
       "pos": [
         -44,
         -41
-      ]
+      ],
+      "ground": "pond"
     }
   ]
 }

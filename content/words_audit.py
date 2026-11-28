@@ -286,7 +286,7 @@ def check_claims(said, buildings, tech, hero, words, fail):
         # Rules with no number: taking down gives the whole cost back (sim World.Remove refunds 1, a ruin 0.5).
         # 21 Nov: since rules 94 (his 20 Nov call, refund-upgrades) the refund is the building's worth, its upgrades included.
         if owner == ("words", "dismantle"):
-            sim = read(os.path.join(SIM, "Core", "World.Structures.cs"))
+            sim = read(os.path.join(SIM, "Core", "World.Remove.cs"))
             refund = "Refund(Rules >= RulesRefundWorth ? Worth(b) : PriceAt(b.Kind, b.Pos), b.Wrecked ? 0.5f : 1f"
             if "everything it cost" in low and refund not in sim:
                 fail("claims", f"{where}: says everything comes back, the sim's Remove no longer refunds the whole cost")

@@ -130,3 +130,10 @@ Twelve tests in sim-tests/Coverage/Fight/ (TrapRulesTests.cs, WallClipTests.cs, 
 - Gotcha: the player's Remove command answers no_target for a trap (Sim.Orders.cs DoRemove omits the trap kind), so World.RemoveTrap's refund cannot be reached from the game. Tests call World.Remove directly. Possible bug, owner: core.
 - Method that kept the shared tree clean: copy sim and sim-tests to a scratch folder, apply the break there with an exact text replacement, run under the build lock. A break that is a constant condition fails the build (unreachable code is an error); use a condition on a real field. A rule guarded twice (ClipSegment's early miss) needs both guards broken to show red.
 - The test history wrapper deletes a run's coverage file after ingesting it and the Makefile already passes --results-directory, so a coverage run kept for reading must call dotnet test itself under unity/tools/with-lock.sh --no-grant.
+
+## Head red check, 28 Nov (FTT-456)
+
+No red exists at the last commit: a clean git worktree of bc93a830 passes the whole rules suite (1710 passed, 9 skipped, 0 failed). The 25 reds I reported on FTT-453 were my own mistake: my test copy was a git archive of sim, sim-tests and content/economy.py, and 14 test classes (ArrowLoad, BallistaArrowScene, GatherMachineSetup, FishingMachine, NightTenCrowd, RunnerEscortLive, LiveLadder, Shock, LightningRework, TwoGates, SummonAtLife, AbbeyFlightProbe, GalleryMap, HisSlopeCount) read the shipped content folder (Fixtures.LiveContentDir, RepoRoot/content).
+
+- To test one commit cleanly use `git worktree add --detach <folder> <commit>` (the whole repo), run dotnet test there under unity/tools/with-lock.sh --no-grant, remove it with `git worktree remove --force`. A copy of only sim and sim-tests is wrong for these classes. docs/tools/architecture/live_content_test.sh copies only sim and sim-tests on purpose because it points HOLLOWTIDE_CONTENT at the live folder.
+- The reds in the shared tree (65 at one point) were other sessions' unfinished edits; a run in the shared tree says nothing about a commit.

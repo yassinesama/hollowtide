@@ -22,8 +22,8 @@
 # inside). It is stopped after LIGHT_MAX seconds (300), so light stays light: a build or a short test game, never a sweep.
 # 24 Nov (design: five script sessions shared one light place beside the trainer's 5 minute rounds, and their commits starved): up to
 # LIGHT_SLOTS light runs at a time (2), still only beside learner chunks.
-# 28 Nov (his call: tests before training, FTT-444; the lead: a build for him first): arrival order inside a rank. His build (pass_side.sh,
-# release_build.sh) goes first, then tests and every other run, learner chunks last; see rank_of below. A running chunk is never stopped.
+# 28 Nov (his call: tests before training, FTT-444; the lead's ranks that evening): arrival order inside a rank. A build that goes into
+# his game first, then tests and every other run, then proof builds, learner chunks last; see rank_of below. A running chunk is never stopped.
 #
 # Every heavy run also needs a grant: the file unity/.build-grant, written by shift-game-design
 # (first line the session name, second the purpose). Without it the run is refused. The grant is
@@ -108,13 +108,17 @@ ticket="$QUEUE/$(printf '%012d-%08d' "$(date +%s)" "$$")"
 echo "$tag $(whoami) $$ $(date +%H:%M:%S) $*" > "$ticket"
 trap 'rm -f "$ticket"' EXIT
 
-# 28 Nov (his call: tests before training; FTT-444): the queue serves by rank first, arrival second. Rank 0 is a build for his game
-# (pass_side.sh or release_build.sh in the command), rank 1 everything else (tests, proof runs, bot runs, the push), rank 2 a learner
-# chunk (--pair). A waiting run of a better rank goes before older runs of a worse one, so a test asked during a learner chunk goes
-# before that learner's next chunk. A running chunk is never stopped: only who enters next changes.
-HIS_BUILD='pass_side\.sh|release_build\.sh'
-rank_of() {   # rank_of <ticket or run file>: 0, 1 or 2
-  awk -v his="$HIS_BUILD" 'NR == 1 { if ($1 ~ /^pair:/) print 2; else if ($0 ~ his) print 0; else print 1; exit }' "$1"
+# 28 Nov (his call: tests before training; FTT-444): the queue serves by rank first, arrival second. A waiting run of a better rank
+# goes before older runs of a worse one. A running chunk is never stopped: only who enters next changes.
+# 28 Nov evening (the lead's decision, after a content commit's tests waited 30 min behind proof builds, which all go through
+# pass_side.sh): rank 0 a build that goes into his game (swap_side.sh in the command, or HIS_GAME=1 written in it, as the final build
+# does: with-lock.sh env HIS_GAME=1 bash release_build.sh ...); rank 1 every test and every other run (the commit gate's stamps, sim,
+# ui, live, bots, the push); rank 2 a proof build or proof scenes (pass_side.sh, release_build.sh, parade.sh, parade_repeat.sh);
+# rank 3 a learner chunk (--pair).
+HIS_BUILD='swap_side\.sh|HIS_GAME=1'
+PROOF='pass_side\.sh|release_build\.sh|parade\.sh|parade_repeat\.sh'
+rank_of() {   # rank_of <ticket or run file>: 0, 1, 2 or 3
+  awk -v his="$HIS_BUILD" -v proof="$PROOF" 'NR == 1 { if ($1 ~ /^pair:/) print 3; else if ($0 ~ his) print 0; else if ($0 ~ proof) print 2; else print 1; exit }' "$1"
 }
 my_rank="$(rank_of "$ticket")"
 

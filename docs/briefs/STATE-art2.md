@@ -1,5 +1,8 @@
 # STATE-art2 (feed-the-towers-art2), 28 Nov 2026
 
+## Card FTT-460 trap-pay-dead (28 Nov, in review)
+- PayTrap (sim/Game/Sim.Traps.cs) is the one Pay for traps; DoPlaceTrap keeps its pre rules 37 path for old games. Sim.Traps.cs has #nullable enable; B16 ceiling 22309.
+
 ## Card FTT-457 money-traps-walls (28 Nov, in review)
 - sim-tests/Coverage/Money/MoneyWallsTests.cs: walls (not retired, not gates), gates (BeltsCross) and traps, one Theory each, plus a count test. Money.cs holds the shared checks (Plentiful, Expect with a signed share, TakeDown, Report) for both matrices.
 - A gate's piece price is its whole cost times 1 / its width; WallMaking finds the wall a gate is made from. New test files under sim-tests need a line in docs/design/rules-parts.json (committed first, design area).

@@ -8,6 +8,21 @@ namespace Hollowtide.UI
     // picks north or south (`>`). Belt runs are never diagonal, so the two never disagree in play.
     public static class SideMath
     {
+        // FTT-471 (his play, 28 Nov: the cursor at the bottom, left or right edge moves the camera, at the top it barely does): the camera's pan
+        // from the cursor at the screen edge, ONE rule for the four edges. The zone is the same thickness on all four and scales with the
+        // window (at least 6 pixels), so the edge a cursor cannot quite reach (the top, under the menu bar and the notch of a laptop in
+        // full screen) still counts. x is east when positive, z is north when positive, as the camera's own move vector.
+        public const float EdgeZoneMin = 6f, EdgeZoneShare = 0.012f;
+        public static float EdgeZone(float w, float h) => System.Math.Max(EdgeZoneMin, EdgeZoneShare * System.Math.Min(w, h));
+        public static (int x, int z) EdgePan(float mx, float my, float w, float h)
+        {
+            if (mx < 0f || my < 0f || mx > w || my > h) return (0, 0);   // the cursor left the window
+            float zone = EdgeZone(w, h);
+            int x = mx < zone ? -1 : mx > w - zone ? 1 : 0;
+            int z = my < zone ? -1 : my > h - zone ? 1 : 0;
+            return (x, z);
+        }
+
         public static int SideAngle(string side) => side == "east" ? 0 : side == "north" ? 90 : side == "west" ? 180 : 270;
         // A side after the building is turned: rotation goes clockwise seen from above (90 takes
         // north to east), while side angles count counter clockwise from east, so it subtracts.

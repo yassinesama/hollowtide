@@ -46,5 +46,28 @@ namespace Hollowtide.UI.Check
         [InlineData(270, 3)]
         [InlineData(360, 0)]
         public void A_rotation_is_the_side_the_stakes_point_to(int rotation, int side) => Assert.Equal(side, SideMath.FromRotation(rotation));
+
+        // FTT-471: the four screen edges scroll the same way: the same zone thickness, whatever the window size.
+        [Theory]
+        [InlineData(1920f, 1080f)]
+        [InlineData(3456f, 2168f)]
+        [InlineData(960f, 540f)]
+        public void The_four_screen_edges_pan_with_the_same_zone(float w, float h)
+        {
+            float zone = SideMath.EdgeZone(w, h), inside = zone * 0.5f;
+            Assert.Equal((-1, 0), SideMath.EdgePan(inside, h / 2f, w, h));          // left
+            Assert.Equal((1, 0), SideMath.EdgePan(w - inside, h / 2f, w, h));       // right
+            Assert.Equal((0, -1), SideMath.EdgePan(w / 2f, inside, w, h));          // bottom
+            Assert.Equal((0, 1), SideMath.EdgePan(w / 2f, h - inside, w, h));       // top, as deep in as the others
+            Assert.Equal((0, 0), SideMath.EdgePan(w / 2f, h / 2f, w, h));           // the middle never pans
+        }
+
+        [Fact]
+        public void The_top_edge_pans_even_when_the_cursor_cannot_reach_the_last_pixels_and_a_corner_pans_both_ways()
+        {
+            Assert.Equal((0, 1), SideMath.EdgePan(960f, 1080f - 9f, 1920f, 1080f));   // nine pixels short of the top, still inside the zone
+            Assert.Equal((-1, 1), SideMath.EdgePan(2f, 1078f, 1920f, 1080f));
+            Assert.Equal((0, 0), SideMath.EdgePan(960f, 1090f, 1920f, 1080f));        // the cursor left the window: no pan
+        }
     }
 }

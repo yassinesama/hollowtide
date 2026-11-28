@@ -85,8 +85,8 @@ namespace Hollowtide.UI.Check
             var rows = new List<(string, string)>();
             foreach (var p in b.Properties())
             {
-                // The bridge is never a bar row: a dragged belt lays it by itself (the bridge skips it too).
-                if (p.Name == "hearthfire" || p.Name == "belt_bridge" || !(p.Value is JObject o) || o["displayName"] == null || (bool?)o["retired"] == true) continue;
+                // The bridge and the belt elevator are never bar rows: a dragged belt lays them by itself (group hidden, as the walls below).
+                if (p.Name == "hearthfire" || p.Name == "belt_bridge" || !(p.Value is JObject o) || (string)o["group"] == "hidden" || o["displayName"] == null || (bool?)o["retired"] == true) continue;
                 rows.Add((p.Name, (string)o["displayName"]));
             }
             // A retired row and a stone line's own gate are never bar rows: the gate tool becomes it in that wall (8 Nov).

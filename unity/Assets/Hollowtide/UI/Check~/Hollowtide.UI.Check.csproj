@@ -19,6 +19,7 @@
   <ItemGroup>
     <Compile Include="../Scripts/SideMath.cs" />
     <Compile Include="../../Bridge/GarrisonFill.cs" />
+    <Compile Include="../../Bridge/ContentSource.Trial.cs" />
     <Compile Include="../Scripts/MiniJson.cs" />
     <Compile Include="../Scripts/RunBoard.cs" />
     <Compile Include="../Scripts/ContentWords.cs" />

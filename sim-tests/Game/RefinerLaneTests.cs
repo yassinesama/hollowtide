@@ -32,7 +32,7 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (var name in Laned)
             {
                 var row = (JObject)c.Buildings[name]!;
-                row["tiles"] = 2; row["depth"] = 1;
+                row["tiles"] = 2; row["depth"] = 1; row["in"] = new JArray("north", "east", "west"); row["out"] = new JArray("south");   // FTT-420: the laned shape whole, the live rows are one belt wide now
                 row["tiers"] = JArray.Parse("[{\"name\": \"Plank\", \"price\": {\"wood\": 15, \"plank\": 10}, \"rateScale\": 1.15, \"hpScale\": 1.25}," +
                                             " {\"name\": \"Stone\", \"material\": \"stone\", \"price\": {\"block\": 8}, \"rateScale\": 1.3, \"hpScale\": 1.6}," +
                                             " {\"name\": \"Iron\", \"material\": \"iron\", \"price\": {\"iron\": 12}, \"rateScale\": 1.5, \"hpScale\": 2.0}]");

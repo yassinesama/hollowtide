@@ -16,7 +16,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         (int charges, int hits, int blows) TowerInItsWay(int rules, string building)
         {
-            var sim = G.Rich(rules: rules, map: G.Treeless());
+            var sim = G.Rich(rules: rules, map: G.Treeless(), edit: c => { var row = (Newtonsoft.Json.Linq.JObject)c.Buildings["sawmill"]!; row["tiles"] = 2; row.Remove("depth"); row["in"] = new Newtonsoft.Json.Linq.JArray("north", "east", "west"); });   // FTT-420: a 2 by 2 sawmill across its way; the live one is 1 wide and the ox walks round it
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             var h = sim.State.Hearthfire.Pos;

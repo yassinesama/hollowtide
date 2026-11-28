@@ -11,8 +11,9 @@ namespace Hollowtide.Sim.Tests.Game
     /// <summary>
     /// 26 Nov (refiner-footprint-2x1, the new sawmill and fletcher are 2 by 1 tiles): a building row may say "depth" beside "tiles". Here the
     /// sawmill is made 1 wide and 2 deep: at rotation 0 its long side runs north to south and its out side (south) is a short end; R turns it.
-    /// It must hold exactly its two tiles, block walkers on those two only, take a belt on every outer tile edge but the out end, and give only
-    /// out of that end. World.Footprint.cs is the one reader of the ground a building covers.
+    /// It must hold exactly its two tiles and block walkers on those two only. FTT-420 (27 Nov late, one belt wide, rules 150): it takes a belt
+    /// only at its in end (north at rotation 0), gives only at its out end, and its long sides take nothing. The test writes the row whole, so
+    /// the frozen and the live content agree. World.Footprint.cs is the one reader of the ground a building covers.
     /// </summary>
     public class FootprintTests
     {
@@ -24,9 +25,12 @@ namespace Hollowtide.Sim.Tests.Game
         static ContentSet Content()
         {
             var c = G.Content();
-            var row = (JObject)c.Buildings["sawmill"]!;   // two wood in, one plank out; in north, east, west; out south
+            var row = (JObject)c.Buildings["sawmill"]!;   // two wood in, one plank out; in north, out south
             row["tiles"] = 1;
             row["depth"] = 2;
+            row["in"] = "north"; row["out"] = "south"; row.Remove("lanes"); row.Remove("laneTwoStep");
+            var mason = (JObject)c.Buildings["mason"]!;   // the square one beside it
+            mason["tiles"] = 3; mason.Remove("depth");
             return c;
         }
 
@@ -106,6 +110,7 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (var path in System.IO.Directory.GetFiles(Fixtures.ContentDir, "*.json")) files[System.IO.Path.GetFileNameWithoutExtension(path)] = System.IO.File.ReadAllText(path);
             var rows = JObject.Parse(files["buildings"]);
             rows["sawmill"]!["tiles"] = 1; rows["sawmill"]!["depth"] = 2;
+            rows["mason"]!["tiles"] = 3; ((JObject)rows["mason"]!).Remove("depth");
             files["buildings"] = rows.ToString();
             var c = Catalog.From(files);
             Assert.Equal((1f, 2f), (c.Building("sawmill").Tiles, c.Building("sawmill").DepthTiles));
@@ -133,17 +138,18 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         /// <summary>
-        /// A belt laid up to one tile edge of its rim: on every edge but the out end it carries wood in; on the out end nothing goes in, and a belt
-        /// drawn away from it is the one that carries planks out. Six edges round a 2 by 1: two ends and two on each long side.
+        /// A belt laid up to one tile edge of its rim: at the in end it carries wood in; on a long side nothing goes in; on the out end nothing goes
+        /// in, and a belt drawn away from it is the one that carries planks out. Six edges round a 2 by 1: two ends and two on each long side.
         /// </summary>
         [Theory]
         [MemberData(nameof(RimEdges))]
-        public void A_belt_joins_on_each_outer_edge_and_planks_leave_only_at_the_out_end(int rotation, int edge)
+        public void A_belt_joins_only_at_the_in_end_and_planks_leave_only_at_the_out_end(int rotation, int edge)
         {
             var rim = Rim(rotation);
             Assert.Equal(6, rim.Count);
             var (x, y, side) = rim[edge];
             int outSide = Sides.FirstSide(Sides.Rotate(Sides.South, rotation));
+            int inSide = Sides.FirstSide(Sides.Rotate(Sides.North, rotation));
             var sim = New();
             int slot = Place(sim, rotation);
             var w = sim.World;
@@ -160,8 +166,17 @@ namespace Hollowtide.Sim.Tests.Game
                 for (int k = 0; k <= 3; k++) { int p = Piece(w, G.T(x + k * Dx[side], y + k * Dy[side])); if (p >= 0) left += w.BeltPieces.Items[p].ItemCount; }
                 ref readonly Building b = ref w.Buildings.items[slot];
                 output.WriteLine($"rotation {rotation}, edge {edge} (side {side}): {left} left on the belt, stock {b.Stock[wood]}, planks {b.Out[plank]}");
-                Assert.Equal(0, left);                                                            // all four went in
-                Assert.True(b.Stock[wood] + 2 * b.Out[plank] + 2 * b.OutTotal > 0 || b.Progress > 0, $"rotation {rotation}, edge {edge}: the sawmill has the wood");
+                bool took = b.Stock[wood] + 2 * b.Out[plank] + 2 * b.OutTotal > 0 || b.Progress > 0;
+                if (side == inSide)
+                {
+                    Assert.Equal(0, left);                                                        // all four went in
+                    Assert.True(took, $"rotation {rotation}, edge {edge}: the sawmill has the wood");
+                }
+                else
+                {
+                    Assert.Equal(4, left);                                                        // a long side: the wood waits on the belt
+                    Assert.False(took, $"rotation {rotation}, edge {edge}: a long side took wood");
+                }
             }
             else
             {
@@ -178,7 +193,7 @@ namespace Hollowtide.Sim.Tests.Game
             }
         }
 
-        /// <summary>The out side is one short end only: its sockets give on that side alone, and take on the other three.</summary>
+        /// <summary>The out side is one short end only: its sockets give on that side alone, and take on the other short end alone.</summary>
         [Theory]
         [InlineData(0)]
         [InlineData(90)]
@@ -192,7 +207,7 @@ namespace Hollowtide.Sim.Tests.Game
             for (int side = 0; side < 4; side++)
             {
                 Assert.Equal(side == outSide, sim.World.GivesOn(slot, side));
-                Assert.Equal(side != outSide, sim.World.TakesOn(slot, side));
+                Assert.Equal(side == (outSide + 2) % 4, sim.World.TakesOn(slot, side));
             }
             bool shortEnd = Long(rotation) ? outSide % 2 == 0 : outSide % 2 == 1;
             Assert.True(shortEnd, "the out side is a short end");

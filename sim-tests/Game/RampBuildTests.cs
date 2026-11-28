@@ -48,7 +48,7 @@ namespace Hollowtide.Sim.Tests.Game
             for (int k = 0; k < t.Buildings.Count; k++)
             {
                 var bk = t.Buildings[k];
-                if (k == sim.Content.HearthfireKind || bk.Level > 1 || bk.Role == BuildingRole.Extractor || bk.Role == BuildingRole.Merge || bk.Role == BuildingRole.Unloader || bk.ShorePlacement || bk.Size <= 0) continue;
+                if (k == sim.Content.HearthfireKind || bk.Level > 1 || bk.Role == BuildingRole.Extractor || bk.Role == BuildingRole.Merge || bk.Role == BuildingRole.Unloader || bk.ShorePlacement || bk.Size <= 0 || (bk.Depth > 0 && bk.Depth != bk.Size)) continue;   // FTT-420: square only, this test snaps and measures a square footprint (the refiners are 1 by 2 now)
                 if (kind < 0 || bk.Size < t.Buildings[kind].Size) kind = k;
             }
             Assert.True(kind >= 0, "no plain building kind open at level 1");

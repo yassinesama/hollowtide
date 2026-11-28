@@ -114,7 +114,8 @@ namespace Hollowtide.World
                 // 19 Nov (sim 0996268c): a tier's own model key from content's tiers list comes first, else the levels' files, else wood.
                 buildings.Makers[kind] = root => !string.IsNullOrEmpty(buildings.MakingTierModel) && Oak.Has(buildings.MakingTierModel) ? make(root, buildings.MakingTierModel)
                     : buildings.MakingLevel >= 3 && LevelFile(k, "_iron") is string iron ? make(root, iron)
-                    : (buildings.MakingStone || buildings.MakingLevel >= 2) && StoneFile(k) is string sf ? make(root, sf) : wood(root);
+                    : (buildings.MakingStone || buildings.MakingLevel >= 2) && StoneFile(k) is string sf ? make(root, sf)
+                    : buildings.MakingTier >= 1 && LevelFile(k, "_plank") is string pf ? make(root, pf) : wood(root);
             }
         }
 
@@ -470,9 +471,10 @@ namespace Hollowtide.World
         // Content's stone model for a building kind: <kind>_stone, else <its oak file>_stone. Null when neither exists.
         public static string LevelFile(string kind, string suffix)
         {
-            if (Oak.Has(kind + suffix)) return kind + suffix;
+            // FTT-372 (refiner-step-model: upgrading the mason showed the old two lane model): the row's own oak file comes first, so a step of mason_line is mason_line_stone, never the retired mason_stone
             string file = LookTable.S(LookTable.Building(kind), "oak");
-            return file != null && file != kind && Oak.Has(file + suffix) ? file + suffix : null;
+            if (file != null && file != kind && Oak.Has(file + suffix)) return file + suffix;
+            return Oak.Has(kind + suffix) ? kind + suffix : null;
         }
         static string StoneFile(string kind) => LevelFile(kind, "_stone");
 

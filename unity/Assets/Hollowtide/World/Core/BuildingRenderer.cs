@@ -21,17 +21,18 @@ namespace Hollowtide.World
         // Whether a kind has a model of its own, without making one (making some, the Hearthfire, rebinds a live look; parade, 13 Nov).
         public bool HasModel(string kind) => kind != null && (LooksFirst.ContainsKey(kind) || Makers.ContainsKey(kind));
 
-        public GameObject Make(string kind, Transform root, bool stone = false, int level = 0, string tierModel = null)
+        public GameObject Make(string kind, Transform root, bool stone = false, int level = 0, string tierModel = null, int tier = 0)
         {
             if (kind == null) return null;
             if (!LooksFirst.TryGetValue(kind, out var make) && !Makers.TryGetValue(kind, out make)) return null;
-            MakingStone = stone; MakingLevel = LevelOf(stone, level); MakingTierModel = tierModel;
-            try { var go = make(root); LightSnow(go); return go; } finally { MakingStone = false; MakingLevel = 1; MakingTierModel = null; }
+            MakingStone = stone; MakingLevel = LevelOf(stone, level); MakingTierModel = tierModel; MakingTier = tier;
+            try { var go = make(root); LightSnow(go); return go; } finally { MakingStone = false; MakingLevel = 1; MakingTierModel = null; MakingTier = 0; }
         }
         // The level a building is made at: its own, or 2 for a stone one, else the wooden 1. The model and the plinth both read it.
         static int LevelOf(bool stone, int level) => level > 0 ? level : stone ? 2 : 1;
         // 19 Nov (sim 0996268c, tower tiers from content: wood, plank, stone, iron): the model key of the tier being made, "" or null its own.
         public string MakingTierModel;
+        public int MakingTier;   // FTT-372: the plank steps taken (the snapshot's BuildingTier), for a kind whose plank step is a file of its own (<file>_plank)
 
         // Winter on a building is patches of snow on its up faces, never a cap or a coat (13 Nov, Yassine: "why during the winter
         // all building have a roof", then "some snow residuals on them to show it's winter"): WorldKit.SnowPatches.
@@ -392,7 +393,7 @@ namespace Hollowtide.World
                     if (wrecked && Wreck != null) model = Wreck(root);
                     else
                     {
-                        model = Make(kind, root, s.BuildingStone[i], s.BuildingLevel[i], s.BuildingTierModel[i]);
+                        model = Make(kind, root, s.BuildingStone[i], s.BuildingLevel[i], s.BuildingTierModel[i], s.BuildingTier[i]);
                         // The row word "turnModel" (degrees): a model whose own flow runs the other way from the game's makers (in at +z, out at -z) is turned.
                         float turnModel = LookTable.F(LookTable.Building(kind), "turnModel", 0f);
                         if (model != null && turnModel != 0f) model.transform.localRotation = Quaternion.Euler(0f, turnModel, 0f);

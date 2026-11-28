@@ -1,0 +1,1 @@
+# Screen tests (make ui-check) red at the last commit (FTT-448, no new red). One test name per line. Only shrinks: a fixed test leaves.

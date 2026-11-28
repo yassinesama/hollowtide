@@ -105,6 +105,13 @@ def belt_lab():
     return m
 
 
+def grove(name, x, y, amount):
+    """A grove for check_groves: ids start with woods_, the head is `name` and its three trees are name_1 to name_3 (a grove is the ids that
+    differ only by the last number), each within two metres of the head, so it is one connected piece."""
+    return [{"id": name, "kind": "woods", "pos": [x, y], "radius": 1.0, "amount": amount, "purity": 1.0}] + \
+        [{"id": f"{name}_{n + 1}", "kind": "woods", "pos": [x + dx, y + dy], "radius": 1.0, "amount": 400, "purity": 1.0} for n, (dx, dy) in enumerate([(0, 2), (2, 0), (2, 2)])]
+
+
 GROUND = ("stake_trap", "belt_bridge", "belt_elevator", "belt_water")
 
 
@@ -119,8 +126,7 @@ def ground(m, kind, x, y, i, entry):
         entry["ground"] = "trap row"
         return
     sy = y + 9
-    m["nodes"] += [{"id": f"gal_src_{i}", "kind": "woods", "pos": [x, sy], "radius": 1.0, "amount": 5000, "purity": 1.0}] + \
-        [{"id": f"gal_src_{i}_{n}", "kind": "woods", "pos": [x + dx, sy + dy], "radius": 1.0, "amount": 400, "purity": 1.0} for n, (dx, dy) in enumerate([(0, 2), (2, 0), (2, 2)])]
+    m["nodes"] += grove(f"woods_gal{i}", x, sy, 5000)
     pre["buildings"] += [{"kind": "lumber_camp", "pos": [x, sy], "rotation": 0}, {"kind": "storehouse", "pos": [x, y - 6], "rotation": 0}]
     if kind == "belt_water":
         # land belt to the shore, a water belt over the pond (its shore tiles at both ends), land belt on to the store
@@ -132,7 +138,7 @@ def ground(m, kind, x, y, i, entry):
     if kind == "belt_water":
         pass
     elif kind == "belt_elevator":
-        m["plateaus"].append({"id": f"gal_step_{i}", "height": 3, "polygon": [[x - 4, y + 4], [x + 5, y + 4], [x + 5, y - 8], [x - 4, y - 8]]})
+        m["plateaus"].append({"id": f"gal_step_{i}", "height": 3, "polygon": [[x - 4, y + 4], [x + 5, y + 4], [x + 5, y - 8], [x - 4, y - 8]], "ramps": [[[x + 5, y - 5], [x + 5, y - 1]]]})   # a plateau needs a ramp for people; the belt climbs by elevator
         entry["ground"] = "cliff step"
     else:
         pre["belts"].append([[x - 4.5, y + 0.5], [x + 5.5, y + 0.5]])   # a second line straight across the first: the crossing is the bridge
@@ -169,22 +175,28 @@ def gallery():
         if kind in GROUND:
             ground(m, kind, x, y, i, label[-1])
             continue
+        cx, cy = (x + 0.5, y + 0.5) if row.get("tiles", 1) % 2 else (x, y)   # an odd side stands on a tile centre, an even side on a corner (check.snaps)
         feed = ore.get(kind, "woods")
         src = "mine" if feed != "woods" else "lumber_camp"
         sy = y + 9
         if kind in ("lumber_camp", "mine", "fishery"):
             src = None
-            nodes.append({"id": f"gal_{kind}", "kind": {"lumber_camp": "woods", "mine": "quarry", "fishery": "pond"}[kind], "pos": [x, y], "radius": 2.5 if kind != "lumber_camp" else 1.0, "amount": 5000, "purity": 1.0})
             if kind == "lumber_camp":
-                nodes += [{"id": f"gal_{kind}_{n}", "kind": "woods", "pos": [x + dx, y + dy], "radius": 1.0, "amount": 400, "purity": 1.0} for n, (dx, dy) in enumerate([(0, 2), (2, 0), (2, 2)])]
+                nodes += grove("woods_gal_lumber_camp", x, y, 5000)
+            else:
+                nodes.append({"id": f"gal_{kind}", "kind": {"mine": "quarry", "fishery": "pond"}[kind], "pos": [x, y], "radius": 2.5, "amount": 5000, "purity": 1.0})
+            if kind == "mine":
+                # a mine on a quarry head has 3 more boulders inside its work circle (check_flat: a rock group), numbered so they are not heads
+                nodes += [{"id": f"gal_mine_{n + 1}", "kind": "quarry", "pos": [x + dx, y + dy], "radius": 1.0, "amount": 400, "purity": 1.0} for n, (dx, dy) in enumerate([(3, 0), (-3, 0), (0, 3)])]
             buildings.append({"kind": kind, "pos": [x, y], "rotation": 0})
             belts.append([[x + 0.5, y - 0.5], [x + 0.5, y - 4.5]])
             buildings.append({"kind": "storehouse", "pos": [x, y - 6], "rotation": 0})
             continue
         if src:
-            nodes.append({"id": f"gal_src_{i}", "kind": feed, "pos": [x, sy], "radius": 1.0 if feed == "woods" else 2.5, "amount": 5000, "purity": 1.0})
             if feed == "woods":
-                nodes += [{"id": f"gal_src_{i}_{n}", "kind": "woods", "pos": [x + dx, sy + dy], "radius": 1.0, "amount": 400, "purity": 1.0} for n, (dx, dy) in enumerate([(0, 2), (2, 0), (2, 2)])]
+                nodes += grove(f"woods_gal{i}", x, sy, 5000)
+            else:
+                nodes.append({"id": f"gal_src_{i}", "kind": feed, "pos": [x, sy], "radius": 2.5, "amount": 5000, "purity": 1.0})
             buildings.append({"kind": src, "pos": [x, sy], "rotation": 0})
         if row.get("kind") == "refiner":
             buildings.append({"kind": kind, "pos": [x + 0.5, y], "rotation": 0})
@@ -201,13 +213,13 @@ def gallery():
             belts.append([[x + 0.5, y + 0.5], [x + 0.5, y - 4.5]])
             buildings.append({"kind": "storehouse", "pos": [x, y - 6], "rotation": 0})
         elif row.get("kind") == "tower":
-            buildings.append({"kind": kind, "pos": [x, y], "rotation": 0, "fill": 1.0})
+            buildings.append({"kind": kind, "pos": [cx, cy], "rotation": 0, "fill": 1.0})
             belts.append([[x + 0.5, sy - 0.5], [x + 0.5, y + (2.5 if kind == "catapult" else 0.5)]])
         elif kind == "unloader":
             buildings.append({"kind": "storehouse", "pos": [x, y - 2], "rotation": 0})   # an unloader works off the store it touches (both are 2 across now, so their centres are 2 apart; at 3 a tile of ground lay between them and the rules said no_store)
             buildings.append({"kind": kind, "pos": [x, y], "rotation": 0, "item": "wood"})
         else:
-            buildings.append({"kind": kind, "pos": [x, y], "rotation": 0})
+            buildings.append({"kind": kind, "pos": [cx, cy], "rotation": 0})
             if row.get("kind") in ("barracks", "outpost", "storehouse"):
                 belts.append([[x + 0.5, sy - 0.5], [x + 0.5, y + (1.5 if kind == "outpost" else 2.5)]])
     m["gallery"] = label

@@ -1958,3 +1958,6 @@ His words: "Forget about iPhone game. Only make sure works for laptop. And optim
 
 ### 28 Nov: slow tests with no catch turned off (his call)
 From the commit history, these long tests show no sign of ever catching a bug, so they are turned off (kept in the code, out of the normal run, a hand target runs them): the film read-back test, the rift mother test, the content range test, the two-night save and resume test, the canyon walk test, the bot family test. Night 10 crowd, the save generations and cliff placing tests stay: they caught bugs. Card FTT-434; the failure history (FTT-449) decides the next ones.
+
+### 28 Nov: a full belt never starves another input at a junction (lead's call, his to overrule)
+Found by the guided start (FTT-450): with the fast quarry (FTT-376) the stone belt is always full and the wood joining it before the arrow maker never got through, so no stone arrow was made. Rule: a junction where two belts join takes from each input in turn whenever the way ahead has room, so one full belt cannot starve the other. The fast quarry stays.

@@ -199,7 +199,8 @@ namespace Hollowtide.Sim.Tests.Core
                 if (!w.Buildings.IsAlive(s)) continue;
                 var b = w.Buildings.Items[s];
                 if (b.Kind == TinyGame.Mine) oreInMine += b.Out[TinyGame.Ore];
-                if (b.Kind == TinyGame.Press) { oreInPress += b.Stock[TinyGame.Ore]; boltsInPress += b.Out[TinyGame.Bolt]; if (b.Recipe >= 0) pressBusy++; }
+                if (b.Kind == TinyGame.Press) { oreInPress += b.Stock[TinyGame.Ore] + b.Out[TinyGame.Ore];   // rules 154: ore its full store cannot take rides through to its exit
+                    boltsInPress += b.Out[TinyGame.Bolt]; if (b.Recipe >= 0) pressBusy++; }
             }
             int boltsMade = boltsOnBelts + boltsInPress + w.Buildings.Items[ts].StockTotal;
             int orePressed = boltsMade / 2 + pressBusy; // two bolts per ore; a recipe in progress has eaten its ore already

@@ -156,6 +156,7 @@ namespace Hollowtide.Core
                 sp.Credit[w] += weight;
                 if (best < 0 || sp.Credit[w] > sp.Credit[best]) best = w;
             }
+            if (best < 0 && (best = PassWay(ref sp, f.Item)) >= 0) total = 0;   // rules 154: nothing else takes it, a refiner lets it ride through
             if (best < 0) return;
             sp.Credit[best] -= total;
             float half = Grid.CellSize * 0.5f;
@@ -170,7 +171,7 @@ namespace Hollowtide.Core
         {
             int w = f.Way;
             if (w < sp.OutCount) return CanAppend(sp.Outs[w], spacing) && AppendItem(sp.Outs[w], f.Item, 0f);
-            if (w < sp.OutCount + sp.IntoCount) return Insert(ref Buildings.items[sp.Into[w - sp.OutCount]], f.Item, events);
+            if (w < sp.OutCount + sp.IntoCount) return Insert(ref Buildings.items[sp.Into[w - sp.OutCount]], f.Item, events) || (!OtherWayTakes(ref sp, w, f.Item, spacing) && PassOn(ref Buildings.items[sp.Into[w - sp.OutCount]], f.Item, events, sp.Pos));   // rules 154
             int next = sp.Next[w - sp.OutCount - sp.IntoCount];
             if (!ForkRoom(next, spacing)) return false;
             EnterFork(next, f.Item, f.To);
@@ -285,7 +286,14 @@ namespace Hollowtide.Core
         /// </summary>
         int OpenWay(ref Building m, int item, float spacing, bool now = false)
         {
+            int w = OwnOpenWay(ref m, item, spacing, now);
+            return w >= 0 ? w : PassWay(ref m, item);   // rules 154: nothing takes it, a refiner at its exit lets it ride through
+        }
+
+        int OwnOpenWay(ref Building m, int item, float spacing, bool now)
+        {
             int front = -1;
+            bool avoid = AvoidsDeadEnds(ref m, item);
             if (Rules >= RulesGates && Tables.Buildings[m.Kind].BeltGate)
             {
                 // 17 Nov, rules 32: a gate sits in a line and gives out of its front only.
@@ -327,12 +335,12 @@ namespace Hollowtide.Core
                 int side = Sides.FirstSide(Sides.Rotate(Tables.Buildings[m.Kind].FrontSide, m.Rotation));
                 for (int w = 0; w < m.OutWayCount; w++)
                     if (SideToward(m.Pos, WayPoint(m.OutWays[w])) == side) { front = w; break; }
-                if (front >= 0 && WayOpen(ref m, m.OutWays[front], item, spacing, now)) return front; // the front still moves: it waits its turn there; backed up, it overflows
+                if (front >= 0 && !(avoid && DeadEndFor(m.OutWays[front], item)) && WayOpen(ref m, m.OutWays[front], item, spacing, now)) return front; // the front still moves: it waits its turn there; backed up, it overflows
             }
             for (int tries = 0; tries < m.OutWayCount; tries++)
             {
                 int w = (m.OutRoundRobin + tries) % m.OutWayCount;
-                if (w == front) continue;
+                if (w == front || (avoid && DeadEndFor(m.OutWays[w], item))) continue;   // rules 154: never down a dead end while another way takes it
                 bool open = WayOpen(ref m, m.OutWays[w], item, spacing, now);
                 if (open) return w;
             }
@@ -600,6 +608,7 @@ namespace Hollowtide.Core
                 int i = (m.OutRoundRobin + t) % m.OutWayCount;
                 if (i == but) continue;
                 var w = m.OutWays[i];
+                if (AvoidsDeadEnds(ref m, item) && DeadEndFor(w, item)) continue;   // rules 154
                 bool can = w.Kind == OutWayKind.BeltStart ? CanAppend(w.Slot, spacing)
                     : w.Kind == OutWayKind.Fork ? ForkRoom(w.Slot, spacing)
                     : Working(w.Slot) && !IsJunction(w.Slot) && Accepts(Buildings.items[w.Slot], item);

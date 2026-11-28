@@ -237,7 +237,7 @@ namespace Hollowtide.Core
         public const int ShotFired = 3;          // Id shooter, Kind projectile kind, Other the aimed enemy, Amount the aim in degrees (0 east, 90 north), Pos
         public const int Hit = 4;                // Id target, Kind damage kind, Other the attacker (an enemy hit: the building or unit that shot, 11 Nov), Amount, Pos
         public const int Died = 5;               // Id the dead thing, Kind its enemy or unit kind, Other is 1 for an enemy and 2 for a unit, Pos
-        public const int ItemArrived = 6;        // Id building, Kind item
+        public const int ItemArrived = 6;        // Id building, Kind item, Other 1 when it only rides through a refiner to its exit (rules 154)
         public const int ItemProduced = 7;       // Id building, Kind item: made into its out stock (it leaves later: ItemOut)
         public const int UnitMade = 8;           // Id unit, Kind unit kind, Other the building that made it
         public const int WallDestroyed = 9;      // Id wall, Kind wall kind, Other 1 when it burnt down, Pos

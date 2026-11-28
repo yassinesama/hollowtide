@@ -386,7 +386,7 @@ namespace Hollowtide.Core
                     return true;
                 default:
                     // Straight into the building it touches (a merge pulls for itself instead).
-                    return Working(way.Slot) && Tables.Buildings[Buildings.items[way.Slot].Kind].Role != BuildingRole.Merge && Insert(ref Buildings.items[way.Slot], item, events);
+                    return Working(way.Slot) && Tables.Buildings[Buildings.items[way.Slot].Kind].Role != BuildingRole.Merge && (Insert(ref Buildings.items[way.Slot], item, events) || JunctionPass(way.Slot, item, giver, spacing, events));   // rules 154
             }
         }
 
@@ -462,7 +462,7 @@ namespace Hollowtide.Core
                     {
                         if (!Buildings.IsAlive(piece.NextSlot)) return false;
                         ref Building b = ref Buildings.items[piece.NextSlot];
-                        if (!Insert(ref b, item, events, piece.Pos)) return false;
+                        if (!Insert(ref b, item, events, piece.Pos) && !PassOn(ref b, item, events, piece.Pos)) return false;   // rules 154: a refiner never blocks its entry
                         PopHead(ref piece);
                         BeltItems.slots.Free(it);
                         return true;

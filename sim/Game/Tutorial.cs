@@ -729,7 +729,7 @@ namespace Hollowtide.Game
             var place = s.Place != null && tutorial.Places.TryGetValue(s.Place, out var found) ? found : null;
             foreach (var e in events.Span)
             {
-                if (e.Type != type || (item >= 0 && e.Kind != item) || !World.Buildings.TryResolve(e.Id, out int bs)) continue;
+                if (e.Type != type || (item >= 0 && e.Kind != item) || (type == CoreEvents.ItemArrived && e.Other == 1) || !World.Buildings.TryResolve(e.Id, out int bs)) continue;   // rules 154: a thing riding through did not arrive
                 ref readonly Building b = ref World.Buildings.items[bs];
                 if ((s.Kind == null || Content.Tables.Buildings[b.Kind].Name == s.Kind) && (place == null || place.Holds(b.Pos)) && BuiltOn(s, b.Id)) tutCounted++;
             }

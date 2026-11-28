@@ -59,7 +59,7 @@ namespace Hollowtide.World
             public Transform Hang; public Quaternion HangRest; public float HookDrop;   // FTT-315: a part that keeps hanging straight down while its parent swings (a fishing line), and how far the hook hangs below it (row words "hangs", "hookDrop")
             public Vector3 TapAxis = Vector3.right; public float TapDelay;   // FTT-339: the axis the tapping part swings about and how long after the item it starts (row words "tapAxis", "tapDelay")
             public List<LaneTool> Lt;   // FTT-372: a laned refiner's tools in pairs (row "laneTools", MakerPass.Lanes.cs)
-            public float Spot; public float HandShare = -1f, HandSeconds; public Vector2 HandTile; public Crane Cr; public int Node; public float PieceWait; public int HeldMax = MostHeld;   // PieceWait: seconds after the item is made before its drawn piece leaves the machine (row word "pieceSeconds", else the dip)
+            public float HandLast = -1f; public int HandWrapped; public Vector2 HandKeep; public bool HasKeep; public float Spot; public float HandShare = -1f, HandSeconds; public Vector2 HandTile; public Crane Cr; public int Node; public float PieceWait; public int HeldMax = MostHeld;   // PieceWait: seconds after the item is made before its drawn piece leaves the machine (row word "pieceSeconds", else the dip)
             //   // FTT-339: a gather machine's crane (row words "crane"...) and the node the rules say it works now
             public Choreo Fl;   // FTT-328: a whole cycle played from the rules' progress (the row's "choreo" block), null for a maker without one
             public readonly List<Piece> Pieces = new List<Piece>();
@@ -162,6 +162,11 @@ namespace Hollowtide.World
                 m.Stall = site.Stall ?? "";
                 m.Progress = site.Progress;
                 m.HandShare = site.HandShare; m.HandSeconds = site.HandSeconds; m.HandTile = site.HandTile;
+                // The rules' share is the oldest held thing's. When it falls (or the queue empties) that thing is through its wait: it is at the tile until its ItemOut comes, a frame or a tick later,
+                // and the share now belongs to the next one (build 34ff9425: the first piece jumped back to the start for that frame, 1.2 m at the camp).
+                if (!float.IsNaN(site.HandTile.x)) { m.HandKeep = site.HandTile; m.HasKeep = true; }
+                if (m.HandLast >= 0f && site.HandShare < m.HandLast - 0.001f) m.HandWrapped++;
+                m.HandLast = site.HandShare;
                 m.Node = site.Node;
                 // Off the camera's ground view, or in fog: nothing kept (its pieces go back to the pool) and nothing
                 // taken in until it is back on screen (14 Nov).
@@ -169,6 +174,7 @@ namespace Hollowtide.World
                 m.InView = shotFolder != null || (root.gameObject.activeInHierarchy && view.Contains(new Vector2(p0.x, p0.z)));
                 if (!m.InView)
                 {
+                    m.HandWrapped = 0; m.HandLast = -1f;
                     if (m.Pieces.Count > 0) { foreach (var p in m.Pieces) { if (p == watched) watched = null; Drop(p); } m.Pieces.Clear(); }
                     continue;
                 }
@@ -374,16 +380,21 @@ namespace Hollowtide.World
         static Vector3 HandTileWorld(Maker m, Vector3 waits)
         {
             var rp = m.Root.position;
-            return new Vector3(m.HandTile.x, Ground.At(m.HandTile.x, m.HandTile.y) + (waits.y - Ground.At(rp.x, rp.z)), m.HandTile.y);
+            return new Vector3(m.HandKeep.x, Ground.At(m.HandKeep.x, m.HandKeep.y) + (waits.y - Ground.At(rp.x, rp.z)), m.HandKeep.y);
         }
 
         // The place the held thing has reached on its way to the belt tile: from where it waits, at the tile's height above ground (the machine's own height above its ground).
+        // The first HandWrapped held things are through their wait (at the tile), the next one has the rules' share, the rest wait.
         static bool HandAt(Maker m, Piece p, Vector3 waits, out Vector3 at, out float share)
         {
-            at = waits; share = m.HandShare;
-            if (m.Fl != null || share < 0f || float.IsNaN(m.HandTile.x) || OldestHeld(m) != p) return false;
-            var tile = HandTileWorld(m, waits);
-            at = Vector3.Lerp(waits, tile, Mathf.Clamp01(share));
+            at = waits; share = 0f;
+            if (m.Fl != null || !m.HasKeep) return false;
+            int rank = 0;
+            foreach (var q in m.Pieces) { if (q == p) break; if (q.Made && q.Held) rank++; }
+            if (rank < m.HandWrapped) share = 1f;
+            else if (rank == m.HandWrapped && m.HandShare >= 0f) share = m.HandShare;
+            else return false;
+            at = Vector3.Lerp(waits, HandTileWorld(m, waits), Mathf.Clamp01(share));
             return true;
         }
 
@@ -641,6 +652,7 @@ namespace Hollowtide.World
         void Out(int building, string item, Vector3 at)
         {
             if (!makers.TryGetValue(building, out var m) || !m.InView) return;
+            if (m.HandWrapped > 0) m.HandWrapped--;   // one thing through its wait has left
             Piece go = null, any = null;
             foreach (var p in m.Pieces)
             {

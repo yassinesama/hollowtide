@@ -271,6 +271,10 @@ combiner_lanes
 combiner_lanes_iron
 combiner_lanes_plank
 combiner_lanes_stone
+combiner_line
+combiner_line_iron
+combiner_line_plank
+combiner_line_stone
 combiner_plank
 combiner_stick
 combiner_stick_head
@@ -357,6 +361,10 @@ forge_lanes
 forge_lanes_iron
 forge_lanes_plank
 forge_lanes_stone
+forge_line
+forge_line_iron
+forge_line_plank
+forge_line_stone
 forge_plank
 forge_stone
 gate
@@ -437,6 +445,10 @@ mason_lanes
 mason_lanes_iron
 mason_lanes_plank
 mason_lanes_stone
+mason_line
+mason_line_iron
+mason_line_plank
+mason_line_stone
 mason_plank
 mason_stone
 melee_swing_1.ogg
@@ -557,6 +569,10 @@ sawmill_lanes
 sawmill_lanes_iron
 sawmill_lanes_plank
 sawmill_lanes_stone
+sawmill_line
+sawmill_line_iron
+sawmill_line_plank
+sawmill_line_stone
 shield_burnt_1.ogg
 shield_burnt_2.ogg
 shield_burnt_3.ogg

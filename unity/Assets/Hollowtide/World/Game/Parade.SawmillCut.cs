@@ -32,7 +32,7 @@ namespace Hollowtide.World
             yield return FeedFrom("wood", b0, OutsideEdge(saw, 3));
             Send(new SetSpeed { speed = 1 }, "run");
             // The arm is photographed at the bottom of one dip: the clock stops on that very frame (the pause by speed comes late).
-            yield return WaitFor(() => MakerPass.ArmDepthNow > 0.3f, 90f);
+            yield return WaitFor(() => MakerPass.ArmDepthNow > 0.3f * Mathf.Max(0.1f, MakerPass.LaneSlideRow > 0f ? MakerPass.LaneSlideRow : 1f), 90f);
             Time.timeScale = 0f;
             var home = WorldKit.ToWorld(saw.x, saw.y, 0.8f);
             yield return PhotoAround(dir, "2-arm-down", home, 7f);
@@ -53,7 +53,8 @@ namespace Hollowtide.World
             FeelHooks.BuildingProduced -= count;
             int dips = MakerPass.DipsStarted - dipsBefore;
             Check("the arm came down once for each thing made", made >= 10 && dips == made, $"{made} planks made by the rules, {dips} dips, the arm went down {MakerPass.DipDeepest:0.00} m");
-            Check("the arm goes down about as far as its row says", MakerPass.DipDeepest > 0.28f, $"deepest {MakerPass.DipDeepest:0.00} m of 0.33");
+            float row = MakerPass.LaneSlideRow > 0f ? MakerPass.LaneSlideRow : 0.33f;
+            Check("the arm goes down about as far as its row says", MakerPass.DipDeepest > 0.85f * row, $"deepest {MakerPass.DipDeepest:0.00} m of {row:0.00}");
             Check("the wheels turned while it worked", turned > 10f, $"wheel angle {turned:0.0}");
             float a0 = MakerPass.WheelAngleNow;
             yield return new WaitForSeconds(2f);

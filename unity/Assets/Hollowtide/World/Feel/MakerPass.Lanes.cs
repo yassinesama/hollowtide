@@ -20,6 +20,7 @@ namespace Hollowtide.World
             public Vector3 RestPos; public Quaternion RestTurn; public Material Band;
         }
 
+        public static float LaneSlideRow;   // checks: the longest slide the row asks for, metres
         public static int LaneToolsFound, LaneToolsMoved;   // checks: lane tools found on makers, and lane tools moved this frame
 
         static void LaneParts(Maker m, string kind)
@@ -37,6 +38,7 @@ namespace Hollowtide.World
                     if (part == null) continue;
                     var tool = new LaneTool { Part = part, How = how, Amount = amount, RestPos = part.localPosition, RestTurn = part.localRotation, Axis = axis };
                     if (how == "scroll") { var r = part.GetComponentInChildren<Renderer>(); if (r != null) tool.Band = r.material; }
+                    if (how == "slide") LaneSlideRow = Mathf.Max(LaneSlideRow, Mathf.Abs(amount));
                     list.Add(tool);
                 }
             if (list.Count > 0) { m.Lt = list; LaneToolsFound += list.Count; }
@@ -53,19 +55,20 @@ namespace Hollowtide.World
         static void LaneMotion(Maker m, bool working, float dt)
         {
             float down = Mathf.Sin(Mathf.PI * Mathf.Clamp01(m.DipClock / m.DipSeconds));   // down and back up in DipSeconds after each item made
-            LaneToolsMoved = 0;
+            LaneToolsMoved = 0; float deep = 0f; bool wheel = false;
             foreach (var t in m.Lt)
             {
                 if (t.Part == null) continue;
                 switch (t.How)
                 {
-                    case "slide": t.Part.localPosition = t.RestPos + t.Axis * (t.Amount * down); break;   // signed: along its local axis, then back
+                    case "slide": t.Part.localPosition = t.RestPos + t.Axis * (t.Amount * down); deep = Mathf.Max(deep, Mathf.Abs(t.Amount * down)); break;   // signed: along its local axis, then back
                     case "swing": t.Part.localRotation = t.RestTurn * Quaternion.AngleAxis(t.Amount * down, t.Axis); break;
-                    case "spin": if (working) t.Angle = Mathf.Repeat(t.Angle + t.Amount * dt, 360f); t.Part.localRotation = t.RestTurn * Quaternion.AngleAxis(t.Angle, t.Axis); break;
+                    case "spin": if (working) t.Angle = Mathf.Repeat(t.Angle + t.Amount * dt, 360f); t.Part.localRotation = t.RestTurn * Quaternion.AngleAxis(t.Angle, t.Axis); if (!wheel) { WheelAngleNow = t.Angle; wheel = true; } break;
                     case "scroll": if (working && t.Band != null) { var off = t.Band.mainTextureOffset; off.y = Mathf.Repeat(off.y + t.Amount * dt, 1f); t.Band.mainTextureOffset = off; } break;
                 }
                 LaneToolsMoved++;
             }
+            ArmDepthNow = deep; DipDeepest = Mathf.Max(DipDeepest, deep);   // the checks of the sawmill scene read these for the one belt line too
         }
     }
 }

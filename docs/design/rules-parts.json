@@ -6,6 +6,7 @@
    "name": "belts and junctions",
    "files": [
     "sim-tests/Core/OnePortTests.cs",
+    "sim-tests/Coverage/Belts/JunctionRoomTests.cs",
     "sim-tests/Game/BaseDoorTests.cs",
     "sim-tests/Game/BeltElevatorTests.cs",
     "sim-tests/Game/BeltJoinTests.cs",
@@ -272,6 +273,7 @@
    "id": "resources",
    "name": "resource spots, camps and mines",
    "files": [
+    "sim-tests/Coverage/Gather/BesideTests.cs",
     "sim-tests/Game/DeadSoilTests.cs",
     "sim-tests/Game/DepositTests.cs",
     "sim-tests/Game/EmberTreeTests.cs",
@@ -285,6 +287,7 @@
     "sim-tests/Game/ValleyCampTests.cs",
     "sim-tests/View/NodeTreeTests.cs",
     "sim/Core/BuildingKind.OnNode.cs",
+    "sim/Core/World.Beside.cs",
     "sim/Core/World.Deposits.cs",
     "sim/Core/World.Groves.cs",
     "sim/Core/World.NodeReach.cs",

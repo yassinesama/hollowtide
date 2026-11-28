@@ -35,7 +35,7 @@ namespace Hollowtide.Sim.Tests.Game
             map.Prebuilt.Buildings.Clear(); map.Prebuilt.Fill.Clear(); map.Prebuilt.Belts.Clear(); map.Prebuilt.Splitters.Clear();   // only the walls
             var c = G.RealContent();
             c.Enemies["test_sieger"] = Newtonsoft.Json.Linq.JObject.Parse("{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": 1000000, \"speed\": 4, \"size\": 0.8, \"damage\": 10, \"attacksPerSecond\": 1}");
-            var o = new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(map, c, 1, o);
             sim.Apply(new DebugHeroGodMode(true));
             sim.World.WeighWallsAlways = true;                                                     // go round first, break second

@@ -37,7 +37,7 @@ namespace Hollowtide.Sim.Tests.Game
             change(c);
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true, Rules = rules };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             sim.Apply(new DebugWaveMultiplier(0f));                                         // no wave takes a freed slot first
             sim.Apply(new DebugSetPhase("night"));

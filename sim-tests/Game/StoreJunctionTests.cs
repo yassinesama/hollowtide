@@ -69,7 +69,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_storehouse_gives_onto_its_belt_and_not_back_into_the_junction()
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
@@ -100,7 +100,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         static int Left(string kind, string westItem, string eastItem, int rules)
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true, Rules = rules };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));

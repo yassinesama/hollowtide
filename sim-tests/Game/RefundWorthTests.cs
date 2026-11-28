@@ -23,7 +23,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>An arrow tower of the live content, built and taken this many steps up its ladder.</summary>
         static (Hollowtide.Game.Sim sim, int id) Tower(int rules, int steps, ContentSet? content = null)
         {
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), GameContent.Build(content ?? G.RealContent()), 1, new SimOptions { IgnoreFog = true, StartLevel = 9, Rules = rules });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), GameContent.Build(content ?? G.RealContent()), 1, TestGame.Options(so => { so.StartLevel = 9; so.Rules = rules; }));
             foreach (var item in sim.World.Tables.Items.Names) sim.Apply(new DebugGive(item, 5000));
             var w = sim.World;
             int kind = w.Tables.FindBuilding("arrow_tower"), id = 0;

@@ -17,7 +17,7 @@ namespace Hollowtide.Sim.Tests.Game
         [InlineData(World.RulesNow, true)]
         public void A_junction_kind_put_on_another_swaps_it_in_place_and_the_line_keeps_flowing(int rules, bool swaps)
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true, Rules = rules }, map: G.Treeless());
+            var sim = G.New(o: TestGame.Options(so => so.Rules = rules), map: G.Treeless());
             sim.Apply(new DebugWaveMultiplier(0));
             sim.Apply(new DebugGive("wood", 500));
             var belt = sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { G.T(4, 8), G.T(14, 8) }));

@@ -15,7 +15,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Sim(int wood, int planks)
         {
             // Rules 23 and before: from 24 (17 Nov, planks back as their own item) a plank no longer pays for wood (PlanksOwnTests).
-            var sim = G.New(o: new SimOptions { IgnoreFog = true, StartLevel = 5, Rules = World.RulesTowerSideTake }, tweak: gc =>
+            var sim = G.New(o: TestGame.Options(so => { so.StartLevel = 5; so.Rules = World.RulesTowerSideTake; }), tweak: gc =>
             {
                 var t = gc.Tables;
                 t.Buildings[t.FindBuilding("arrow_tower")].Cost = new Cost(new[] { t.Items.Find("wood") }, new[] { 10f });

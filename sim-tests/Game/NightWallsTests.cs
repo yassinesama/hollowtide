@@ -24,7 +24,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = G.Content();
             if (mendAtNight) c.Limits["wallsMendAtNight"] = true;
             if (towerMends) ((Newtonsoft.Json.Linq.JObject)c.Buildings["arrow_tower"])["wallRepairPerSecond"] = 50;
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);

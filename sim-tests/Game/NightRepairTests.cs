@@ -55,7 +55,7 @@ namespace Hollowtide.Sim.Tests.Game
             if (mends > 0) ((JObject)c.Buildings["arrow_tower"])["wallRepairPerSecond"] = mends;
             ((JObject)c.Buildings["arrow_tower"])["buildSeconds"] = 4;   // the tests' content stands things at once; the game's build times
             ((JObject)c.Buildings["walls"]!["stone"]!)["buildSeconds"] = 1;
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) Assert.True(sim.Apply(new DebugGive(item, 9000)).Ok);

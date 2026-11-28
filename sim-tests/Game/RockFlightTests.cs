@@ -34,7 +34,7 @@ namespace Hollowtide.Sim.Tests.Game
             var l = (JObject)c.Limits;
             l["shotFlights"] = new JObject { ["arrow"] = new JObject { ["arcPerMetre"] = 0.2083, ["arcMaxMetres"] = 2.5 } };
             l["towerShotFromMetres"] = 4; l["unitShotFromMetres"] = 1.2; l["shotAimMetres"] = 1; l["rocks"] = rocks;
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block", "iron" }) sim.Apply(new DebugGive(item, 9000));
@@ -104,7 +104,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = G.Content();
             ((JObject)c.Limits)["rocks"] = Rocks(0.5f, 3);
             var map = MapData.FromFile(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "abbey.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c), 1, new SimOptions { IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c), 1, TestGame.Options());
             return sim.World.RockPeaks.ToArray();
         }
     }

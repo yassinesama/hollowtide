@@ -13,7 +13,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         static Hollowtide.Game.Sim New()
         {
-            var sim = G.New(o: new SimOptions { Rules = World.RulesTowerSideTake });   // rules 23 and before: from 24 a plank no longer pays for wood
+            var sim = G.New(o: TestGame.Options(so => so.Rules = World.RulesTowerSideTake));   // rules 23 and before: from 24 a plank no longer pays for wood
             sim.Apply(new DebugBuildRadius(0));
             return sim;
         }

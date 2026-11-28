@@ -23,7 +23,7 @@ namespace Hollowtide.Sim.Tests.Game
                 ["level"] = 1, ["ring"] = 0, ["costPerTile"] = new JObject { ["wood"] = 6 }, ["upgradeCostPerTile"] = new JObject { ["wood"] = 3 },
                 ["hp"] = 900, ["pileMaxRows"] = 8, ["burns"] = true, ["burnRate"] = 0.5, ["bossTakes"] = 0.5, ["repairItem"] = "wood", ["repairPerItem"] = 300, ["upgradeTo"] = "stone",
             };
-            var o = new SimOptions { IgnoreFog = true, Rules = rules, StartLevel = 3 };
+            var o = TestGame.Options(so => { so.Rules = rules; so.StartLevel = 3; });
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("wood", 900)).Ok);
@@ -70,7 +70,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(id, snap.RuinId[0]);
 
             // Kept in a save.
-            var back = Hollowtide.Game.Sim.ResumeState(sim.Map, c, sim.SaveState(), new SimOptions { IgnoreFog = true });
+            var back = Hollowtide.Game.Sim.ResumeState(sim.Map, c, sim.SaveState(), TestGame.Options());
             Assert.Single(back.World.Ruins);
 
             int wood = w.PileOf(sim.Content.Wood);

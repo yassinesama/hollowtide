@@ -25,7 +25,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         (float lost, float blow, float byDay) FirstBlow(string enemy, string wall, int night, bool bloodMoon)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.StartLevel = 5; });
             var c = G.Content();
             ((Newtonsoft.Json.Linq.JObject)c.Enemies[enemy]!)["fireArrowEverySeconds"] = 0;   // its fire arrow is another attack (FireArrowDamage), not a blow: off, so the plain arrow is measured
             if (night > 1)
@@ -99,7 +99,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         static Hollowtide.Game.Sim GrowingNights(int bloodNight, out MapData map, out ContentSet content, out SimOptions o)
         {
-            o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5 };
+            o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.StartLevel = 5; });
             var c = G.Content();
             if (G.RealContent().Limits?["enemyForms"] is Newtonsoft.Json.Linq.JObject forms) c.Limits!["enemyForms"] = forms.DeepClone();
             c.Waves!["nightlyStrength"] = 1.2f;

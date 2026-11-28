@@ -11,7 +11,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Valley()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            return Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, new SimOptions { Profile = "desktop", CrowdSpacingScale = 1f });   // as the game starts it (RealSim.Create): the ring is the map's
+            return Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, TestGame.Options(so => { so.Profile = "desktop"; so.CrowdSpacingScale = 1f; }));   // as the game starts it (RealSim.Create): the ring is the map's
         }
 
         [Fact]

@@ -27,7 +27,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             ((JObject)c.Limits)["rampSideStepMetres"] = Step;
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) Assert.True(sim.Apply(new DebugGive(item, 9000)).Ok);
@@ -126,7 +126,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_drawing_and_the_rules_read_the_same_ground_height(string mapFile)
         {
             string file = System.IO.Path.Combine(Fixtures.ContentDir, "maps", mapFile);
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(file), GameContent.Build(G.RealContent()), 1, new SimOptions { IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(file), GameContent.Build(G.RealContent()), 1, TestGame.Options());
             var view = new Hollowtide.Bridge.MapView();
             Hollowtide.View.MapFill.Fill(view, sim, MapData.FromFile(file), System.IO.File.ReadAllText(file));
             var g = sim.World.Grid;

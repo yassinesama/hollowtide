@@ -37,7 +37,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.NotEmpty(feet);
             int Count(int rules, out List<int> outside, out Grid g)
             {
-                var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Abbey), G.RealContent(), 1, new SimOptions { Rules = rules });
+                var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Abbey), G.RealContent(), 1, TestGame.Options(so => so.Rules = rules));
                 g = sim.World.Grid;
                 outside = new List<int>();
                 int n = 0;

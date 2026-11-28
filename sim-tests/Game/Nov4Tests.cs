@@ -18,7 +18,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_walk_into_rock_goes_to_the_closest_reachable_point_and_stops_there()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true }, map: G.Treeless());
+            var sim = G.New(o: TestGame.Options(), map: G.Treeless());
             var inRock = new Vec2(-52, 30);
             Assert.Equal(Grid.Mountain, sim.State.Grid.TerrainAt(inRock));
             var r = sim.Apply(new HeroMove(inRock));
@@ -35,7 +35,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_reachable_click_is_the_target_itself()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             var open = new Vec2(-23, -15);                                                // open ground, no tree
             Assert.True(sim.Apply(new HeroMove(open)).Ok);
             Assert.Equal(open, sim.State.Hero.MoveTarget);
@@ -194,7 +194,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_hero_keeps_shooting_while_he_walks()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             int runner = sim.Content.Tables.FindEnemy("runner");
             int id = sim.World.SpawnEnemy(runner, new Vec2(4, -12), -1);
             sim.World.Enemies.TryResolve(id, out int es);
@@ -493,7 +493,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_stone_upgrade_doubles_hit_points_once_and_wants_blocks()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             sim.Apply(new DebugGive("wood", 100));
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-27, 9), 0));
             Assert.True(tower.Ok, tower.ToString());
@@ -627,7 +627,7 @@ namespace Hollowtide.Sim.Tests.Game
             for (int i = 0; i < cmds.Count; i++) Assert.Equal(cmds[i].Item2.ToString(), log.Commands[i].cmd.ToString());
             (string answers, ulong hash) Play(IEnumerable<(int, Command)> list)
             {
-                var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 3, new SimOptions { MaxRing = 0, StartLevel = 5 });
+                var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 3, TestGame.Options(so => { so.MaxRing = 0; so.StartLevel = 5; }));
                 var said = new List<string>();
                 foreach (var (t, c) in list)
                 {
@@ -754,7 +754,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void He_holds_his_fire_while_gathering_and_shoots_again_when_it_ends()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true }, tweak: c => c.Tables.Enemies[c.Tables.FindEnemy("runner")].Speed = 0.01f);
+            var sim = G.New(o: TestGame.Options(), tweak: c => c.Tables.Enemies[c.Tables.FindEnemy("runner")].Speed = 0.01f);
             sim.Apply(new DebugHeroGodMode(true));
             Assert.True(sim.Apply(new HeroGather(G.NodeId(sim, "woods_n"))).Ok);
             for (int i = 0; i < 20 * 10 && sim.State.Hero.State != HeroState.Gathering; i++) sim.Tick();

@@ -34,7 +34,7 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (var (x, y) in Stone) map.Nodes.Add(new MapNode { Name = "seam" + n++, Kind = "quarry", Pos = G.T(x, y), Amount = 2000, Radius = 2 });
             foreach (var (x, y) in Iron) map.Nodes.Add(new MapNode { Name = "ore" + n++, Kind = "iron", Pos = G.T(x, y), Amount = 2000, Radius = 2 });
             map.Nodes.Add(new MapNode { Name = "ore_late", Kind = "iron", Pos = G.T(10, -18), Amount = 2000, Radius = 2 });   // one more, laid after the stone cap
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = startLevel, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = startLevel; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "plank", "stone", "block", "iron" }) sim.Apply(new DebugGive(item, 90000));

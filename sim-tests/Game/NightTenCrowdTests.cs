@@ -69,7 +69,7 @@ namespace Hollowtide.Sim.Tests.Game
             map.Key = "abbey.json";
             var content = ContentSet.FromDirectory(Fixtures.LiveContentDir);
             if (night != null) PinOldGiant(content);
-            var sim = Hollowtide.Game.Sim.Create(map, content, 1, new SimOptions { FireCannotGoOut = true, IgnoreFog = true, Rules = rules });
+            var sim = Hollowtide.Game.Sim.Create(map, content, 1, TestGame.Options(so => { so.FireCannotGoOut = true; so.Rules = rules; }));
             Assert.True(sim.Apply(new DebugFireImmortal(true)).Ok);
             while (sim.State.Clock.Day < 10) Assert.True(sim.Apply(new DebugSkipNight()).Ok);
             Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);

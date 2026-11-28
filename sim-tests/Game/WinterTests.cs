@@ -39,7 +39,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void An_ice_elemental_freezes_a_tower_it_brushes_past()
         {
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.WithElementals(G.Content()), 1, new SimOptions { StartLevel = 5 });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.WithElementals(G.Content()), 1, TestGame.Options(so => so.StartLevel = 5));
             sim.Apply(new HeroMove(new Vec2(-60, 60)));
             var t = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-10, -1), 0));
             Assert.True(t.Ok, t.ToString());

@@ -24,7 +24,7 @@ namespace Hollowtide.Sim.Tests.Game
             return MapData.FromJson(j.ToString(), "maps/test-range");
         }
 
-        static Hollowtide.Game.Sim New(MapData map) => G.New(o: new SimOptions { IgnoreFog = true }, map: map);
+        static Hollowtide.Game.Sim New(MapData map) => G.New(o: TestGame.Options(), map: map);
 
         [Fact]
         public void A_lane_sends_a_line_of_ten_every_twenty_seconds_and_they_leave_at_its_end_with_no_body()
@@ -55,7 +55,7 @@ namespace Hollowtide.Sim.Tests.Game
                 {""id"": ""runner_B"", ""enemy"": ""runner"", ""count"": 10, ""everySeconds"": 20, ""from"": [-26, -20], ""to"": [26, -20], ""width"": 6}],
                 ""endlessPile"": true, ""allUnlocked"": true, ""buildAnywhere"": true, ""noNight"": true, ""noLose"": true}");
             var map = MapData.FromJson(j.ToString(), "maps/test-range");
-            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content()), 1, new SimOptions());
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content()), 1, TestGame.Options());
             Assert.True(map.DayOnly && map.FireCannotGoOut && map.EndlessPile && map.TowerCounters && map.BuildAnywhere);
             Assert.Equal(sim.Content.HearthfireLevels.Count, sim.State.Hearthfire.Level);   // every level open
             Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", G.T(20, 0), 0)).Ok);   // far from the hero
@@ -105,7 +105,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Contents_range_map_loads_and_its_lanes_come_and_go()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "range.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.RealContent()), 1, new SimOptions());
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.RealContent()), 1, TestGame.Options());
             Assert.True(sim.World.Lanes.Count > 0);
             int spawned = 0, left = 0, died = 0;
             for (int t = 0; t < 20 * 45; t++)
@@ -127,7 +127,7 @@ namespace Hollowtide.Sim.Tests.Game
             // 19 Nov night (his game: every PlaceBuilding refused not_enough_wood; range.json's start pile was empty)
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "range.json"));
             map.StartPile.Clear();   // whatever content lists
-            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.RealContent()), 1, new SimOptions());
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.RealContent()), 1, TestGame.Options());
             var t = sim.Content.Tables;
             void AllAffordable(string when)
             {
@@ -180,7 +180,7 @@ namespace Hollowtide.Sim.Tests.Game
             j["rifts"] = new JArray();
             j["range"] = JObject.Parse(@"{""lanes"": [{""id"": ""husk_B"", ""enemy"": ""husk"", ""count"": 6, ""everySeconds"": 10, ""from"": [-26, 20], ""to"": [26, 20], ""width"": 4}],
                 ""endlessPile"": true, ""noNight"": true, ""noLose"": true, ""buildAnywhere"": true, ""lanePassive"": false, ""wallsHold"": " + (hold ? "true" : "false") + "}");   // they strike here
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/test-range"), G.Content(), 1, new SimOptions());
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/test-range"), G.Content(), 1, TestGame.Options());
             var w = sim.Apply(new PlaceWall(new Vec2(0, 14), new Vec2(0, 26), "palisade"));
             Assert.True(w.Ok, w.ToString());
             int hits = 0, fell = 0;
@@ -205,7 +205,7 @@ namespace Hollowtide.Sim.Tests.Game
             j["rifts"] = new JArray();
             j["range"] = JObject.Parse(@"{""lanes"": [{""id"": ""husk_B"", ""enemy"": ""husk"", ""count"": 6, ""everySeconds"": 10, ""from"": [-26, 20], ""to"": [26, 20], ""width"": 4}],
                 ""endlessPile"": true, ""noNight"": true, ""noLose"": true, ""buildAnywhere"": true, ""wallsHold"": true}");
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/test-range"), G.Content(), 1, new SimOptions { Rules = rules });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/test-range"), G.Content(), 1, TestGame.Options(so => so.Rules = rules));
             Assert.True(sim.Apply(new PlaceWall(new Vec2(0, 14), new Vec2(0, 26), "palisade")).Ok);
             int held = 0, most = 0;
             for (int t = 0; t < 20 * 120; t++)
@@ -228,7 +228,7 @@ namespace Hollowtide.Sim.Tests.Game
             // 19 Nov night (him, in the Range: "the enemy shouldn't attack the turret, just run past")
             var j = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "range.json")));
             ((JObject)j["range"])["lanePassive"] = passive;
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/range"), GameContent.Build(G.RealContent()), 1, new SimOptions());
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/range"), GameContent.Build(G.RealContent()), 1, TestGame.Options());
             int towers = 0;
             for (int s = 0; s < sim.World.Buildings.High; s++)
                 if (sim.World.Buildings.IsAlive(s) && sim.Content.Tables.Buildings[sim.World.Buildings.Items[s].Kind].Role == BuildingRole.Tower) towers++;
@@ -263,7 +263,7 @@ namespace Hollowtide.Sim.Tests.Game
             j["range"] = JObject.Parse(@"{""lanes"": [{""id"": ""giant"", ""enemy"": ""shield_husk"", ""count"": 1, ""everySeconds"": 60, ""from"": [-26, 20], ""to"": [26, 20]},
                 {""id"": ""runners"", ""enemy"": ""runner"", ""count"": 9, ""everySeconds"": 60, ""from"": [-26, 20], ""to"": [26, 20], ""width"": 3}],
                 ""endlessPile"": true, ""noNight"": true, ""noLose"": true, ""buildAnywhere"": true, ""endlessAmmo"": true}");
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/test-range"), G.Content(), 1, new SimOptions { Rules = rules });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/test-range"), G.Content(), 1, TestGame.Options(so => so.Rules = rules));
             foreach (int x in new[] { -16, -6, 4 }) Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(x, 13), 2), 0)).Ok);
             int runner = sim.Content.Tables.FindEnemy("runner"), giant = sim.Content.Tables.FindEnemy("shield_husk");
             int sheltered = 0, runnersDown = 0, downUnderDome = 0;
@@ -361,7 +361,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = New(map);
             sim.Apply(new PlaceBuilding("arrow_tower", G.T(0, 16), 0));
             G.Run(sim, 20 * 25);
-            var back = Hollowtide.Game.Sim.Resume(Range(), G.Content(), sim.SaveText(), new SimOptions { IgnoreFog = true, StartLevel = 5 });
+            var back = Hollowtide.Game.Sim.Resume(Range(), G.Content(), sim.SaveText(), TestGame.Options(so => so.StartLevel = 5));
             Assert.False(back.ResumeDiffers);
             for (int i = 0; i < 200; i++) { sim.Tick(); back.Tick(); }
             Assert.Equal(sim.Hash(), back.Hash());
@@ -382,9 +382,9 @@ namespace Hollowtide.Sim.Tests.Game
             // cells; now each tests the cells under its own outline (956 ms here before, about 150 after; Unity's runtime is slower)
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "range.json"));
             var gc = GameContent.Build(G.RealContent());
-            Hollowtide.Game.Sim.Create(map, gc, 1, new SimOptions());   // warm up
+            Hollowtide.Game.Sim.Create(map, gc, 1, TestGame.Options());   // warm up
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            Hollowtide.Game.Sim.Create(map, gc, 1, new SimOptions());
+            Hollowtide.Game.Sim.Create(map, gc, 1, TestGame.Options());
             output.WriteLine($"range made in {sw.ElapsedMilliseconds} ms");
             Assert.True(sw.ElapsedMilliseconds < 500, $"{sw.ElapsedMilliseconds} ms");
         }

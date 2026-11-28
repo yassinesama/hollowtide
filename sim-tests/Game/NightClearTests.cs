@@ -15,7 +15,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void An_empty_night_ends_at_once_and_a_night_at_its_cap_lists_who_is_left()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true }, tweak: c => c.NightCapSeconds = 10);
+            var sim = G.New(o: TestGame.Options(), tweak: c => c.NightCapSeconds = 10);
             sim.Apply(new DebugWaveMultiplier(0));
             sim.Apply(new DebugFireImmortal(true));
             Assert.True(sim.Apply(new DebugSetPhase("Night")).Ok);
@@ -37,7 +37,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_abbeys_day_brings_its_own_wave_in_the_day_form()
         {
-            var sim = G.New(map: MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json")), o: new SimOptions { StartLevel = 2 });
+            var sim = G.New(map: MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json")), o: TestGame.Options(so => so.StartLevel = 2));
             sim.Apply(new DebugFireImmortal(true));
             Assert.True(sim.Apply(new DebugSkipNight()).Ok);                                    // night 0 over: day 1
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);

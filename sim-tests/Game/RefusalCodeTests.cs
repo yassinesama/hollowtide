@@ -15,7 +15,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Valley()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, new SimOptions { Profile = "desktop", CrowdSpacingScale = 1f, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, TestGame.Options(so => { so.Profile = "desktop"; so.CrowdSpacingScale = 1f; }));
             sim.Apply(new DebugSetCoreLevel(5));
             sim.Apply(new DebugBuildRadius(200));
             foreach (var item in new[] { "wood", "plank", "stone", "block" }) sim.Apply(new DebugGive(item, 500));
@@ -76,7 +76,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Enemies_that_put_the_fire_out_end_the_run_by_day_or_night_and_a_command_after_says_run_over(string phase)
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, new SimOptions { Profile = "desktop", CrowdSpacingScale = 1f, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, TestGame.Options(so => { so.Profile = "desktop"; so.CrowdSpacingScale = 1f; }));
             sim.Apply(new DebugSetPhase(phase));
             int fire = First(sim, "hearthfire");
             Assert.True(sim.World.Buildings.TryResolve(fire, out int fs));
@@ -93,7 +93,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_debug_kill_of_the_fire_by_day_ends_the_run_too()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, new SimOptions { Profile = "desktop", CrowdSpacingScale = 1f, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, TestGame.Options(so => { so.Profile = "desktop"; so.CrowdSpacingScale = 1f; }));
             sim.Apply(new DebugSetPhase("day"));
             sim.Apply(new DebugKill(First(sim, "hearthfire")));
             sim.Tick();

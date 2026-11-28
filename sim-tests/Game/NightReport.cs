@@ -37,9 +37,9 @@ namespace Hollowtide.Sim.Tests.Game
                 var cs = ContentSet.FromDirectory(today);
                 tweak?.Invoke(cs);
                 sim = Hollowtide.Game.Sim.ResumeState(MapData.FromFile(Path.Combine(today, "maps", "abbey.json")), cs, bytes,
-                    new SimOptions { CrowdSpacingScale = 1f, SavedContent = ContentSet.FromDirectory(his), SavedMap = savedMap });
+                    TestGame.Options(so => { so.CrowdSpacingScale = 1f; so.SavedContent = ContentSet.FromDirectory(his); so.SavedMap = savedMap; }));
             }
-            else sim = Hollowtide.Game.Sim.ResumeState(savedMap, ContentSet.FromDirectory(his), bytes, new SimOptions { CrowdSpacingScale = 1f });
+            else sim = Hollowtide.Game.Sim.ResumeState(savedMap, ContentSet.FromDirectory(his), bytes, TestGame.Options(so => so.CrowdSpacingScale = 1f));
             sim.World.Rules = rules; sim.World.MarkFlowDirty();
             return sim;
         }

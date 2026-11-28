@@ -23,7 +23,7 @@ namespace Hollowtide.Sim.Tests.Game
             // The fire as it was when the corner case was found (4 by 4; content fd9a7de made it 6): the scene is about the cliff, not the fire.
             var c = G.Content();
             c.Buildings["hearthfire"]["tiles"] = 4;
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             sim.World.Rules = rules;
             sim.Apply(new DebugWaveMultiplier(0));
@@ -122,7 +122,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "test-cliff-ramp.json"));
             // the sides shut as rules 20 has them (limits "rampSideStepMetres" 0); rules 102 opens a step of a metre or less (RampSidesTests)
-            var sim = G.New(map: map, o: new SimOptions { IgnoreFog = true, FireCannotGoOut = true, Rules = rules }, tweak: c => c.Tables.RampSideStepMetres = 0f);
+            var sim = G.New(map: map, o: TestGame.Options(so => { so.FireCannotGoOut = true; so.Rules = rules; }), tweak: c => c.Tables.RampSideStepMetres = 0f);
             sim.Apply(new DebugWaveMultiplier(0));
             sim.Apply(new DebugHeroGodMode(true));
             sim.Apply(new DebugBuildRadius(0));

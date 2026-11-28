@@ -11,7 +11,7 @@ namespace Hollowtide.Sim.Tests.Game
     {
         static (Hollowtide.Game.Sim sim, List<int> ids) Three()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             Assert.True(sim.Apply(new DebugSpawnUnit("knight", new Vec2(8, 8), 3)).Ok);
             var u = sim.World.Units;
             var ids = new List<int>();

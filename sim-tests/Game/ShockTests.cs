@@ -18,7 +18,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>One hit of this tower's feed for this item on a fresh runner, then a tick: its effect bits, and the item World.ShockItem says.</summary>
         static (byte fx, int item, byte pictured, int pictureItem) HitWith(int rules, string tower, string item)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 20, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 20; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(ContentSet.FromDirectory(Fixtures.LiveContentDir), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugFireImmortal(true)).Ok);
             var t = sim.Content.Tables; var w = sim.World;

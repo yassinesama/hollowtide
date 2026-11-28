@@ -38,7 +38,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             string content = Path.Combine(Replays, "2026-11-18-202145-abbey-content");
             var map = MapData.FromFile(Path.Combine(content, "maps", "abbey.json"));
-            var sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(content), File.ReadAllBytes(Path.Combine(Replays, "2026-11-18-202145-abbey.8731.state")), new SimOptions { CrowdSpacingScale = 1f });
+            var sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(content), File.ReadAllBytes(Path.Combine(Replays, "2026-11-18-202145-abbey.8731.state")), TestGame.Options(so => so.CrowdSpacingScale = 1f));
             sim.World.Rules = rules;
             sim.World.MarkFlowDirty();
             var cmds = CommandLog.Read(File.ReadAllLines(Path.Combine(Replays, "2026-11-18-202145-abbey.jsonl"))).Commands;
@@ -62,7 +62,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         (int ready, int charges) ShortPalisade(int rules)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("wood", 5000)).Ok);
@@ -88,7 +88,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void An_ox_and_one_palisade_it_charges_and_never_strikes_it_plain_with_its_charge_ready()
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; });
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("wood", 5000)).Ok);

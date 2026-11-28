@@ -35,7 +35,7 @@ namespace Hollowtide.Sim.Tests.Game
         float TowerLoss(string kind, Ground ground, int rules = World.RulesNow)
         {
             if (ground == Ground.ShelfSlopeTop) rules = System.Math.Min(rules, World.RulesNoSlope - 1);   // 26 Nov, rules 127 (FTT-097): no tower stands on a slope any more; the case plays the last level where one could
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.Rules = rules; so.StartLevel = 5; });
             var c0 = G.Content();
             ((Newtonsoft.Json.Linq.JObject)c0.Limits)["rampSideStepMetres"] = 1;   // rules 102 as the game plays it: a slope's side open where the step is a metre or less
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c0, o.MaxRing, o.Profile), 1, o);

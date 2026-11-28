@@ -17,7 +17,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = G.Content();
             // 19 Nov night: content dropped the stone and iron steps from the arrow tower (his plank tier only); they stay steps any row's ladder may have
             c.Buildings["arrow_tower"]["tiers"] = JArray.Parse(@"[{""name"": ""Stone"", ""material"": ""stone"", ""price"": {""block"": 4}, ""rangeScale"": 1.25}, {""name"": ""Iron"", ""material"": ""iron"", ""price"": {""iron"": 4}, ""rangeScale"": 1.5}]");
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = TestGame.Options(so => so.StartLevel = 5);
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "block", "iron", "plank" }) Assert.True(sim.Apply(new DebugGive(item, 900)).Ok);
@@ -57,7 +57,7 @@ namespace Hollowtide.Sim.Tests.Game
                 {""name"": ""Two"", ""price"": {""plank"": 1}, ""damageScale"": 1.6, ""rateScale"": 1.8, ""rangeScale"": 1.2, ""hpScale"": 1.6},
                 {""name"": ""Three"", ""price"": {""plank"": 1}, ""damageScale"": 2, ""rateScale"": 2.5, ""rangeScale"": 1.3, ""hpScale"": 2}]");
             float[] damage = { 1.25f, 1.6f, 2f }, rate = { 1.4f, 1.8f, 2.5f }, reach = { 1.1f, 1.2f, 1.3f }, life = { 1.25f, 1.6f, 2f };
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = TestGame.Options(so => so.StartLevel = 5);
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "plank" }) Assert.True(sim.Apply(new DebugGive(item, 900)).Ok);
@@ -89,7 +89,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_kind_with_no_level_3_row_stops_at_stone()
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = TestGame.Options(so => so.StartLevel = 5);
             var c = G.Content();
             c.Buildings["arrow_tower"]["tiers"] = JArray.Parse(@"[{""name"": ""Stone"", ""material"": ""stone"", ""price"": {""block"": 4}}]");   // a ladder that stops at stone
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
@@ -107,7 +107,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = G.Content();
             c.Buildings["arrow_tower"]["tiers"] = JArray.Parse(@"[{""name"": ""Stone"", ""material"": ""stone"", ""price"": {""block"": 4}}, {""name"": ""Iron"", ""material"": ""iron"", ""price"": {""iron"": 4}}]");
             foreach (var row in c.Buildings.Properties()) if (row.Value is JObject r && r["reinforceLevel"] != null) { r["reinforceLevel"] = 1; r["ironUpgradeLevel"] = 3; }
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 2 };
+            var o = TestGame.Options(so => so.StartLevel = 2);
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.Equal(3, sim.Content.IronUpgradeLevel);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);

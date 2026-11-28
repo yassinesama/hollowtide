@@ -36,11 +36,11 @@ namespace Hollowtide.Sim.Tests.Game
             return c;
         }
 
-        static readonly SimOptions Keep = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+        static readonly SimOptions Keep = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; });
 
         static Hollowtide.Game.Sim New(ContentSet? c = null, int rules = World.RulesNow, ulong seed = 1)
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true, Rules = rules };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c ?? Content(), o.MaxRing, o.Profile), seed, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             return sim;

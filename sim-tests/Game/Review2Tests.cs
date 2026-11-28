@@ -318,7 +318,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void State_says_the_ring_this_run_loaded()
         {
             Assert.Equal(3, G.New().State.Ring);
-            Assert.Equal(0, Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { MaxRing = 0 }).State.Ring);
+            Assert.Equal(0, Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, TestGame.Options(so => so.MaxRing = 0)).State.Ring);
         }
 
         [Fact]
@@ -452,7 +452,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void One_gather_order_keeps_going_until_the_column_is_full_or_the_node_is_dry()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             int hero = sim.State.Hero.Id;
             // A wood node with 4 left: four items, then NodeDry, and he stops.
             int dry = NearestNodeSlot(sim, "wood");
@@ -475,7 +475,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Every_pile_change_says_where_the_items_came_from_or_went()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             sim.Apply(new DebugGive("arrow", 30));
             sim.Apply(new DebugGive("wood", 200));                                            // a storehouse costs 160 wood (one wood, 15 Nov)
             G.Run(sim, 1);
@@ -507,7 +507,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_tower_holds_its_plain_arrows_while_only_ghosts_are_in_range()
         {
             // DESIGN 11g: never spend ammo on an enemy it cannot hurt; keep it for one it can.
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             foreach (var item in new[] { "wood", "stone" }) sim.Apply(new DebugGive(item, 200));
             sim.Apply(new DebugFireImmortal(true));
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, 4), 0));
@@ -533,7 +533,7 @@ namespace Hollowtide.Sim.Tests.Game
             w.DamageEnemy(fs, 10, new ShotKind { Projectile = 0, Damage = 10, DamageKind = DamageKind.Rock }, ev);
             Assert.Contains(ev.Span.ToArray(), e => e.Type == CoreEvents.Bounced && e.Id == flier);
 
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             foreach (var item in new[] { "wood", "stone" }) sim.Apply(new DebugGive(item, 200));
             sim.Apply(new DebugFireImmortal(true));
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, 4), 0));
@@ -564,7 +564,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_fork_in_the_open_is_allowed_and_the_refusals_are_plain_words()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true }, map: G.Treeless());
+            var sim = G.New(o: TestGame.Options(), map: G.Treeless());
             sim.Apply(new DebugGive("wood", 100));
             Assert.True(sim.Check(new PlaceBuilding("belt_junction", new Vec2(-20, 10), 0)).Ok);   // belts can be drawn into and out of it later
             Assert.Equal("blocked", sim.Check(new PlaceBuilding("belt_junction", new Vec2(0, 0), 0)).Reason); // on the fire
@@ -596,7 +596,7 @@ namespace Hollowtide.Sim.Tests.Game
             ((Newtonsoft.Json.Linq.JArray)j["mountains"]).Add(Newtonsoft.Json.Linq.JObject.Parse(@"{""id"": ""seal"", ""polygon"": [[-56,-15],[-45,-15],[-45,3],[-56,3]]}"));
             var nodes = (Newtonsoft.Json.Linq.JArray)j["nodes"];
             for (int i = nodes.Count - 1; i >= 0; i--) if ((string)nodes[i]["id"] == "coal_far") nodes.RemoveAt(i);
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, new SimOptions { MaxRing = 0 });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, TestGame.Options(so => so.MaxRing = 0));
             int west = -1;
             for (int i = 0; i < sim.State.Rifts.Count; i++) if (sim.State.Rifts[i].Pos.x < 0) west = i;
             var routes = sim.GroundRoutesPerRift();
@@ -625,7 +625,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_first_maps_ridges_stop_the_hero_and_refuse_buildings()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             sim.Apply(new DebugGive("wood", 200)); sim.Apply(new DebugGive("stone", 200));
             Assert.NotEmpty(sim.Map.Mountains);                           // content added four ridges to the first map
             Assert.Equal("rock", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(63, -20), 0)).Reason);
@@ -659,7 +659,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var gc = GameContent.Build(G.Content(), 3);
             gc.Calendar.DaySecondsByNight.Clear(); gc.Calendar.DaySeconds = 1f; gc.Calendar.DuskSeconds = 1f; gc.Calendar.NightSeconds = 30f; gc.NightCapSeconds = 30f;
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), gc, 1, new SimOptions { FireCannotGoOut = true });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), gc, 1, TestGame.Options(so => so.FireCannotGoOut = true));
             int mother = sim.Content.Tables.FindEnemy("rift_mother");
             var waves = new List<SimEvent>();
             var spawned = new List<SimEvent>();
@@ -679,7 +679,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Shots_say_where_they_land_and_the_heros_death_is_marked()   // 17 Nov: the holy tower's mending went with it
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             foreach (var item in new[] { "wood", "stone", "silver", "block" }) sim.Apply(new DebugGive(item, 300));
             System.Collections.Generic.List<SimEvent> ev;
 
@@ -711,7 +711,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_walker_that_cannot_hurt_the_hero_gives_up_and_walks_on()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             sim.Apply(new DebugHeroGodMode(true));
             sim.Apply(new DebugFireImmortal(true));
             sim.World.EnemiesImmortal = true;                                    // so his bow cannot end the test
@@ -742,7 +742,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Ring_zero_night_one_comes_as_a_swarm_and_is_shown_at_dusk()
         {
             var gc = GameContent.Build(G.Content(), 0);
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), gc, 1, new SimOptions { FireCannotGoOut = true, Rules = World.RulesTakeOver });   // the night as long as the calendar says: rules 18
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), gc, 1, TestGame.Options(so => { so.FireCannotGoOut = true; so.Rules = World.RulesTakeOver; }));   // the night as long as the calendar says: rules 18
             var seen = new HashSet<int>();
             int at35 = -1;
             for (int t = 0; t < 20 * 400 && at35 < 0; t++)
@@ -756,7 +756,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(at35 >= sim.State.Rifts.Count * row.Count / row.Groups);               // the first group came out whole, per rift
 
             // The full game's first map hides the rifts (outposts show them), but night 1 is shown at dusk all the same.
-            var full = G.New(o: new SimOptions { FireCannotGoOut = true });
+            var full = G.New(o: TestGame.Options(so => so.FireCannotGoOut = true));
             Assert.False(full.Map.RiftsAlwaysVisible);
             int previews = 0;
             for (int t = 0; t < 20 * 600 && full.State.Clock.Day == 1; t++)
@@ -799,7 +799,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_rift_closed_in_the_middle_of_its_wave_sends_no_more_of_it()
         {
-            var sim = G.New(tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 200; c.NightCapSeconds = 200; foreach (var row in c.Waves.Nights[0].PerRift) { row.Groups = 4; row.SecondsApart = 20; } }, o: new SimOptions { FireCannotGoOut = true });
+            var sim = G.New(tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 200; c.NightCapSeconds = 200; foreach (var row in c.Waves.Nights[0].PerRift) { row.Groups = 4; row.SecondsApart = 20; } }, o: TestGame.Options(so => so.FireCannotGoOut = true));
             G.Run(sim, 20 * 5);                                                       // the night's waves have started
             var west = sim.State.Rifts[0];
             int pendingBefore = sim.World.PendingSpawns;
@@ -842,7 +842,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_busy_night_with_belts_units_the_hero_at_work_and_a_burning_belt_allocates_nothing()
         {
-            var sim = G.New(tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 300; c.NightCapSeconds = 300; }, o: new SimOptions { IgnoreFog = true, FireCannotGoOut = true });
+            var sim = G.New(tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 300; c.NightCapSeconds = 300; }, o: TestGame.Options(so => so.FireCannotGoOut = true));
             foreach (var item in new[] { "wood", "stone", "iron", "arrow" }) sim.Apply(new DebugGive(item, 500));
             sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0));
             sim.Apply(new PlaceBuilding("storehouse", new Vec2(-8, -5.5f), 0));

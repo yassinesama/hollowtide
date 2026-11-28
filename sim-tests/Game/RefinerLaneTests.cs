@@ -298,7 +298,7 @@ namespace Hollowtide.Sim.Tests.Game
             Run(sim, kind, new[] { in0, in1 }, 20);
             Assert.True(sim.World.LaneTwoState(id, out int stock, out int made, out _, out _));
             output.WriteLine($"{kind}: lane two holds {stock} in, {made} out");
-            var opts = new SimOptions { IgnoreFog = true, StartLevel = 5, Rules = World.RulesNow };
+            var opts = TestGame.Options(so => { so.StartLevel = 5; so.Rules = World.RulesNow; });
             var c = G.Content(); Rows(c);
             var back = Hollowtide.Game.Sim.ResumeState(G.Treeless(), c, sim.SaveState(), opts);   // the whole state, lane two's stock and cutter in it
             Assert.True(back.World.LaneTwoState(id, out int stock2, out int made2, out _, out _));

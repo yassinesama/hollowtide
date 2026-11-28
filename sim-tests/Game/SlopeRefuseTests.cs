@@ -24,7 +24,7 @@ namespace Hollowtide.Sim.Tests.Game
         public static IEnumerable<object[]> Maps() => RampBuildTests.Maps();
 
         static Hollowtide.Game.Sim Make(string file, int rules) => Hollowtide.Game.Sim.Create(MapData.FromFile(file), GameContent.Build(G.RealContent()), 1,
-            new SimOptions { IgnoreFog = true, StartLevel = 9, Rules = rules });
+            TestGame.Options(so => { so.StartLevel = 9; so.Rules = rules; }));
 
         static bool CoversSlope(World w, int kind, Vec2 pos) => w.FootprintOnSlope(kind, pos);
 

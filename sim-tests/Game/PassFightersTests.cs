@@ -20,7 +20,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>Seconds until the ram strikes the palisade ring round the fire, behind a line of archers shooting it; -1 never in 60 s. stuck: the stuck watch caught it.</summary>
         (float struck, bool stuck) RamBehindArchers(int rules, int archers = 8)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.Rules = rules; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) Assert.True(sim.Apply(new DebugGive(item, 9000)).Ok);
@@ -57,7 +57,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_stuck_watch_writes_down_one_held_on_an_open_road_and_fails_the_test()
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
@@ -99,7 +99,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_walker_packed_behind_a_crowd_breaking_a_wall_is_queued_not_stuck()
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true };
+            var o = TestGame.Options(so => so.FireCannotGoOut = true);
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("wood", 900)).Ok);

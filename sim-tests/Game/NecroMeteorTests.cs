@@ -49,7 +49,7 @@ namespace Hollowtide.Sim.Tests.Game
             n["raiseEverySeconds"] = 0; G.NoSummons(n); Plain(n);
             if (meteor) Meteor(n);
             if (splashTiles > 0) n["splashTiles"] = splashTiles;
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.StartLevel = 5; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) Assert.True(sim.Apply(new DebugGive(item, 9000)).Ok);
@@ -156,7 +156,7 @@ namespace Hollowtide.Sim.Tests.Game
             Meteor(n);
             n["splashTiles"] = 3;
             if (burns) n["splashBurns"] = true;
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.StartLevel = 5; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) Assert.True(sim.Apply(new DebugGive(item, 9000)).Ok);
@@ -198,7 +198,7 @@ namespace Hollowtide.Sim.Tests.Game
             var n = (JObject)c.Enemies["necromancer"];
             n["raiseEverySeconds"] = 0; G.NoSummons(n); Plain(n); n["armor"] = 0;
             if (takes != null) n["takes"] = JObject.Parse(takes);
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) Assert.True(sim.Apply(new DebugGive(item, 9000)).Ok);
@@ -252,7 +252,7 @@ namespace Hollowtide.Sim.Tests.Game
             float rowDamage = (float)n["damage"]!;
             n["raiseEverySeconds"] = 0; G.NoSummons(n);
             if (n["projectile"] == null) { Meteor(n); n["damage"] = rowDamage; n["splashTiles"] = 3; }   // the frozen content's row is from before the meteor
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             var w = sim.World; var t = sim.Content.Tables;
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);

@@ -106,7 +106,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_stone_level_rule_still_holds_over_wood()
         {
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { IgnoreFog = true, StartLevel = 1, Rules = World.RulesOneStep - 1 });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, TestGame.Options(so => { so.StartLevel = 1; so.Rules = World.RulesOneStep - 1; }));
             sim.Apply(new DebugGive("wood", 500));
             sim.Apply(new DebugGive("stone", 500));
             Assert.True(sim.Apply(new PlaceWall(A, B, "palisade")).Ok);
@@ -145,7 +145,7 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 3);
             Assert.True(sim.Apply(new UndoWallUpgrade(up)).Ok);
             G.Run(sim, 3);
-            Assert.False(Hollowtide.Game.Sim.Resume(G.Map(), G.Content(), sim.SaveText(), new SimOptions { IgnoreFog = true, StartLevel = 5, Rules = World.RulesOneStep - 1 }).ResumeDiffers);
+            Assert.False(Hollowtide.Game.Sim.Resume(G.Map(), G.Content(), sim.SaveText(), TestGame.Options(so => { so.StartLevel = 5; so.Rules = World.RulesOneStep - 1; })).ResumeDiffers);
         }
 
         // ----- the short way -----
@@ -180,7 +180,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_road_shown_to_the_player_runs_through_a_wall_set_across_it()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true, Rules = World.RulesOneStep - 1 });
+            var sim = G.New(o: TestGame.Options(so => so.Rules = World.RulesOneStep - 1));
             sim.Tick();
             var before = sim.State.EnemyRoad[0].Points.ToArray();
             var mid = before[before.Length / 2];
@@ -210,7 +210,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         // ----- the tutorial's road and tower -----
 
-        static Hollowtide.Game.Sim Tutorial() => Hollowtide.Game.Sim.Create(G.Map(), G.ContentWithFirstNight(), 1, new SimOptions { Tutorial = true, GuidedId = "first-night" });
+        static Hollowtide.Game.Sim Tutorial() => Hollowtide.Game.Sim.Create(G.Map(), G.ContentWithFirstNight(), 1, TestGame.Options(so => { so.Tutorial = true; so.GuidedId = "first-night"; }));
 
         [Fact]
         public void The_tutorial_shows_one_road_from_its_spawn_place_to_the_core()

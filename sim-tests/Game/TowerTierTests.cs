@@ -24,7 +24,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         static Hollowtide.Game.Sim New(int planks)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), WithTier(), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
@@ -122,7 +122,7 @@ namespace Hollowtide.Sim.Tests.Game
             int t = Tower(sim);
             Assert.True(sim.Apply(new UpgradeBuilding(t)).Ok);
             G.Run(sim, 10);
-            var back = Hollowtide.Game.Sim.ResumeState(G.Treeless(), WithTier(), sim.SaveState(), new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5 });
+            var back = Hollowtide.Game.Sim.ResumeState(G.Treeless(), WithTier(), sim.SaveState(), TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; }));
             Assert.Equal(sim.Hash(), back.Hash());
             Assert.True(back.World.Buildings.TryResolve(t, out int s));
             Assert.Equal(1, back.World.TierCount(t));
@@ -133,7 +133,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void On_the_abbey_with_contents_own_tier_the_arrow_tower_goes_up_at_once()
         {
             // 19 Nov night (world: "the check answers ok ... BuildingTier is still 0 after 20 s"): the real rows, the real map.
-            var o = new SimOptions { FireCannotGoOut = true, IgnoreFog = true, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "abbey.json")), G.RealContent(), 1, o);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);

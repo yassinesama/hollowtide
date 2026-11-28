@@ -19,7 +19,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = G.Content();
             var r = (JObject)c.Buildings["arrow_tower"]!;
             r["tiers"] = new JArray(new JObject { ["name"] = "Step 1", ["price"] = new JObject { ["wood"] = 1 }, ["rateScale"] = 2, ["damageScale"] = 3 });
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank" }) sim.Apply(new DebugGive(item, 2000));
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);

@@ -22,7 +22,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         static (Hollowtide.Game.Sim sim, int id) Built(int rules, int steps)
         {
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), GameContent.Build(G.RealContent()), 1, new SimOptions { IgnoreFog = true, StartLevel = 9, Rules = rules });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), GameContent.Build(G.RealContent()), 1, TestGame.Options(so => { so.StartLevel = 9; so.Rules = rules; }));
             foreach (var item in sim.World.Tables.Items.Names) sim.Apply(new DebugGive(item, 5000));
             var w = sim.World;
             int kind = w.Tables.FindBuilding(Kind);

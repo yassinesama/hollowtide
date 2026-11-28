@@ -29,7 +29,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>Seconds into the night when the first of each kind is out and marching (no longer gathering), by kind name.</summary>
         Dictionary<string, float> FirstOut(int rules, string wave, System.Action<GameContent> tweak = null, System.Action<Hollowtide.Game.Sim, int> each = null)
         {
-            var sim = G.New(map: Abbey(), o: new SimOptions { StartLevel = 2, Rules = rules, IgnoreFog = true, FireCannotGoOut = true }, tweak: tweak);
+            var sim = G.New(map: Abbey(), o: TestGame.Options(so => { so.StartLevel = 2; so.Rules = rules; so.FireCannotGoOut = true; }), tweak: tweak);
             Assert.True(sim.Apply(new SetNightWave(1, wave)).Ok);
             ToNight(sim, 1);
             var t = sim.Content.Tables; var e = sim.World.Enemies;
@@ -88,7 +88,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             int Shots(int rules)
             {
-                var sim = G.New(o: new SimOptions { StartLevel = 5, Rules = rules, IgnoreFog = true, FireCannotGoOut = true }, tweak: gc =>
+                var sim = G.New(o: TestGame.Options(so => { so.StartLevel = 5; so.Rules = rules; so.FireCannotGoOut = true; }), tweak: gc =>
                 {
                     var a = gc.Tables.Enemies[gc.Tables.FindEnemy("bone_archer")];
                     a.Prefers = new[] { gc.Tables.FindBuilding("ballista_mast") };

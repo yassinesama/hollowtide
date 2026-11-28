@@ -22,7 +22,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var content = Path.Combine(Replays, "2026-11-17-175412-abbey-content");   // the content he played it on (content's folder that afternoon): his state loads only with it
             var map = MapData.FromFile(Path.Combine(content, "maps", "abbey.json"));
-            var sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(content), File.ReadAllBytes(Path.Combine(Replays, "2026-11-17-175412-abbey.18977.state")), new SimOptions { CrowdSpacingScale = 1f, KeepSavedWaves = true });   // the night he played, not the fixture map's
+            var sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(content), File.ReadAllBytes(Path.Combine(Replays, "2026-11-17-175412-abbey.18977.state")), TestGame.Options(so => { so.CrowdSpacingScale = 1f; so.KeepSavedWaves = true; }));   // the night he played, not the fixture map's
             return sim;
         }
 
@@ -73,7 +73,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>A walled square round the fire, the pack of runners at its north side, the boss behind them: how near the wall the boss gets in 30 s.</summary>
         internal static float BossToWall(string boss, int rules, ITestOutputHelper output = null)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("wood", 5000)).Ok);

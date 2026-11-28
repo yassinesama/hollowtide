@@ -22,7 +22,7 @@ namespace Hollowtide.Sim.Tests.Game
         [InlineData(World.RulesNow, true)]
         public void Stone_arrows_reach_two_towers_beside_a_line_whose_wood_goes_on_to_the_fire(int rules, bool taken)
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true, Rules = rules }, map: G.Treeless());
+            var sim = G.New(o: TestGame.Options(so => so.Rules = rules), map: G.Treeless());
             sim.Apply(new DebugWaveMultiplier(0));
             sim.Apply(new DebugGive("wood", 2000));
             var fire = sim.State.Hearthfire;

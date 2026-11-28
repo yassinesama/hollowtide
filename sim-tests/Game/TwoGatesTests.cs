@@ -20,7 +20,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(new[] { "rift_east", "rift_west" }, map.Rifts.Select(r => r.Name).OrderBy(n => n).ToArray());
             var east = map.Rifts.Single(r => r.Name == "rift_east").Pos;
             var west = map.Rifts.Single(r => r.Name == "rift_west").Pos;
-            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.LiveContentDir), 1, new SimOptions { FireCannotGoOut = true, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.LiveContentDir), 1, TestGame.Options(so => so.FireCannotGoOut = true));
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             for (int g = 0; g < 20 * 1200 && sim.State.Clock.Phase != Phase.Night; g++) sim.Tick();
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);

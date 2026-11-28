@@ -35,7 +35,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// </summary>
         public static Run Play(string kind, int holeTiles, bool unbreakable = true, int rules = World.RulesNow, int seconds = 60, bool twoWalls = false, ITestOutputHelper? output = null)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.StartLevel = 5; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) Assert.True(sim.Apply(new DebugGive(item, 90000)).Ok);

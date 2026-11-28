@@ -20,7 +20,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_save_made_before_an_item_row_was_added_is_refused_as_an_old_save_not_crashing_later()
         {
-            var o = new SimOptions { FireCannotGoOut = true };
+            var o = TestGame.Options(so => so.FireCannotGoOut = true);
             var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 7, o);
             G.Run(sim, 20);
             var w = sim.World;

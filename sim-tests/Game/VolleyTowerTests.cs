@@ -22,7 +22,7 @@ namespace Hollowtide.Sim.Tests.Game
             var row = JObject.Parse(Row);
             if (!aimDensest) row.Remove("aim");
             c.Buildings["volley_tower"] = row;
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true };
+            var o = TestGame.Options(so => so.FireCannotGoOut = true);
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("wood", 200)).Ok);

@@ -40,7 +40,7 @@ namespace Hollowtide.Sim.Tests.Game
                 var c = G.RealContent();
                 var tut = (JObject)c.Tutorial;
                 ((JArray)tut["games"]).Add(JObject.Parse(Steps));
-                var sim = Hollowtide.Game.Sim.Create(map, c, 1, new SimOptions { FireCannotGoOut = true, IgnoreFog = true });
+                var sim = Hollowtide.Game.Sim.Create(map, c, 1, TestGame.Options(so => so.FireCannotGoOut = true));
                 Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
                 Assert.True(sim.Apply(new DebugGive("wood", 2000)).Ok);
                 return sim;

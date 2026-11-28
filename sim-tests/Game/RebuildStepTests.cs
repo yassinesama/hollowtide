@@ -32,7 +32,7 @@ namespace Hollowtide.Sim.Tests.Game
                 new JObject { ["name"] = "Plank", ["price"] = new JObject { ["plank"] = 20 }, ["damageScale"] = 1.2, ["hpScale"] = 1.25 },
                 new JObject { ["name"] = "Stone", ["material"] = "stone", ["price"] = new JObject { ["block"] = 12 }, ["damageScale"] = 1.4, ["hpScale"] = 1.6, ["rangeScale"] = 1.1 },
                 new JObject { ["name"] = "Iron", ["material"] = "iron", ["price"] = new JObject { ["iron"] = 25 }, ["damageScale"] = 1.6, ["hpScale"] = 2.0, ["rangeScale"] = 1.2 });
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 12, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.StartLevel = 12; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "plank", "block", "iron" }) sim.Apply(new DebugGive(item, 2000));

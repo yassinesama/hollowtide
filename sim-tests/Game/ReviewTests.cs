@@ -18,7 +18,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_combiner_takes_a_plank_and_iron_and_sends_iron_arrows_out_of_its_front()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             sim.Apply(new DebugGive("wood", 200));
             sim.Apply(new DebugGive("plank", 200));
             var combiner = sim.Apply(new PlaceBuilding("combiner", new Vec2(-8, 4), 0));

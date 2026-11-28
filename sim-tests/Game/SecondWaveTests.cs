@@ -40,7 +40,7 @@ namespace Hollowtide.Sim.Tests.Game
             // (two items stuck on the belt into it). Content e10983b makes it ring 2.
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, MaxRing = 2 };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.MaxRing = 2; });
             var oldContent = G.Content(); G.OldBarracks(oldContent);
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(oldContent, o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank", "block", "iron" }) sim.Apply(new DebugGive(item, 500));
@@ -72,7 +72,7 @@ namespace Hollowtide.Sim.Tests.Game
             c.Buildings["arrow_tower"]["feeds"]["wood"]["pierceCount"] = pierce; c.Buildings["arrow_tower"]["feeds"]["wood"]["pierceReachTiles"] = 4; c.Buildings["arrow_tower"]["feeds"]["wood"]["pierceWidthTiles"] = 0.75;
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = TestGame.Options(so => so.StartLevel = 5);
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
             return sim;
@@ -183,7 +183,7 @@ namespace Hollowtide.Sim.Tests.Game
             map.Water.Clear();                                                                    // the first map's own lake lies just east: only ours here
             map.Water.Add(new MapWater { Name = "test_river", River = true, Polygon = new[] { new Vec2(24 * t, -10 * t), new Vec2(26 * t, -10 * t), new Vec2(26 * t, 30 * t), new Vec2(24 * t, 30 * t) }, Fords = { G.T(24, 20), G.T(25, 20) } });
             map.Water.Add(new MapWater { Name = "test_lake", Polygon = new[] { new Vec2(32 * t, -4 * t), new Vec2(36 * t, -4 * t), new Vec2(36 * t, 0), new Vec2(32 * t, 0) } });
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = TestGame.Options(so => so.StartLevel = 5);
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank", "block", "iron" }) sim.Apply(new DebugGive(item, 900));
             return sim;

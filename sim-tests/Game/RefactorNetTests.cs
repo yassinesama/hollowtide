@@ -161,8 +161,8 @@ namespace Hollowtide.Sim.Tests.Game
             }
         }
 
-        static readonly SimOptions keep = new SimOptions { FireCannotGoOut = true };
-        public static SimOptions Keep => new SimOptions { FireCannotGoOut = keep.FireCannotGoOut };
+        static readonly SimOptions keep = TestGame.Options(so => so.FireCannotGoOut = true);
+        public static SimOptions Keep => TestGame.Options(so => so.FireCannotGoOut = keep.FireCannotGoOut);
 
         /// <summary>A game the bot played on a frozen map: most of a day, then a forced night with the wave out. Every event it gave is kept.</summary>
         public static (Hollowtide.Game.Sim sim, List<SimEvent> events, MapData map, string mapText) Played(string mapName, ulong seed)
@@ -501,7 +501,7 @@ namespace Hollowtide.Sim.Tests.Game
                 File.WriteAllText(Path.Combine(dir, "enemies.json"), enemies.ToString());
 
                 var content = ContentSet.FromDirectory(dir);
-                var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(dir, "maps", "first.json")), content, 1, new SimOptions { IgnoreFog = true, FireCannotGoOut = true });
+                var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(dir, "maps", "first.json")), content, 1, TestGame.Options(so => so.FireCannotGoOut = true));
                 var tables = sim.Content.Tables;
                 var wrong = new List<string>();
                 var hero = sim.State.Hero.Pos;

@@ -67,7 +67,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = G.Content();
             c.Limits["crowdSpacing"] = 1.4f;
             Assert.Equal(1.4f, Hollowtide.Game.Sim.Create(G.Map(), c, 1).World.CrowdSpacingScale);
-            Assert.Equal(1.1f, Hollowtide.Game.Sim.Create(G.Map(), c, 1, new SimOptions { CrowdSpacingScale = 1.1f }).World.CrowdSpacingScale);
+            Assert.Equal(1.1f, Hollowtide.Game.Sim.Create(G.Map(), c, 1, TestGame.Options(so => so.CrowdSpacingScale = 1.1f)).World.CrowdSpacingScale);
             var bare = G.Content();
             ((JObject)bare.Limits).Remove("crowdSpacing");
             Assert.Equal(GameContent.DefaultCrowdSpacing, Hollowtide.Game.Sim.Create(G.Map(), bare, 1).World.CrowdSpacingScale);
@@ -212,7 +212,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_batch_starts_behind_the_plane_across_the_width_and_comes_out_over_two_seconds()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             var rift = sim.State.Rifts[0];
             var face = (sim.Map.Hearthfire - rift.Pos).Normalized;
             int runner = sim.Content.Tables.FindEnemy("runner");
@@ -283,7 +283,7 @@ namespace Hollowtide.Sim.Tests.Game
                 b.Add(JObject.Parse("{\"kind\":\"arrow_tower\",\"pos\":[4,4],\"fill\":1.0}"));   // 2 by 2, on tile corners
                 b.Add(JObject.Parse("{\"kind\":\"arrow_tower\",\"pos\":[7,4]}"));
             });
-            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { MaxRing = 0, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, TestGame.Options(so => so.MaxRing = 0));
             var w = sim.World;
             var towers = Enumerable.Range(0, w.Buildings.High).Where(w.Buildings.IsAlive).Select(i => w.Buildings.items[i]).Where(b => sim.Content.Tables.Buildings[b.Kind].Name == "arrow_tower").ToList();
             var full = towers.Single(b => b.Pos.x == 4);
@@ -303,7 +303,7 @@ namespace Hollowtide.Sim.Tests.Game
                 ws.Add(JObject.Parse("{\"kind\":\"palisade\",\"from\":[2,3],\"to\":[8,3]}"));
                 ws.Add(JObject.Parse("{\"kind\":\"gate\",\"from\":[3,3],\"to\":[6,3]}"));     // a gate is 3 tiles long
             });
-            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { MaxRing = 0, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, TestGame.Options(so => so.MaxRing = 0));
             var w = sim.World;
             var here = Enumerable.Range(0, w.Walls.High).Where(w.Walls.IsAlive).Select(i => w.Walls.items[i]).Where(x => x.From.y == 3 && x.To.y == 3).ToList();
             Assert.Equal(6, here.Count);
@@ -313,7 +313,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Trickle(int fromNight)
         {
             var map = Hold(j => j["waves"]["day"] = JObject.Parse("{\"enemy\":\"runner\",\"count\":1,\"everySeconds\":10,\"fromNight\":" + fromNight + "}"));
-            return Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { MaxRing = 0, FireCannotGoOut = true });
+            return Hollowtide.Game.Sim.Create(map, G.Content(), 1, TestGame.Options(so => { so.MaxRing = 0; so.FireCannotGoOut = true; }));
         }
 
         static int Walkers(Hollowtide.Game.Sim s) => Enumerable.Range(0, s.World.Enemies.High).Count(i => s.World.Enemies.IsAlive(i) && s.World.Enemies.Kind[i] == s.Content.Tables.FindEnemy("runner"));

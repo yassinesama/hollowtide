@@ -19,7 +19,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void One_road_on_the_valley_builds_in_a_few_milliseconds()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), 1, new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true });
+            var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), 1, TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; }));
             G.Run(sim, 2);
             var w = sim.World;
             var g = w.Buildings.Items[0];

@@ -21,7 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_matching_save_passes_and_an_old_one_gets_the_loaders_own_words()
         {
             var c = G.Content();
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), c, 1, new SimOptions { IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), c, 1, TestGame.Options());
             G.Run(sim, 20 * 5);
             var state = sim.SaveState();
             Assert.Null(Hollowtide.Game.Sim.StateRefusal(G.Map(), c, state));
@@ -41,7 +41,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_guided_save_is_checked_against_its_own_game()
         {
             var c = G.Content();
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), c, 3, TestGame.Options(so => so.Tutorial = true));
             G.Run(sim, 20 * 3);
             var state = sim.SaveState();
             var map = sim.Map;

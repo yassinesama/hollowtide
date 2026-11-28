@@ -19,7 +19,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>A catapult 40 m north of the fire lobbing a stone wall that will not fall, an arrow tower 5 m north of the fire (18 m reach).</summary>
         (float startD, float endD, float towerHits, bool firedAtFire) Run(int rules, bool runnerToo, int seconds)
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, Rules = rules, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.Rules = rules; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank", "block", "arrow" }) Assert.True(sim.Apply(new DebugGive(item, 2000)).Ok);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);

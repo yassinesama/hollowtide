@@ -14,7 +14,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.RepoRoot, "sim-tests", "fixtures", "maps", "abbey-17nov.json"));
             map.Rifts[1].OpensNight = 2;
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true };
+            var o = TestGame.Options(so => so.FireCannotGoOut = true);
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Dormant(1));
             Assert.False(sim.Dormant(0));
@@ -36,7 +36,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Past_the_last_listed_night_a_rift_grows_from_its_own_last_rows()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.RepoRoot, "sim-tests", "fixtures", "maps", "abbey-17nov.json"));
-            var o = new SimOptions { IgnoreFog = true };
+            var o = TestGame.Options();
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             var nights = sim.Waves.Nights;
             Assert.NotNull(sim.Waves.AfterLast);

@@ -14,7 +14,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var j = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "first.json")));
             j["dayOnly"] = true;
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, new SimOptions());
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, TestGame.Options());
             for (int t = 0; t < 20 * 60 * 20; t++) sim.Tick();                                   // twenty minutes
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);
             Assert.Equal(1, sim.State.Clock.Day);

@@ -13,7 +13,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Valley()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            return Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true });
+            return Hollowtide.Game.Sim.Create(map, G.Content(), 1, TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; }));
         }
 
         [Fact]

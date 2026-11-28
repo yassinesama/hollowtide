@@ -10,7 +10,7 @@ namespace Hollowtide.Sim.Tests.Game
     // The game state saved whole (11 Nov 2026): Continue in an instant instead of replaying every tick.
     public class SnapshotTests
     {
-        internal static SimOptions Keep => new SimOptions { FireCannotGoOut = true };
+        internal static SimOptions Keep => TestGame.Options(so => so.FireCannotGoOut = true);
 
         /// <summary>A game a bot has played into its first night: buildings, belts, units, enemies on the way, a wave still coming out.</summary>
         internal static Hollowtide.Game.Sim Played(out Bot bot)
@@ -115,7 +115,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_valley_day_with_its_wave_gathering_and_a_necromancer_calling_comes_back_the_same()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true };
+            var o = TestGame.Options(so => so.FireCannotGoOut = true);
             var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 3, o);
             G.Run(sim, 20 * 60);
             sim.Apply(new DebugSpawnEnemyAt("necromancer", new Vec2(0, 60), 1, 0.5f));
@@ -136,7 +136,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Throws<System.ArgumentException>(() => Snapshot.PrimitiveBytes(new Phase[3]));
             Assert.Equal(12, Snapshot.PrimitiveBytes(new int[3]));
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var o = new SimOptions { CrowdSpacingScale = 1f };
+            var o = TestGame.Options(so => so.CrowdSpacingScale = 1f);
             var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, o);
             sim.Apply(new DebugSpawnUnit("knight", sim.Map.Hearthfire + new Vec2(4, 0), 3));             // units hold enum arrays (their idle reasons)
             for (int t = 0; t < 40; t++) sim.Tick();
@@ -151,7 +151,7 @@ namespace Hollowtide.Sim.Tests.Game
             // against 1.0.0.0), so a state never loaded across runtimes. Every name a real state writes now carries no assembly, and reads back
             // to the same type.
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { CrowdSpacingScale = 1f });
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, TestGame.Options(so => so.CrowdSpacingScale = 1f));
             sim.Apply(new DebugSpawnUnit("knight", sim.Map.Hearthfire + new Vec2(4, 0), 2));
             for (int t = 0; t < 200; t++) sim.Tick();
             var bytes = sim.SaveState();
@@ -170,7 +170,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("System.Collections.Generic.List`1[Hollowtide.Core.Vec2]", Snapshot.PortableName(typeof(System.Collections.Generic.List<Vec2>)));
             Assert.Equal(typeof(System.Collections.Generic.Dictionary<string, int[]>), Snapshot.Resolve("System.Collections.Generic.Dictionary`2[System.String,System.Int32[]]"));
             Assert.Equal(typeof(System.Collections.Generic.HashSet<int>), Snapshot.Resolve(Snapshot.PortableName(typeof(System.Collections.Generic.HashSet<int>))));
-            Assert.Equal(sim.Hash(), Hollowtide.Game.Sim.ResumeState(map, G.Content(), bytes, new SimOptions { CrowdSpacingScale = 1f }).Hash());
+            Assert.Equal(sim.Hash(), Hollowtide.Game.Sim.ResumeState(map, G.Content(), bytes, TestGame.Options(so => so.CrowdSpacingScale = 1f)).Hash());
         }
 
         [Fact]
@@ -180,7 +180,7 @@ namespace Hollowtide.Sim.Tests.Game
             // with its dictionaries and sets well used (removals included), resumed, and both played on for a whole day and night with no commands:
             // the same hash at every 600 ticks, so the rebuilt collections' order changes nothing the rules see.
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var o = new SimOptions { CrowdSpacingScale = 1f };
+            var o = TestGame.Options(so => so.CrowdSpacingScale = 1f);
             var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 2, o);
             var bot = new Bot(sim, personality: Personality.Named("yassine").Scaled(), jitterSeed: 2);
             while (sim.Outcome == Outcome.Running && !(sim.State.Clock.Day == 2 && sim.State.Clock.Phase == Phase.Night)) { bot.Step(); sim.Tick(); }

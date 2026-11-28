@@ -18,7 +18,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         static Hollowtide.Game.Sim Rich()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5 }, map: G.Treeless());
+            var sim = G.New(o: TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; }), map: G.Treeless());
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "plank", "block", "iron", "stone" }) Assert.True(sim.Apply(new DebugGive(item, 9000)).Ok);
             return sim;

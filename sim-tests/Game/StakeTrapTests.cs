@@ -20,7 +20,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             c.Buildings["stake_trap"] = JObject.Parse(Row);
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, Rules = World.RulesTrapPerTile - 1 };   // a strip's charges counted as one (per tile from rules 42: TrapRowTests)
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.Rules = World.RulesTrapPerTile - 1; });   // a strip's charges counted as one (per tile from rules 42: TrapRowTests)
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("plank", 200)).Ok);
@@ -59,7 +59,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             c.Buildings["stake_trap"] = JObject.Parse(Row.Replace(@"""maxTiles"": 4", @"""maxTiles"": 0"));
-            var o = new SimOptions { IgnoreFog = true };
+            var o = TestGame.Options();
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("plank", 200)).Ok);

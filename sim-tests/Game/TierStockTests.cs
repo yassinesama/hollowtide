@@ -38,7 +38,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>Shots of wood the tower holds after taking wood until it refuses, after taking this many upgrade steps.</summary>
         int HeldAfter(ContentSet c, int steps, int rules = World.RulesNow)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "plank", "stone", "block", "iron" }) sim.Apply(new DebugGive(item, 90000));

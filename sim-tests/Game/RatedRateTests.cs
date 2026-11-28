@@ -12,7 +12,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_new_camp_and_tower_show_their_full_speed_rates_before_anything_moved()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             sim.Apply(new DebugGive("wood", 500));
             var camp = sim.Apply(new PlaceBuilding("lumber_camp", G.OnNode(sim, "lumber_camp", "woods", new Vec2(-7, 9)), 0));
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));

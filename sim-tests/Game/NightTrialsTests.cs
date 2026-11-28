@@ -15,7 +15,7 @@ namespace Hollowtide.Sim.Tests.Game
     {
         static MapData Abbey() => MapData.FromFile(Path.Combine(Fixtures.RepoRoot, "sim-tests", "fixtures", "maps", "abbey-17nov.json"));   // 18 Nov: the abbey these were written for (content 935181ab moved its rifts)
 
-        static Hollowtide.Game.Sim New() => G.New(map: Abbey(), o: new SimOptions { StartLevel = 2 });
+        static Hollowtide.Game.Sim New() => G.New(map: Abbey(), o: TestGame.Options(so => so.StartLevel = 2));
 
         static void ToNight(Hollowtide.Game.Sim sim, int night)
         {
@@ -183,7 +183,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Worlds_retry_after_the_opening_night_goes_back_to_night_ones_dusk()
         {
-            var sim = G.New(map: Abbey(), o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(map: Abbey(), o: TestGame.Options());
             Assert.True(sim.Apply(new NightTrials(true)).Ok);
             Assert.True(sim.Apply(new DebugFireImmortal(true)).Ok);
             Assert.True(sim.Apply(new DebugHeroGodMode(true)).Ok);
@@ -226,7 +226,7 @@ namespace Hollowtide.Sim.Tests.Game
         [InlineData(true)]
         public void The_opening_night_replays_like_any_other(bool afterItsEnd)
         {
-            var sim = G.New(map: Abbey(), o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(map: Abbey(), o: TestGame.Options());
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);
             Assert.Equal(0, sim.State.Clock.Day);
             for (int t = 0; t < 5; t++) sim.Tick();                                           // world turns trials on a few ticks in

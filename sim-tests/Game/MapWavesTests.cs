@@ -66,7 +66,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_level_that_sees_further_than_the_map_still_wins()
         {
-            var sim = Hollowtide.Game.Sim.Create(Hold(), G.Content(), 1, new SimOptions { StartLevel = 5 });
+            var sim = Hollowtide.Game.Sim.Create(Hold(), G.Content(), 1, TestGame.Options(so => so.StartLevel = 5));
             Assert.Equal(32 * GameContent.TileSize, sim.HearthfireRevealRadius);
         }
 

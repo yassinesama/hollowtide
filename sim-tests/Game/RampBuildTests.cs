@@ -35,7 +35,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         static Hollowtide.Game.Sim Make(string file, int startLevel, int rules = World.RulesNow)
         {
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(file), GameContent.Build(G.RealContent()), 1, new SimOptions { IgnoreFog = true, StartLevel = startLevel, Rules = rules });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(file), GameContent.Build(G.RealContent()), 1, TestGame.Options(so => { so.StartLevel = startLevel; so.Rules = rules; }));
             foreach (var item in sim.World.Tables.Items.Names) sim.Apply(new DebugGive(item, 5000));
             return sim;
         }

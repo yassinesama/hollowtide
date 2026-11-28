@@ -42,7 +42,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_base_written_as_a_start_set_comes_back_the_same()
         {
-            var o = new SimOptions { FireCannotGoOut = true, IgnoreFog = true, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(AbbeyPath), G.RealContent(), 1, o);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
@@ -90,7 +90,7 @@ namespace Hollowtide.Sim.Tests.Game
                 new JObject { ["name"] = "Plank", ["price"] = new JObject { ["plank"] = 20 }, ["hpScale"] = 1.25 },
                 new JObject { ["name"] = "Stone", ["material"] = "stone", ["price"] = new JObject { ["block"] = 12 }, ["hpScale"] = 1.6 },
                 new JObject { ["name"] = "Iron", ["material"] = "iron", ["price"] = new JObject { ["iron"] = 25 }, ["hpScale"] = 2.0 });
-            var o = new SimOptions { FireCannotGoOut = true, IgnoreFog = true, StartLevel = 12 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 12; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);   // the upgrades take minutes: no night may wreck the first towers

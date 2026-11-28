@@ -32,7 +32,7 @@ namespace Hollowtide.Sim.Tests.Game
             var walls = (JObject)c.Buildings["walls"];
             ((JObject)walls[wall])["climbRows"] = 3;
             if (blocks) ((JObject)walls[wall])["blocksClimbers"] = true;
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.Rules = rules; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "plank", "block", "iron" }) Assert.True(sim.Apply(new DebugGive(item, 9000)).Ok);

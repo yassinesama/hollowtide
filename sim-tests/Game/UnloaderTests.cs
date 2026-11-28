@@ -113,7 +113,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_run_with_an_unloader_replays_to_the_same_hash()
         {
-            var keep = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var keep = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), G.Content(), 7, keep);
             foreach (var item in new[] { "wood", "stone", "plank" }) sim.Apply(new DebugGive(item, 500));
             var (u, stone) = Line(sim);

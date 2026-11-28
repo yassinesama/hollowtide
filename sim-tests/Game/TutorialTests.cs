@@ -10,7 +10,7 @@ namespace Hollowtide.Sim.Tests.Game
     {
         static Hollowtide.Game.Sim New()
         {
-            return Hollowtide.Game.Sim.Create(G.Map(), G.ContentWithFirstNight(), 1, new SimOptions { Tutorial = true, GuidedId = "first-night" });   // frozen (content dropped it, 19 Nov night)
+            return Hollowtide.Game.Sim.Create(G.Map(), G.ContentWithFirstNight(), 1, TestGame.Options(so => { so.Tutorial = true; so.GuidedId = "first-night"; }));   // frozen (content dropped it, 19 Nov night)
         }
 
         internal static void Until(Hollowtide.Game.Sim sim, int step, int seconds = 90)

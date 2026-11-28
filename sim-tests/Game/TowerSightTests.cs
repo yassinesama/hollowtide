@@ -24,7 +24,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = G.Content();
             ((JObject)c.Limits).Remove("shotFlights");   // 25 Nov, rules 122: this file is the sight of towers whose shots do not fly (ArrowFlightTests and RockFlightTests have those)
             c.Enemies["test_post"] = JObject.Parse("{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": 500, \"speed\": 1, \"size\": 0.8, \"damage\": 0, \"stationary\": true}");
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 9, Rules = rules };
+            var o = TestGame.Options(so => { so.StartLevel = 9; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", mapName + ".json")), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);

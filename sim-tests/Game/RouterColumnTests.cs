@@ -20,7 +20,7 @@ namespace Hollowtide.Sim.Tests.Game
         [InlineData(World.RulesNow)]
         public void A_column_of_routers_feeds_every_tower_beside_it(int rules)
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true }, map: G.Treeless());
+            var sim = G.New(o: TestGame.Options(), map: G.Treeless());
             sim.World.Rules = rules;
             sim.Apply(new DebugGive("wood", 2000));
             var belt = sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { G.T(4, 8), G.T(11, 8) }) { PressedOn = 0, ReleasedOn = 0 });
@@ -50,7 +50,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Worlds_router_column_on_the_belt_lab_feeds_every_tower(int rules)
         {
             var map = MapData.FromFile(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "test-belt-lab.json"));
-            var sim = G.New(o: new SimOptions { IgnoreFog = true }, map: map);
+            var sim = G.New(o: TestGame.Options(), map: map);
             sim.World.Rules = rules;
             sim.Apply(new DebugGive("wood", 5000));
             var un = sim.Apply(new PlaceBuilding("unloader", new Vec2(14, -2), 0) { ByPlayer = true });

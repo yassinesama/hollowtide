@@ -36,7 +36,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.LiveContentDir, "maps", "abbey.json"));
             map.Key = "abbey.json";
-            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.LiveContentDir), 1, new SimOptions { FireCannotGoOut = true, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.LiveContentDir), 1, TestGame.Options(so => so.FireCannotGoOut = true));
             Assert.True(sim.Apply(new DebugFireImmortal(true)).Ok);
             while (sim.State.Clock.Day < night) Assert.True(sim.Apply(new DebugSkipNight()).Ok);
             Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);

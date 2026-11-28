@@ -15,7 +15,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_camp_beside_trees_on_the_valley_high_ground_stands()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 2, new SimOptions { MaxRing = 3, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 2, TestGame.Options(so => so.MaxRing = 3));
             sim.Apply(new DebugBuildRadius(0));
             var st = sim.State;
             var g = sim.World.Grid;
@@ -47,7 +47,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             // 11 Nov, Yassine's valley night 5: mines 2 m from coal, iron and lapis said "no rocks in reach" at core level 2.
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 2, new SimOptions { MaxRing = 3, IgnoreFog = true, Rules = World.RulesOnNode - 1 });   // FTT-371: the circle gatherer, before rules 146 (a mine beside the ore)
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 2, TestGame.Options(so => { so.MaxRing = 3; so.Rules = World.RulesOnNode - 1; }));   // FTT-371: the circle gatherer, before rules 146 (a mine beside the ore)
             sim.Apply(new DebugBuildRadius(0));
             foreach (var item in new[] { "wood", "plank", "block" }) sim.Apply(new DebugGive(item, 500));
             sim.Apply(new DebugSetCoreLevel(2));

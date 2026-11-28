@@ -40,7 +40,7 @@ namespace Hollowtide.Sim.Tests.Game
             var tank = (JObject)c.Enemies["runner"].DeepClone();
             tank["speed"] = 2; tank["hp"] = 100000;
             c.Enemies["test_tank"] = tank;
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.Rules = rules; so.StartLevel = 5; });
             var sc = new Scene { Sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o) };
             sc.W = sc.Sim.World;
             var t = sc.Sim.Content.Tables;

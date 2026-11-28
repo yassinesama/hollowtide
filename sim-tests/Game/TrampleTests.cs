@@ -13,7 +13,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim MountainHold()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "mountain-hold.json"));
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             sim.Apply(new DebugWaveMultiplier(0));
             sim.Apply(new DebugSetPhase("Night"));

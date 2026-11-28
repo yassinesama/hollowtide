@@ -19,7 +19,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         (int strikes, int piled, int past) Night(int rules)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.Rules = rules; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("wood", 5000)).Ok);
@@ -68,7 +68,7 @@ namespace Hollowtide.Sim.Tests.Game
             string replays = System.IO.Path.Combine(Fixtures.RepoRoot, "docs", "playtest", "replays");
             string content = System.IO.Path.Combine(replays, "2026-11-19-020635-abbey-content");
             var map = MapData.FromFile(System.IO.Path.Combine(content, "maps", "abbey.json"));
-            var sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(content), System.IO.File.ReadAllBytes(System.IO.Path.Combine(replays, "2026-11-19-020635-abbey.5238.state")), new SimOptions { CrowdSpacingScale = 1f });
+            var sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(content), System.IO.File.ReadAllBytes(System.IO.Path.Combine(replays, "2026-11-19-020635-abbey.5238.state")), TestGame.Options(so => so.CrowdSpacingScale = 1f));
             sim.World.Rules = rules; sim.World.MarkFlowDirty();
             var cmds = CommandLog.Read(System.IO.File.ReadAllLines(System.IO.Path.Combine(replays, "2026-11-19-020635-abbey.jsonl"))).Commands;
             int next = 0;

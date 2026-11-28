@@ -18,7 +18,7 @@ namespace Hollowtide.Sim.Tests.Game
             c.Enemies["test_bird"] = JObject.Parse("{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": 400, \"speed\": 1, \"size\": 0.8, \"damage\": 0, \"stationary\": true, \"flies\": true}");
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = TestGame.Options(so => so.StartLevel = 5);
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
             G.Run(sim, 2);

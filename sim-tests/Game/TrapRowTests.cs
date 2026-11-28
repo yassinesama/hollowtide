@@ -19,7 +19,7 @@ namespace Hollowtide.Sim.Tests.Game
             string content = Path.Combine(Replays, "2026-11-18-202145-abbey-content");
             var map = MapData.FromFile(Path.Combine(content, "maps", "abbey.json"));
             var set = ContentSet.FromDirectory(content);
-            var sim = Hollowtide.Game.Sim.ResumeState(map, set, File.ReadAllBytes(Path.Combine(Replays, "2026-11-18-202145-abbey.4659.state")), new SimOptions { CrowdSpacingScale = 1f });
+            var sim = Hollowtide.Game.Sim.ResumeState(map, set, File.ReadAllBytes(Path.Combine(Replays, "2026-11-18-202145-abbey.4659.state")), TestGame.Options(so => so.CrowdSpacingScale = 1f));
             sim.World.Rules = rules;
             var cmds = CommandLog.Read(File.ReadAllLines(Path.Combine(Replays, "2026-11-18-202145-abbey.jsonl"))).Commands;
             int next = 0;
@@ -38,7 +38,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_six_tile_drag_on_free_ground_covers_six_tiles()
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = TestGame.Options(so => so.StartLevel = 5);
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("plank", 500)).Ok);

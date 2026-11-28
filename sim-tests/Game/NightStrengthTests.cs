@@ -12,7 +12,7 @@ namespace Hollowtide.Sim.Tests.Game
     {
         static Hollowtide.Game.Sim Hold() =>
             Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "mountain-hold.json")), G.Content(), 1,
-                new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true });
+                TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; }));
 
         [Fact]
         public void Night_six_on_mountain_hold_spawns_enemies_with_hp_and_hits_times_1_06_to_the_fifth()
@@ -56,7 +56,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Four_seasons_twelve_nights_and_the_win_comes_at_dawn_after_the_twelfth()
         {
-            var sim = G.New(o: new SimOptions { FireCannotGoOut = true });
+            var sim = G.New(o: TestGame.Options(so => so.FireCannotGoOut = true));
             Assert.Equal(4, sim.Content.Calendar.Seasons.Count);
             Assert.Equal(12, sim.State.Clock.TotalNights);
             for (int n = 1; n < 12; n++) { Assert.True(sim.Apply(new DebugSkipNight()).Ok); G.Run(sim, 2); Assert.Equal(Outcome.Running, sim.Outcome); }

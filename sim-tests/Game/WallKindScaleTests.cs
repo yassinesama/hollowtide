@@ -21,7 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = G.Content();
             ((JObject)c.Enemies["shield_husk"])["wallKindScale"] = new JObject { ["stone"] = 3.0 };
             ((JObject)c.Enemies["shield_husk"]).Remove("vsMaterial");   // this test measures wallKindScale alone (content's vsMaterial came with rules 64)
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.Rules = rules; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "plank", "block", "iron" }) Assert.True(sim.Apply(new DebugGive(item, 5000)).Ok);

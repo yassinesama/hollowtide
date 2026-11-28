@@ -132,7 +132,7 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 20);
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var back = Hollowtide.Game.Sim.Resume(map, G.Content(), sim.SaveText(), new SimOptions { IgnoreFog = true, StartLevel = 5 });
+            var back = Hollowtide.Game.Sim.Resume(map, G.Content(), sim.SaveText(), TestGame.Options(so => so.StartLevel = 5));
             Assert.False(back.ResumeDiffers);
             Assert.Equal(sim.Hash(), back.Hash());
         }

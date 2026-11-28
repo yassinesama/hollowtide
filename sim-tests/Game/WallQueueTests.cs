@@ -19,7 +19,7 @@ namespace Hollowtide.Sim.Tests.Game
         (int pieces, int stuck) Crowd(string kindName, int count, int rules)
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "test-cliff-ramp.json"));
-            var o = new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; });
             var c = G.Content();
             c.Buildings["hearthfire"]["tiles"] = 4;   // the fire of the measured scene (content fd9a7de made it 6; the crowd's file starts beside it)
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
@@ -83,7 +83,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Bodies_stand_off_the_wall_line_and_still_break_it(string kindName, int count, int rules, bool off)
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "test-cliff-ramp.json"));
-            var o = new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             sim.World.Rules = rules;
             sim.Apply(new DebugWaveMultiplier(0));   // the crowd under test only (15 Nov: with content's runners x3 the night's own wave filled the wall)

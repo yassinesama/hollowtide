@@ -647,7 +647,7 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (var wk in gc.Tables.Walls) wk.BeltsCross = false;
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var sim = Hollowtide.Game.Sim.Create(map, gc, 1, new SimOptions { IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, gc, 1, TestGame.Options());
             sim.Apply(new DebugGive("wood", 500));
             Assert.True(sim.Apply(new PlaceBelt(L(T(3, 4), T(9, 4)))).Ok);
             var r = sim.Check(new PlaceWall(new Vec2(7, 2), new Vec2(7, 7), "palisade"));
@@ -918,7 +918,7 @@ namespace Hollowtide.Sim.Tests.Game
                 map.Ruins.RemoveRange(1, map.Ruins.Count - 1);
                 map.Ruins[0].Pos = map.Hearthfire + new Vec2(4, 0);
                 map.Ruins[0].Reward = new Dictionary<string, int> { { "stone", 7 } };
-                var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { IgnoreFog = true, StartLevel = level });
+                var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, TestGame.Options(so => so.StartLevel = level));
                 int before = sim.State.Pile[item];
                 sim.Apply(new HeroMove(map.Ruins[0].Pos));
                 G.Run(sim, 20 * 10);
@@ -935,9 +935,9 @@ namespace Hollowtide.Sim.Tests.Game
             var j = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "first.json")));
             Assert.Equal(1, MapData.FromJson(j.ToString(), "maps/first").StartLevel);
             j["startLevel"] = 3;
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, new SimOptions());
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, TestGame.Options());
             Assert.Equal(3, sim.State.Hearthfire.Level);
-            var ask = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, new SimOptions { StartLevel = 2 });
+            var ask = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, TestGame.Options(so => so.StartLevel = 2));
             Assert.Equal(2, ask.State.Hearthfire.Level);
         }
 
@@ -977,7 +977,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_wrecked_outpost_sees_no_wave_and_a_closed_rift_shows_none()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true }, tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 300; });
+            var sim = G.New(o: TestGame.Options(), tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 300; });
             sim.Apply(new DebugGive("wood", 900)); sim.Apply(new DebugGive("plank", 900)); sim.Apply(new DebugGive("block", 900));
             var rift = sim.State.Rifts[0];
             var outpost = sim.Apply(new PlaceBuilding("outpost", rift.Pos + new Vec2(4, 8), 0));
@@ -1015,13 +1015,13 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_map_cannot_prebuild_above_its_level_and_a_level_survives_a_map_ring()
         {
             var j = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "equilibrium.json")));
-            Assert.Equal(5, Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, new SimOptions()).State.Hearthfire.Level);
+            Assert.Equal(5, Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, TestGame.Options()).State.Hearthfire.Level);
             j["startLevel"] = 1;
-            var e = Assert.Throws<ContentException>(() => Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, new SimOptions()));
+            var e = Assert.Throws<ContentException>(() => Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, TestGame.Options()));
             Assert.Contains("needs core level", e.Message);
             var first = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "first.json")));
             first["maxRing"] = 0;
-            Assert.Equal(3, Hollowtide.Game.Sim.Create(MapData.FromJson(first.ToString(), "maps/first"), G.Content(), 1, new SimOptions { StartLevel = 3 }).State.Hearthfire.Level);
+            Assert.Equal(3, Hollowtide.Game.Sim.Create(MapData.FromJson(first.ToString(), "maps/first"), G.Content(), 1, TestGame.Options(so => so.StartLevel = 3)).State.Hearthfire.Level);
         }
 
         [Fact]

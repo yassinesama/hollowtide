@@ -14,7 +14,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_run_lost_on_a_night_names_the_kind_that_hit_last_and_counts_the_run()
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = TestGame.Options(so => so.StartLevel = 5);
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) Assert.True(sim.Apply(new DebugGive(item, 2000)).Ok);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);

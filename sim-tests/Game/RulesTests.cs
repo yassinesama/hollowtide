@@ -206,7 +206,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_spacing_reaches_the_world_from_the_sim_options_and_survives_a_resume()
         {
-            var o = new SimOptions { CrowdSpacingScale = 1.2f };
+            var o = TestGame.Options(so => so.CrowdSpacingScale = 1.2f);
             var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, o);
             Assert.Equal(1.2f, sim.World.CrowdSpacingScale);
             G.Run(sim, 40);
@@ -305,7 +305,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Ring_zero_refuses_what_is_above_it()
         {
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), RingZero(), 1, new SimOptions { MaxRing = 0, StartLevel = 5 });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), RingZero(), 1, TestGame.Options(so => { so.MaxRing = 0; so.StartLevel = 5; }));
             sim.Apply(new DebugGive("wood", 500));   // content tunes the prices (1af2463: a camp is 45 wood)
             Assert.Equal("unknown_kind", sim.Check(new PlaceBuilding("flame_tower", new Vec2(6, -6), 0)).Reason);
             Assert.Equal("unknown_kind", sim.Apply(new PlaceBuilding("forge", new Vec2(6, -6), 0)).Reason);

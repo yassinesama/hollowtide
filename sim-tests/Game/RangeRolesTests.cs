@@ -42,7 +42,7 @@ namespace Hollowtide.Sim.Tests.Game
                 var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "range.json"));
                 map.Prebuilt?.Buildings.Clear();   // his strips' own towers out: one tower of a kind per row
                 map.Prebuilt?.Fill.Clear();
-                var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.RealContent()), 1, new SimOptions());
+                var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.RealContent()), 1, TestGame.Options());
                 var t = sim.Content.Tables;
                 var k = t.Buildings[t.FindBuilding(tower)];
                 var rows = new List<int>();
@@ -180,7 +180,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// </summary>
         (float seconds, float wallLost) Clear(string tower, string enemy, int count, float cap = 120f)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, CrowdSpacingScale = 1f };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; so.CrowdSpacingScale = 1f; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.RealContent(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in sim.World.Tables.Items.Names) sim.Apply(new DebugGive(item, 9000));

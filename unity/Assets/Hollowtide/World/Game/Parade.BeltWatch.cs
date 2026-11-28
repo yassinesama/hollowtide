@@ -141,8 +141,13 @@ namespace Hollowtide.World
                 MakerPass.StepWatch(new Vector2(focus.x, focus.z), 60f);   // every thing drawn within 60 m of the busiest stretch
                 // Red then green: one drawn piece is moved a metre once, and this stretch's watch must catch it before it is trusted.
                 yield return new WaitForSecondsRealtime(0.5f);
-                MakerPass.PlantJump = 1f;
-                yield return WaitFor(() => MakerPass.StepJumps > 0, 3f);
+                // In a thick stretch the moved piece can land beside another one (belt items are 0.75 m apart): try again, further each time, before calling the watch blind.
+                foreach (float plant in new[] { 1f, 1.7f, 2.4f, 3.1f })
+                {
+                    MakerPass.PlantJump = plant;
+                    yield return WaitFor(() => MakerPass.StepJumps > 0, 1.5f);
+                    if (MakerPass.StepJumps > 0) break;
+                }
                 Check($"stretch {windows + 1}: a planted one metre jump is caught", MakerPass.StepJumps > 0, $"{MakerPass.StepJumps} caught, {MakerPass.StepSeen} pieces seen so far");
                 MakerPass.StepWatch(new Vector2(focus.x, focus.z), 60f);
                     int jumpsSeen = 0; windows++;

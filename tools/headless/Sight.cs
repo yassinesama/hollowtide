@@ -26,7 +26,7 @@ namespace Hollowtide.Headless
                 if (args[i] == "--base") basePath = args[i + 1];
                 if (args[i] == "--points") pointsPath = args[i + 1];
             }
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(mapPath), ContentSet.FromDirectory(content), 1, new SimOptions { IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(mapPath), ContentSet.FromDirectory(content), 1, new SimOptions());
             var w = sim.World; var t = sim.Content.Tables;
             sim.Apply(new DebugWaveMultiplier(0f));
             var notes = new List<string>();

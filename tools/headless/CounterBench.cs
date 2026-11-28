@@ -81,7 +81,7 @@ namespace Hollowtide.Headless
             foreach (var row in c.Buildings.Properties()) (row.Value as JObject)?.Remove("buildSeconds");
             if (c.Buildings["walls"] is JObject walls) foreach (var row in walls.Properties()) (row.Value as JObject)?.Remove("buildSeconds");
             c.Hero.Remove("buildRadius");
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = new SimOptions { StartLevel = 5 };
             var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(MapJson(), "maps/counter_bench"), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             foreach (var item in sim.Content.Tables.Items.Names) sim.Apply(new DebugGive(item, 5000));
             sim.Apply(new DebugWaveMultiplier(0));

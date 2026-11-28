@@ -52,7 +52,7 @@ namespace Hollowtide.Headless
         static (ulong hash, double avg, double worst, int worstTick) Once(string contentDir, out Sim sim)
         {
             var map = MapData.FromFile(Path.Combine(contentDir, "maps", "valley.json"));
-            sim = Sim.Create(map, ContentSet.FromDirectory(contentDir), 2, new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true, StartLevel = 5, CrowdSpacingScale = 1f });
+            sim = Sim.Create(map, ContentSet.FromDirectory(contentDir), 2, new SimOptions { MaxRing = 3, FireCannotGoOut = true, StartLevel = 5, CrowdSpacingScale = 1f });
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 5000));
             sim.Apply(new DebugBuildRadius(0));
             sim.Apply(new DebugSetPhase("night"));

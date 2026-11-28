@@ -75,7 +75,7 @@ namespace Hollowtide.Headless
         /// </summary>
         static List<string> AtFord(MapData map, ContentSet set, Vec2 ford, string block, out int failed)
         {
-            var sim = Hollowtide.Game.Sim.Create(map, set, 1, new SimOptions { FireCannotGoOut = true, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, set, 1, new SimOptions { FireCannotGoOut = true });
             var bot = new Bot(sim, generic: true);
             sim.Apply(new DebugWaveMultiplier(0));
             sim.Apply(new DebugSetPhase("Night"));

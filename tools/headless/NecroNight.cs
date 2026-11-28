@@ -28,7 +28,7 @@ namespace Hollowtide.Headless
             bool fed = Arg(args, "--fed", "1") != "0";
 
             var map = MapData.FromFile(Path.Combine(contentDir, "maps", mapFile));
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var o = new SimOptions { StartLevel = 5, FireCannotGoOut = true };
             var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(contentDir), seed, o);
             foreach (var item in new[] { "wood", "stone", "plank", "block", "iron", "lapis", "copper", "silver", "frost_crystal" }) sim.Apply(new DebugGive(item, 5000));
             sim.Apply(new DebugBuildRadius(0));

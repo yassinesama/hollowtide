@@ -53,7 +53,7 @@ namespace Hollowtide.Headless
             foreach (var row in c.Buildings.Properties()) (row.Value as JObject)?.Remove("buildSeconds");
             if (c.Buildings["walls"] is JObject walls) foreach (var row in walls.Properties()) (row.Value as JObject)?.Remove("buildSeconds");
             c.Hero.Remove("buildRadius");
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = new SimOptions { StartLevel = 5 };
             var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(MapJson(), "maps/boss_bench"), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank", "block", "iron", "lapis", "copper", "silver", "frost_crystal" }) sim.Apply(new DebugGive(item, 5000));
             sim.Apply(new DebugWaveMultiplier(0));
@@ -142,7 +142,7 @@ namespace Hollowtide.Headless
         public static int TraceOne(string contentDir, string mapName, string boss, int seconds)
         {
             var c = ContentSet.FromDirectory(contentDir);
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var o = new SimOptions { StartLevel = 5, FireCannotGoOut = true };
             var map = MapData.FromFile(System.IO.Path.Combine(contentDir, "maps", mapName.EndsWith(".json") ? mapName : mapName + ".json"));
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             sim.Apply(new DebugWaveMultiplier(0));

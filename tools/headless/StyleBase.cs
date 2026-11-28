@@ -164,7 +164,7 @@ namespace Hollowtide.Headless
             int rules = int.Parse(Opt("--rules") ?? "0");
             string? filmDir = Opt("--film");
             var map = MapData.FromFile(mapFile);
-            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(content), 1, new SimOptions { CrowdSpacingScale = 1f, IgnoreFog = true, Rules = rules });
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(content), 1, new SimOptions { CrowdSpacingScale = 1f, Rules = rules });
             var L = JObject.Parse(File.ReadAllText(layoutFile));
             var t = sim.Content.Tables; var w = sim.World;
             var notes = new List<string>();

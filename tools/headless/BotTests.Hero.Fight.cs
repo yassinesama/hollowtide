@@ -205,6 +205,19 @@ namespace Hollowtide.Headless
                 var spot = road.OrderBy(q => Vec2.Dist(q, sim.State.Hearthfire.Pos)).FirstOrDefault(q => towers.All(t => Vec2.Dist(t.at, q) > 20) && Vec2.Dist(q, sim.State.Hearthfire.Pos) > 10);
                 return spot.x == 0 && spot.y == 0 ? "no road past the towers' reach in the scene" : null;
             }),
+            // The concept learner: by day the hero's own work is the brain's: carry scored, he takes wood from the pile to the emptiest tower;
+            // nothing scored, he gathers nothing.
+            ("hero day-carry-from-the-brain", set =>
+            {
+                var sim = FullLine(200).Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, c) => c == "hero:carry" ? 1 : 0 });
+                for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                if (!bot.Log.Any(l => l.StartsWith("[hero:carry]"))) return "carry scored by day but never done";
+                var sim2 = FullLine(200).Make(set);
+                var bot2 = new PlanBot(sim2, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+                for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot2.Step(); sim2.Tick(); }
+                return bot2.Log.Any(l => l.StartsWith("[hero:gather]")) ? "the hero gathered with nothing scored" : null;
+            }),
         };
     }
 }

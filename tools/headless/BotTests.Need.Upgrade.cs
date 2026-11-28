@@ -58,6 +58,20 @@ namespace Hollowtide.Headless
                 // volley may take it; what must not happen is a stone step. Rich: a stone step reached; poor and barred: still wood.
                 return rich.spots > 0 && rich.acts > 0 && rich.material != Materials.Wood && poor.material == Materials.Wood && barred.material == Materials.Wood ? null : got + $"; materials {rich.material} {poor.material} {barred.material}";
             }),
+            // Concept learner, round 40: need:upgrade was the top need on 27 of 39 ticks with spots 6 to 8, nothing upgraded, nothing said.
+            ("need:upgrade unpayable-says-why", set =>
+            {
+                var (sim, bot) = PlayNeeds(set, Scene.Start(0), (b, c) => c == "need:upgrade" ? 1 : 0, 40);
+                int n = bot.SpotsLeft("need:upgrade");
+                if (n != 0) return $"spots {n} with an empty pile";
+                return bot.Skipped.Any(l => l.Contains("need:upgrade: not_enough")) ? null : "nothing said: " + string.Join("; ", bot.Skipped);
+            }),
+            ("need:upgrade payable-acts", set =>
+            {
+                var scene = Scene.Start(400); foreach (var i in new[] { "plank", "block", "stone" }) scene.Pile[i] = 200;
+                var (sim, bot) = PlayNeeds(set, scene, (b, c) => c == "need:upgrade" ? 1 : 0, 40);
+                return bot.Log.Any(l => l.StartsWith("[upgrade]")) ? null : "nothing upgraded: " + string.Join("; ", bot.Skipped);
+            }),
         };
     }
 }

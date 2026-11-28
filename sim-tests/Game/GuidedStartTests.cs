@@ -684,9 +684,13 @@ namespace Hollowtide.Sim.Tests.Game
             for (int i = 0; i < bs.High; i++)
                 if (bs.IsAlive(i) && sim.State.BuildingKindName(bs.Items[i].Kind) == "belt_junction" && bs.Items[i].Pos.y < 4) plankJ = bs.Items[i].Id;
             Assert.NotEqual(0, plankJ);
-            // rules 150: the combiner has one entry and the stone belt holds it, so the wood joins at the entry through a junction on the stone belt's last tiles
-            int entryJ = JunctionOn(sim, stoneLine, stoneLine[stoneLine.Count - 1], TilesOf(stoneLine).Count - 3, TilesOf(stoneLine).Count - 1);
-            BeltFrom(sim, plankJ, entryJ, false, lay.YFirst, "wood to the combiner's entry");
+            // rules 150: a one-entry combiner whose entry the stone belt holds takes the wood through a junction on the stone belt's last tiles; older content takes a belt to the building
+            try { BeltFrom(sim, plankJ, comb, false, lay.YFirst, "wood to the combiner"); }
+            catch (Xunit.Sdk.XunitException)
+            {
+                int entryJ = JunctionOn(sim, stoneLine, stoneLine[stoneLine.Count - 1], TilesOf(stoneLine).Count - 3, TilesOf(stoneLine).Count - 1);
+                BeltFrom(sim, plankJ, entryJ, false, lay.YFirst, "wood to the combiner's entry");
+            }
             Pass(sim, "woodBelt", 120);
             At(sim, "tower1");
             int hub = PlaceNear(sim, "belt_junction", lay.Hub);

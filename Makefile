@@ -345,6 +345,11 @@ sim-check:
 sim-test:
 	@$(call tested_trx,rules tests (make sim-test),$(LOCK_ONLY) $(GUARD) caffeinate -i $(DOTNET) test sim-tests -c Release $(TRX_TO) $(ARGS))
 
+# His call 28 Nov (FTT-434): the longest rules tests are turned off ([OffFact], [OffTheory] in sim-tests/Off.cs), skipped by every run.
+# This runs only them, by hand.
+sim-test-off:
+	@$(call tested_trx,rules tests turned off (make sim-test-off),HT_TESTS_OFF=1 $(LOCK_ONLY) $(GUARD) caffeinate -i $(DOTNET) test sim-tests -c Release $(TRX_TO) --filter "Suite=Off")
+
 # FTT-449: every test run adds one row per test to tmp/test-history.sqlite (docs/tools/test_history/; make test-history asks it).
 # tested_trx <family>,<command holding $(TRX_TO)>: the command writes its results file into a fresh folder, the recorder reads it,
 # and the command's own exit code is kept. Family names carry no comma (make's call splits on it).
@@ -541,9 +546,10 @@ tidy:
 	@echo file:///Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/flow.html
 
 # FTT-433: the ruler for every test speed step (docs/design/test-speed.md). Reads logs only, takes no lock, runs nothing.
-# Window: the last 24 h, or FROM=2026-11-27T15:51 TO=2026-11-28T12:27; TRX=<file.trx> adds one rules run's tail and longest tests.
+# Window: the last 24 h, or FROM=2026-11-27T15:51 TO=2026-11-28T12:27; TRX=<file.trx> adds one rules run's tail and longest tests;
+# with CLASS_TIMES=1 it also writes sim-tests/fixtures/class-times.txt from that run, the order the rules test classes start in (FTT-434).
 test-times:
-	@python3 -I tools/test_times/main.py $(if $(FROM),--from $(FROM),) $(if $(TO),--to $(TO),) $(if $(TRX),--trx $(TRX),)
+	@python3 -I tools/test_times/main.py $(if $(FROM),--from $(FROM),) $(if $(TO),--to $(TO),) $(if $(TRX),--trx $(TRX),) $(if $(CLASS_TIMES),--class-times,)
 
 # FTT-449: which tests fail, when, on what commit and run by whom; which never fail and what they cost. Reads tmp/test-history.sqlite
 # (filled by every make test run, and by a sweep of the proof scene and commit gate logs). ARGS='--failed [--since D] [--until D]',

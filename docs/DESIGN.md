@@ -1948,3 +1948,7 @@ The camera moves only when he moves it or asks. Hero portrait top left: click se
 
 ### 28 Nov: fishing off for now (his call)
 His words: "forget the fish for now, you can turn it off from the choice of building or even fishing as a whole and the barracks work without food. You can leave the ponds where they are." The fishery is out of the build menu (group hidden) and the barracks has no "fed" block, so its whole garrison goes out at night with no fish. Ponds stay on the maps. Card FTT-431 fishing-off.
+
+### 28 Nov: test speed calls (his answers on FTT-429)
+- The sinking scene runs only in builds where a model, a look or the drawing code changed, not in builds that only change rules.
+- Tests come before training: a rules test or proof run waiting for the build lock goes ahead of the bot's next learner chunk (his words: "prioritise tests over training").

@@ -10,7 +10,7 @@
 #   bots   tools/headless, sim, content          the bots' fault tests (light lock)                          when tools/headless/ changes
 #   ui     the screens, the bridge, sim, content  the screen tests, make ui-check (light lock)                when unity/Assets/Hollowtide/UI/ changes
 #   sim    sim, sim-tests, content                the rules tests but the slow ones, make sim-fast (the lock)  when sim/ or sim-tests/ changes
-#   live   sim, sim-tests, content                the rules tests on the commit's content, make sim-on-live-content  when content/ changes
+#   live   sim, sim-tests, content, headless      content_gate.sh (check.py, audit.py), then the rules tests on the commit's content  when content/ changes
 #
 # Usage:
 #   tests_stamp.sh <area> tree-hash            hash of the working tree's files of the area (tracked and untracked, ignored ones left out)
@@ -42,8 +42,11 @@ case "$AREA" in
         TESTS="bash '$ROOT/tools/while_game_closed.sh' '$DOTNET' test 'SRC/sim-tests' -c Release --filter 'speed!=slow' -nologo --results-directory 'SRC/results' --logger 'trx;LogFileName=results.trx'" ;;
   # 28 Nov (the lead: make sim-on-live-content was red with 6 tests for a while and nobody saw it): the rules tests on the commit's own
   # content, as live_content_test.sh runs them (HOLLOWTIDE_CONTENT, the safety net left out); economy.py comes with content/.
-  live) DIRS=(sim sim-tests content docs/tools/architecture/known-red/live.txt); LOCK=(); STAMPS="$ROOT/tmp/live-test-stamps"
-        TESTS="HOLLOWTIDE_CONTENT='SRC/content' bash '$ROOT/tools/while_game_closed.sh' '$DOTNET' test 'SRC/sim-tests' -c Release --filter 'Suite!=Regression' -nologo -v q --results-directory 'SRC/results' --logger 'trx;LogFileName=results.trx'" ;;
+  # 28 Nov (the lead: content/check.py crashed for 15 h and nobody saw it): first the content's own checks on the commit's content,
+  # check.py held to its known problems (known-red/content.txt) and audit.py (content_gate.sh, proven by content_gate_proof.sh), then
+  # the rules tests. The guided games of make content-check stay in the push gate (heavy).
+  live) DIRS=(sim sim-tests content tools/headless docs/tools/architecture/known-red/live.txt docs/tools/architecture/known-red/content.txt); LOCK=(); STAMPS="$ROOT/tmp/live-test-stamps"
+        TESTS="bash '$ROOT/docs/tools/architecture/content_gate.sh' 'SRC' && HOLLOWTIDE_CONTENT='SRC/content' bash '$ROOT/tools/while_game_closed.sh' '$DOTNET' test 'SRC/sim-tests' -c Release --filter 'Suite!=Regression' -nologo -v q --results-directory 'SRC/results' --logger 'trx;LogFileName=results.trx'" ;;
   *) sed -n '2,30p' "$0"; exit 2 ;;
 esac
 mkdir -p "$STAMPS"

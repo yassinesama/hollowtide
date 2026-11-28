@@ -1,0 +1,103 @@
+# content/check.py problems at the last commit (content_problems.py, no new problem). One line per problem. Only shrinks.
+base files: combiner: a refiner needs "in", a list of sides from ('north', 'east', 'south', 'west')
+base files: combiner: a refiner needs "out", a list of sides from ('north', 'east', 'south', 'west')
+base files: forge: a refiner needs "in", a list of sides from ('north', 'east', 'south', 'west')
+base files: forge: a refiner needs "out", a list of sides from ('north', 'east', 'south', 'west')
+base files: mason: a refiner needs "in", a list of sides from ('north', 'east', 'south', 'west')
+base files: mason: a refiner needs "out", a list of sides from ('north', 'east', 'south', 'west')
+base files: sawmill: a refiner needs "in", a list of sides from ('north', 'east', 'south', 'west')
+base files: sawmill: a refiner needs "out", a list of sides from ('north', 'east', 'south', 'west')
+base files: test-gallery.json plateau gal_step_22: no ramp, nobody could get up
+base files: test-gallery.json: a mine on rock gal_mine has 0 other rocks in reach, 3 needed
+base files: test-gallery.json: grove gal_src is in pieces, 1 of its 18 trees join up
+base files: test-gallery.json: prebuilt barracks at [-44, -16]: a 3 by 3 building stands on a tile centre
+base files: test-gallery.json: prebuilt belt from [28.5, -7.5] to [28.5, -20.5] goes over a cliff between [28.5, -11.5] and [28.5, -12.5]: run it up a ramp
+base files: test-gallery.json: prebuilt catapult at [16, 8]: a 3 by 3 building stands on a tile centre
+base files: test-gallery.json: prebuilt combiner at [16.5, 32]: a 1 by 1 building stands on a tile centre
+base files: test-gallery.json: prebuilt forge at [4.5, 32]: a 1 by 1 building stands on a tile centre
+base files: test-gallery.json: prebuilt mason at [-7.5, 32]: a 1 by 1 building stands on a tile centre
+base files: test-gallery.json: prebuilt sawmill at [-19.5, 32]: a 1 by 1 building stands on a tile centre
+base files: test-gallery.json: tree gal_lumber_camp carries no grove name
+base files: test-gallery.json: tree gal_lumber_camp_0 carries no grove name
+base files: test-gallery.json: tree gal_lumber_camp_1 carries no grove name
+base files: test-gallery.json: tree gal_lumber_camp_2 carries no grove name
+base files: test-gallery.json: tree gal_src_10 carries no grove name
+base files: test-gallery.json: tree gal_src_10_0 carries no grove name
+base files: test-gallery.json: tree gal_src_10_1 carries no grove name
+base files: test-gallery.json: tree gal_src_10_2 carries no grove name
+base files: test-gallery.json: tree gal_src_11 carries no grove name
+base files: test-gallery.json: tree gal_src_11_0 carries no grove name
+base files: test-gallery.json: tree gal_src_11_1 carries no grove name
+base files: test-gallery.json: tree gal_src_11_2 carries no grove name
+base files: test-gallery.json: tree gal_src_12 carries no grove name
+base files: test-gallery.json: tree gal_src_12_0 carries no grove name
+base files: test-gallery.json: tree gal_src_12_1 carries no grove name
+base files: test-gallery.json: tree gal_src_12_2 carries no grove name
+base files: test-gallery.json: tree gal_src_13 carries no grove name
+base files: test-gallery.json: tree gal_src_13_0 carries no grove name
+base files: test-gallery.json: tree gal_src_13_1 carries no grove name
+base files: test-gallery.json: tree gal_src_13_2 carries no grove name
+base files: test-gallery.json: tree gal_src_14 carries no grove name
+base files: test-gallery.json: tree gal_src_14_0 carries no grove name
+base files: test-gallery.json: tree gal_src_14_1 carries no grove name
+base files: test-gallery.json: tree gal_src_14_2 carries no grove name
+base files: test-gallery.json: tree gal_src_15 carries no grove name
+base files: test-gallery.json: tree gal_src_15_0 carries no grove name
+base files: test-gallery.json: tree gal_src_15_1 carries no grove name
+base files: test-gallery.json: tree gal_src_15_2 carries no grove name
+base files: test-gallery.json: tree gal_src_16 carries no grove name
+base files: test-gallery.json: tree gal_src_16_0 carries no grove name
+base files: test-gallery.json: tree gal_src_16_1 carries no grove name
+base files: test-gallery.json: tree gal_src_16_2 carries no grove name
+base files: test-gallery.json: tree gal_src_17 carries no grove name
+base files: test-gallery.json: tree gal_src_17_0 carries no grove name
+base files: test-gallery.json: tree gal_src_17_1 carries no grove name
+base files: test-gallery.json: tree gal_src_17_2 carries no grove name
+base files: test-gallery.json: tree gal_src_18 carries no grove name
+base files: test-gallery.json: tree gal_src_18_0 carries no grove name
+base files: test-gallery.json: tree gal_src_18_1 carries no grove name
+base files: test-gallery.json: tree gal_src_18_2 carries no grove name
+base files: test-gallery.json: tree gal_src_19 carries no grove name
+base files: test-gallery.json: tree gal_src_19_0 carries no grove name
+base files: test-gallery.json: tree gal_src_19_1 carries no grove name
+base files: test-gallery.json: tree gal_src_19_2 carries no grove name
+base files: test-gallery.json: tree gal_src_2 carries no grove name
+base files: test-gallery.json: tree gal_src_21 carries no grove name
+base files: test-gallery.json: tree gal_src_21_0 carries no grove name
+base files: test-gallery.json: tree gal_src_21_1 carries no grove name
+base files: test-gallery.json: tree gal_src_21_2 carries no grove name
+base files: test-gallery.json: tree gal_src_22 carries no grove name
+base files: test-gallery.json: tree gal_src_22_0 carries no grove name
+base files: test-gallery.json: tree gal_src_22_1 carries no grove name
+base files: test-gallery.json: tree gal_src_22_2 carries no grove name
+base files: test-gallery.json: tree gal_src_23 carries no grove name
+base files: test-gallery.json: tree gal_src_23_0 carries no grove name
+base files: test-gallery.json: tree gal_src_23_1 carries no grove name
+base files: test-gallery.json: tree gal_src_23_2 carries no grove name
+base files: test-gallery.json: tree gal_src_2_0 carries no grove name
+base files: test-gallery.json: tree gal_src_2_1 carries no grove name
+base files: test-gallery.json: tree gal_src_2_2 carries no grove name
+base files: test-gallery.json: tree gal_src_6 carries no grove name
+base files: test-gallery.json: tree gal_src_6_0 carries no grove name
+base files: test-gallery.json: tree gal_src_6_1 carries no grove name
+base files: test-gallery.json: tree gal_src_6_2 carries no grove name
+base files: test-gallery.json: tree gal_src_7 carries no grove name
+base files: test-gallery.json: tree gal_src_7_0 carries no grove name
+base files: test-gallery.json: tree gal_src_7_1 carries no grove name
+base files: test-gallery.json: tree gal_src_7_2 carries no grove name
+base files: test-gallery.json: tree gal_src_8 carries no grove name
+base files: test-gallery.json: tree gal_src_8_0 carries no grove name
+base files: test-gallery.json: tree gal_src_8_1 carries no grove name
+base files: test-gallery.json: tree gal_src_8_2 carries no grove name
+base files: test-gallery.json: tree gal_src_9 carries no grove name
+base files: test-gallery.json: tree gal_src_9_0 carries no grove name
+base files: test-gallery.json: tree gal_src_9_1 carries no grove name
+base files: test-gallery.json: tree gal_src_9_2 carries no grove name
+ring 0 view: combiner: a refiner needs "in", a list of sides from ('north', 'east', 'south', 'west')
+ring 0 view: combiner: a refiner needs "out", a list of sides from ('north', 'east', 'south', 'west')
+ring 0 view: forge: a refiner needs "in", a list of sides from ('north', 'east', 'south', 'west')
+ring 0 view: forge: a refiner needs "out", a list of sides from ('north', 'east', 'south', 'west')
+ring 0 view: mason: a refiner needs "in", a list of sides from ('north', 'east', 'south', 'west')
+ring 0 view: mason: a refiner needs "out", a list of sides from ('north', 'east', 'south', 'west')
+ring 0 view: sawmill: a refiner needs "in", a list of sides from ('north', 'east', 'south', 'west')
+ring 0 view: sawmill: a refiner needs "out", a list of sides from ('north', 'east', 'south', 'west')

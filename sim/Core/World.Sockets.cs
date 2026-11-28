@@ -100,5 +100,16 @@ namespace Hollowtide.Core
                 }
         }
 
+        public bool TakesInput(int kind)
+        {
+            var r = Tables.Buildings[kind].Role;
+            return r == BuildingRole.Tower || r == BuildingRole.Refiner || r == BuildingRole.Storehouse || r == BuildingRole.Barracks || r == BuildingRole.Sink || r == BuildingRole.Merge;
+        }
+
+        public bool GivesOutput(int kind)
+        {
+            var r = Tables.Buildings[kind].Role;
+            return r == BuildingRole.Extractor || r == BuildingRole.Refiner || r == BuildingRole.Merge || r == BuildingRole.Unloader || OwnStore(Tables.Buildings[kind]);   // rules 123: a store with its own stock gives
+        }
     }
 }

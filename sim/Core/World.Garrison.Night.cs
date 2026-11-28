@@ -13,7 +13,7 @@ namespace Hollowtide.Core
     /// monster nearest its own door with fewer than WarriorsPerMonster soldiers on it (a boss takes any number); one past LeashTiles from the door
     /// drops it and walks back to its stroll before it takes another. Only a walker on the door's own floor is in the ring, and one that leaves
     /// that floor is dropped; a stroll spot is on that floor too (rules 124's Reaches, ReachWay.Floor). A barracks wrecked or gone loses the ones inside; its soldiers out fight on
-    /// and are gone at dawn; rebuilt, it starts empty. They take no orders (Sim.Orders.cs) and never block the road (World.Structures.cs).
+    /// and are gone at dawn; rebuilt, it starts empty. They take no orders (Sim.Orders.cs) and never block the road (World.Changed.cs).
     /// </summary>
     public sealed partial class World
     {

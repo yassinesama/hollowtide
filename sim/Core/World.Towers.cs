@@ -632,5 +632,43 @@ namespace Hollowtide.Core
             }
             return amount;
         }
+
+        /// <summary>Fills a tower with its plainest ammo, this share of its store; a maker or barracks with this share of what its recipes need. Anything else is left as it is.</summary>
+        public void FillTower(int id, float share)
+        {
+            if (!Buildings.TryResolve(id, out int s)) return;
+            ref Building b = ref Buildings.items[s];
+            var k = Tables.Buildings[b.Kind];
+            share = Math.Max(0f, Math.Min(1f, share));
+            if ((k.Role == BuildingRole.Refiner || k.Role == BuildingRole.Barracks) && k.Recipes != null)
+            {
+                // A maker or barracks (9 Nov): each item its open recipes use, share times what they need of it together, up to its input cap.
+                // At 1.0 each recipe can run once, one after the other (an item two recipes use gets both amounts).
+                for (int item = 0; item < b.Stock.Length; item++)
+                {
+                    int need = 0;
+                    for (int r = 0; r < k.Recipes.Length; r++)
+                    {
+                        var rec = k.Recipes[r];
+                        if (!RecipeOpen(rec)) continue;
+                        for (int i = 0; i < rec.In.Length; i++) if (rec.In[i] == item) need += rec.InCount[i];
+                    }
+                    int put = Math.Min(k.InputCap, (int)Math.Round(need * share)) - b.Stock[item];
+                    if (put <= 0) continue;
+                    b.Stock[item] += put; b.StockTotal += put;
+                }
+                return;
+            }
+            if (k.Role != BuildingRole.Tower) return;
+            for (int i = k.FeedPriority.Length - 1; i >= 0; i--)
+            {
+                int item = k.FeedPriority[i];
+                if (item < 0 || k.FeedByItem[item] == null) continue;
+                var feed = k.FeedByItem[item];
+                if (feed.StoreMax > 0) b.Shots[item] = (int)Math.Round(StoreOf(b, k, item) * share);
+                else { b.Stock[item] = (int)Math.Round(k.HopperMax * share); b.StockTotal += b.Stock[item]; }
+                return;
+            }
+        }
     }
 }

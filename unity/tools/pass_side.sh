@@ -99,7 +99,26 @@ echo "smoke exit $smoke"
 # build also runs the sinking scene (nothing drawn goes into the ground or the rock), after the scenes asked for. SINKING=0 leaves it out.
 # (Plain words, not an array: bash 3.2 with set -u calls an empty array unbound, which stopped a run with no scenes named.)
 scenes="$*"
-if [ "${SINKING:-1}" = 1 ] && [[ " $scenes " != *" sinking "* ]]; then scenes="$scenes sinking"; fi
+# 28 Nov (FTT-443, his yes, FTT-429 way H): sinking only checks what is DRAWN against the ground, so a build whose change since the last
+# build that ran it touched no model, look or drawing code (Art/, World/: that holds Looks.json and ArtTable.asset) skips it and says
+# why. The one decision lives here (release_build.sh calls this script). The stamp holds the commit of the last green run of the scene,
+# beside the side folder like the run-start mark; no stamp, an unknown commit, or SINKING_FORCE=1 means it runs.
+# Changes counted: the commit difference, tracked edits in the working tree, and new untracked files under those folders.
+SINKING_STAMP="$ROOT/unity/build/.sinking-last-${SIDE_DIR:-mac-side}"
+SINKING_PATHS="unity/Assets/Hollowtide/Art unity/Assets/Hollowtide/World :(exclude)unity/Assets/Hollowtide/World/Resources/World/BuildStamp.txt"  # the stamp is rewritten by every build
+sinking_skip_reason() {
+  [ -z "${SINKING_FORCE:-}" ] || return 1
+  local last; last=$(cat "$SINKING_STAMP" 2> /dev/null)
+  [ -n "$last" ] && git -C "$ROOT" cat-file -e "$last^{commit}" 2> /dev/null || return 1
+  local changed
+  changed=$( { git -C "$ROOT" diff --name-only "$last" -- $SINKING_PATHS; git -C "$ROOT" ls-files -o --exclude-standard -- $SINKING_PATHS; } | head -3)
+  [ -z "$changed" ] || return 1
+  echo "no model, look or drawing code changed since the last build that ran sinking ($last)"
+}
+HEAD_NOW=$(git -C "$ROOT" rev-parse HEAD 2> /dev/null)
+if [ "${SINKING:-1}" = 1 ] && [[ " $scenes " != *" sinking "* ]]; then
+  if why=$(sinking_skip_reason); then echo "pass side: sinking skipped: $why"; else scenes="$scenes sinking"; fi
+fi
 # 22 Nov: a red scene fails the run. Until then each scene's exit was dropped, so a run with filmsmooth 6 of 10 FAIL and
 # film 1 FAIL ended "passed" with exit 0, a build ready for a swap in the eyes of anyone reading only the last line.
 red=""
@@ -109,5 +128,6 @@ for scene in $scenes; do
 done
 [ $smoke -eq 0 ] || { echo "smoke was red"; exit 1; }
 [ -z "$red" ] || { echo "pass side: FAILED, red scenes:$red (their lines are in unity/Logs/parade)"; exit 1; }
+if [[ " $scenes " == *" sinking "* ]] && [ -n "$HEAD_NOW" ]; then echo "$HEAD_NOW" > "$SINKING_STAMP"; fi
 echo "pass side: passed, smoke and every scene green ($scenes )"
 exit 0

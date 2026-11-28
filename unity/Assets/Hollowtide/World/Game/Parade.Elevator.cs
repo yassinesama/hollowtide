@@ -188,11 +188,32 @@ namespace Hollowtide.World
                             foreach (var bs in new[] { b, -b })
                             {
                                 if (!LiftLine(c, w) || !LiftLine(c + bs * (6f * tile), w)) continue;
+                                if (!SpotsFree(c, w, 0f) || !SpotsFree(c, w, 6f, bs)) continue;   // the storehouses and unloaders the scene stands need open ground (a run asked a blocked spot at (26.5, 6.5))
                                 best = d; foot = c; way = w; beside = bs;
                             }
                         }
                     }
             return best < float.MaxValue;
+        }
+
+        // The six spots the scene stands buildings on (up: foot - 8 and - 5 tiles, top + 4; down the same beside): no tree, no ramp, no cliff within a tile of each.
+        bool SpotsFree(Vector2 foot, Vector2 way, float offset, Vector2 beside = default)
+        {
+            if (!(runner.Sim is RealSim real)) return false;
+            var grid = real.Sim.World.Grid;
+            float tile = RenderSnapshot.TileSize;
+            var top = foot + way * tile;
+            foreach (var spot in new[] { foot - way * (8f * tile), foot - way * (5f * tile), top + way * (4f * tile) })
+            {
+                var at = spot + beside * offset * tile;
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = -1; dy <= 1; dy++)
+                    {
+                        int cell = grid.CellOf(at.x + dx * tile, at.y + dy * tile);
+                        if (grid.tree[cell] || grid.ramp[cell]) return false;
+                    }
+            }
+            return true;
         }
 
         // One straight line across a cliff edge: rise 3 (within a tenth), flat at the foot for 10 tiles back and on top for 9 tiles on.

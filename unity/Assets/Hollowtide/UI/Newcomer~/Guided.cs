@@ -741,8 +741,15 @@ namespace Hollowtide.UI.Newcomer
             // 17 Nov (content, guided-stone seed 8): sim answered a junction on the combiner's wood belt in, so the second tower
             // got wood; it is taken only when the item is on the belt at it.
             if (r.Reason == "no_output" && r.FromJunction && Carries(r.OutputTo, item)) return Belt(r.OutputTo, to, "from the junction already on the belt", allow, refusals, "feed " + from + " " + to);
-            if ((r.Reason == "no_output" || r.Reason == "no_route") && !doneThisStep.Contains("split tried " + from + " " + to) && Junction(r.Reason == "no_output" ? r.OutputAt : PosOf(from), j => Belt(j, to, "split " + item + " off at a junction", allow, refusals, "feed " + from + " " + to), allow, refusals, item)) return true;
+            // FTT-418 (rules 150): a one entry building whose entry has a belt carrying this item already is fed (the stone's belt, say): no second line.
+            if ((r.Reason == "no_output" || r.Reason == "no_route") && EntryCarries(to, item)) return false;
+            if ((r.Reason == "no_output" || r.Reason == "no_route") && doneThisStep.Contains("joined " + to + " " + item)) return MergeAtEntry(to, allow, refusals);
+            // ... and one whose entry carries another item takes this one by a line joined into that belt: a junction on the maker's belt, then the line.
+            if ((r.Reason == "no_output" || r.Reason == "no_route") && !doneThisStep.Contains("split tried " + from + " " + to) && Junction(r.Reason == "no_output" ? r.OutputAt : PosOf(from), j => sim.RouteBelt(j, to).Reason == "no_branch" && EntryTile(to, out _) ? JoinIntoEntry(j, to, item, allow, refusals) : Belt(j, to, "split " + item + " off at a junction", allow, refusals, "feed " + from + " " + to), allow, refusals, item)) return true;
             if (r.Reason == "no_input") return Junction(PosOf(to), j => Belt(from, j, "join " + item + " in at a junction", allow, refusals, "feed " + from + " " + to), allow, refusals);
+            // FTT-418 (rules 150): a building with one entry tile whose entry already has a belt (the stone's) takes the second item by a belt joined
+            // into that belt, not into the building: a junction on the maker's own belt, then a line from it ending on the belt at the entry.
+            if (r.Reason == "no_branch" && !EntryCarries(to, item)) return Junction(PosOf(from), j => JoinIntoEntry(j, to, item, allow, refusals), allow, refusals, item);
             // Any other no from the route planner: said once a step, with the player's words for it.
             if (Once("route no " + from + " " + to)) { acting = null; Say("ROUTE NO from " + mk + " to " + to + " for " + item + ": " + r.Reason + " = \"" + reasons.Route(r.Reason, mk, "tower") + "\""); }
             return false;
@@ -897,6 +904,38 @@ namespace Hollowtide.UI.Newcomer
 
         // FTT-418 (rules 150): does this kind have one entry tile and one exit tile in these rules, and how well its exit at this rotation faces the
         // fire (the cosine of the turn from the way out to the way to the fire; 0 for a kind with sides). Read from the row and the rules, no offset typed.
+        // The belt tile at a building's taken entry (the first input port with a belt on it), none when no entry is taken.
+        bool EntryTile(int building, out Vec2 tile)
+        {
+            tile = default;
+            var ports = sim.Inputs(building);
+            for (int i = 0; i < ports.Count; i++) if (ports[i].Taken) { tile = ports[i].Tile; return true; }
+            return false;
+        }
+
+        bool EntryCarries(int building, string item) => EntryTile(building, out var tile) && TileCarried(tile, item);
+
+        // A line from this junction ending on the belt at the building's entry: it joins that belt, the items merge into it.
+        bool JoinIntoEntry(int junction, int to, string item, HashSet<string> allow, Dictionary<string, int> refusals)
+        {
+            if (!EntryTile(to, out var tile)) return false;
+            var r = sim.RouteBeltPoints(PosOf(junction), tile);
+            if (!r.Ok || r.Points == null || r.Points.Count < 2) return false;
+            if (!Once("merge " + junction + " " + to)) return true;
+            Do(new PlaceBelt(new List<Vec2>(r.Points)), "join into the belt at the entry", refusals);
+            doneThisStep.Add("joined " + to + " " + item);   // one line a step: the wood is on its way, the step waits for it
+            return true;
+        }
+
+        // The line joined the belt at the entry; two belts only share a tile through a junction, so one goes on that tile (once).
+        bool MergeAtEntry(int to, HashSet<string> allow, Dictionary<string, int> refusals)
+        {
+            if (!Allowed(allow, "place:belt_junction") || !EntryTile(to, out var tile) || !Once("merge junction " + to)) return false;
+            foreach (int rot in new[] { 0, 90, 180, 270 })
+                if (sim.Check(new PlaceBuilding("belt_junction", tile, rot)).Ok) { Do(new PlaceBuilding("belt_junction", tile, rot), "a junction where the two belts meet at the entry", refusals); return true; }
+            return false;
+        }
+
         bool Ported(string kind)
         {
             var k = KindOf(kind);

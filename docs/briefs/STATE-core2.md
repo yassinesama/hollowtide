@@ -38,3 +38,9 @@ A second rules worker (sim/, sim-tests/) beside feed-the-towers-core. Same rules
 - FTT-391 picture (3cd2e1e8): per building BuildingHandoverShare, BuildingHandoverSeconds, BuildingHandoverTileX/Y (World.HandoverTo, the in edge of the next way out's belt tile). Expired holds are dropped before the picture reads them (World.Handover.cs Drain).
 - FTT-408 (7c93d3ee): a gatherer row's "nodeReachTiles" lets it stand beside its node (World.NodeReach.cs Reaches: straight out from a side, never a corner), working the nearest free one and the next full one within reach when it is bare. Picture BuildingWorksX/Y. The rows ("nodeReachTiles": 1 on every gatherer) are map's.
 - Numbers taken by 27 Nov night: rules 146 to 151, save generations 47 to 52 (core 150 RulesOnePort and 51).
+
+## Landed 27 Nov night: FTT-421, rules 152, no save field
+
+- FTT-421 (38a6433d): a thing held for its hand-over no longer counts against outputCap (World.HoldNotSlow.cs CountedOut, read by every cap check in World.Belts.cs and World.StoreStock.cs). A thing whose hand-over ends this tick is still left out: the makers step before the belts, so counting it would stall a gatherer for one tick, and a stall throws away its progress (the first try gave the camp 38 a minute, not 59).
+- Live content: the 4 GuidedStartTests (belt routes, "no_route", "no belt fits") fail on the tree's content with the committed rules too: map's uncommitted content, not the rules.
+- Numbers taken: rules 146 to 152, save generations 47 to 52.

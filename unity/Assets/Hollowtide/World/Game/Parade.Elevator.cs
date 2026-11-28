@@ -177,9 +177,14 @@ namespace Hollowtide.World
         }
 
         // One straight line across a cliff edge: rise 3 (within a tenth), flat at the foot for 10 tiles back and on top for 9 tiles on.
-        static bool LiftLine(Vector2 foot, Vector2 way)
+        bool LiftLine(Vector2 foot, Vector2 way)
         {
             float tile = RenderSnapshot.TileSize;
+            // The rules lay an elevator only where their own grid has a cliff between the two tiles (a slope the belt can climb as a ramp is no cliff): ask the grid, not the drawing's heights.
+            if (!(runner.Sim is RealSim real)) return false;
+            var grid = real.Sim.World.Grid;
+            var up = foot + way * tile;
+            if (!grid.CliffBetween(grid.CellOf(foot.x, foot.y), grid.CellOf(up.x, up.y))) return false;
             float low = Ground.At(foot.x, foot.y), high = Ground.At(foot.x + way.x * tile, foot.y + way.y * tile);
             if (Mathf.Abs((high - low) / tile - 3f) > 0.1f) return false;
             for (int k = 1; k <= 10; k++) { var p = foot - way * (k * tile); if (Mathf.Abs(Ground.At(p.x, p.y) - low) > 0.02f) return false; }

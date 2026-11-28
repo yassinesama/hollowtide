@@ -111,6 +111,7 @@ namespace Hollowtide.UI
             ["elevator_too_tall"] = "This cliff is too tall for a belt elevator",
             ["elevator_needs_flat"] = "A belt elevator needs flat ground at the foot and on top",
             ["elevator_straight"] = "Cross the cliff edge in a straight line",
+            ["belt_meets_no_port"] = "A belt meets it only at its one in tile or its one out tile: lead it there",   // 27 Nov, rules 150 (FTT-406, FTT-418)
             ["too_steep"] = "Too steep for a belt: go round by a ramp",   // 19 Nov, sim 8d6e0367 (rules 83)
             ["into_out_side"] = "That is its out side: bring the belt in at another side, or turn it",   // 19 Nov, a refiner's one out side (sim)
             ["out_of_in_side"] = "That is its in side: lead the belt out from the out side, or turn it",

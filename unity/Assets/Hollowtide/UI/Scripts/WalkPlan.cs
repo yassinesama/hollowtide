@@ -10,6 +10,15 @@ namespace Hollowtide.UI
     {
         public const float Inside = 0.8f;   // stop at 80 percent of the circle, so the edge never decides
 
+        // FTT-472 (his tutorial play, 28 Nov: the walk step's floor circle and arrow stayed over the stones while the next step explained gathering):
+        // a step's place mark goes for the REST OF THAT STEP once the hero has stood inside it. doneFor remembers the step it went for, so the
+        // next step starts with its own mark (shown, unless the hero already stands in it) and leaving the circle never brings the old one back.
+        public static bool ReachedMark(ref string doneFor, string stepKey, float hx, float hy, float px, float py, float radius)
+        {
+            if (Dist(hx, hy, px, py) <= radius) doneFor = stepKey;
+            return doneFor == stepKey;
+        }
+
         // The stop for a hero at (hx, hy) with build circle reach, for these targets. far is false
         // when the nearest target is already inside; metres is the walk.
         public static (float x, float y, float metres, bool far) Stop(float hx, float hy, IList<(float x, float y)> targets, float reach)

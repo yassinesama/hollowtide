@@ -44,5 +44,25 @@ namespace Hollowtide.UI.Check
             GroupPlan.Add(waiting, false, false, null, null);
             Assert.False(waiting.OnlyFar);
         }
+
+        // FTT-472: the walk step's mark (circle and arrow) must be gone once the hero stands in it, for the rest of that step.
+        [Fact]
+        public void A_place_mark_is_done_once_the_hero_stood_in_it_and_stays_done_for_that_step()
+        {
+            string doneFor = null;
+            Assert.False(WalkPlan.ReachedMark(ref doneFor, "g0:0", 20f, 0f, 0f, 0f, 3f));   // far: the mark shows
+            Assert.True(WalkPlan.ReachedMark(ref doneFor, "g0:0", 2f, 0f, 0f, 0f, 3f));     // in the circle: done
+            Assert.True(WalkPlan.ReachedMark(ref doneFor, "g0:0", 30f, 0f, 0f, 0f, 3f));    // walked off to a tree: it does not come back
+        }
+
+        [Fact]
+        public void The_next_step_does_not_inherit_the_finished_marks_and_shows_its_own_until_the_hero_is_in_it()
+        {
+            string doneFor = null;
+            Assert.True(WalkPlan.ReachedMark(ref doneFor, "g0:0", 1f, 0f, 0f, 0f, 3f));
+            Assert.False(WalkPlan.ReachedMark(ref doneFor, "g0:3", 40f, 0f, 0f, 0f, 3f));   // a new step, its mark far away: shown
+            Assert.True(WalkPlan.ReachedMark(ref doneFor, "g0:3", 41f, 0f, 41f, 0f, 3f));   // reached it: done
+            Assert.True(WalkPlan.ReachedMark(ref doneFor, "g0:4", 1f, 0f, 0f, 0f, 3f));     // the next step's mark, hero already inside: done at once
+        }
     }
 }

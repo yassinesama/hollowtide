@@ -93,10 +93,12 @@ namespace Hollowtide.UI
                 if (row.HasValue) at = row;
                 else AimAt(ref at, cam, t.spot, 2.5f);
             }
+            // "arrowToUi" with "ui": "focus" (FTT-479, step "pick Flyers under Focus first"): the arrow over the Focus first row's top edge.
+            if (guided && t.helperKind == "arrowToUi" && t.helperUi == "focus" && focusRow != null && focusRow.TopMiddle.HasValue) at = focusRow.TopMiddle;
             // "arrowToPlace" (19 Nov, the guided opening: an arrow on the ground per step): over the step's place, the whole step.
-            if (running && t.helperKind == "arrowToPlace" && t.hasSpot) AimAt(ref at, cam, t.spot, 2.5f);
+            if (running && t.helperKind == "arrowToPlace" && t.hasSpot && !PlaceMarkDone(s, t)) AimAt(ref at, cam, t.spot, 2.5f);
             worldPointer?.Refresh(at);
-            PlaceRingFrame(t, cam);
+            PlaceRingFrame(s, t, cam);
         }
 
         // Where a spot of the map, this high over the ground, shows on the screen. Behind the camera: at stays as it was.
@@ -142,11 +144,15 @@ namespace Hollowtide.UI
             return spot != null && low < 1f ? spot : null;
         }
 
+        // A step's place mark (arrow and ring) is done for the step once the hero has stood in it (WalkPlan.ReachedMark).
+        string placeMarkDoneFor;
+        bool PlaceMarkDone(UiState s, UiTutorial t) => WalkPlan.ReachedMark(ref placeMarkDoneFor, t.game + ":" + t.step, s.hero.pos.x, s.hero.pos.y, t.spot.x, t.spot.y, PlaceRingMetres + 1f);
+
         // The place the step sends the unit to (sim Place, the gate side): a pulsing ring on the ground, the whole step.
-        void PlaceRingFrame(UiTutorial t, Camera cam)
+        void PlaceRingFrame(UiState s, UiTutorial t, Camera cam)
         {
             Vector2[] ring = null;
-            bool placeMark = t.helperKind == "arrowToPlace" && t.hasSpot;
+            bool placeMark = t.helperKind == "arrowToPlace" && t.hasSpot && !PlaceMarkDone(s, t);
             var markAt = t.hasPlace ? t.place : t.spot;
             if ((t.Guided || placeMark) && t.active && !t.done && cam != null && (t.hasPlace || placeMark))
             {

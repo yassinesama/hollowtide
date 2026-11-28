@@ -30,7 +30,7 @@ namespace Hollowtide.Headless
             // (nearest the fire) only breaks ties. Score terms: own trees (a floor), distance to where it delivers, distance to the fire.
             float Connect(Vec2 p) => deliver.Count == 0 ? float.MaxValue : deliver.Min(d => Vec2.Dist(d, p));
             // sorted before the dear checks, and the sort is stable: the same spots in the same order, each checked only when it is asked for
-            return TreeCells(trees, radius)
+            return TreeCells(trees, radius, k)
                 .Where(p => camps.All(c => Vec2.Dist(c, p) >= size + 1))
                 .Select(p => (p, way: Connect(p))).Where(x => x.way <= JoinReach)
                 .OrderBy(x => Math.Round(x.way)).ThenBy(x => Vec2.Dist(x.p, fire))
@@ -41,12 +41,14 @@ namespace Hollowtide.Headless
         }
         /// <summary>The safe cells with trees enough in a camp's reach, in the grid's order; worked out again only when the trees or the grid change.</summary>
         List<Vec2>? treeCells, treeCellsOf; HashSet<(int, int)>? treeCellsGrid;
-        List<Vec2> TreeCells(List<Vec2> trees, float radius)
+        List<Vec2> TreeCells(List<Vec2> trees, float radius, int camp)
         {
             var grid = SafeGrid();
             if (treeCells != null && treeCellsGrid == grid && treeCellsOf!.SequenceEqual(trees)) return treeCells;
             treeCellsOf = trees; treeCellsGrid = grid;
-            return treeCells = grid.Select(c => new Vec2(c.Item1, c.Item2)).Where(p => trees.Count(t => Vec2.Dist(t, p) <= radius) >= SenseRules.TreesPerCamp).ToList();
+            // FTT-397: from rules 146 a camp stands with a tree under it (any of its spots: on top, or with FTT-408's reach beside it), in the grid's order
+            var spots = OnNode(camp) ? new HashSet<(int, int)>(trees.SelectMany(t => OnNodeSpots(camp, t, 0)).Select(p => ((int)Math.Round(p.x), (int)Math.Round(p.y)))) : null;
+            return treeCells = grid.Where(c => spots == null || spots.Contains(c)).Select(c => new Vec2(c.Item1, c.Item2)).Where(p => trees.Count(t => Vec2.Dist(t, p) <= radius) >= SenseRules.TreesPerCamp).ToList();
         }
         /// <summary>
         /// A belt could run from a building at p to one of the 3 nearest points it delivers to: an L shaped belt (either corner first) from
@@ -61,12 +63,18 @@ namespace Hollowtide.Headless
                 {
                     var dir = xFirst ? new Vec2(Math.Sign(to.x), 0) : new Vec2(0, Math.Sign(to.y));
                     if (dir.x == 0 && dir.y == 0) continue;
-                    var a = p + dir * half;
-                    var corner = xFirst ? new Vec2(d.x, a.y) : new Vec2(a.x, d.y);
-                    var end = d - new Vec2(Math.Sign(d.x - corner.x), Math.Sign(d.y - corner.y));
-                    var pts = new List<Vec2> { a, corner, end };
-                    var c = sim.Check(new PlaceBelt(pts));
-                    if (c.Ok || c.Reason == Reasons.WalkToBuild) return true;
+                    // FTT-397: from the tile centres along that side (p + dir * half alone lies on a tile edge across it for an even footprint, and the
+                    // check passed on a row beside it: the abbey's supply camps, boxed in by their grove, found no way onto their line)
+                    var across = new Vec2(-dir.y, dir.x); float wide = size / 2;
+                    for (float o = -wide + 0.5f; o < wide; o++)
+                    {
+                        var a = p + dir * half + across * o;
+                        var corner = xFirst ? new Vec2(d.x, a.y) : new Vec2(a.x, d.y);
+                        var end = d - new Vec2(Math.Sign(d.x - corner.x), Math.Sign(d.y - corner.y));
+                        var pts = new List<Vec2> { a, corner, end };
+                        var c = sim.Check(new PlaceBelt(pts));
+                        if (c.Ok || c.Reason == Reasons.WalkToBuild) return true;
+                    }
                 }
             }
             return false;
@@ -469,8 +477,7 @@ namespace Hollowtide.Headless
         /// <summary>The tile a sawmill turned so at p is fed from, the side way in: the middle of its back face, or the tile row just beside it on a face of even tiles.</summary>
         Vec2 MillFeed(Vec2 p, int rot, Vec2 side)
         {
-            var h = Half(T.FindBuilding("sawmill"), rot); var across = new Vec2(-side.y, side.x);
-            return p - side * (HalfAlong(h, side) + 0.5f) + across * RowShift(HalfAlong(h, across));
+            return EntryTile(T.FindBuilding("sawmill"), rot, p, side);   // FTT-397: its entry port (rules 150)
         }
         /// <summary>A belt or junction other than its own feed tile touches a sawmill turned so here.</summary>
         bool MillTouches(Vec2 p, int rot, Vec2 feed)

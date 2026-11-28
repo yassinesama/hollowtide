@@ -72,7 +72,8 @@ namespace Hollowtide.Headless
         sealed class Chain
         {
             public readonly string Owner; public readonly int MaxBelt; public Chain(string owner, int maxBelt = 45) { Owner = owner; MaxBelt = maxBelt; }   // MaxBelt: the most belt tiles a leg's way may take
-            public LayoutTry? Try; public Vec2? Join; public string Why = ""; public int TriedAt = -1, LateAt = -1, RefusedAt = -1; public bool Done, First;
+            // Feeds (FTT-397): the junctions where another input joins the refiner's one in belt, laid after the pieces
+            public LayoutTry? Try; public Vec2? Join; public readonly List<Vec2> Feeds = new List<Vec2>(); public string Why = ""; public int TriedAt = -1, LateAt = -1, RefusedAt = -1; public bool Done, First;
             public readonly List<int> Ordered = new List<int>();
         }
         readonly Chain stone = new Chain("need:stone");
@@ -92,7 +93,7 @@ namespace Hollowtide.Headless
             if (root.Recipe < 0 || root.Inputs.Count == 0 || root.Inputs.Any(i => i.Recipe >= 0)) { chain.Why = "only extractors into one refiner so far"; return null; }
             var rk = T.Buildings[root.Kind]; var w = sim.World; var grid = w.Grid; var fire = St.Hearthfire.Pos; var safe = SafeGrid();
             var ends = FireEdge().Concat(BaseJoins()).ToList();
-            chain.Join = null; LayoutTry? best = null; float bestLen = float.MaxValue; string refusal = "";
+            chain.Join = null; chain.Feeds.Clear(); LayoutTry? best = null; float bestLen = float.MaxValue; string refusal = "";
             // FTT-116: a refiner of two inputs (the forge's ore and coal) is drawn from each input's extractor in turn, the others fed into its free sides
             foreach (var leaf in root.Inputs)
             {
@@ -105,9 +106,9 @@ namespace Hollowtide.Headless
             var lane = new List<LayoutPiece>
             {
                 LayoutPiece.Building(mk.Name, new Vec2(0, 0)),
-                LayoutPiece.Building(rk.Name, new Vec2(mh + 2 + rh.x, row + RowShift(rh.y)), 270),          // its out side east, its back side (in) west
-                LayoutPiece.Belt(new Vec2(mh + 0.5f, row), new Vec2(mh + 1.5f, row)),
-                LayoutPiece.Belt(new Vec2(mh + 2 + 2 * rh.x + 0.5f, row), new Vec2(mh + 2 + 2 * rh.x + 1.5f, row)),
+                LayoutPiece.Building(rk.Name, new Vec2(mh + InBelt + rh.x, row + RowShift(rh.y)), 270),          // its out side east, its back side (in) west
+                LayoutPiece.Belt(new Vec2(mh + 0.5f, row), new Vec2(mh + InBelt - 0.5f, row)),
+                LayoutPiece.Belt(new Vec2(mh + InBelt + 2 * rh.x + 0.5f, row), new Vec2(mh + InBelt + 2 * rh.x + 1.5f, row)),
             };
             var heads = new List<Vec2>();
             for (int i = 0; i < St.Nodes.High; i++)
@@ -120,12 +121,12 @@ namespace Hollowtide.Headless
                     if (!first.Ok) { refusal = $"{first.Refused[0].piece}: {first.Refused[0].why}"; continue; }
                     var outLeg = first.Pieces[3];
                     // FTT-116: each other input's extractor and its belt into a free side of the refiner, planned before the way to the fire takes the ground
-                    var placed = first.Pieces.ToList();
+                    var placed = first.Pieces.ToList(); var feeds = new List<Vec2>();
                     foreach (var other in root.Inputs.Where(i => i != leaf))
                     {
-                        var feed = FeedInto(chain, placed, other, first.Pieces[1], outLeg, owner, ref refusal);
+                        var feed = FeedInto(chain, placed, other, first.Pieces[1], first.Pieces[2], outLeg, owner, ref refusal, out var feedAt);
                         if (feed == null) { placed = null; break; }
-                        placed.AddRange(feed);
+                        placed.AddRange(feed); feeds.Add(feedAt);
                     }
                     if (placed == null) { continue; }
                    
@@ -145,7 +146,7 @@ namespace Hollowtide.Headless
                         var all = (grown ? placed.Where((p, k) => k != 3) : placed).Concat(legs).ToList();   // grown: the out leg (piece 3) runs on in the first of them
                         var t = TryLayout(all, new Vec2(0, 0), 0, false, owner);
                         if (!t.Ok) { refusal = $"{t.Refused[0].piece}: {t.Refused[0].why}"; continue; }
-                        best = t; bestLen = len; chain.Join = junction;
+                        best = t; bestLen = len; chain.Join = junction; chain.Feeds.Clear(); chain.Feeds.AddRange(feeds);
                     }
                 }
             }
@@ -154,11 +155,13 @@ namespace Hollowtide.Headless
         }
         /// <summary>
         /// One more input of a refiner planned with it (the forge's coal beside its ore): the input's extractor on its ground, two tiles of belt, then the
-        /// shortest way into one of the refiner's two sides across its out way (its back is the first input's), over none of the tiles already planned.
+        /// shortest way to the tile beside the middle of the first input's belt (FTT-397, rules 150: the refiner takes at one entry tile, so a junction
+        /// there, laid after the pieces, merges both onto it), over none of the tiles already planned.
         /// Null when none goes (refusal says why).
         /// </summary>
-        List<LayoutPiece>? FeedInto(Chain chain, List<LayoutPiece> placed, ChainNode leaf, LayoutPiece refiner, LayoutPiece outLeg, string owner, ref string refusal)
+        List<LayoutPiece>? FeedInto(Chain chain, List<LayoutPiece> placed, ChainNode leaf, LayoutPiece refiner, LayoutPiece inLeg, LayoutPiece outLeg, string owner, ref string refusal, out Vec2 feedAt)
         {
+            feedAt = default;
             var grid = sim.World.Grid; var mk = T.Buildings[leaf.Kind]; float mh = Half(leaf.Kind, 0).x, row = RowShift(Half(leaf.Kind, 0).y);
             var rh = Half(refiner.Kind, refiner.Rotation); var o = LegWay(outLeg);
             // the out leg's way on stays free: its first run goes straight (BeltWay's along)
@@ -174,9 +177,10 @@ namespace Hollowtide.Headless
                     if (!m.Ok) { refusal = $"{m.Refused[0].piece}: {m.Refused[0].why}"; continue; }
                     if (m.Cells.Any(taken.Contains)) continue;
                     var leg = m.Pieces[1];
-                    foreach (var side in new[] { new Vec2(-o.y, o.x), new Vec2(o.y, -o.x) })
+                    var join = inLeg.At + LegWay(inLeg) * (Vec2.Dist(inLeg.At, inLeg.To) / 2);   // the in belt's middle tile
+                    foreach (var side in new[] { new Vec2(-LegWay(inLeg).y, LegWay(inLeg).x), new Vec2(LegWay(inLeg).y, -LegWay(inLeg).x) })
                     {
-                        var beside = refiner.At + side * (HalfAlong(rh, side) + 0.5f) + o * RowShift(HalfAlong(rh, o)); if (!grid.InMap(beside + side)) continue;
+                        var beside = join + side; if (!grid.InMap(beside) || !grid.InMap(beside + side)) continue;   // FTT-397: into the junction on the in belt, from this side
                         if (Math.Abs(beside.x - leg.To.x) + Math.Abs(beside.y - leg.To.y) >= bestLen) continue;
                         var corners = BeltWay(leg.To, beside + side, new HashSet<int>(taken.Concat(m.Cells).Concat(Beside(leg)).Append(grid.CellOf(beside))), chain.MaxBelt, owner, LegWay(leg));
                         if (corners == null) { refusal = $"no way for the {T.Items[leaf.Item]} belt to the {Words(refiner.Kind)}"; continue; }
@@ -185,7 +189,7 @@ namespace Hollowtide.Headless
                         var mine = m.Pieces.Take(grown ? 1 : 2).Concat(legs).ToList();
                         var t = TryLayout(placed.Concat(mine).ToList(), new Vec2(0, 0), 0, false, owner);
                         if (!t.Ok) { refusal = $"{t.Refused[0].piece}: {t.Refused[0].why}"; continue; }
-                        best = mine; bestLen = len;
+                        best = mine; bestLen = len; feedAt = join;
                     }
                 }
             return best;
@@ -259,7 +263,7 @@ namespace Hollowtide.Headless
             foreach (var d in new[] { new Vec2(1, 0), new Vec2(-1, 0), new Vec2(0, 1), new Vec2(0, -1) })
             {
                 var across = new Vec2(-d.y, d.x);
-                var beside = rb.Pos + d * (HalfAlong(rh, d) + 0.5f) + across * RowShift(HalfAlong(rh, across)); if (!grid.InMap(beside) || !grid.InMap(beside + d)) continue;
+                var beside = EntryTile(rb.Kind, rb.Rotation, rb.Pos, d * -1f); if (!grid.InMap(beside) || !grid.InMap(beside + d)) continue;   // FTT-397: its entry port (rules 150)
                 int z = grid.CellOf(beside); if (w.TileEmpty(z) && w.TileEmpty(grid.CellOf(beside + d)) && w.TakesOn(refiner, SideTo(z, grid.CellOf(beside - d)))) ends.Add((beside, d, null));
             }
             if (ends.Count == 0) { chain.Why = "no free side of the refiner and no straight belt to join"; return null; }
@@ -287,10 +291,34 @@ namespace Hollowtide.Headless
             chain.Join = bestJoin; chain.Why = best == null ? refusal : "";
             return best;
         }
+        /// <summary>
+        /// FTT-397 (rules 150): tiles of belt between an extractor and its refiner in a first chain: the refiner takes at one entry tile, so another
+        /// input (the forge's coal) or a second mine joins this belt by a junction on a tile of it that touches neither building (2 before).
+        /// </summary>
+        const int InBelt = 5;
         /// <summary>The first leg the rules would turn round, null when none: they lay a belt from what gives to what takes, so one that ends beside another maker runs away from its taker.</summary>
         LayoutPiece? TurnedRound(LayoutTry t)
         {
             foreach (var p in t.Pieces) if (p.What == PieceWhat.Belt && sim.Check(OrderOf(p)).Reversed) return p;
+            // FTT-397: the rules see only what stands; a building of the same plan, not laid yet, that gives on the side facing a leg's last tile
+            // turns that leg round as soon as it stands (the abbey's third mine: its belt looped back to end beside the mine itself)
+            var grid = sim.World.Grid;
+            foreach (var p in t.Pieces.Where(q => q.What == PieceWhat.Belt))
+            {
+                int end = grid.CellOf(p.To);
+                foreach (var b in t.Pieces.Where(q => q.What == PieceWhat.Building))
+                {
+                    int k = T.FindBuilding(b.Kind); if (k < 0) continue;
+                    var cells = CellsOf(b); if (cells.Contains(end)) continue;
+                    for (int side = 0; side < 4; side++)
+                    {
+                        int n = sim.World.Neighbour(end, side);
+                        if (n < 0 || !cells.Contains(n)) continue;
+                        var facing = grid.CellCentre(end) - grid.CellCentre(n);
+                        if (GivesOnSide(k, b.Rotation, facing) && !TakesOnSide(k, b.Rotation, facing)) return p;
+                    }
+                }
+            }
             return null;
         }
         /// <summary>The side of the second tile the first one touches.</summary>
@@ -385,6 +413,7 @@ namespace Hollowtide.Headless
                     {
                         int n = w.Neighbour(cell, side); if (n < 0) continue;
                         if (w.BuildingOn(n) < 0 || w.Buildings.items[w.BuildingOn(n)].Id != fire.Id) continue;
+                        if (!w.DoorAt(w.BuildingOn(n), n, World.Opposite(side))) continue;   // FTT-397 (rules 150): the fire takes at its doors only
                         int away = w.Neighbour(cell, World.Opposite(side)); if (away < 0 || !w.TileEmpty(away)) continue;
                         list.Add((c, grid.CellCentre(away) - c, null));
                     }
@@ -447,6 +476,8 @@ namespace Hollowtide.Headless
             bool Goes(Vec2 at) { var r = sim.Check(new PlaceBuilding(mk.Name, at, 0)); return r.Ok || r.Reason == Reasons.WalkToBuild || (r.Reason ?? "").StartsWith("not_enough"); }
             // a rock no wider than the extractor and a tile: on it (its belt starts off the rock); a wider one: beside it
             if (n.Radius <= mk.Size / 2 + 1) { if (Goes(n.Pos)) yield return n.Pos; yield break; }
+            int k = T.FindBuilding(mk.Name);
+            if (OnNode(k)) { foreach (var q in OnNodeSpots(k, n.Pos, 0)) if (Goes(q)) yield return q; yield break; }   // FTT-397: rules 146, a wide rock too: on it, not beside it
             float near = (float)Math.Ceiling(n.Radius + mk.Size / 2 + 0.5f);
             for (float d = near; d <= near + 1 && d <= mk.WorkRadius; d++)
                 foreach (var u in new[] { new Vec2(1, 0), new Vec2(-1, 0), new Vec2(0, 1), new Vec2(0, -1), new Vec2(1, 1), new Vec2(1, -1), new Vec2(-1, 1), new Vec2(-1, -1) })
@@ -489,6 +520,14 @@ namespace Hollowtide.Headless
         LayoutStep LayChain(Chain chain, string need, ChainNode? root, ChainEnd to, out string why)
         {
             if (ChainRoom(chain, root, to) == 0 || chain.Try == null) { why = chain.Why; return LayoutStep.Refused; }
+            // FTT-397: all its pieces lie: first the junctions where another input joins the refiner's one in belt
+            if (chain.Try.Next >= chain.Try.Pieces.Count && chain.Feeds.Count > 0)
+            {
+                var feed = chain.Feeds[0]; var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, feed, 0));
+                if (!j.Ok) { why = "the junction on the in belt: " + j.Reason; return (j.Reason ?? "").StartsWith("not_enough") || j.Reason == Reasons.WalkToBuild ? LayoutStep.Waiting : LayoutStep.Refused; }
+                Did(need, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a junction at ({feed.x:0.#},{feed.y:0.#}) joins a second input onto the refiner's in belt");
+                chain.Feeds.RemoveAt(0); why = ""; return LayoutStep.Laid;
+            }
             // all its pieces lie: the junction on the base belt last, then goods run on
             if (chain.Try.Next >= chain.Try.Pieces.Count && chain.Join is Vec2 join)
             {
@@ -515,7 +554,7 @@ namespace Hollowtide.Headless
                 if (sim.TickCount - chain.RefusedAt < 60 * SimTime.TicksPerSecond) return LayoutStep.Waiting;
             }
             // the ground changed: the plan is dropped and made again (what was laid stays, the red watch sees to a maker with no way out)
-            if (step == LayoutStep.Refused) { chain.RefusedAt = -1; Release(chain.Owner); chain.Try = null; chain.Join = null; chain.Ordered.Clear(); chain.TriedAt = sim.TickCount; }
+            if (step == LayoutStep.Refused) { chain.RefusedAt = -1; Release(chain.Owner); chain.Try = null; chain.Join = null; chain.Feeds.Clear(); chain.Ordered.Clear(); chain.TriedAt = sim.TickCount; }
             return step;
         }
 

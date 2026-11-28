@@ -25,6 +25,8 @@ namespace Hollowtide.Headless
         {
             public Vec2 Rift = new Vec2(2, -44);
             public readonly List<Vec2> Trees = new List<Vec2>();
+            /// <summary>Wood in each tree. FTT-397: since rules 146 a cut tree is gone (it no longer regrows under its camp), so a scene about balance, not about a grove running out, gives its trees more.</summary>
+            public int TreeAmount = 40;
             /// <summary>Quarries (stone in the ground a mine works).</summary>
             public readonly List<Vec2> Quarries = new List<Vec2>();
             /// <summary>Other ground a mine works, by its node kind (iron, coal ...), 600 in each.</summary>
@@ -39,6 +41,23 @@ namespace Hollowtide.Headless
             public readonly List<(string enemy, int count)> Night1 = new List<(string, int)>();
             /// <summary>The game's options for this scene (the hero as an extra: HeroDoesNotAttack).</summary>
             public SimOptions? Options;
+
+            /// <summary>
+            /// FTT-397: from rules 146 a camp or mine whose row says onNode stands on a node it works. A prebuilt one drawn beside its trees or
+            /// rocks (before that) gets a node of its row's first kind at its middle, so the scene loads and the camp still has its grove.
+            /// </summary>
+            void UnderGatherers(ContentSet set)
+            {
+                foreach (var b in Buildings)
+                {
+                    if (set.Buildings[b.kind] is not JObject row || row["onNode"]?.Value<bool>() != true || row["nodeKinds"] is not JArray kinds || kinds.Count == 0) continue;
+                    string kind = (string)kinds[0]!; float h = (row["tiles"]?.Value<float>() ?? 2) / 2;
+                    bool Under(Vec2 n) => Math.Abs(n.x - b.at.x) <= h && Math.Abs(n.y - b.at.y) <= h;
+                    var mine = kinds.Select(k => (string)k!).ToHashSet();
+                    if ((mine.Contains("woods") && Trees.Any(Under)) || (mine.Contains("quarry") && Quarries.Any(Under)) || Ground.Any(g => mine.Contains(g.kind) && Under(g.at))) continue;
+                    if (kind == "woods") Trees.Add(b.at); else if (kind == "quarry") Quarries.Add(b.at); else Ground.Add((kind, b.at));
+                }
+            }
 
             /// <summary>A grove of trees, a square of side n with 2 m between trees, its corner at c.</summary>
             public Scene Grove(Vec2 c, int n = 3) { for (int x = 0; x < n; x++) for (int y = 0; y < n; y++) Trees.Add(c + new Vec2(2 * x, 2 * y)); return this; }
@@ -67,13 +86,14 @@ namespace Hollowtide.Headless
             public Sim Make(ContentSet set)
             {
                 JArray P(Vec2 v) => new JArray(v.x, v.y);
+                UnderGatherers(set);
                 var j = new JObject
                 {
                     ["lengthsIn"] = "tiles", ["tileMetres"] = 1, ["name"] = "bot test", ["width"] = 120, ["height"] = 120, ["origin"] = "centre",
                     ["maxRing"] = 3, ["hearthfire"] = new JObject { ["pos"] = new JArray(0, 0) }, ["startRevealRadius"] = 80, ["fireClearTiles"] = 4,
                     ["startLevel"] = 3, ["riftsAlwaysVisible"] = true,
                     ["startPile"] = new JObject(Pile.Select(kv => new JProperty(kv.Key, kv.Value))),
-                    ["nodes"] = new JArray(Trees.Select((t, i) => new JObject { ["id"] = "tree" + i, ["kind"] = "woods", ["pos"] = P(t), ["radius"] = 1.0, ["amount"] = 40, ["purity"] = 1.0, ["tree"] = "leafy" }).Concat(Quarries.Select((q, i) => new JObject { ["id"] = "quarry" + i, ["kind"] = "quarry", ["pos"] = P(q), ["radius"] = 1.0, ["amount"] = 4000, ["purity"] = 2.0 })).Concat(Ground.Select((g, i) => new JObject { ["id"] = g.kind + i, ["kind"] = g.kind, ["pos"] = P(g.at), ["radius"] = 1.0, ["amount"] = 600, ["purity"] = 1.0 }))),
+                    ["nodes"] = new JArray(Trees.Select((t, i) => new JObject { ["id"] = "tree" + i, ["kind"] = "woods", ["pos"] = P(t), ["radius"] = 1.0, ["amount"] = TreeAmount, ["purity"] = 1.0, ["tree"] = "leafy" }).Concat(Quarries.Select((q, i) => new JObject { ["id"] = "quarry" + i, ["kind"] = "quarry", ["pos"] = P(q), ["radius"] = 1.0, ["amount"] = 4000, ["purity"] = 2.0 })).Concat(Ground.Select((g, i) => new JObject { ["id"] = g.kind + i, ["kind"] = g.kind, ["pos"] = P(g.at), ["radius"] = 1.0, ["amount"] = 600, ["purity"] = 1.0 }))),
                     ["water"] = new JArray(), ["mountains"] = new JArray(Rocks.Select((r, i) => new JObject { ["id"] = "rock_" + i, ["passable"] = false, ["polygon"] = new JArray(P(r.a), P(new Vec2(r.b.x, r.a.y)), P(r.b), P(new Vec2(r.a.x, r.b.y))) })), ["forest"] = new JArray(), ["plateaus"] = new JArray(),
                     ["rifts"] = new JArray(new JObject { ["id"] = "rift_1", ["pos"] = P(Rift) }),
                     ["waves"] = new JObject { ["nightlyStrength"] = 1.0, ["nights"] = new JArray(new JObject { ["night"] = 1, ["byRift"] = new JObject { ["rift_1"] = new JArray(Night1.Select(n => new JObject { ["enemy"] = n.enemy, ["count"] = n.count, ["groups"] = 1, ["secondsApart"] = 0, ["delaySeconds"] = 0 })) } }) },
@@ -121,6 +141,29 @@ namespace Hollowtide.Headless
                 if (w.Buildings.IsAlive(s) && !w.Buildings.items[s].Wrecked && w.Buildings.items[s].Kind == k) yield return (w.Buildings.items[s].Id, w.Buildings.items[s].Pos);
         }
         static readonly Vec2 StartTower = new Vec2(-4, -17), StartCamp = new Vec2(-9, -3);
+        /// <summary>
+        /// FTT-397: the middle of a refiner unturned (in north, out south) whose entry tile is the tile under this belt end: its width and depth
+        /// from the row, the entry the middle of its north side (the west of two), so its exit is the tile straight below its south side.
+        /// </summary>
+        static Vec2 RefinerUnder(ContentSet set, string kind, Vec2 beltEnd)
+        {
+            var row = set.Buildings[kind] as JObject; float tiles = row?["tiles"]?.Value<float>() ?? 1, depth = row?["depth"]?.Value<float>() ?? tiles;
+            return new Vec2(beltEnd.x + (tiles % 2 == 0 ? 0.5f : 0f), beltEnd.y - 0.5f - depth / 2);
+        }
+        /// <summary>FTT-397: the tile a refiner from RefinerUnder gives on, straight below its south side.</summary>
+        static Vec2 RefinerExit(ContentSet set, string kind, Vec2 beltEnd)
+        {
+            var row = set.Buildings[kind] as JObject; float tiles = row?["tiles"]?.Value<float>() ?? 1, depth = row?["depth"]?.Value<float>() ?? tiles;
+            return new Vec2(beltEnd.x, beltEnd.y - 1 - depth);
+        }
+        /// <summary>FTT-397: where a camp stands on the tree nearest this point (rules 146: a camp stands on its tree), for scenes on a real map.</summary>
+        static Vec2 OnTree(Sim sim, Vec2 near)
+        {
+            var st = sim.State; int k = sim.Content.Tables.FindBuilding("lumber_camp"); Vec2 best = near; float d = float.MaxValue;
+            for (int s = 0; s < st.Nodes.High; s++)
+                if (st.Nodes.IsAlive(s) && st.NodeKindName(st.Nodes.Items[s].Kind) == "woods" && st.Nodes.Items[s].OccupiedBy == 0 && Vec2.Dist(st.Nodes.Items[s].Pos, near) < d) { d = Vec2.Dist(st.Nodes.Items[s].Pos, near); best = st.Nodes.Items[s].Pos; }
+            return sim.SnapBuilding(best, k, 0);
+        }
         static List<(int id, Vec2 at)> New(Sim sim, string kind, Vec2 old) => Standing(sim, kind).Where(t => Vec2.Dist(t.at, old) > 0.5f).ToList();
         static bool Hungry(Sim sim, int id) { sim.World.LightOfId(id, out var why); return why == LightReason.NoBelt || why == LightReason.EmptyShots; }
         static string At(IEnumerable<(int id, Vec2 at)> l) => string.Join(", ", l.Select(t => $"({t.at.x:0},{t.at.y:0})"));

@@ -145,13 +145,34 @@ namespace Hollowtide.Headless
                 return LayAll(sim, bot, t, 90);
             }),
             // A camp put up after the try that needs the tree: the tree stays, the piece is refused and says why.
+            // FTT-397: the spots the bot offers a camp around a tree are spots the rules take (rules 146 on top; FTT-408's nodeReachTiles beside it,
+            // never across a corner): with no reach all cover the tree; with a reach of 2 more come, beside it, and every one is taken.
+            ("layout on-node-spots-the-rules-take", set =>
+            {
+                foreach (int reach in new[] { 0, 2 })
+                {
+                    var c = ContentSet.FromDirectory(FindContentDir());
+                    if (c.Buildings["lumber_camp"] is not JObject row) return "no lumber camp row";
+                    row["onNode"] = true; row["nodeReachTiles"] = reach;
+                    var tree = new Vec2(-20, 20);
+                    var (sim, bot) = Ground(c, 600, 20, new[] { tree });
+                    int k = sim.Content.Tables.FindBuilding("lumber_camp"); var h = sim.World.FootHalf(k, 0);
+                    var spots = bot.OnNodeSpots(k, tree, 0).ToList();
+                    int beside = spots.Count(p => Math.Abs(tree.x - p.x) > h.x || Math.Abs(tree.y - p.y) > h.y);
+                    if (spots.Distinct().Count() != spots.Count) return $"reach {reach}: a spot twice";
+                    foreach (var p in spots) { string? why = sim.World.CheckBuilding(k, p, out int slot); if (why != null || slot < 0) return $"reach {reach}: the rules refuse the spot ({p.x},{p.y}): {why ?? "no node"}"; }
+                    if (reach == 0 && (beside != 0 || spots.Count < 1)) return $"reach 0: {spots.Count} spots, {beside} beside the tree";
+                    if (reach == 2 && beside < 8) return $"reach 2: only {beside} spots beside the tree";
+                }
+                return null;
+            }),
             ("layout keeps-a-tree-a-camp-needs", set =>
             {
                 var near = new[] { new Vec2(-15.5f, 10.5f), new Vec2(-15.5f, 15.5f), new Vec2(-13.5f, 15.5f), new Vec2(-17.5f, 15.5f) };
                 var (sim, bot) = Ground(set, 600, 20, near);
                 var t = bot.TryLayout(MillLane(sim), new Vec2(-19.5f, 10.5f), 0, false);
                 if (!t.Ok || t.Trees.Count != 1) return $"ok {t.Ok}, {t.Trees.Count} trees before the camp: " + string.Join("; ", t.Refused.Select(r => r.why));
-                var put = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-14, 18), 0));
+                var put = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-15, 16), 0));   // FTT-397: on the tree at (-15.5,15.5) (rules 146), the lane's tree in its reach
                 if (!put.Ok) return "the camp: " + put.Reason;
                 for (int i = 0; i < 400; i++) { bot.Step(); sim.Tick(); }
                 var step = bot.LayNext(t, "belts", out string why);
@@ -172,7 +193,7 @@ namespace Hollowtide.Headless
             // Bots, 24 Nov: the rules lay a belt from what gives to what takes, so a leg whose last tile lies beside another maker came out backwards with Ok.
             ("layout refuses-a-leg-laid-backwards", set =>
             {
-                var (sim, bot) = Ground(set, 600, 20, new[] { new Vec2(-11.5f, 6.5f), new Vec2(-13.5f, 6.5f), new Vec2(-9.5f, 6.5f), new Vec2(-11.5f, 4.5f) });
+                var (sim, bot) = Ground(set, 600, 20, new[] { new Vec2(-11.5f, 6.5f), new Vec2(-13.5f, 6.5f), new Vec2(-9.5f, 6.5f), new Vec2(-11.5f, 4.5f), new Vec2(-10.5f, 9.5f) });   // FTT-397: the last under the camp (rules 146)
                 var put = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-10, 10), 0));
                 if (!put.Ok) return "the camp: " + put.Reason;
                 for (int i = 0; i < 400; i++) { bot.Step(); sim.Tick(); }

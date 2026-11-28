@@ -37,7 +37,8 @@ namespace Hollowtide.Headless
             // Combined: a line whose towers use all it gives gets a maker before the next tower (his "multiple lumberjack at their input").
             ("line:maker+build:arrow_tower starved-line-gets-maker", set =>
             {
-                var (sim, bot) = Play(set, FullLine(400), Only("build:arrow_tower", "line:maker"), 100);   // day 1 only: the small grove runs bare after that
+                var scene = FullLine(400); scene.TreeAmount = 200;   // FTT-397: the grove lasts the 100 s (rules 146 takes a cut tree away; the camps cut 60 a minute)
+                var (sim, bot) = Play(set, scene, Only("build:arrow_tower", "line:maker"), 100);   // day 1 only: the small grove runs bare after that
                 var old = new[] { new Vec2(-3, -9), new Vec2(-3, -13) };
                 var fresh = Standing(sim, "arrow_tower").Where(t => old.All(o => Vec2.Dist(t.at, o) > 0.5f)).ToList();
                 // the new camp's goods reach the start line: its output network meets the start camp's
@@ -98,7 +99,7 @@ namespace Hollowtide.Headless
             ("need:income eight-trees-two-camps", set =>
             {
                 var scene = Scene.Start(90); scene.Trees.Clear(); scene.Grove(new Vec2(-12, -5), 2); scene.Trees.Add(new Vec2(-12, -1));
-                for (int x = 0; x < 4; x++) for (int y = 0; y < 2; y++) scene.Trees.Add(new Vec2(-2 + 2 * x, 9 + 2 * y));
+                for (int x = 0; x < 4; x++) for (int y = 0; y < 2; y++) scene.Trees.Add(new Vec2(-2 + 2 * x, 13 + 2 * y));   // FTT-397: a camp stands on a tree now (rules 146), so the grove lies out of the archers' reach of the road
                 var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:income", 3), 120);
                 var fresh = New(sim, "lumber_camp", StartCamp);
                 return fresh.Count == 2 ? null : $"{fresh.Count} camps on a grove of 8, not 2: {At(fresh)}; " + string.Join("; ", bot.Skipped);
@@ -107,7 +108,7 @@ namespace Hollowtide.Headless
             ("need:income says-no-at-the-max", set =>
             {
                 var scene = Scene.Start(90); scene.Trees.Clear(); scene.Grove(new Vec2(-12, -5), 2); scene.Trees.Add(new Vec2(-12, -1));
-                for (int x = 0; x < 4; x++) for (int y = 0; y < 2; y++) scene.Trees.Add(new Vec2(-2 + 2 * x, 9 + 2 * y));
+                for (int x = 0; x < 4; x++) for (int y = 0; y < 2; y++) scene.Trees.Add(new Vec2(-2 + 2 * x, 13 + 2 * y));   // FTT-397: a camp stands on a tree now (rules 146), so the grove lies out of the archers' reach of the road
                 bool askedAtZero = false;
                 PlanBot? bot = null;
                 var (sim, b2) = PlayNeeds(set, scene, (b, c) => { bot = b; if (c == "need:income" && b.SpotsLeft(c) == 0) askedAtZero = true; return c == "need:income" ? 1 : 0; }, 120);
@@ -349,9 +350,9 @@ namespace Hollowtide.Headless
                 var scene = FullLine(600); scene.Pile["plank"] = 60;
                 scene.Grove(new Vec2(24, 8), 4);
                 scene.Buildings.Add(("lumber_camp", new Vec2(23, 5), 0));
-                scene.Buildings.Add(("sawmill", new Vec2(17, 1), 0));
+                scene.Buildings.Add(("sawmill", RefinerUnder(set, "sawmill", new Vec2(16.5f, 2.5f)), 0));   // FTT-397: one belt wide, its entry under the wood belt (rules 150)
                 scene.Belts.Add(new List<Vec2> { new Vec2(21.5f, 4.5f), new Vec2(16.5f, 4.5f), new Vec2(16.5f, 2.5f) });
-                scene.Belts.Add(new List<Vec2> { new Vec2(16.5f, -0.5f), new Vec2(16.5f, -12.5f), new Vec2(8.5f, -12.5f), new Vec2(8.5f, 0.5f), new Vec2(3.5f, 0.5f) });
+                scene.Belts.Add(new List<Vec2> { RefinerExit(set, "sawmill", new Vec2(16.5f, 2.5f)), new Vec2(16.5f, -12.5f), new Vec2(8.5f, -12.5f), new Vec2(8.5f, 0.5f), new Vec2(3.5f, 0.5f) });
                 var sim = scene.Make(set);
                 var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", RedSeconds = 9999, Allow = new HashSet<string> { "arrow_tower", "volley_tower" }, Scorer = (_, c) => c == "need:damage" ? 1 : 0 });
                 int plank = sim.Content.Tables.Items.Find("plank"), had = sim.State.PileByItem[sim.State.ItemIndex("plank")], arrived = 0;
@@ -373,7 +374,7 @@ namespace Hollowtide.Headless
                 var scene = FullLine(300);
                 scene.Grove(new Vec2(24, 8), 4);
                 scene.Buildings.Add(("lumber_camp", new Vec2(23, 5), 0));
-                scene.Buildings.Add(("sawmill", new Vec2(17, 1), 0));
+                scene.Buildings.Add(("sawmill", RefinerUnder(set, "sawmill", new Vec2(16.5f, 2.5f)), 0));   // FTT-397: one belt wide, its entry under the wood belt (rules 150)
                 scene.Belts.Add(new List<Vec2> { new Vec2(21.5f, 4.5f), new Vec2(16.5f, 4.5f), new Vec2(16.5f, 2.5f) });
                 var sim = scene.Make(set); var w = sim.World; int plank = sim.Content.Tables.Items.Find("plank");
                 var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", RedSeconds = 9999, Scorer = (_, _) => 0 });
@@ -382,7 +383,7 @@ namespace Hollowtide.Headless
                 {
                     bot.Step(); sim.Tick(); seen.Observe(sim);
                     // as a player would: after 10 s a tower at the end of the sawmill's belt
-                    if (!laid && t > 10 * SimTime.TicksPerSecond) { laid = true; var a = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(17, -6), 0)); var r = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(16.5f, -0.5f), new Vec2(16.5f, -4.5f) })); if (!a.Ok || !r.Ok) return $"the scene is wrong: {a.Reason} {r.Reason}"; }
+                    if (!laid && t > 10 * SimTime.TicksPerSecond) { laid = true; var a = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(17, -6), 0)); var r = sim.Apply(new PlaceBelt(new List<Vec2> { RefinerExit(set, "sawmill", new Vec2(16.5f, 2.5f)), new Vec2(16.5f, -4.5f) })); if (!a.Ok || !r.Ok) return $"the scene is wrong: {a.Reason} {r.Reason}"; }
                     routes = Math.Max(routes, PlanBot.WrongRoutes(sim).Count);
                 }
                 if (routes == 0) return "a sawmill's belt into a tower is no wrong route";
@@ -394,9 +395,9 @@ namespace Hollowtide.Headless
                 var scene = FullLine(300);
                 scene.Grove(new Vec2(24, 8), 4);
                 scene.Buildings.Add(("lumber_camp", new Vec2(23, 5), 0));
-                scene.Buildings.Add(("sawmill", new Vec2(17, 1), 0)); scene.Buildings.Add(("arrow_tower", new Vec2(17, -6), 0));
+                scene.Buildings.Add(("sawmill", RefinerUnder(set, "sawmill", new Vec2(16.5f, 2.5f)), 0)); scene.Buildings.Add(("arrow_tower", new Vec2(17, -6), 0));   // FTT-397: the mill one belt wide, its entry under the wood belt (rules 150)
                 scene.Belts.Add(new List<Vec2> { new Vec2(21.5f, 4.5f), new Vec2(16.5f, 4.5f), new Vec2(16.5f, 2.5f) });
-                scene.Belts.Add(new List<Vec2> { new Vec2(16.5f, -0.5f), new Vec2(16.5f, -4.5f) });
+                scene.Belts.Add(new List<Vec2> { RefinerExit(set, "sawmill", new Vec2(16.5f, 2.5f)), new Vec2(16.5f, -4.5f) });
                 var sim = scene.Make(set); var seen = new PlanBot.WrongGoods(); var fine = new PlanBot.WrongGoods(); var ok = FullLine(300).Make(set);
                 for (int t = 0; t < 120 * SimTime.TicksPerSecond; t++) { sim.Tick(); seen.Observe(sim); ok.Tick(); fine.Observe(ok); }
                 if (fine.Entered.Count > 0) return "wood on its way to arrow towers is counted: " + fine.First;
@@ -470,7 +471,9 @@ namespace Hollowtide.Headless
                     }
                     if (night && !dawn && sim.State.Clock.Phase == Phase.Day) { dawn = true; foreach (var c in Standing(sim, "lumber_camp").ToList()) sim.Apply(new SetPaused(c.id, false)); }
                 }
-                if (!night || dry < 15 * 20) return $"the scene is wrong: night {night}, dry {dry / 20} s of it";
+                // FTT-397: since rules 150 the one belt wide mill is fed from the wood already on its belt for 20 s of the 30 s night: dry 5 s is
+                // enough to show the night left it dry (was 15)
+                if (!night || dry < 5 * 20) return $"the scene is wrong: night {night}, dry {dry / 20} s of it";
                 var left = Standing(sim, "sawmill").ToList(); string log = "; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[red]") || l.Contains("belted")).TakeLast(4));
                 if (left.Count != 1) return "the sawmill was taken down" + log;
                 var j2 = new List<int>(); var c2 = new List<int>(); sim.World.OutputNetwork(left[0].id, j2, c2);
@@ -599,9 +602,9 @@ namespace Hollowtide.Headless
                 var scene = FullLine(300); scene.Trees.Clear();
                 scene.Grove(new Vec2(24, 8), 4);
                 scene.Buildings.Add(("lumber_camp", new Vec2(23, 5), 0));
-                scene.Buildings.Add(("sawmill", new Vec2(17, 1), 0));
+                scene.Buildings.Add(("sawmill", RefinerUnder(set, "sawmill", new Vec2(16.5f, 2.5f)), 0));   // FTT-397: one belt wide, its entry under the wood belt (rules 150)
                 scene.Belts.Add(new List<Vec2> { new Vec2(21.5f, 4.5f), new Vec2(16.5f, 4.5f), new Vec2(16.5f, 2.5f) });
-                scene.Belts.Add(new List<Vec2> { new Vec2(16.5f, -0.5f), new Vec2(16.5f, -5.5f), new Vec2(-9.5f, -5.5f), new Vec2(-9.5f, 6.5f), new Vec2(6.5f, 6.5f), new Vec2(6.5f, 0.5f), new Vec2(3.5f, 0.5f) });
+                scene.Belts.Add(new List<Vec2> { RefinerExit(set, "sawmill", new Vec2(16.5f, 2.5f)), new Vec2(16.5f, -5.5f), new Vec2(-9.5f, -5.5f), new Vec2(-9.5f, 6.5f), new Vec2(6.5f, 6.5f), new Vec2(6.5f, 0.5f), new Vec2(3.5f, 0.5f) });
                 scene.Buildings.RemoveAll(b => b.kind == "lumber_camp" && b.at.x < 0); scene.Buildings.Add(("lumber_camp", new Vec2(-17, -1), 0)); scene.Grove(new Vec2(-24, -5), 4);
                 scene.Belts[0] = new List<Vec2> { new Vec2(-16.5f, -0.5f), new Vec2(-4.5f, -0.5f) };
                 var sim = scene.Make(set); var w = sim.World; var seen = new PlanBot.WrongGoods(); int had = 0, arrived = 0, pk = sim.State.ItemIndex("plank"), bridges = 0;
@@ -664,9 +667,10 @@ namespace Hollowtide.Headless
                 {
                     var scene = OpenLine(100); scene.Belts.Clear(); scene.Buildings.Clear(); scene.Trees.Clear();
                     scene.Grove(new Vec2(-24, -4), 4); scene.Buildings.Add(("lumber_camp", new Vec2(-19, 0), 0));
-                    scene.Buildings.Add((kind, new Vec2(-3.5f, 0.5f), 0)); scene.Buildings.Add(("arrow_tower", new Vec2(-3, -16), 0));
-                    scene.Belts.Add(new List<Vec2> { new Vec2(-18.5f, 0.5f), new Vec2(-3.5f, 0.5f) });
-                    scene.Belts.Add(new List<Vec2> { new Vec2(-3.5f, 0.5f), new Vec2(-3.5f, -15.5f) });
+                    // FTT-397: the split beside the fire's west door at y -0.5 (rules 150: a building hands into the fire at its doors only)
+                    scene.Buildings.Add((kind, new Vec2(-3.5f, -0.5f), 0)); scene.Buildings.Add(("arrow_tower", new Vec2(-3, -16), 0));
+                    scene.Belts.Add(new List<Vec2> { new Vec2(-18.5f, -0.5f), new Vec2(-3.5f, -0.5f) });
+                    scene.Belts.Add(new List<Vec2> { new Vec2(-3.5f, -0.5f), new Vec2(-3.5f, -15.5f) });
                     var sim = scene.Make(set); var w = sim.World; var seen = new PlanBot.SplitLeaks(); int tower = Standing(sim, "arrow_tower").First().id;
                     for (int t = 0; t < 120 * SimTime.TicksPerSecond; t++)
                     {
@@ -702,9 +706,10 @@ namespace Hollowtide.Headless
                 if (blocks < 8) return $"{blocks} blocks in 150 s: mine {Stall(sim, "mine")}, mason {Stall(sim, "mason")}; {ls}";
                 return null;
             }),
-            // Three mines a mason where the ground gives it (design, 24 Nov): after the first chain the mines come one by one until they give what the mason's
-            // recipe takes; the blocks come faster by about that, and no mine stands with no way out.
-            ("economy stone-chain-takes-more-mines", set =>
+            // FTT-397, after FTT-376 (one mine feeds one of each of its users, the node speeds read from the recipes): the first chain's one mine gives what
+            // the mason's recipe takes, so no second mine is ordered (the bot reads both from the rows and the ground, PlanNextMine), and the blocks keep
+            // coming at the first rate. Before (design, 24 Nov): three mines a mason, one by one.
+            ("economy stone-chain-one-mine-is-enough", set =>
             {
                 string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
                 var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 1500, ["plank"] = 200 };
@@ -723,11 +728,12 @@ namespace Hollowtide.Headless
                 string end = why + " / " + bot.LastChainWhy; Blocks(60); all = Blocks(60);
                 string got = $"{mines0} mine {first:0} blocks a minute, {Standing(sim, "mine").Count()} mines {all:0}; phase {sim.State.Clock.Phase}; mines {Stall(sim, "mine")}; mason {Stall(sim, "mason")}; end: {end}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:stone]") || l.StartsWith("[red]")).Skip(6).Select(l => l.Substring(0, Math.Min(90, l.Length))));
                 Console.WriteLine("     " + got);
-                // what the mines give together, held to what the first gave (a tenth for the belts' fill)
-                return Standing(sim, "mine").Count() >= 3 && all >= 0.9f * first * Standing(sim, "mine").Count() && first > 0 ? null : got;
+                // no mine more, and what the one gives holds (a tenth for the belts' fill)
+                return mines0 == 1 && Standing(sim, "mine").Count() == 1 && first > 0 && all >= 0.9f * first ? null : got;
             }),
             // Guard, round 90, towers alone, seed 15: the order for a mine was taken (the hero still had to walk there), the chain read as whole and the same mine
             // was ordered again with belts of its own, six times. A mine of the chain that does not stand yet: no other is planned, that one is ordered again.
+            // FTT-397, after FTT-376: one mine is the whole chain now, so that one is taken away (it was the second, laid for the mason's share).
             ("economy stone-chain-waits-for-a-mine-not-built-yet", set =>
             {
                 string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
@@ -739,7 +745,7 @@ namespace Hollowtide.Headless
                 for (int t = 0; t < 3 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
                 var root = PlanBot.PlanChain(sim, sim.Content.Tables.Items.Find("block"), 1); string why = "";
                 bool Lay(int secs) { for (int t = 0; t < secs * SimTime.TicksPerSecond; t++) { bot.Step(); if (t % 20 == 0 && bot.LayChain("need:stone", root, PlanBot.ChainEnd.Pile, out why) == PlanBot.LayoutStep.Done) return true; sim.Tick(); } return false; }
-                if (!Lay(60) || !Lay(60)) return "the scene is wrong: " + why;
+                if (!Lay(60)) return "the scene is wrong: " + why;
                 var second = Standing(sim, "mine").OrderBy(m => m.id).Last(); sim.Apply(new Remove(second.id));
                 for (int t = 0; t < 5 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
                 int before = Standing(sim, "mine").Count(), belts = 0, after = 0; for (int q = 0; q < sim.World.BeltPieces.High; q++) if (sim.World.BeltPieces.IsAlive(q)) belts++;
@@ -748,7 +754,8 @@ namespace Hollowtide.Headless
                 string got = $"belt tiles {belts} to {after}, mines {before} to {Standing(sim, "mine").Count()}; {why} / {bot.LastChainWhy}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:stone]")).TakeLast(4).Select(l => l.Substring(0, Math.Min(90, l.Length))));
                 Console.WriteLine("     " + got);
                 if (after > belts) return got;
-                Lay(60); return Standing(sim, "mine").Any(m => Vec2.Dist(m.at, second.at) < 0.1f) ? null : "the mine was not ordered again: " + got;
+                // FTT-397: the chain orders a missing piece again once it has been missing 60 s (by day), then the hero walks there and builds it
+                Lay(120); return Standing(sim, "mine").Any(m => Vec2.Dist(m.at, second.at) < 0.1f) ? null : "the mine was not ordered again: " + got;
             }),
             // Guard, round 90: by day 3 every free way to the fire is closed by the bot's own belts and the chain found none in 16 games. It joins a belt that
             // leads only to the fire, from the side; blocks still reach the pile, and the belt's own goods too.
@@ -907,7 +914,9 @@ namespace Hollowtide.Headless
                 string got = "offered by day " + string.Join(" ", said.Select(k => $"{k.Key}:{k.Value}")) + ", wood now/next " + string.Join(" ", facts.Select(k => $"{k.Key}:{k.Value}")) + $", camps {Standing(sim, "lumber_camp").Count()}, acts " + Acts(bot, "need:income") + " | " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:income]")).Select(l => l.Substring(0, Math.Min(60, l.Length)))) + " " + string.Join("; ", bot.Skipped.Where(l => l.Contains("need:income")).TakeLast(2));
                 Console.WriteLine("     " + got);
                 if (!(next5 < now5) || now5 <= 0) return "the scene is wrong: " + got;
-                int On(int from, int to) => bot.Log.Count(l => l.StartsWith("[need:income]") && Enumerable.Range(from, to - from + 1).Any(d => l.Contains($"day {d} ")));
+                // FTT-397: the first five camps are the opening (the scorer allows them any day); on their trees (rules 146) the safe spots lie further
+                // out and the opening runs into day 2 or 3, so only the acts after it (Acts, as the scorer counts) count: none on days 2 to 4 or 7 to 8, some on days 5 and 6
+                int On(int from, int to) => bot.Log.Where(l => l.StartsWith("[need:income]")).Skip(5).Count(l => Enumerable.Range(from, to - from + 1).Any(d => l.Contains($"day {d} ")));
                 // the winter's wood is made up to what day 5's camps make, then it stops
                 return On(5, 6) > 0 && On(2, 4) == 0 && On(7, 8) == 0 && Standing(sim, "lumber_camp").Count() > 2 ? null : got;
             }),
@@ -922,7 +931,7 @@ namespace Hollowtide.Headless
                 s.Belts[1] = new List<Vec2> { new Vec2(-4.5f, -0.5f), new Vec2(-4.5f, -19.5f) }; float y = -19.5f;
                 foreach (float ty in new[] { -19.5f, -23.5f, -27.5f }) { s.Buildings.Add(("belt_junction", new Vec2(-4.5f, ty), 0)); s.Buildings.Add(("arrow_tower", new Vec2(-3, ty + 0.5f), 0)); if (ty != y) s.Belts.Add(new List<Vec2> { new Vec2(-4.5f, y), new Vec2(-4.5f, ty) }); y = ty; }
                 var sim = s.Make(set); var T = sim.Content.Tables; int wi = T.Items.Find("wood"), ai = T.Items.Find("stone_arrow");
-                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "mine", "combiner", "storehouse", "unloader" }, Scorer = (_, _) => 0 });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "mine", "combiner", "storehouse", "unloader", "belt_filter" }, Scorer = (_, _) => 0 });   // FTT-397: the filter on the maker's out belt
                 bool shoot = true;   // the towers use their wood every 10 s, as in a fight, so the line moves
                 void Go(int secs) { for (int t = 0; t < secs * SimTime.TicksPerSecond; t++) { if (t % 20 == 0) { if (sim.State.Clock.Phase != Phase.Day) sim.Apply(new DebugSkipNight()); sim.Apply(new DebugFireImmortal(true)); } if (shoot && sim.TickCount % 200 == 0) FillTowers(sim, wi, 0); bot.Step(); sim.Tick(); } }
                 (int w, int a)[] Held() => Standing(sim, "arrow_tower").Select(x => { sim.World.Buildings.TryResolve(x.id, out int q); var b = sim.World.Buildings.items[q]; return (b.Shots[wi], b.Shots[ai]); }).ToArray();
@@ -947,7 +956,7 @@ namespace Hollowtide.Headless
                 string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
                 var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 3000, ["plank"] = 400, ["block"] = 300, ["iron"] = 300 };
                 var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
-                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "mine", "combiner", "storehouse", "unloader" }, Scorer = (_, _) => 0 });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "mine", "combiner", "storehouse", "unloader", "belt_filter" }, Scorer = (_, _) => 0 });   // FTT-397: the filter on the maker's out belt
                 bot.Live = SenseRules.LiveRifts(sim, dir);
                 int ia = sim.State.ItemIndex("iron_arrow"), sa = sim.State.ItemIndex("stone_arrow");
                 for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
@@ -1129,6 +1138,27 @@ namespace Hollowtide.Headless
             // piece; short of planks it says so and waits; barred kinds, no.
             // Card bot-iron-blast B5 (his "set things properly to have arrows coming"): on the abbey, once the fire's level opens the forge, the bot lays
             // the iron chain the rows ask (a mine on iron ore, a mine on coal, the forge) and iron reaches the pile. Read from the recipes: nothing typed.
+            // FTT-397 (the lead's test for the one-port rule, rules 150): a forge one belt wide takes at one entry tile, so its two inputs share one belt.
+            // By hand, as a player would: the ore belt runs straight through a junction into the forge's entry, the coal joins at the junction's side,
+            // the forge's exit belt runs into the fire's west door. Iron reaches the pile: the rules can feed a two-input refiner through one port.
+            ("economy forge-fed-through-one-junction", set =>
+            {
+                var scene = new Scene(); scene.Pile["wood"] = 200;
+                var entry = new Vec2(-10.5f, 6.5f); var junction = new Vec2(-10.5f, 9.5f);
+                scene.Ground.Add(("iron", new Vec2(-11, 16))); scene.Buildings.Add(("mine", new Vec2(-11, 16), 0));
+                scene.Ground.Add(("coal", new Vec2(-4, 10))); scene.Buildings.Add(("mine", new Vec2(-4, 10), 0));
+                scene.Buildings.Add(("belt_junction", junction, 0));
+                scene.Buildings.Add(("forge", RefinerUnder(set, "forge", entry), 0));
+                scene.Belts.Add(new List<Vec2> { new Vec2(-10.5f, 14.5f), junction });
+                scene.Belts.Add(new List<Vec2> { junction, entry });
+                scene.Belts.Add(new List<Vec2> { new Vec2(-5.5f, 9.5f), new Vec2(-9.5f, 9.5f) });
+                var exit = RefinerExit(set, "forge", entry);
+                scene.Belts.Add(new List<Vec2> { exit, new Vec2(exit.x, 1.5f), new Vec2(-3.5f, 1.5f) });
+                var sim = scene.Make(set); int iron = sim.State.ItemIndex("iron"), before = sim.State.PileByItem[iron];
+                for (int t = 0; t < 150 * SimTime.TicksPerSecond; t++) sim.Tick();
+                int came = sim.State.PileByItem[iron] - before;
+                return came > 0 ? null : $"no iron reached the pile in 150 s; forge {Stall(sim, "forge")}, mines {Stall(sim, "mine")}, junction {Stall(sim, "belt_junction")}";
+            }),
             ("economy iron-chain-to-the-pile", set =>
             {
                 string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");

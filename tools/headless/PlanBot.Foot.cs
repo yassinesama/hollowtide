@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Hollowtide.Core;
 
 namespace Hollowtide.Headless
@@ -40,7 +41,79 @@ namespace Hollowtide.Headless
         {
             var h = Half(kind, rotation); var across = new Vec2(-side.y, side.x);
             float along = HalfAlong(h, side), wide = HalfAlong(h, across);
-            for (float o = -wide + 0.5f; o < wide; o++) yield return feed + side * (along + 0.5f) + across * o;
+            for (float o = -wide + 0.5f; o < wide; o++)
+            {
+                var p = feed + side * (along + 0.5f) + across * o;
+                if (OnPort(kind, rotation, p, feed, side * -1f, true)) yield return p;   // FTT-397: rules 150, a one-port row takes at its entry tile only
+            }
+        }
+
+        /// <summary>
+        /// FTT-397: the tile a kind turned so, standing at pos, is fed from when its feed lies in the direction -side (side points from the feed to
+        /// it): its entry port on that face for a one-port row, else the middle of the face (the west or south one of two).
+        /// </summary>
+        Vec2 EntryTile(int kind, int rotation, Vec2 pos, Vec2 side)
+        {
+            var h = Half(kind, rotation); var across = new Vec2(-side.y, side.x);
+            float along = HalfAlong(h, side), wide = HalfAlong(h, across);
+            for (float o = -wide + 0.5f; o < wide; o++) { var t = pos - side * (along + 0.5f) + across * o; if (World.PortedFor(T.Buildings[kind], sim.World.Rules) && OnPort(kind, rotation, pos, t, side * -1f, true)) return t; }
+            return pos - side * (along + 0.5f) + across * RowShift(wide);
+        }
+
+        /// <summary>
+        /// FTT-397 (rules 150, World.Ports.cs): the tile next to a kind turned so, standing at pos, on its face that looks toward face, is where a belt
+        /// may come in (entry) or go out (exit): always for a row without one port; for a one-port row only its port tile (the row's "port", the
+        /// middle when left out, counted clockwise as the rules count doors) and straight across from it for the exit.
+        /// </summary>
+        bool OnPort(int kind, int rotation, Vec2 pos, Vec2 tile, Vec2 face, bool entry)
+        {
+            var k = T.Buildings[kind];
+            if (!World.PortedFor(k, sim.World.Rules)) return true;
+            int sideMask = Sides.Rotate(entry ? k.InSides : k.OutSides, rotation), s = SideOf(face);
+            if (!entry && (k.OutSides <= 0 || (k.OutSides & (k.OutSides - 1)) != 0)) return true;
+            if ((sideMask & (1 << s)) == 0) return false;
+            var h = Half(kind, rotation); var g = sim.World.Grid; float e = g.CellSize * 0.01f;
+            int x0 = g.CellX(pos.x - h.x + e), x1 = g.CellX(pos.x + h.x - e), y0 = g.CellY(pos.y - h.y + e), y1 = g.CellY(pos.y + h.y - e);
+            int c = g.CellOf(tile - face), cx = c % g.Width, cy = c / g.Width;   // the building's own tile beside it
+            int index = s switch { 0 => cx - x0, 1 => y1 - cy, 2 => x1 - cx, _ => cy - y0 };
+            int span = s == 0 || s == 2 ? x1 - x0 + 1 : y1 - y0 + 1;
+            int at = k.Port >= 0 ? Math.Min(k.Port, span - 1) : (span - 1) / 2;
+            return index == (entry ? at : span - 1 - at);
+        }
+
+        /// <summary>FTT-397: from rules 146 a camp or mine of this kind stands on top of a node it works (World.OnNodeNow), not beside it.</summary>
+        bool OnNode(int kind) => kind >= 0 && sim.World.OnNodeNow(T.Buildings[kind]);
+
+        /// <summary>
+        /// FTT-397: the middles a kind turned so may stand at with this node under its footprint: centred on it first, then moved by a tile
+        /// each way while the node stays under it (a belt start or a free tile may want one of those), then beside it within the row's reach.
+        /// </summary>
+        internal IEnumerable<Vec2> OnNodeSpots(int kind, Vec2 node, int rotation)
+        {
+            var h = Half(kind, rotation); var c = sim.SnapBuilding(node, kind, rotation);
+            yield return c;
+            foreach (var u in new[] { new Vec2(1, 0), new Vec2(-1, 0), new Vec2(0, 1), new Vec2(0, -1), new Vec2(1, 1), new Vec2(1, -1), new Vec2(-1, 1), new Vec2(-1, -1) })
+            {
+                var q = c + u;
+                if (Math.Abs(node.x - q.x) <= h.x && Math.Abs(node.y - q.y) <= h.y) yield return q;
+            }
+            // FTT-408 (rules 151): a row's nodeReachTiles lets it stand beside its node, the node's tile within that many tiles straight out from a
+            // side of its footprint, never across a corner; the nearest first
+            int reach = sim.World.Rules >= World.RulesNodeReach ? T.Buildings[kind].NodeReach : 0;
+            if (reach <= 0) yield break;
+            var g = sim.World.Grid; int cell = g.CellOf(node), nx = cell % g.Width, ny = cell / g.Width;
+            var beside = new List<Vec2>();
+            for (int dx = -(int)Math.Ceiling(h.x) - reach; dx <= (int)Math.Ceiling(h.x) + reach; dx++)
+                for (int dy = -(int)Math.Ceiling(h.y) - reach; dy <= (int)Math.Ceiling(h.y) + reach; dy++)
+                {
+                    var q = c + new Vec2(dx, dy);
+                    if (Math.Abs(node.x - q.x) <= h.x && Math.Abs(node.y - q.y) <= h.y) continue;   // on top: given above
+                    float e = g.CellSize * 0.01f;
+                    int x0 = g.CellX(q.x - h.x + e), x1 = g.CellX(q.x + h.x - e), y0 = g.CellY(q.y - h.y + e), y1 = g.CellY(q.y + h.y - e);
+                    bool acrossX = nx >= x0 && nx <= x1, acrossY = ny >= y0 && ny <= y1;
+                    if ((acrossX && ((ny < y0 && y0 - ny <= reach) || (ny > y1 && ny - y1 <= reach))) || (acrossY && ((nx < x0 && x0 - nx <= reach) || (nx > x1 && nx - x1 <= reach)))) beside.Add(q);
+                }
+            foreach (var q in beside.OrderBy(q => Vec2.DistSq(q, node))) yield return q;
         }
 
         /// <summary>The tiles a kind turned so covers with its middle at pos (the rules' own count), -1 for any off the map.</summary>

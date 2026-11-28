@@ -749,8 +749,8 @@ namespace Hollowtide.Headless
                 var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true, FireCannotGoOut = true });
                 var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "volley_tower", "ballista_mast" }, Scorer = (b, c) => c == "need:damage" ? 2 : c == "need:income" || c == "need:supply" ? 1 : 0 });
                 bot.Live = SenseRules.LiveRifts(sim, System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json"));
-                var campAt = new Vec2(24, -20);
-                if (!sim.Apply(new PlaceBuilding("lumber_camp", campAt, 0)).Ok) return "the scene is wrong: no camp at (24,-20)";
+                var campAt = OnTree(sim, new Vec2(24, -20));   // FTT-397: on the tree nearest (24,-20) (rules 146)
+                if (!sim.Apply(new PlaceBuilding("lumber_camp", campAt, 0)).Ok) return $"the scene is wrong: no camp at ({campAt.x},{campAt.y})";
                 int camp = Standing(sim, "lumber_camp").OrderBy(x => Vec2.Dist(x.at, campAt)).First().id;
                 var way = sim.RouteBelt(camp, sim.State.Hearthfire.Id);
                 if (!way.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(way.Points))).Ok) return "the scene is wrong: no belt from the east camp " + way.Reason;
@@ -878,7 +878,12 @@ namespace Hollowtide.Headless
                     var night = bot.Nights.FirstOrDefault();
                     string got = $"{what}: {night?.Line()} / " + string.Join(" | ", bot.Log.Where(l => l.StartsWith("[need"))) + " / " + string.Join(" | ", bot.Skipped.TakeLast(2));
                     Console.WriteLine("     " + got);
-                    if (!bot.Log.Any(l => l.StartsWith("[need:damage]") && l.Contains(want) && l.Contains(" on the line"))) bad.Add(got);
+                    // FTT-397 (the lead's call, 28 Nov): a thrifty tower joins a full line only at half the hungriest tower's use (PlanBot.Flow.cs); the
+                    // ballista (20 a minute beside arrow towers at 30) never is one, so for the ox the bot rightly builds the volley and says what the best
+                    // lacked. Before rules 146 the ballista got in by luck (the line showed spare flow at 225 s).
+                    bool fellBack = enemy == "rift_ox" && bot.Log.Any(l => l.StartsWith("fallback of need:damage") && l.Contains(want + " (") && l.Contains("not built:") && l.Contains("volley tower instead"))
+                        && bot.Log.Any(l => l.StartsWith("[need:damage]") && l.Contains("volley tower") && l.Contains(" on the line"));
+                    if (!fellBack && !bot.Log.Any(l => l.StartsWith("[need:damage]") && l.Contains(want) && l.Contains(" on the line"))) bad.Add(got);
                     // 26 Nov (FTT-168): stores hold about 20 s of fire since the scarce ammunition (25 Nov) and the camp's line brings nothing by night, so
                     // the ox (10,500 life since FTT-139, it lasts the whole night) empties every store whatever the bot lays; the empty store check stays
                     // for the crowd, whose night ends while the stores last

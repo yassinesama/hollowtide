@@ -17,7 +17,12 @@ namespace Hollowtide.Headless
     public sealed partial class PlanBot
     {
         const string ArrowsOwner = "arrows";
-        sealed class Workshop { public LayoutTry Try = null!; public Vec2 Join, Unloader; public int Item, PileInput, Ground, Towers, UnloaderRot, Gives = -1; public bool Joined, Running; }
+        // Feed (FTT-397): the junction on the maker's one in belt where the unloader's goods join the ground's, laid after the pieces
+        // Filter (FTT-397, the lead's call after FTT-423): the belt filter on the maker's out belt, turned FilterRot, arrows aside into the storehouse,
+        // what the maker passes on straight to the base (BaseJoin: the junction onto a base belt there, when the way ends on one)
+        sealed class Workshop { public LayoutTry Try = null!; public Vec2 Join, Unloader; public Vec2? Feed, Filter, BaseJoin; public int FilterRot, FilterId; public int Item, PileInput, Ground, Towers, UnloaderRot, Gives = -1; public bool Joined, Running; }
+        /// <summary>FTT-397: the row of the belt filter (its word beltFilter), "" when the content has none.</summary>
+        string FilterKind => T.Buildings.FirstOrDefault(k => k.BeltFilter && !k.Retired)?.Name ?? "";
         Workshop? arrows; int arrowsTriedAt = -1, arrowsLaidAt = -1; string arrowsWhy = "";
         public string LastArrowsWhy => arrowsWhy;
         public bool ArrowsStand => arrows != null && arrows.Joined;
@@ -135,27 +140,32 @@ namespace Hollowtide.Headless
             var safe = SafeGrid();
             var grounds = Enumerable.Range(0, St.Nodes.High).Where(i => St.Nodes.IsAlive(i) && St.Nodes.Items[i].Item == leaf.Item && mk.Works(St.Nodes.Items[i].Kind)).Select(i => St.Nodes.Items[i].Pos).Where(q => safe.Contains(((int)Math.Round(q.x), (int)Math.Round(q.y)))).ToList();
             if (grounds.Count == 0) { arrowsWhy = $"no safe ground with {T.Items[leaf.Item]}"; return null; }
-            float cx = mh + 2 + c2.x, x0 = mh + 2 + 2 * c2.x + 2;      // the maker's middle, the storehouse's west edge
-            float cy = row + RowShift(c2.y), makerTop = cy + c2.y;      // the maker's middle across the row and its top edge
-            float upRow = makerTop + 1.5f;                                   // the unloader's belt runs one row above the maker's top, then down into it
+            // FTT-397 (rules 150, 154): the maker takes at one entry tile, its back, and passes on what it cannot take. Drawn running east: the ground's
+            // belt runs InBelt tiles into the maker; the maker's out belt runs three tiles east with a belt filter on its middle tile (laid after the
+            // pieces): arrows turn aside into the storehouse against it, the rest go straight on to the base. The unloader stands west of the storehouse,
+            // under the maker; its belt runs west along its bottom row and up to beside the in belt's middle tile, where a junction joins the wood onto
+            // it (Workshop.Feed). The storehouse's east and far sides stay free for its belt to the tower line.
+            float xe = mh + InBelt + 2 * c2.x, cx = mh + InBelt + c2.x;   // the maker's out edge and middle
+            float cy = row + RowShift(c2.y);
+            float feedX = mh + 0.5f + (InBelt - 1) / 2;                    // the in belt's middle tile
+            var spos0 = new Vec2(xe + 1.5f + (sh - 0.5f), row - 0.5f - sh); // the storehouse, its top edge under the out belt, the filter's tile in its north side
+            var u = new Vec2(spos0.x - sh - uh, spos0.y - sh + uh);       // the unloader west of it, top edges in line
+            float uRow = u.y - uh + 0.5f;                                   // the unloader's belt leaves it on its bottom row, west
             var layouts = new List<(List<LayoutPiece> pieces, int legsAt)>();
-            foreach (float sy in sk.Size % 2 < 0.5f ? new[] { row + 0.5f, row - 0.5f } : new[] { row })
             {
-                float uy = sy + sh + uh;                                // the unloader on the storehouse's north side, west edges in line
-                if (upRow < uy - uh || upRow > uy + uh) continue;       // its belt must leave it on that row
-                var u = new Vec2(x0 + uh, uy); var pieces = new List<LayoutPiece>
+                var pieces = new List<LayoutPiece>
                 {
                     LayoutPiece.Building(mk.Name, new Vec2(0, 0)),
                     LayoutPiece.Building(ck.Name, new Vec2(cx, cy), 270),
-                    LayoutPiece.Building(sk.Name, new Vec2(x0 + sh, sy)),
+                    LayoutPiece.Building(sk.Name, spos0),
                 };
                 for (float x = -uh + 0.5f; x < uh; x++) for (float y = -uh + 0.5f; y < uh; y++) pieces.Add(LayoutPiece.Keep(u + new Vec2(x, y)));
                 pieces.Add(LayoutPiece.Building(uk.Name, u));           // a marker: laid by LayArrows, never by LayNext (see below)
                 int legsAt = pieces.Count;
-                pieces.Add(LayoutPiece.Belt(new Vec2(mh + 0.5f, row), new Vec2(mh + 1.5f, row)));
-                pieces.Add(LayoutPiece.Belt(new Vec2(x0 - 1.5f, row), new Vec2(x0 - 0.5f, row)));
-                pieces.Add(LayoutPiece.Belt(new Vec2(x0 - 0.5f, upRow), new Vec2(cx + c2.x + 0.5f, upRow)));
-                pieces.Add(LayoutPiece.Belt(new Vec2(cx + c2.x - 0.5f, upRow), new Vec2(cx + c2.x - 0.5f, upRow - 1)));
+                pieces.Add(LayoutPiece.Belt(new Vec2(mh + 0.5f, row), new Vec2(mh + InBelt - 0.5f, row)));
+                pieces.Add(LayoutPiece.Belt(new Vec2(u.x - uh - 0.5f, uRow), new Vec2(feedX + 1, uRow)));
+                pieces.Add(LayoutPiece.Belt(new Vec2(feedX, uRow), new Vec2(feedX, row - 1)));
+                pieces.Add(LayoutPiece.Belt(new Vec2(xe + 0.5f, row), new Vec2(spos0.x + sh + 0.5f, row)));   // the out belt, the filter on its second tile, past the storehouse so its end bends into nothing
                 layouts.Add((pieces, legsAt));
             }
             if (layouts.Count == 0) { arrowsWhy = "the unloader's belt cannot reach the maker in this shape"; return null; }
@@ -172,17 +182,40 @@ namespace Hollowtide.Headless
                     }
             if (tries.Count == 0) { arrowsWhy = refusal; return null; }
             Workshop? best = null; float top = float.MinValue;
+            var baseEnds = FireEdge().Concat(BaseJoins()).ToList();
             foreach (var (b, legsAt) in tries.OrderBy(x => joins.Min(j => Vec2.Dist(j.beside, x.t.Pieces[2].At))).Take(8))
             {
                 var spos = b.Pieces[2].At; var first = b.Pieces[legsAt]; var east = first.To - first.At; float el = Vec2.Dist(first.At, first.To); var d = new Vec2(east.x / el, east.y / el);
-                var upos = b.Pieces[legsAt - 1].At; var away = new Vec2(-d.y, d.x); if (Vec2.Dist(spos + away, upos) > Vec2.Dist(spos - away, upos)) away = new Vec2(d.y, -d.x);
-                // out of the storehouse east or on the side away from the unloader
-                var whole = b.Pieces.Where(p => !(p.What == PieceWhat.Building && p.Kind == uk.Name)).ToList();
-                if (WayOutOf(spos, sh, new[] { d, away * -1f }, joins, new HashSet<int>(b.Cells), legs => whole.Concat(legs).ToList(), ArrowsOwner, top, ref refusal) is (LayoutTry t, Vec2 join, HashSet<int> towers))
+                var upos = b.Pieces[legsAt - 1].At;
+                // FTT-397: the out belt (the last piece) goes on to the base: the shortest way to the fire's edge or a base belt
+                var outLeg = b.Pieces[b.Pieces.Count - 1]; var ow = LegWay(outLeg); var filterAt = outLeg.At + ow;
+                var taken = new HashSet<int>(b.Cells); List<LayoutPiece>? toBase = null; bool grownOut = false; Vec2? baseJoin = null; float baseLen = float.MaxValue;
+                foreach (var (beside, away, junction) in baseEnds.OrderBy(e => Vec2.Dist(e.beside, outLeg.To)).Take(6))
+                {
+                    var corners = BeltWay(outLeg.To, beside + away, taken, 45, ArrowsOwner, ow);
+                    if (corners == null) continue;
+                    corners.Add(beside); var legs = LegsOn(outLeg, corners, out bool grown);
+                    // the shortest way may jog one tile (a leg of one tile, not laid): then the way whose runs are two tiles or more, as WayOutOf does
+                    if (legs == null && BeltWay(outLeg.To, beside + away, taken, 45, ArrowsOwner, ow, 2, null, 2) is List<Vec2> runs) { runs.Add(beside); legs = LegsOn(outLeg, runs, out grown); }
+                    if (legs == null) continue;
+                    float len = legs.Sum(l => Vec2.Dist(l.At, l.To) + 1); if (len >= baseLen) continue;
+                    toBase = legs; grownOut = grown; baseJoin = junction; baseLen = len;
+                }
+                if (toBase == null) { refusal = "no way for what the maker passes on to the base"; continue; }
+                var withBase = (grownOut ? b.Pieces.Take(b.Pieces.Count - 1) : b.Pieces).Concat(toBase).ToList();
+                var whole = withBase.Where(p => !(p.What == PieceWhat.Building && p.Kind == uk.Name)).ToList();
+                var avoid = new HashSet<int>(whole.SelectMany(CellsOf));
+                // the storehouse's belt to the tower line: out of its side along the out belt's way, or the one away from the filter
+                var farSide = new Vec2(-ow.y, ow.x); if (Vec2.Dist(filterAt + farSide, spos) > Vec2.Dist(filterAt - farSide, spos)) farSide = farSide * -1f;
+                if (WayOutOf(spos, sh, new[] { d, farSide }, joins, avoid, legs => whole.Concat(legs).ToList(), ArrowsOwner, top, ref refusal) is (LayoutTry t, Vec2 join, HashSet<int> towers))
                 {
                     top = 1000 * towers.Count - t.BeltTiles;
                     t.Pieces.Insert(legsAt - 1, b.Pieces[legsAt - 1]);
-                    best = new Workshop { Try = t, Join = join, Unloader = upos, UnloaderRot = b.Pieces[legsAt - 1].Rotation, Item = root.Item, PileInput = pileInput, Ground = leaf.Item, Towers = towers.Count };
+                    var inLeg = b.Pieces[legsAt]; var feed = inLeg.At + (inLeg.To - inLeg.At) * 0.5f;   // FTT-397: the in belt's middle tile, placed
+                    // the filter's front (south when unturned) faces the storehouse
+                    var side = new Vec2(-ow.y, ow.x); if (Vec2.Dist(filterAt + side, spos) > Vec2.Dist(filterAt - side, spos)) side = side * -1f;
+                    int rot = ((SideOf(side) - 2 + 4) % 4) * 90;
+                    best = new Workshop { Try = t, Join = join, Unloader = upos, UnloaderRot = b.Pieces[legsAt - 1].Rotation, Item = root.Item, PileInput = pileInput, Ground = leaf.Item, Towers = towers.Count, Feed = feed, Filter = filterAt, FilterRot = rot, BaseJoin = baseJoin };
                 }
             }
             arrowsWhy = best == null ? refusal : "";
@@ -278,6 +311,27 @@ namespace Hollowtide.Headless
             if (St.Clock.Phase == Phase.Night) return;
             for (int guard = 0; guard < 12; guard++)
             {
+                // FTT-397: the junction that joins the unloader's goods onto the maker's one in belt first
+                if (ws.Try.Next >= ws.Try.Pieces.Count && ws.Feed is Vec2 feed)
+                {
+                    var fj = sim.Apply(new PlaceBuilding(CommandLog.Junction, feed, 0));
+                    if (fj.Ok) { ws.Feed = null; Did(ArrowsOwner, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a junction at ({feed.x:0.#},{feed.y:0.#}) joins the unloader's goods onto the maker's in belt"); continue; }
+                    Blocked(ArrowsOwner, "the junction on the maker's in belt: " + fj.Reason); return;
+                }
+                // FTT-397: the filter on the maker's out belt, set to the arrows, then the junction where the rest joins a base belt
+                if (ws.Try.Next >= ws.Try.Pieces.Count && ws.Filter is Vec2 fat)
+                {
+                    var fr = sim.Apply(new PlaceBuilding(FilterKind, fat, ws.FilterRot));
+                    if (!fr.Ok) { Blocked(ArrowsOwner, "the filter on the maker's out belt: " + fr.Reason); return; }
+                    sim.Apply(new SetFilter(fr.Id, T.Items[ws.Item]));
+                    ws.FilterId = fr.Id; ws.Filter = null; Did(ArrowsOwner, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a filter at ({fat.x:0.#},{fat.y:0.#}) turns the {T.Items[ws.Item]} into the storehouse, the rest goes on to the base"); continue;
+                }
+                if (ws.Try.Next >= ws.Try.Pieces.Count && ws.BaseJoin is Vec2 bj)
+                {
+                    var br = sim.Apply(new PlaceBuilding(CommandLog.Junction, bj, 0));
+                    if (!br.Ok) { Blocked(ArrowsOwner, "the junction onto the base belt: " + br.Reason); return; }
+                    ws.BaseJoin = null; continue;
+                }
                 if (ws.Try.Next >= ws.Try.Pieces.Count && TowerOn(ws.Join) >= 0)
                 {
                     ws.Joined = true; Release(ArrowsOwner); Did(ArrowsOwner, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the storehouse's belt ends in the tower at ({ws.Join.x:0.#},{ws.Join.y:0.#})");
@@ -327,6 +381,10 @@ namespace Hollowtide.Headless
             if (give != ws.PileInput && give != ws.Gives) Log.Add($"[{ArrowsOwner}] day {St.Clock.Day} t={St.Clock.Tick / 20}s the unloader hands {T.Items[give]} too: {St.PileByItem[give]:0} in the pile");
             ws.Gives = give;
             if (b.UnloaderItem != give) sim.Apply(new SetUnloaderItem(b.Id, give));
+            // FTT-397: the filter on the maker's out belt turns aside what the maker makes now (iron arrows once it is handed iron), else it would
+            // run on to the base with what the maker passes on
+            if (ws.FilterId > 0 && ProductNow(ws) is int made && made >= 0 && sim.World.FilterOf(ws.FilterId) != made && St.Buildings.TryResolve(ws.FilterId, out _))
+                sim.Apply(new SetFilter(ws.FilterId, T.Items[made]));
             bool run = St.PileByItem[ws.PileInput] >= (ws.Running ? UnloadUntil : UnloadFrom);
             if (run != ws.Running) { ws.Running = run; Log.Add($"[{ArrowsOwner}] day {St.Clock.Day} t={St.Clock.Tick / 20}s the unloader {(run ? "gives" : "rests")}: {St.PileByItem[ws.PileInput]:0} {T.Items[ws.PileInput]} in the pile"); }
             if (b.Paused == run) sim.Apply(new SetPaused(b.Id, !run));
@@ -336,6 +394,22 @@ namespace Hollowtide.Headless
         /// What the unloader hands now: of the maker's most advanced recipe it can make (its output open and shot by a standing tower, every input the
         /// ground's or in the pile), the pile input the maker holds least of against what the recipe asks; the workshop's own pile input otherwise.
         /// </summary>
+        /// <summary>FTT-397: what the workshop's maker makes now: the output of its most advanced recipe whose inputs are all in (as PileInputNow picks), else the workshop's item.</summary>
+        int ProductNow(Workshop ws)
+        {
+            var mpos = ws.Try.Pieces[1].At; int m = -1;
+            for (int i = 0; i < St.Buildings.High && m < 0; i++) if (St.Buildings.IsAlive(i) && Vec2.Dist(St.Buildings.Items[i].Pos, mpos) < 0.6f && T.Buildings[St.Buildings.Items[i].Kind].Recipes.Length > 0) m = i;
+            if (m < 0) return ws.Item;
+            var k = T.Buildings[St.Buildings.Items[m].Kind];
+            for (int r = k.Recipes.Length - 1; r >= 0; r--)
+            {
+                var rec = k.Recipes[r];
+                if (rec.UnitKind >= 0 || rec.Out.Length == 0 || rec.Out.Any(o => !sim.World.ItemOpen(o) || !TowerShoots(o))) continue;
+                if (rec.In.Any(i => i != ws.Ground && St.PileByItem[i] < 1)) continue;
+                return rec.Out[0];
+            }
+            return ws.Item;
+        }
         int PileInputNow(Workshop ws)
         {
             var mpos = ws.Try.Pieces[1].At; int m = -1;

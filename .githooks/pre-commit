@@ -65,7 +65,8 @@ fi
 # (docs/tools/architecture/tests_stamp.sh; 24 Nov, design: the script sessions' commits starved, and another session's half done file
 # refused a good commit). A stamp of these exact files (from the make target on a folder equal to them, or an earlier commit try) lets
 # the commit through at once with no lock. Without one, the run starts in the background and keeps its place in the lock queue; this
-# gate waits up to a minute, then says "commit again", and the next try finds the stamp or the same run. It never skips a test.
+# gate waits 5 s (git holds its index lock meanwhile), then says "commit again", and the next try finds the stamp or the same run.
+# Run the area's make target first (make ui-check, sim-fast, bots-test) and the commit passes in one go. It never skips a test.
 # Override, only when the owner said so for this commit: HOLLOWTIDE_TESTS_OVERRIDE=1 git commit ... (HOLLOWTIDE_BOTS_OVERRIDE: bots only)
 if [ -z "${HOLLOWTIDE_TESTS_OVERRIDE:-}" ]; then
   root=$(git rev-parse --show-toplevel)

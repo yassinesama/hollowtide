@@ -21,8 +21,10 @@
 #   tests_stamp.sh <area> run <hash> <tree>    tests that exact tree in a copy of its own, then stamps it (started by gate)
 #
 # gate: the stamp of the index's hash passes at once. Without one, a run of exactly the committed files starts in the background, a
-# lock run that keeps its ticket in the queue however long it waits; the gate waits up to GATE_WAIT seconds (60; BOTS_GATE_WAIT still
-# read) for it. A pass stamps and the commit goes on; a failure refuses with its lines (the red tests named); a run still waiting exits
+# lock run that keeps its ticket in the queue however long it waits; the gate waits up to GATE_WAIT seconds (5; BOTS_GATE_WAIT still
+# read) for it. 28 Nov (the lead): git holds .git/index.lock for the whole hook, so a wait of 60 s refused every other session's git
+# add, commit and reset meanwhile; now the gate lets go at once and the commit is made again when the run ends (or the area's make
+# target, run first, has left the stamp and the commit passes in one go). A pass stamps and the commit goes on; a failure refuses with its lines (the red tests named); a run still waiting exits
 # 75, "commit again", and the next commit of the same files finds the stamp, or the same run still in the queue (never a second one).
 # STAMP_ROOT or BOTS_STAMP_ROOT (tests): the repository; STAMP_RUNNER or BOTS_STAMP_RUNNER (tests): the command a run starts instead.
 set -uo pipefail
@@ -114,7 +116,7 @@ case "${1:-}" in
       echo $! > "$STAMPS/$h.pid"   # at once, so a commit right after finds it (the run writes the same number)
       echo "$AREA stamp: a run of exactly these files started (log $log)"
     fi
-    waited=0; limit="${GATE_WAIT:-${BOTS_GATE_WAIT:-60}}"
+    waited=0; limit="${GATE_WAIT:-${BOTS_GATE_WAIT:-5}}"
     while [ "$waited" -lt "$limit" ]; do
       [ -f "$STAMPS/$h" ] && { echo "$AREA stamp: passed"; exit 0; }
       if [ -f "$STAMPS/$h.failed" ]; then

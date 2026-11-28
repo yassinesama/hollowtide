@@ -427,6 +427,7 @@ namespace Hollowtide.Bridge
                 }
                 BehindTicks = (float)Math.Max(0.0, acc / dt - 1.0);   // a leftover under one tick is on time
                 if (!Paced && steps == Caps.TicksPerFrame && acc > dt) { DroppedTicks += (float)((acc - dt) / dt); acc = dt; }  // fell behind: slow down, never spiral
+                LoopsDone++;   // FTT-436: a proof scene on the fast clock waits for two of these after it moves the clock, so it never reads a stale picture
                 loopPhase = 1;
                 AnswerChecks();
                 loopPhase = 2;
@@ -436,6 +437,7 @@ namespace Hollowtide.Bridge
             }
         }
 
+        public volatile int LoopsDone;   // the sim thread's passes so far, each after its steps and BehindTicks
         public static volatile int SleepsPaused;   // checks: the sim thread's long sleeps while paused
 
         // The stall watchdog (8 Nov, a 43 s stall in Yassine's game with the clock showing 1x): the sim

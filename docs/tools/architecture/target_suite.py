@@ -655,7 +655,9 @@ CODE_DIRS = ["sim", "unity/Assets/Hollowtide/World", "unity/Assets/Hollowtide/Br
 def t_copied_code():
     """Blocks of code written twice (5 lines or more), found by jscpd. Proof scenes and the sim copy left out."""
     out = tempfile.mkdtemp(prefix="ht-jscpd-")
-    cmd = ["npx", "--yes", "jscpd@4", "--min-lines", "5", "--min-tokens", "50", "--format", "csharp", "--reporters", "json", "--silent",
+    # --max-size (28 Nov, core): jscpd skips files over 100 KB by default, so copies inside World.Structures.cs and Content.cs were
+    # never counted and showed up only when those files were split (T1 0 -> 7). Every file is read now (0 found on 28 Nov).
+    cmd = ["npx", "--yes", "jscpd@4", "--min-lines", "5", "--min-tokens", "50", "--max-size", "5mb", "--format", "csharp", "--reporters", "json", "--silent",
            "--output", out, "--ignore", "**/Bridge/Sim/**,**/Parade*.cs,**/bin/**,**/obj/**,**/*~/**"] + [os.path.join(ROOT, d) for d in CODE_DIRS]
     subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     report = os.path.join(out, "jscpd-report.json")

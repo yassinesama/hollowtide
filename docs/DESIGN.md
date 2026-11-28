@@ -1952,3 +1952,6 @@ His words: "forget the fish for now, you can turn it off from the choice of buil
 ### 28 Nov: test speed calls (his answers on FTT-429)
 - The sinking scene runs only in builds where a model, a look or the drawing code changed, not in builds that only change rules.
 - Tests come before training: a rules test or proof run waiting for the build lock goes ahead of the bot's next learner chunk (his words: "prioritise tests over training").
+
+### 28 Nov: laptop web only (his call)
+His words: "Forget about iPhone game. Only make sure works for laptop. And optimised for web playing." The phone check, touch mode and home screen app leave the web build; a laptop Chrome check takes the phone check's place; the web build is measured and tuned for laptop play.

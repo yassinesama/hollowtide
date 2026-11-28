@@ -228,3 +228,8 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 - MakerPass.cs (252 lines: Piece, Maker, start, Show, Clear, Axis, Step) plus MakerPass.Tools.cs, StepWatch.cs, Pieces.cs (306), Logs.cs (the saw), Shots.cs (proof pictures). Whole members moved; a sorted line compare shows only the new file headers. World facts unchanged, compile-light green.
 - Looks.json stays whole until after the jam (the lead, 28 Nov, after the scheme's "last or not at all": 33 KB, one writer, eight Python tools read it by path).
 - Left: a proof build showing the same pictures (shift-audit builds).
+
+## Card trial-design-file (28 Nov, urgent): the content trial starts only what a new game starts (in review)
+- His game refused all his content: the FTT-426 trial read maps/abbey-waves-design (the waves page's sheet, baked in the build) as a map. Now ContentSource.Refused is one call to the rules' new game loader, Catalog.LoadsLikeANewGame(content, mustStart) (53b177c6, the live rows file's own loader, never throws). It starts only maps Catalog.Offered(row) says the menu offers (the rules read it, "menu" not false); mustStart is the build's own menu maps, so a map his folder broke is refused, never dropped. Bridge dc8e221a, screen checks 8a47aeb6.
+- Tests: LiveRowsTests (a menu map naming a missing building is refused; red with the entry off, green back); ContentTrialTests (design file taken, missing building refused, unreadable menu map refused; red on the old trial, green now); 818 screen and 1720 rules tests green.
+- world will switch its menu test (UiGameBridge.Runs.cs:631) to Catalog.Offered. Reaches him with the final build.

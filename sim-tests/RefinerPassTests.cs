@@ -158,7 +158,10 @@ namespace Hollowtide.Sim.Tests
         {
             var (wood, front) = Split(World.RulesNow);
             Assert.NotEqual("stone", front);
-            Assert.True(wood >= 20, $"only {wood} wood reached the tower");                          // it fills its store: 100 shots, 3 a wood
+            var tables = New(World.RulesNow).Content.Tables;
+            var feed = tables.Buildings[tables.FindBuilding("arrow_tower")].FeedByItem[tables.Items.Find("wood")];
+            int fills = feed.StoreMax / feed.ShotsPerItem;                                   // it fills its store: the row's shots, so many a wood
+            Assert.True(wood >= fills, $"only {wood} wood reached the tower, its store takes {fills}");
             var (oldWood, oldFront) = Split(World.RulesRefinerPass - 1);
             Assert.Equal("stone", oldFront);                                                          // before: a stone stands at the tower for good
             Assert.True(oldWood < wood, $"before the rules {oldWood} wood, after {wood}");

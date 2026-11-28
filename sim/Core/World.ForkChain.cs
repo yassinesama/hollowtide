@@ -267,7 +267,7 @@ namespace Hollowtide.Core
                 if (!PieceTakes(m, item)) { m.InRoundRobin++; if (m.CrossCount == 0) m.Stall = StallReason.NoTaker; continue; }   // rules 32: a closed gate, a filter for another item: the belt behind backs up
                 int way = OpenWay(ref m, item, spacing);
                 // 14 Nov evening (his iron arrows packed at a router whose every exit led to a flame tower): the card says why it takes nothing in.
-                if (way < 0) { if (m.CrossCount == 0) m.Stall = NoWayTakes(ref m, item) ? StallReason.NoTaker : StallReason.OutputFull; continue; }
+                if (way < 0) { PassOverFeeder(ref m, feeder, item); if (m.CrossCount == 0) m.Stall = NoWayTakes(ref m, item) ? StallReason.NoTaker : StallReason.OutputFull; continue; }
                 if (!MergeLeadWaiting(ref m)) m.Stall = StallReason.None;   // 15 Nov: a lead still held at its exit keeps the card's reason (it read None between items, his day 5 save)
                 var from = MergeFeederPoint(ref m, feeder);
                 var to = SideNearest(m.Pos, m.Half, WayPoint(m.OutWays[way]));
@@ -287,7 +287,7 @@ namespace Hollowtide.Core
         int OpenWay(ref Building m, int item, float spacing, bool now = false)
         {
             int w = OwnOpenWay(ref m, item, spacing, now);
-            return w >= 0 ? w : PassWay(ref m, item);   // rules 154: nothing takes it, a refiner at its exit lets it ride through
+            return w >= 0 ? (!now && WayRoomTaken(ref m, w, item) ? -1 : w) : PassWay(ref m, item);   // rules 155: a refiner's room already on its way in   // rules 154: nothing takes it, a refiner at its exit lets it ride through
         }
 
         int OwnOpenWay(ref Building m, int item, float spacing, bool now)

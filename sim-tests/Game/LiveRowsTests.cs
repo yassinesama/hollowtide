@@ -141,6 +141,25 @@ namespace Hollowtide.Sim.Tests.Game
             b[Catalog.LiveFile] = "{\"address\": \"https://example.org/live.json\"}";
             Assert.Equal("https://example.org/live.json", Catalog.From(b).LiveAddress);
         }
+
+        /// <summary>FTT-426 (his blue screen at start): content whose every file parses but whose menu map names a building the content does not
+        /// have is refused by the new game loader, with the reason; the same content without it loads.</summary>
+        [Fact]
+        public void Content_whose_menu_map_names_a_missing_building_is_refused_and_the_same_content_without_it_loads()
+        {
+            var b = BuiltIn();
+            Assert.Null(Catalog.LoadsLikeANewGame(b));
+            var c = Catalog.From(b);
+            var id = c.MapIds.First(m => c.Map(m)?.InMenu == true);
+            var map = JObject.Parse(b["maps/" + id]);
+            if (!(map["prebuilt"] is JObject pre)) map["prebuilt"] = pre = new JObject();
+            if (!(pre["buildings"] is JArray list)) pre["buildings"] = list = new JArray();
+            list.Add(new JObject { ["kind"] = "no_such_building", ["pos"] = new JArray(0.0, 0.0), ["rotation"] = 0 });
+            b["maps/" + id] = map.ToString();
+            var refused = Catalog.LoadsLikeANewGame(b);
+            output.WriteLine($"{id}: {refused}");
+            Assert.NotNull(refused);
+        }
     }
 
     static class JObjectAlso

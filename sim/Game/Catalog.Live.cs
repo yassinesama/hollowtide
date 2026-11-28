@@ -100,6 +100,20 @@ namespace Hollowtide.Game
             return j;
         }
 
+        /// <summary>28 Nov (trial-design-file): the start menu offers this map, the one rule for it: the rules read the file (a waves design sheet
+        /// beside the maps has no data) and the map does not hide itself ("menu": false). The new game loader and the content trial ask this.</summary>
+        public static bool Offered(MapRow? row) => row?.Data != null && row.InMenu;
+
+        /// <summary>FTT-426 (28 Nov, his blue screen at start: a build read newer content from his folder and could not start on it): any content
+        /// loaded the way a new game loads it, the same loader as a live file's (its catalog, then a game on every map the menu offers, web and
+        /// desktop). mustStart: map ids that must start even when the menu no longer offers them (a build's own menu maps, so a map his
+        /// folder broke is refused, not dropped from the menu). Null when it loads, else the refusal in plain words. Never throws.</summary>
+        public static string? LoadsLikeANewGame(Dictionary<string, string> content, IEnumerable<string>? mustStart = null)
+        {
+            try { return LoadsLikeANewGame(content, new HashSet<string>(mustStart ?? Array.Empty<string>())); }
+            catch (Exception e) { return "the game cannot start on this content: " + e.GetType().Name + ": " + e.Message; }
+        }
+
         /// <summary>The merged content loaded as a new game loads it: its catalog, then a game on every map the live file names or the menu offers, web and desktop. Null when all load, else the loader's refusal.</summary>
         static string? LoadsLikeANewGame(Dictionary<string, string> merged, HashSet<string> named)
         {
@@ -111,7 +125,7 @@ namespace Hollowtide.Game
                 foreach (var id in c.MapIds)
                 {
                     var row = c.Map(id);
-                    if (!named.Contains(id) && (row?.Data == null || !row.InMenu)) continue;   // the menu offers only maps the rules accept
+                    if (!named.Contains(id) && !Offered(row)) continue;   // the menu offers only maps the rules accept
                     var key = MapPrefix + id;
                     foreach (var profile in new[] { "web", "desktop" })
                         Sim.Create(MapData.FromJson(merged[key], key), ContentSet.FromJson(own), 1, new SimOptions { Profile = profile });

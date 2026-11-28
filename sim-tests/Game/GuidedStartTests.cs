@@ -548,7 +548,7 @@ namespace Hollowtide.Sim.Tests.Game
             int camp = PlaceNear(sim, "lumber_camp", lay.Grove1, c => c.Warning == null && c.InReach >= c.Needed);
             Pass(sim, "camp", 10);
             At(sim, "belt");
-            Assert.Equal((0, 3), (v.MissionCount, v.MissionTotal));                             // 16 Nov: "0 / 3 wood" from the step's own pass
+            Assert.Equal((0, 3, "wood"), (v.MissionCount, v.MissionTotal, v.MissionItem));       // 16 Nov: "0 / 3 wood" from the step's own pass; FTT-475 its item for the bar
             var woodLine = BeltFrom(sim, camp, FirstOf(sim, "hearthfire"), lay.LongBelt, lay.YFirst, "camp to the fire");
             Pass(sim, "belt", 90);
             // One wood (content 7ad756c, 15 Nov): no sawmill steps; the camp's light is read instead, and the tower eats the wood itself.
@@ -1095,7 +1095,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, TestGame.Options(so => { so.Tutorial = true; so.CrowdSpacingScale = 1f; so.Rules = World.RulesOnNode - 1; }));   // FTT-371: its camp beside the trees
             var v = sim.State.Tutorial;
             sim.Tick();
-            Assert.Equal(("Build 2 camps", 0, 2, 0), (v.MissionText, v.MissionCount, v.MissionTotal, v.Mission));
+            Assert.Equal(("Build 2 camps", 0, 2, 0, (string)null), (v.MissionText, v.MissionCount, v.MissionTotal, v.Mission, v.MissionItem));   // FTT-475: counted steps, no item
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-7, 9), 0)).Ok);
             Until(sim, "look", 10);
             Assert.Equal((1, 2), (v.MissionCount, v.MissionTotal));

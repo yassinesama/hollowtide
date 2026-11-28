@@ -2193,6 +2193,7 @@ TutLookAt = 0
 TutMission = 0
 TutMissionCount = 0
 TutMissionDone = False
+TutMissionItem = null
 TutMissionText = null
 TutMissionTotal = 0
 TutNextGame = -1

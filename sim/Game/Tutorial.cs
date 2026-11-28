@@ -272,7 +272,7 @@ namespace Hollowtide.Game
     }
 
     /// <summary>What the screen shows of the tutorial. Active false outside it.</summary>
-    public sealed class TutorialView
+    public sealed partial class TutorialView
     {
         public bool Active;
         /// <summary>Step index and how many there are.</summary>
@@ -938,18 +938,18 @@ namespace Hollowtide.Game
         {
             var plan = tutorial;
             int i = Math.Min(tutStep, plan.Steps.Count - 1);
-            if (i < 0 || s == null) { v.MissionText = null; v.MissionCount = v.MissionTotal = 0; v.MissionDone = false; return; }
+            if (i < 0 || s == null) { v.MissionText = null; v.MissionCount = v.MissionTotal = 0; v.MissionItem = null; v.MissionDone = false; return; }
             v.Mission = plan.MissionOf[i];
             // The title is the step's "mission"; a "missions" block may give a key a longer title and a counted condition.
             var m = s.Mission != null && plan.Missions.TryGetValue(s.Mission, out var def) ? def : null;
             v.MissionText = m?.Title ?? s.Mission ?? s.Text;
             bool last = i + 1 >= plan.Steps.Count || plan.MissionOf[i + 1] != v.Mission;
             v.MissionDone = tutDoneTicks > 0 && last;
-            v.MissionCount = v.MissionTotal = 0;
+            v.MissionCount = v.MissionTotal = 0; v.MissionItem = null;
             if (s.Mission == null) return;
             int first = i;
             while (first > 0 && plan.MissionOf[first - 1] == v.Mission) first--;
-            if (m?.Count != null) { v.MissionTotal = m.Total > 0 ? m.Total : m.Count.Count; v.MissionCount = Math.Min(v.MissionTotal, CountNow(m.Count)); }
+            if (m?.Count != null) { v.MissionTotal = m.Total > 0 ? m.Total : m.Count.Count; v.MissionCount = Math.Min(v.MissionTotal, CountNow(m.Count)); v.MissionItem = m.Count.Item; }
             else
             {
                 // The marked steps ("missionCounts"): how many there are, how many have passed (the current one once it is done).
@@ -958,7 +958,7 @@ namespace Hollowtide.Game
             }
             // 16 Nov (Yassine: "we should see progress 0 / 3 wood in the base, 1 / 3"): with no count of its own, the mission shows the current
             // step's pass when that asks for a number (3 wood arrived, 2 camps, 6 wall edges), live.
-            if (v.MissionTotal == 0 && s.Count >= 2 && StepCountNow(s) is int now && now >= 0) { v.MissionTotal = s.Count; v.MissionCount = Math.Min(s.Count, now); }
+            if (v.MissionTotal == 0 && s.Count >= 2 && StepCountNow(s) is int now && now >= 0) { v.MissionTotal = s.Count; v.MissionCount = Math.Min(s.Count, now); v.MissionItem = s.Item; }
             if (v.MissionDone) v.MissionCount = v.MissionTotal;
         }
 

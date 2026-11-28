@@ -346,6 +346,7 @@ Int32 TutLookAt
 Int32 TutMission
 Int32 TutMissionCount
 Boolean TutMissionDone
+String TutMissionItem
 String TutMissionText
 Int32 TutMissionTotal
 Int32 TutNextGame

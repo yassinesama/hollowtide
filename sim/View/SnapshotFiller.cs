@@ -181,7 +181,7 @@ namespace Hollowtide.View
             s.TutSpots.Clear(); if (tut.Spots != null) s.TutSpots.AddRange(tut.Spots); s.TutSpotsKind = tut.SpotsKind ?? ""; s.TutOpening = tut.Opening;
             s.TutDemoKind = tut.DemoKind ?? ""; s.TutDemoLine.Clear(); if (tut.DemoLine != null) s.TutDemoLine.AddRange(tut.DemoLine);
             s.TutBeltLine.Clear(); if (tut.BeltLine != null) foreach (var p in tut.BeltLine) s.TutBeltLine.Add(p);   // the exact line a guided belt step lays (sim eca6d6c)
-            s.TutMission = tut.Mission; s.TutMissionText = tut.MissionText; s.TutMissionCount = tut.MissionCount; s.TutMissionTotal = tut.MissionTotal; s.TutMissionDone = tut.MissionDone;   // the quest log (sim d4ac6a2)
+            s.TutMission = tut.Mission; s.TutMissionText = tut.MissionText; s.TutMissionCount = tut.MissionCount; s.TutMissionTotal = tut.MissionTotal; s.TutMissionDone = tut.MissionDone; s.TutMissionItem = tut.MissionItem;   // the quest log (sim d4ac6a2); FTT-475 its item
             s.TutTiles = 0;
             if (tut.HasSpot && tut.Allow != null)
             {

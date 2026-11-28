@@ -1,6 +1,1 @@
 # Rules tests on the live content (make sim-on-live-content) red at the last commit (FTT-448, no new red). One test name per line. Only shrinks.
-Hollowtide.Sim.Tests.Game.GalleryMapTests.Every_bay_of_the_gallery_stands_and_its_belts_deliver
-Hollowtide.Sim.Tests.Game.GuidedStartTests.Guided_stone_finishes_whatever_quarry_and_routes_the_player_picks(layout: 0)
-Hollowtide.Sim.Tests.Game.GuidedStartTests.Guided_stone_finishes_whatever_quarry_and_routes_the_player_picks(layout: 1)
-Hollowtide.Sim.Tests.Game.GuidedStartTests.Guided_stone_finishes_whatever_quarry_and_routes_the_player_picks(layout: 2)
-Hollowtide.Sim.Tests.RefinerPassTests.A_plain_junction_never_sends_a_thing_down_a_line_to_a_building_that_never_takes_it

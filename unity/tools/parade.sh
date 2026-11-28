@@ -41,6 +41,9 @@ front="$(osascript -e 'tell application "System Events" to get the bundle identi
 scenes="${*:-feel hero legs bodies units picks idle shots cliffmelee fire lake guided play replay}"
 bad=0
 start=$SECONDS
+# 28 Nov evening (his order: runs go on while he plays): with the switch on (tools/beside_his_game.sh) a proof copy may start while
+# his game is open, so it always gets a data folder of its own: it never writes his saves, replays or run logs.
+if [ -z "${PARADE_DATADIR:-}" ] && bash "$ROOT/tools/beside_his_game.sh" 2> /dev/null; then PARADE_DATADIR="$ROOT/unity/Logs/parade-data"; fi
 for scene in $scenes; do
   if [ "${PARADE_DRY:-0}" != 1 ] && ! bash "$ROOT/tools/one-game.sh"; then echo "parade held (a game is open)"; exit 2; fi
   read -r map win front_back limit <<< "$(scene_row "$scene")"

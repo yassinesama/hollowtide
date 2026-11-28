@@ -18,6 +18,10 @@ games() { ps -Ao pid=,comm= | awk '$2 ~ /Hollowtide\.app\/Contents\/MacOS\/Hollo
 # 19 Nov evening (Yassine: "you can run the build and all while I play"): ALLOW_BESIDE_GAME=1, passed on purpose, lets the BUILD run
 # beside his open game. The smoke and the scenes still wait for his game to be closed (they launch a second copy of the app, which
 # shares his window settings and save folder), so such a run ends "built, not proven" (exit 76) and nothing is swapped.
+# 28 Nov evening (his order: "Unblock by letting doing things in parallel to my game"): the switch in tools/beside_his_game.sh on,
+# the build, the smoke and the scenes all run beside his open game (muted, behind, a data folder of their own: parade.sh). Only a
+# swap into his game still waits for it to close (swap_side.sh never reads the switch).
+if bash "$ROOT/tools/beside_his_game.sh" 2> /dev/null; then BESIDE=1; ALLOW_BESIDE_GAME=1; else BESIDE=""; fi
 if [ -z "${ALLOW_BESIDE_GAME:-}" ] && [ -n "$(games)" ]; then
   echo "pass side: a Hollowtide game is running (his or a test): no build beside it"; games; exit 75
 fi
@@ -57,6 +61,7 @@ if [ "${ICONS:-0}" = 1 ]; then
 fi
 # 19 Nov (design: he may reopen his game at any moment): the build runs watched; his game (build/mac-mono) opening stops it at once.
 his_game() { games | grep -q "build/mac-mono/Hollowtide.app/Contents/MacOS/Hollowtide$"; }
+[ -n "$BESIDE" ] && his_game() { return 1; }   # the switch on: his open game stops nothing here
 # 21 Nov 18:31 (the hero build on 171a5078: Unity stopped on compile errors in a screen file saved after the compile check, and this
 # script then smoked and paraded the OLD app from 18:27 and said "passed"): the last app is moved aside to Hollowtide.previous.app
 # before Unity starts, and the run fails unless Unity's log is free of compiler errors and a NEW app stands where it built.

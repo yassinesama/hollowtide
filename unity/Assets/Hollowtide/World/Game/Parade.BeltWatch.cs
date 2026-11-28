@@ -138,7 +138,7 @@ namespace Hollowtide.World
                 }
                 rig.Locked = false; rig.Jump(focus, 28f);
                 yield return new WaitForSecondsRealtime(1f);
-                MakerPass.StepRate = 2.5f * 1.4f * 3f;   // FTT-405: the belt's speed in the table (2.5 m a second, 1.4 times that on an iron belt) times game speed x3, 10.5 m a second (it was 2 x 3: every item looked like a jump)
+                MakerPass.StepRate = 2.5f * 1.4f * 3f * 1.3f;   // FTT-405: the belt's speed in the table (2.5 m a second, 1.4 times that on an iron belt) times game speed x3 times 1.3 for the sim's whole ticks a frame (a frame holds one tick or two), 13.7 m a second (it was 2 x 3: every item looked like a jump)
                 MakerPass.StepWatch(new Vector2(focus.x, focus.z), 60f);   // every thing drawn within 60 m of the busiest stretch
                 // Red then green: one drawn piece is moved a metre once, and this stretch's watch must catch it before it is trusted.
                 yield return new WaitForSecondsRealtime(0.5f);

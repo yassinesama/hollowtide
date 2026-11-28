@@ -255,8 +255,9 @@ namespace Hollowtide.World
                 int k = cur.ItemKind[i];
                 if (!Drawable(cur, i, k)) continue;
                 float x = Mathf.Lerp(cur.ItemPrevX[i], cur.ItemX[i], alpha), y = Mathf.Lerp(cur.ItemPrevY[i], cur.ItemY[i], alpha);
-                if (!view.Contains(new Vector2(x, y))) continue;
-                tallyWanted++;
+                bool seen = view.Contains(new Vector2(x, y));
+                if (!seen && !MakerPass.StepIsOn) continue;   // FTT-405: the step check also follows the items outside the view, so one coming into view is not a piece from nothing
+                if (seen) tallyWanted++;
                 var look = Looks[k];
                 var dir = new Vector3(cur.ItemDirX[i], 0, cur.ItemDirY[i]);
                 float height = Top + look.Lift * ItemScale + ItemTilt(x, y);   // on a tilted piece it rides the slope
@@ -268,6 +269,7 @@ namespace Hollowtide.World
                 var rot = (dir.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(dir) : Quaternion.identity) * look.Turn;
                 var drawnAt = WorldKit.ToWorld(x, y, height);
                 MakerPass.StepNote(drawnAt, "belt " + (ItemNames != null && k < ItemNames.Count ? ItemNames[k] : k.ToString()));   // FTT-321: the step check sees every drawn belt item
+                if (!seen) continue;
                 if (beds.Count > 0) NoteEntry(new Vector2(x, y), k, drawnAt);
                 batches[k].Add(Matrix4x4.TRS(drawnAt, rot, look.Scale * ItemScale)); tallyDrawn++;
             }

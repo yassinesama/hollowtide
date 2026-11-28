@@ -28,6 +28,7 @@ namespace Hollowtide.World
             stepOn = true; stepCentre = centre; stepRadius = radius; StepJumps = 0; StepSeen = 0; StepMax = 0f; StepWhere = ""; stepNow.Clear(); stepPrev.Clear(); stepNowTag.Clear(); stepPrevTag.Clear(); stepLogged = 0; stepFrame = -1;
         }
         public static void StepStop() { stepOn = false; }
+        public static bool StepIsOn => stepOn;
 
         public static void StepNote(Vector3 p, string tag = "piece")
         {

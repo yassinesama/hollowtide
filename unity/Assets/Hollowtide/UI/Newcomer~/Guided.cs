@@ -895,17 +895,103 @@ namespace Hollowtide.UI.Newcomer
             return best;
         }
 
+        // FTT-418 (rules 150): does this kind have one entry tile and one exit tile in these rules, and how well its exit at this rotation faces the
+        // fire (the cosine of the turn from the way out to the way to the fire; 0 for a kind with sides). Read from the row and the rules, no offset typed.
+        bool Ported(string kind)
+        {
+            var k = KindOf(kind);
+            return k != null && Hollowtide.Core.World.PortedFor(k, sim.World.Rules) && k.OutSides > 0 && (k.OutSides & (k.OutSides - 1)) == 0;
+        }
+
+        BuildingKind KindOf(string kind)
+        {
+            var all = sim.World.Tables.Buildings;
+            for (int i = 0; i < all.Count; i++) if (all[i].Name == kind) return all[i];
+            return null;
+        }
+
+        // FTT-418 (rules 150): a belt stands on this building's entry or exit tile when it is put here at this turn. The tiles are one past the
+        // building's ends along its way through (half its depth from the middle), read from the row, no offset typed.
+        bool PortsCovered(string kind, int rotation, Vec2 at)
+        {
+            if (!Ported(kind)) return false;
+            var k = KindOf(kind);
+            int bits = Sides.Rotate(k.OutSides, rotation), side = 0;
+            while (side < 3 && (bits & (1 << side)) == 0) side++;
+            var way = side == 0 ? new Vec2(0, 1) : side == 1 ? new Vec2(1, 0) : side == 2 ? new Vec2(0, -1) : new Vec2(-1, 0);
+            float reach = (k.Depth > 0f ? k.Depth : k.Size) * 0.5f + 0.5f;
+            var bs = sim.State.Belts;
+            for (int i = 0; i < bs.High; i++)
+            {
+                if (!bs.IsAlive(i)) continue;
+                var bp = bs.Get(i).Pos;
+                foreach (float sign in new[] { 1f, -1f })
+                {
+                    float tx = at.x + way.x * reach * sign, ty = at.y + way.y * reach * sign;
+                    if (Math.Abs(bp.x - tx) < 0.6f && Math.Abs(bp.y - ty) < 0.6f) return true;
+                }
+            }
+            return false;
+        }
+
+        float ExitFacing(string kind, int rotation, Vec2 at)
+        {
+            if (!Ported(kind)) return 0f;
+            var k = KindOf(kind);
+            int bits = Sides.Rotate(k.OutSides, rotation), side = 0;
+            while (side < 3 && (bits & (1 << side)) == 0) side++;
+            var way = side == 0 ? new Vec2(0, 1) : side == 1 ? new Vec2(1, 0) : side == 2 ? new Vec2(0, -1) : new Vec2(-1, 0);
+            // The entry (straight across from the exit) faces what feeds it: the nearest belt tile already carrying the first input (a junction
+            // goes there), else the maker of it; the exit then leans toward the fire. No source known: the exit toward the fire.
+            var fire = sim.State.Hearthfire.Pos;
+            bool haveSource = false; Vec2 src = at; float bestD = float.MaxValue;
+            foreach (var r in Recipes(kind))
+                foreach (var input in r.ins.Keys)
+                {
+                    var bs = sim.State.Belts;
+                    for (int i = 0; i < bs.High; i++)
+                    {
+                        if (!bs.IsAlive(i)) continue;
+                        var bp = bs.Get(i);
+                        if (bp.Bridge || !TileCarries(bp.Pos, input)) continue;
+                        float d = (bp.Pos.x - at.x) * (bp.Pos.x - at.x) + (bp.Pos.y - at.y) * (bp.Pos.y - at.y);
+                        if (d < bestD) { bestD = d; src = bp.Pos; haveSource = true; }
+                    }
+                    if (!haveSource)
+                    {
+                        string mk = MakerOf(input);
+                        var makers = mk == null ? null : Of(mk);
+                        if (makers != null && makers.Count > 0) { src = PosOf(makers[makers.Count - 1]); haveSource = true; }
+                    }
+                    if (haveSource) break;
+                }
+            float sx = src.x - at.x, sy = src.y - at.y, sl = (float)Math.Sqrt(sx * sx + sy * sy);
+            float fx = fire.x - at.x, fy = fire.y - at.y, fl = (float)Math.Sqrt(fx * fx + fy * fy);
+            float toFire = fl < 0.01f ? 0f : (way.x * fx + way.y * fy) / fl;
+            float toSource = !haveSource || sl < 0.01f ? 0f : (way.x * sx + way.y * sy) / sl;
+            return haveSource ? -toSource + 0.25f * toFire : toFire;
+        }
+
         bool FreeSpot(string kind, Vec2 hint, out Vec2 at, out int rot, out string why, bool nearest = false)
         {
             var ok = new List<(Vec2 p, int rot, int inReach, int needed)>();
             for (int dx = -6; dx <= 6; dx++)
                 for (int dy = -6; dy <= 6; dy++)
+                {
+                    var p = new Vec2(hint.x + dx, hint.y + dy);
+                    int best = -1; float bestFace = float.MinValue;
                     foreach (int r in new[] { 0, 90, 180, 270 })
                     {
-                        var p = new Vec2(hint.x + dx, hint.y + dy);
                         var c = sim.Check(new PlaceBuilding(kind, p, r));
-                        if (c.Ok) { ok.Add((p, r, c.InReach, c.Needed)); break; }
+                        if (!c.Ok) continue;
+                        if (PortsCovered(kind, r, p)) continue;   // FTT-418: its entry or exit tile is under a belt already: a belt there could never be laid
+                        // FTT-418 (rules 150): a one entry, one exit building gives only on its out side, so the player turns it the way a person
+                        // does, the exit toward the fire; a building with sides keeps the first rotation that fits (face stays 0).
+                        float face = ExitFacing(kind, r, p);
+                        if (best < 0 || face > bestFace) { best = r; bestFace = face; ok.RemoveAll(o => o.p.x == p.x && o.p.y == p.y); ok.Add((p, r, c.InReach, c.Needed)); }
+                        if (!Ported(kind)) break;
                     }
+                }
             at = hint; rot = 0; why = null;
             if (ok.Count == 0) return false;
             var enough = ok.Where(o => o.needed <= 0 || o.inReach >= o.needed).ToList();

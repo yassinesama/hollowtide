@@ -9,8 +9,11 @@ trap 'rm -f "$IDX"' EXIT
 export GIT_INDEX_FILE="$IDX"
 git -C "$ROOT" read-tree HEAD
 line() { for i in $(seq 1 "$1"); do echo "        // a line of a made-up rules file, $i"; done; }
-blob() { { echo "namespace Hollowtide.Sim { public sealed partial class World {"; line "$1"; echo "} }"; } | git -C "$ROOT" hash-object -w --stdin; }
+blob() { { echo "#nullable enable"; echo "namespace Hollowtide.Sim { public sealed partial class World {"; line "$1"; echo "} }"; } | git -C "$ROOT" hash-object -w --stdin; }
 gate() { python3 -I "$ROOT/docs/tools/architecture/health.py" --quick; }
+# 28 Nov (FTT-458): a new rules file must be in the part map, so the made-up files are listed there; only the size is on trial here.
+map=$(bash "$ROOT/docs/tools/architecture/parts_list_in_map.sh" towers sim/Core/World.SizeProof.cs sim/Core/World.SizeProof.Part.cs)
+git -C "$ROOT" update-index --add --cacheinfo 100644,"$map",docs/design/rules-parts.json
 
 git -C "$ROOT" update-index --add --cacheinfo 100644,"$(blob 697)",sim/Core/World.SizeProof.cs
 echo "== one file of 700 lines (expect refused, B18a rises):"

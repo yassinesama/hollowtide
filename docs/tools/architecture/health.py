@@ -11,6 +11,7 @@ What counts as wrong:
   ROSE     a structure count went up (a new kind name typed in code, a new copy of a block, a harder function). Counts only go down.
   THING    a monster, building, unit or item lacks something things.schema.json asks of it (an icon, a value, a look, its cast row).
   FACTS    the record of special cases, models, icons, poses and sounds changed without being written again on purpose.
+  PARTS    a new rules file is not in docs/design/rules-parts.json (the line names the part it most likely belongs to).
   TESTS    a safety net test failed (--full).
   COVER    the share of rules code lines the tests run went down (--full).
   LOCK     the build lock let a run that asked again go before runs already waiting (--full).
@@ -380,6 +381,47 @@ def stale_names(old_words, current, texts):
     return found
 
 
+PARTS_MAP = "docs/design/rules-parts.json"
+
+
+def rules_parts():
+    """28 Nov (FTT-458): the rules are cut into parts (FTT-432) so workers on different parts never wait on each other; the map only
+    helps while it is true. A commit that adds a rules file (a .cs under sim/ or sim-tests/, or test data under sim-tests/fixtures)
+    must list it in the staged docs/design/rules-parts.json, in a part or in shared. Build files (.csproj, .props) are left out."""
+    added = subprocess.run(["git", "-C", ROOT, "diff", "--cached", "--name-only", "--diff-filter=AR", "--", "sim", "sim-tests"],
+                           capture_output=True, text=True).stdout.split()
+    added = [f for f in added if f.endswith(".cs") or f.startswith("sim-tests/fixtures/")]
+    if not added:
+        return [], "no new rules file"
+    r = subprocess.run(["git", "-C", ROOT, "show", ":" + PARTS_MAP], capture_output=True, text=True)
+    if r.returncode != 0:
+        return [f"PARTS  {PARTS_MAP} is missing, so the new rules files cannot be placed"], "part map missing"
+    found = unlisted(added, json.loads(r.stdout))
+    return found, ("new rules files in the part map" if not found else f"{len(found)} rules files not in the part map")
+
+
+def unlisted(added, parts_map):
+    """The lines of rules_parts(): every added file the map does not list, with the part it most likely belongs to. A file's word is
+    the first word after its class (World.Towers.cs: Towers) or, with no dot, its first word (TowerAimTests.cs: Tower); the part that
+    already holds the most files with that word is named. Tested by rules_parts_test.py."""
+    def word(path):
+        name = os.path.basename(path).rsplit(".", 1)[0]
+        bits = name.split(".")
+        return (re.findall(r"[A-Z][a-z0-9]*|[a-z0-9]+", bits[1] if len(bits) > 1 else name) or [name])[0].lower()
+    shared = parts_map.get("shared", {})
+    listed = {f for p in parts_map.get("parts", []) for f in p.get("files", [])} | set(shared.get("files", []))
+    folders = [d for d in shared.get("test_data", []) if d.endswith("/")]
+    found = []
+    for f in added:
+        if f in listed or f in shared.get("test_data", []) or any(f.startswith(d) for d in folders):
+            continue
+        votes = {p["id"]: sum(word(g) == word(f) for g in p.get("files", [])) for p in parts_map.get("parts", [])}
+        best = max(votes, key=votes.get) if votes and max(votes.values()) > 0 else None
+        where = f"add it to the part \"{best}\"" if best else "no part fits: ask the lead which part"
+        found.append(f"PARTS  {f} is not in {PARTS_MAP}: {where} (or to shared, through the lead)")
+    return found
+
+
 def ceilings_only_fall():
     """23 Nov (core 940950c7): a session committed docs/architecture-target-counts.json whole from its stale working copy, and B1n's
     ceiling went from 0 back to 17 with nobody asking. A commit may lower a ceiling or add a new count, never raise one."""
@@ -399,7 +441,7 @@ def ceilings_only_fall():
 def main():
     problems, notes = [], []
     if "--quick" in sys.argv:   # the commit gate: two seconds, only the counts that must not rise
-        steps = [lambda: structure(tools="lizard", of_index=True), lambda: things(of_index=True), lambda: data_model(of_index=True), renamed, lambda: facts(of_index=True), ceilings_only_fall]
+        steps = [lambda: structure(tools="lizard", of_index=True), lambda: things(of_index=True), lambda: data_model(of_index=True), renamed, lambda: facts(of_index=True), ceilings_only_fall, rules_parts]
     else:
         full = "--full" in sys.argv
         steps = [(lambda: structure(of_head=True)) if full else structure, (lambda: things(of_head=True)) if full else things,

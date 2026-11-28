@@ -15,6 +15,8 @@
 
 - Belt jumps checked by the rules in under a second (FTT-437, session feed-the-towers-core2, his words "no teleport, disappearing"). sim-tests/View/BeltStepTests.cs builds beltwatch's busy abbey base through the rules' commands and watches every belt item of the rules' picture for 6000 ticks: no step over 0.6 m in a tick, an item's "one tick ago" place is where an item was, and items appear or vanish only beside a building. Red with the picture's new items placed too far back (1009 jumps), green without (largest step 0.13 m). The beltwatch scene can now keep a short stretch for what only the drawing knows (FTT-438).
 
+- Fixed: the player's Remove command now takes a stake trap down and gives back its cost for the charges left (FTT-453, session feed-the-towers-map, found by FTT-440). One line in DoRemove (Sim.Orders.cs) and one in PlaceOf (World.Sites.cs, so a trap out of the build circle refuses like a far wall). The new test TrapRulesTests.The_players_remove_command_takes_a_stake_trap_down_and_gives_back_what_it_cost was seen red without the fix and green with it. Gotcha: 25 other rules tests (arrow loading, ballista scenes, gather machines, fishing machines, night ten) are red on the last commit without this change; the full list is in the FTT-453 card note.
+
 **Next**
 - FTT-435: the heavy tests left on (save generations, filming, slope refuse) on smaller games; tools/headless may gain from the same memory cleaner.
 

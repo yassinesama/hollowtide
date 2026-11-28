@@ -913,8 +913,10 @@
           "icon": "Buildings/belt_junction",
           "text": "One belt, two places: a {belt_junction} on the volley's belt, then a belt to the {ballista_mast}.",
           "pass": {
-            "trigger": "junctionSplit",
-            "kind": "belt_junction"
+            "trigger": "towerHolding",
+            "kind": "ballista_mast",
+            "item": "wood",
+            "count": 1
           },
           "demo": "belt",
           "look": "belt_junction",

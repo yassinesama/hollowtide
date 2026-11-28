@@ -38,9 +38,9 @@ namespace Hollowtide.Core
             var foot = FootHalf(b);
             int best = -1;
             float bestD = float.MaxValue;
-            for (int s = 0; s < Nodes.High; s++)
+            foreach (int s in LiveNodes())
             {
-                if (s == b.NodeSlot || !Nodes.IsAlive(s)) continue;
+                if (s == b.NodeSlot) continue;
                 ref readonly Node n = ref Nodes.items[s];
                 if (n.Kind < 0 || !k.Works(n.Kind) || n.OccupiedBy != 0 || n.Remaining < 1f || !Reaches(k, b.Pos, foot, n.Pos)) continue;
                 float d = Vec2.DistSq(n.Pos, b.Pos);

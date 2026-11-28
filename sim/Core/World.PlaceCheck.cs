@@ -79,9 +79,8 @@ namespace Hollowtide.Core
         /// <summary>CheckBuilding: the node an extractor placed on it would work (nodeSlot). False when another building already works it.</summary>
         bool NodeUnder(BuildingKind k, Vec2 pos, ref int nodeSlot)
         {
-            for (int s = 0; s < Nodes.High; s++)
+            foreach (int s in LiveNodes())
             {
-                if (!Nodes.IsAlive(s)) continue;
                 ref readonly Node n = ref Nodes.items[s];
                 if (n.Kind < 0) continue;
                 if (k.Role == BuildingRole.Extractor && k.Works(n.Kind) && InNodeCircle(n.Pos, n.Radius, pos))
@@ -200,9 +199,8 @@ namespace Hollowtide.Core
         {
             int? best = null;
             item = null;
-            for (int s = 0; s < Nodes.High; s++)
+            foreach (int s in LiveNodes())
             {
-                if (!Nodes.IsAlive(s)) continue;
                 ref readonly Node n = ref Nodes.items[s];
                 if (n.Kind < 0 || !k.Works(n.Kind) || n.Remaining < 1f || ItemOpen(n.Item) || n.Item >= Tables.ItemLevel.Length) continue;
                 float reach = k.WorkRadius + n.Radius;
@@ -232,11 +230,10 @@ namespace Hollowtide.Core
             }
             int best = -1;
             float bestD = float.MaxValue;
-            for (int s = 0; s < Nodes.High; s++)
+            foreach (int s in LiveNodes())
             {
-                if (!Nodes.IsAlive(s)) continue;
                 ref readonly Node n = ref Nodes.items[s];
-                if (n.Kind != nodeKind || n.Remaining < 1f || !ItemOpen(n.Item)) continue;
+                if (!LeftAndOpen(n, nodeKind)) continue;
                 // A tree under the footprint is cleared when the camp goes down; a rock seam under a drill is what it works.
                 if (Blocks(n.Kind) && Math.Abs(n.Pos.x - pos.x) <= half && Math.Abs(n.Pos.y - pos.y) <= half) continue;
                 // In reach when the circle touches the node's own edge, as drawn: a big rock counts once any of it is inside the ring.

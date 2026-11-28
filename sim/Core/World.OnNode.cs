@@ -30,9 +30,8 @@ namespace Hollowtide.Core
             nodeSlot = -1;
             bool held = false;
             float best = float.MaxValue;
-            for (int s = 0; s < Nodes.High; s++)
+            foreach (int s in LiveNodes())
             {
-                if (!Nodes.IsAlive(s)) continue;
                 ref readonly Node n = ref Nodes.items[s];
                 if (n.Kind < 0 || !k.Works(n.Kind) || !Reaches(k, pos, foot, n.Pos)) continue;   // FTT-408: on top, or within its reach beside it
                 if (n.OccupiedBy != 0 && !Lifted(n.OccupiedBy)) { held = true; BlockedAt = n.Pos; continue; }
@@ -52,13 +51,7 @@ namespace Hollowtide.Core
             var h = FootHalf(b);
             int nk = Nodes.items[nodeSlot].Kind;
             Nodes.items[nodeSlot].OccupiedBy = b.Id;
-            if (!Blocks(nk)) return;
-            for (int s = 0; s < Nodes.High; s++)
-                if (s != nodeSlot && Nodes.IsAlive(s) && Nodes.items[s].Kind == nk && Math.Abs(Nodes.items[s].Pos.x - b.Pos.x) <= h.x && Math.Abs(Nodes.items[s].Pos.y - b.Pos.y) <= h.y)
-                {
-                    clearedNodes.Add((Nodes.items[s].Id, Nodes.items[s].Item, Nodes.items[s].Pos));
-                    Nodes.slots.Free(s);
-                }
+            if (Blocks(nk)) ClearNodesUnder(nk, b.Pos, h, nodeSlot);
         }
 
         /// <summary>
@@ -74,9 +67,9 @@ namespace Hollowtide.Core
             int kind = old.Kind, best = -1;
             var spot = old.Pos;
             float bestD = k.PullRadius * k.PullRadius + 1e-4f;
-            for (int s = 0; s < Nodes.High; s++)
+            foreach (int s in LiveNodes())
             {
-                if (s == b.NodeSlot || !Nodes.IsAlive(s)) continue;
+                if (s == b.NodeSlot) continue;
                 ref readonly Node n = ref Nodes.items[s];
                 if (n.Kind != kind || n.OccupiedBy != 0 || n.MaxAmount <= 0 || n.Remaining < n.MaxAmount) continue;
                 float d = Vec2.DistSq(n.Pos, b.Pos);

@@ -45,11 +45,10 @@ namespace Hollowtide.Core
         {
             int best = -1;
             float bestD = float.MaxValue;
-            for (int s = 0; s < Nodes.High; s++)
+            foreach (int s in LiveNodes())
             {
-                if (!Nodes.IsAlive(s)) continue;
                 ref readonly Node n = ref Nodes.items[s];
-                if (n.Kind != nodeKind || n.Remaining < 1f || !ItemOpen(n.Item)) continue;
+                if (!LeftAndOpen(n, nodeKind)) continue;
                 float d = Vec2.DistSq(n.Pos, pos), reach = radius + n.Radius;
                 if (d > reach * reach || d >= bestD || MinesOn(s) >= Tables.MinesPerDeposit) continue;
                 bestD = d; best = s;

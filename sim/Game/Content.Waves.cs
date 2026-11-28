@@ -56,6 +56,19 @@ namespace Hollowtide.Game
             return w.Nights[0];
         }
 
+        /// <summary>FTT-411: the rows of a byRift block in order, each with its rift's name and its enemy kind; an enemy not in this build is skipped or refused as ReadNights says.</summary>
+        static IEnumerable<(string rift, JObject row, int enemy)> RiftRows(JObject byRift, Tables t, JObject enemies, string where)
+        {
+            foreach (var rp in byRift.Properties())
+                if (rp.Value is JArray rows)
+                    foreach (JObject e in rows)
+                    {
+                        int ek = t.FindEnemy(J.S(e, "enemy"));
+                        if (ek < 0) { if (enemies?[J.S(e, "enemy")] == null) throw new ContentException($"{where} names unknown enemy {J.S(e, "enemy")}"); continue; }
+                        yield return (rp.Name, e, ek);
+                    }
+        }
+
         /// <summary>The night rows of one waves block. An enemy of a later ring is skipped when enemies knows it; with no enemies list every name must be in this build.</summary>
         static void ReadNights(JObject wv, Tables t, JObject enemies, WavesConfig into, string where)
         {
@@ -68,26 +81,12 @@ namespace Hollowtide.Game
                     {
                         if (n["perRift"] != null || n["total"] != null) throw new ContentException($"{where} night {nw.Night}: byRift, perRift or total, only one");
                         nw.ByRift = new List<(string, WaveEntry)>();
-                        foreach (var rp in br.Properties())
-                            if (rp.Value is JArray rows)
-                                foreach (JObject e in rows)
-                                {
-                                    int ek = t.FindEnemy(J.S(e, "enemy"));
-                                    if (ek < 0) { if (enemies?[J.S(e, "enemy")] == null) throw new ContentException($"{where} names unknown enemy {J.S(e, "enemy")}"); continue; }
-                                    nw.ByRift.Add((rp.Name, WaveRow(t, e, ek, where)));
-                                }
+                        foreach (var (rift, e, ek) in RiftRows(br, t, enemies, where)) nw.ByRift.Add((rift, WaveRow(t, e, ek, where)));
                     }
                     if (n["day"] is JObject day && day["byRift"] is JObject dbr)
                     {
                         nw.Day = new List<(string, WaveEntry)>();
-                        foreach (var rp in dbr.Properties())
-                            if (rp.Value is JArray rows)
-                                foreach (JObject e in rows)
-                                {
-                                    int ek = t.FindEnemy(J.S(e, "enemy"));
-                                    if (ek < 0) { if (enemies?[J.S(e, "enemy")] == null) throw new ContentException($"{where} names unknown enemy {J.S(e, "enemy")}"); continue; }
-                                    { var dr = WaveRow(t, e, ek, where); dr.EverySeconds = J.F(e, "everySeconds", 0); nw.Day.Add((rp.Name, dr)); }
-                                }
+                        foreach (var (rift, e, ek) in RiftRows(dbr, t, enemies, where)) { var dr = WaveRow(t, e, ek, where); dr.EverySeconds = J.F(e, "everySeconds", 0); nw.Day.Add((rift, dr)); }
                     }
                     if (n["bosses"] is JArray bosses)
                     {

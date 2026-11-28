@@ -42,13 +42,7 @@ namespace Hollowtide.Core
                 int nk = Nodes.items[nodeSlot].Kind;
                 Buildings.items[slot].NodeKind = nk;
                 var h = FootHalf(kind, rotation);
-                if (Blocks(nk))
-                    for (int s = 0; s < Nodes.High; s++)
-                        if (Nodes.IsAlive(s) && Nodes.items[s].Kind == nk && Math.Abs(Nodes.items[s].Pos.x - pos.x) <= h.x && Math.Abs(Nodes.items[s].Pos.y - pos.y) <= h.y)
-                        {
-                            clearedNodes.Add((Nodes.items[s].Id, Nodes.items[s].Item, Nodes.items[s].Pos));
-                            Nodes.slots.Free(s);
-                        }
+                if (Blocks(nk)) ClearNodesUnder(nk, pos, h, -1);
             }
             else if (nodeSlot >= 0) { Nodes.items[nodeSlot].OccupiedBy = id; if (OnNodeNow(k)) HoldNodeUnder(slot, nodeSlot); }
             StructureChanged(); FillBeltRuinsUnder(Buildings.items[slot]);   // rules 142: it takes the belt ruins' place under it

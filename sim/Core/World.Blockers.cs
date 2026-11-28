@@ -106,9 +106,8 @@ namespace Hollowtide.Core
         /// <summary>Every standing tree and every other node holding one of blockerCells, once each (an extractor of workerKind stands on what it works).</summary>
         void NodesOn(int workerKind, List<Blocker> into)
         {
-            for (int s = 0; s < Nodes.High; s++)
+            foreach (int s in LiveNodes())
             {
-                if (!Nodes.IsAlive(s)) continue;
                 ref readonly Node n = ref Nodes.items[s];
                 if (n.Kind < 0 || (Blocks(n.Kind) && n.Remaining < 1f)) continue;   // a stump holds no tile
                 if (workerKind >= 0 && Tables.Buildings[workerKind].Works(n.Kind)) continue;

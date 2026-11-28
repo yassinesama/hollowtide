@@ -25,14 +25,34 @@ namespace Hollowtide.World
 
         public static void StepWatch(Vector2 centre, float radius)
         {
-            stepOn = true; stepCentre = centre; stepRadius = radius; StepJumps = 0; StepSeen = 0; StepMax = 0f; StepWhere = ""; stepNow.Clear(); stepPrev.Clear(); stepNowTag.Clear(); stepPrevTag.Clear(); stepLogged = 0; stepFrame = -1;
+            stepOn = true; stepCentre = centre; stepRadius = radius; StepJumps = 0; StepSeen = 0; StepMax = 0f; StepWhere = ""; stepNow.Clear(); stepPrev.Clear(); stepNowTag.Clear(); stepPrevTag.Clear(); stepLogged = 0; JerkJumps = 0; JerkSeen = 0; JerkWhere = ""; tracks.Clear(); stepFrame = -1;
         }
         public static void StepStop() { stepOn = false; }
         public static bool StepIsOn => stepOn;
 
-        public static void StepNote(Vector3 p, string tag = "piece")
+        // FTT-405 (his order: measure the error, not the step): a machine piece is the same object frame to frame, so its place is predicted from its own last move (where it was plus how far it went the frame before)
+        // and a pop is the distance from that place, 0.25 m at any speed (a ride at game speed x3 moves 0.4 m a frame and is no error). PlantMachine moves one machine piece by that many metres once, to prove the check.
+        public const float JerkLimit = 0.25f;
+        public static float PlantMachine; public static int JerkJumps, JerkSeen; public static string JerkWhere = "";
+        struct Track { public Vector3 Pos, Vel; public int Frame; }
+        static readonly Dictionary<object, Track> tracks = new Dictionary<object, Track>();
+        static void Jerk(Vector3 p, string tag, object id)
+        {
+            if (PlantMachine > 0f && InStepRegion(p)) { p += new Vector3(PlantMachine, 0f, 0f); PlantMachine = 0f; }
+            if (tracks.TryGetValue(id, out var t) && t.Frame == Time.frameCount - 1 && InStepRegion(p))
+            {
+                JerkSeen++;
+                float err = (p - (t.Pos + t.Vel)).magnitude;
+                if (err >= JerkLimit) { JerkJumps++; JerkWhere = $"{tag} at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}) is {err:0.00} m from where its own last move put it"; if (stepLogged++ < 30) Debug.Log("jerk: " + JerkWhere + $", frame {Time.frameCount}"); }
+                tracks[id] = new Track { Pos = p, Vel = p - t.Pos, Frame = Time.frameCount };
+            }
+            else tracks[id] = new Track { Pos = p, Vel = Vector3.zero, Frame = Time.frameCount };
+        }
+
+        public static void StepNote(Vector3 p, string tag = "piece", object id = null)
         {
             if (!stepOn) return;
+            if (id != null) Jerk(p, tag, id);
             if (Time.frameCount != stepFrame) StepRoll();
             if (PlantJump > 0f && InStepRegion(p) && !tag.StartsWith("choreo")) { p += new Vector3(PlantJump, 0f, PlantJump); PlantJump = 0f; }   // along both ground axes: whichever way the belt runs, the piece lands off its line, clear of the next piece 0.75 m on (build 5: a half metre along it landed 0.09 m from a neighbour) }
             if (InStepRegion(p) && !tag.StartsWith("choreo")) StepSeen++;

@@ -91,7 +91,7 @@ namespace Hollowtide.World
 
         static void Set(Transform t, Vector3 at, Quaternion turn, float size)
         {
-            if (size > 0.02f) StepNote(at, "machine " + t.name);
+            if (size > 0.02f) StepNote(at, "machine " + t.name, t);
             t.SetPositionAndRotation(at, turn);
             bool show = size > 0.02f;
             if (t.gameObject.activeSelf != show) t.gameObject.SetActive(show);

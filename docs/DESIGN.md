@@ -1954,4 +1954,4 @@ His words: "forget the fish for now, you can turn it off from the choice of buil
 - Tests come before training: a rules test or proof run waiting for the build lock goes ahead of the bot's next learner chunk (his words: "prioritise tests over training").
 
 ### 28 Nov: laptop web only (his call)
-His words: "Forget about iPhone game. Only make sure works for laptop. And optimised for web playing." The phone check, touch mode and home screen app leave the web build; a laptop Chrome check takes the phone check's place; the web build is measured and tuned for laptop play.
+His words: "Forget about iPhone game. Only make sure works for laptop. And optimised for web playing." Later he added: "no need to remove the iPhone part, just turn it off. We might want it working on phone too later." So the phone check, touch mode and home screen app stay in the code, switched off; a laptop Chrome check takes the phone check's place; the web build is measured and tuned for laptop play.

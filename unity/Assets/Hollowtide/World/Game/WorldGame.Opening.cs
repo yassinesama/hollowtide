@@ -27,6 +27,16 @@ namespace Hollowtide.World
             OpeningPlayed = true;
         }
 
+        // Shows the player a spot of the map (sim x, y): the camera glides there, rests, and glides back to the hero (28 Nov,
+        // FTT-474; the tutorial asks it once per step that points at a place). Its lengths are the look table's "showPlace" block.
+        public void ShowPlace(float x, float y)
+        {
+            var block = LookTable.Section("showPlace");
+            float seconds = LookTable.F(block, "seconds", 1.2f);
+            if (rig == null || seconds <= 0f) return;
+            rig.ShowPlace(ToGround(x, y), seconds, LookTable.F(block, "holdSeconds", 1f));
+        }
+
         static Vector3 ToGround(float x, float y) => WorldKit.ToWorld(x, y, 0f);
     }
 }

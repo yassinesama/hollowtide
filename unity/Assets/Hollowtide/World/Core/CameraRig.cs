@@ -116,14 +116,43 @@ namespace Hollowtide.World
         // The opening glide (26 Nov, FTT-270): rests on `from` for `hold` seconds, then slides to what `to` says now over `seconds`,
         // easing in and out, ending at `endDistance`. Any key, click or touch skips it to the end. Nothing else moves the camera
         // meanwhile. `startDistance` is how far the camera stands at the start.
+        // A glide is one or more legs played in turn; a skip lands where the last leg ends.
+        struct GlideLeg { public Vector3? From; public System.Func<Vector3> To; public float Seconds, Hold; public float? StartDistance, EndDistance; }
+        readonly Queue<GlideLeg> nextLegs = new Queue<GlideLeg>();
         bool gliding; float glideT, glideSeconds, glideHold, glideStartDistance, glideEndDistance; Vector3 glideFrom; System.Func<Vector3> glideTo;
         public bool Gliding => gliding;
-        public void SkipGlide() { if (gliding) glideT = glideHold + glideSeconds; }   // what any key or click does; the proof scene asks for it too
-        public void Glide(Vector3 from, System.Func<Vector3> to, float seconds, float hold, float startDistance, float endDistance)
+        public void SkipGlide()   // what any key or click does; the proof scene asks for it too
         {
-            gliding = true; glideT = 0f; glideSeconds = Mathf.Max(0.1f, seconds); glideHold = Mathf.Max(0f, hold);
-            glideFrom = from; glideTo = to; glideStartDistance = startDistance; glideEndDistance = endDistance;
-            startJumped = true; Focus = from; Distance = target = startDistance;
+            if (!gliding) return;
+            GlideLeg last = default; bool more = false;
+            while (nextLegs.Count > 0) { last = nextLegs.Dequeue(); more = true; }
+            if (more) { glideTo = last.To; if (last.EndDistance.HasValue) glideEndDistance = last.EndDistance.Value; }
+            glideT = glideHold + glideSeconds;
+        }
+        public void Glide(Vector3 from, System.Func<Vector3> to, float seconds, float hold, float startDistance, float endDistance)
+            => StartLeg(new GlideLeg { From = from, To = to, Seconds = seconds, Hold = hold, StartDistance = startDistance, EndDistance = endDistance });
+
+        // Shows the player a place (28 Nov, FTT-474, the tutorial's step target): glides from where the camera is to `place` over
+        // `seconds`, rests there `hold` seconds, glides back to the hero (or to where it was, with no hero). The zoom stays the
+        // player's. Waits its turn behind a glide already playing (the opening). Any key, click or touch skips to the hero.
+        public void ShowPlace(Vector3 place, float seconds, float hold)
+        {
+            var before = Focus;
+            System.Func<Vector3> back = () => HeroFocus != null ? HeroFocus() : before;
+            var out_ = new GlideLeg { To = () => place, Seconds = seconds };
+            var home = new GlideLeg { From = place, To = back, Seconds = seconds, Hold = hold };
+            if (gliding) { nextLegs.Enqueue(out_); nextLegs.Enqueue(home); return; }
+            nextLegs.Enqueue(home);
+            StartLeg(out_);
+        }
+
+        // A leg with no From starts where the camera is; with no distances it keeps the zoom the player had.
+        void StartLeg(GlideLeg leg)
+        {
+            gliding = true; glideT = 0f; glideSeconds = Mathf.Max(0.1f, leg.Seconds); glideHold = Mathf.Max(0f, leg.Hold);
+            glideFrom = leg.From ?? Focus; glideTo = leg.To;
+            glideStartDistance = leg.StartDistance ?? target; glideEndDistance = leg.EndDistance ?? glideStartDistance;
+            startJumped = true; Focus = glideFrom; Distance = target = glideStartDistance;
             Place();
         }
         // True while it holds the camera this frame.
@@ -137,7 +166,11 @@ namespace Hollowtide.World
             Focus = Vector3.Lerp(glideFrom, end, e);
             Distance = target = Mathf.Lerp(glideStartDistance, glideEndDistance, e);
             Place();
-            if (k >= 1f) { gliding = false; Focus = end; Place(); }
+            if (k >= 1f)
+            {
+                gliding = false; Focus = end; Place();
+                if (nextLegs.Count > 0) StartLeg(nextLegs.Dequeue());
+            }
             return true;
         }
 

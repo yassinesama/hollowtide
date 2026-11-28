@@ -827,6 +827,15 @@ def t_bad_big_file_lines():
     return len(bad), bad[:6]
 
 
+def t_parade_registry():
+    """Proof scene registrations that are badly formed, twice, or missing a window word (FTT-461): unity/tools/parade_registry.py check,
+    run on the files of the commit being measured (the script reads the folder it sits in)."""
+    import subprocess
+    out = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "unity", "tools", "parade_registry.py"), "check"], capture_output=True, text=True).stdout
+    problems = [l for l in out.splitlines() if l and not l.startswith("parade registry:")]
+    return len(problems), problems[:6]
+
+
 def t_code_name_shown_to_player():
     """The code name "Hollowtide" typed as a text the player reads (menu title, loading screen, corner stamp, content words).
     The game is "Feed the Towers": the title comes from ONE field in content. Folder, namespace and shader names are exempt."""
@@ -896,6 +905,7 @@ TARGETS = [
     ("B18a", "Hand written files over their max size (a new one is refused; code 500 lines, Python 600, tables 40 KB)", t_files_over_max, 0, "after"),
     ("B18b", "Lines (KB for tables) past the max in files held at their size (warns until 2 Dec, then refused)", t_size_over_max, 0, "grow"),
     ("B18c", "Big file exceptions with no reason or no day he agreed (docs/tools/architecture/big-files.json)", t_bad_big_file_lines, 0, "jam"),
+    ("B20", "Proof scene registrations badly formed or registered twice (unity/tools/parade_registry.py check; docs/why/ParadeRegistry.md)", t_parade_registry, 0, "jam"),
 ]
 
 

@@ -6,6 +6,8 @@
 # shell whose command line only mentions the name does not count.
 # 28 Nov (shift-audit): when his game was open, it must then stay closed for GAME_SETTLE seconds (60) before this returns, so a
 # restart of his game is not taken for the end of his session. Our own proof app in unity/build/mac-side is never his game.
+# 28 Nov evening (his order: runs go on while he plays): the switch in tools/beside_his_game.sh on, nothing waits for his game.
+if bash "$(cd "$(dirname "$0")" && pwd)/beside_his_game.sh"; then exit 0; fi
 max="${1:-3600}"
 settle="${GAME_SETTLE:-60}"
 games() { ps -Ao pid=,comm= | awk '$2 ~ /Hollowtide(UI)?\.app\/Contents\/MacOS\/Hollowtide(UI)?$/ && $2 !~ /\/unity\/build\/mac-side\//'; }

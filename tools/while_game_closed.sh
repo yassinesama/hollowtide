@@ -8,6 +8,8 @@
 # 2 s in, on the app it had just started. (A proof run checks for his game itself: put only wait_game_closed.sh in front of it.)
 here="$(cd "$(dirname "$0")" && pwd)"
 # GAME_WAIT_MAX: how long to wait for his game to close before giving up (default an hour; the push passes its own quiet limit).
+# 28 Nov evening (his order: runs go on while he plays): the switch in tools/beside_his_game.sh on, the command runs unwatched.
+if bash "$here/beside_his_game.sh"; then exec "$@"; fi
 bash "$here/wait_game_closed.sh" "${GAME_WAIT_MAX:-3600}" || exit 1
 games() { ps -Ao pid=,comm= | awk '$2 ~ /Hollowtide(UI)?\.app\/Contents\/MacOS\/Hollowtide(UI)?$/ && $2 !~ /\/unity\/build\/mac-side\//'; }
 set -m                      # the command gets its own process group, so one kill stops it and its children (dotnet's test host)

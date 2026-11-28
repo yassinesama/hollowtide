@@ -110,6 +110,7 @@ namespace Hollowtide.World
                     {
                         int shown = PileArrowsShown(FeelHooks.PileOf(kind));
                         if (shown == 0) continue;
+                        if (tubs >= FrontTubs.Length) break;   // FTT-463: four spots on the front edge; with more kinds of arrow in the pile than spots (the gallery map has a pile of every kind) the fifth one indexed past them, every frame
                         var front = FrontTubs[tubs++];
                         Tub(BundleOf(kind), at + new Vector3(front.x * half, 0f, front.y * half), shown);
                     }

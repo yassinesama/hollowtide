@@ -51,7 +51,9 @@ if [ -z "$HOLLOWTIDE_HEALTH_OVERRIDE" ]; then
   if ! out=$(python3 -I "$root/docs/tools/architecture/health.py" --quick 2>&1); then
     echo "Refused by the health gate:" >&2
     echo "$out" >&2
-    echo "A count went up. Put the new case into the shared mechanism, or see: make health-why" >&2
+    # 28 Nov: this line said "A count went up" whatever was wrong, and world read a FACTS refusal as a count (the "not yet" note
+    # lists goals not reached, never a refusal). Each problem line starts with its word; this only says how to read them.
+    echo "The refusals are the lines starting ROSE, THING, MODEL, RENAME, FACTS or CEILING above; the \"not yet\" note is not one. ROSE: put the new case into the shared mechanism. FACTS on a commit by path: bash docs/tools/architecture/facts_of_index.sh <your paths>. Details: make health-why" >&2
     exit 1
   fi
 fi

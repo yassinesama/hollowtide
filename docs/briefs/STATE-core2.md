@@ -80,3 +80,10 @@ A second rules worker (sim/, sim-tests/) beside feed-the-towers-core. Same rules
 - FilmTests' 112 s test runs from 33 s to 145 s of that run, not to the end; the class ends at 167 s with its other tests. FTT-434 should look at the whole class, not only that test.
 - Bot tests show one 5 s run alone in the machine log; their stamp logs (44 s) stay the ruler for them.
 - A commit of tools/ (sim area) and Makefile, docs/, retired/, CHANGELOG.md (design area) must be two commits.
+
+## Landed 28 Nov: FTT-434, rules suite 174 s to 58 s (no rules change)
+- The cause was the memory cleaner, not one long test: twelve test threads on the workstation cleaner made the object heavy tests 5 to 8 times slower than alone. sim-tests csproj ServerGarbageCollection=true cut the work of a run from 1780 s to about 500 s. Memory of the test program about the same (6.3 GB). Quick JIT off made it worse (256 s).
+- His six longest tests are off: [OffFact]/[OffTheory] in sim-tests/Off.cs skip them in every run whatever the filter; make sim-test-off (HT_TESTS_OFF=1, --filter Suite=Off) runs them.
+- Classes start longest first (sim-tests/LongestFirst.cs) from sim-tests/fixtures/class-times.txt; refresh: make sim-test, then make test-times CLASS_TIMES=1 (reads tmp/test-history/last/sim-test.trx, kept by FTT-449's recorder).
+- The Makefile often holds other sessions' hunks: commit only mine through a private index (scratchpad commit_mine.sh: read-tree HEAD, a hand made blob, commit, git reset the path).
+- tools/headless (the bot tests) may gain the same from the server cleaner: not tried.

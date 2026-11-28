@@ -38,12 +38,15 @@ namespace Hollowtide.World
         static readonly Dictionary<object, Track> tracks = new Dictionary<object, Track>();
         static void Jerk(Vector3 p, string tag, object id)
         {
-            if (PlantMachine > 0f && InStepRegion(p)) { p += new Vector3(PlantMachine, 0f, 0f); PlantMachine = 0f; }
-            if (tracks.TryGetValue(id, out var t) && t.Frame == Time.frameCount - 1 && InStepRegion(p))
+            bool had = tracks.TryGetValue(id, out var t) && t.Frame == Time.frameCount - 1;
+            bool riding = had && t.Vel.sqrMagnitude > 4e-4f;   // a piece that was moving: one that starts from rest or stops moves a whole frame's step in one go, which is no pop
+            if (PlantMachine > 0f && riding && InStepRegion(p)) { p += new Vector3(PlantMachine, 0f, 0f); PlantMachine = 0f; }
+            if (had && InStepRegion(p))
             {
-                JerkSeen++;
+                bool still = (p - t.Pos).sqrMagnitude < 4e-4f;
+                if (riding && !still) JerkSeen++;
                 float err = (p - (t.Pos + t.Vel)).magnitude;
-                if (err >= JerkLimit) { JerkJumps++; JerkWhere = $"{tag} at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}) is {err:0.00} m from where its own last move put it"; if (stepLogged++ < 30) Debug.Log("jerk: " + JerkWhere + $", frame {Time.frameCount}"); }
+                if (riding && !still && err >= JerkLimit) { JerkJumps++; JerkWhere = $"{tag} at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}) is {err:0.00} m from where its own last move put it"; if (stepLogged++ < 30) Debug.Log("jerk: " + JerkWhere + $", frame {Time.frameCount}"); }
                 tracks[id] = new Track { Pos = p, Vel = p - t.Pos, Frame = Time.frameCount };
             }
             else tracks[id] = new Track { Pos = p, Vel = Vector3.zero, Frame = Time.frameCount };

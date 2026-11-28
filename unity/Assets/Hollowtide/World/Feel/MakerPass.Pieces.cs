@@ -231,6 +231,7 @@ namespace Hollowtide.World
         {
             if (!makers.TryGetValue(building, out var m) || !m.InView) return;
             if (m.HandWrapped > 0) m.HandWrapped--;   // one thing through its wait has left
+            if (!m.HasKeep) { m.HandKeep = new Vector2(at.x, at.z); m.HasKeep = true; }   // FTT-405: a maker that came into view with its thing already through the hold never saw the tile; the belt item's tile is it from now on (a gatherer's tile never moves)
             Piece go = null, any = null;
             foreach (var p in m.Pieces)
             {

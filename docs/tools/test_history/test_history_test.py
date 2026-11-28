@@ -14,6 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TMP = tempfile.mkdtemp(prefix="test-history-")
 os.environ["TEST_HISTORY_DB"] = os.path.join(TMP, "h.sqlite")
 os.environ["TEST_WHO"] = "scratch-session"
+os.environ["TEST_HISTORY_LAST"] = os.path.join(TMP, "last")
 sys.path.insert(0, HERE)
 import readers  # noqa: E402
 import record  # noqa: E402
@@ -71,6 +72,7 @@ def red_scratch_test_shows_in_failed():
     assert "the scratch wanted 2" in out and "more lines" not in out, out
     assert f"on {commit}" in out and "scratch-session" in out, out
     assert "A_slow_green_test" not in out and "A_skipped_test" not in out, out
+    assert os.path.exists(os.path.join(TMP, "last", "sim-test.trx")), "the newest results file is kept for make test-times"
 
 
 def never_failed_is_sorted_by_cost():

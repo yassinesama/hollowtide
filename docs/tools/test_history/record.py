@@ -1,7 +1,8 @@
 """FTT-449: the recorder. Every test runner calls it once at its end (from its make target, never from a test).
 
   record.py dir                                 a fresh folder for one run's results file (tmp/test-history/runs/...)
-  record.py trx <folder or file> --family <f>   records every results file there, then removes the folder's copies
+  record.py trx <folder or file> --family <f>   records every results file there, keeps the newest as
+                                                tmp/test-history/last/<make target>.trx, removes the run folder
   record.py bots <log> --family <f>             records the bot tests' ok and FAIL lines
   record.py sweep [--quiet]                     records what the runs outside make left behind: the proof scenes' logs
                                                 (unity/Logs/parade), the commit gate's test logs (tmp/*-test-stamps), and any
@@ -12,6 +13,7 @@ Never fails the run it records: a reading error prints one line and exits 0.
 """
 import glob
 import os
+import re
 import shutil
 import sys
 from datetime import datetime
@@ -21,6 +23,7 @@ import readers  # noqa: E402
 import store  # noqa: E402
 
 RUNS = os.path.join(store.ROOT, "tmp", "test-history", "runs")
+LAST = os.environ.get("TEST_HISTORY_LAST", os.path.join(store.ROOT, "tmp", "test-history", "last"))   # the newest results file of each family (make test-times reads it)
 PARADE = os.path.join(store.ROOT, "unity", "Logs", "parade")
 GATE = {"bots": ("commit gate: bot tests", readers.bots), "ui": ("commit gate: screen tests", readers.console),
         "sim": ("commit gate: rules tests", readers.console)}
@@ -59,8 +62,21 @@ def record_trx(target, family):
     else:
         say(f"{n} results of {family} added ({bad} failed), {before} before, {store.count(db)} now; {ctx['commit_id']}"
             f" {ctx['dirty']}, {ctx['who']}")
+    if files:
+        keep_last(max(files, key=os.path.getmtime), family)
     if os.path.isdir(target) and os.path.abspath(target).startswith(RUNS):
         shutil.rmtree(target, ignore_errors=True)
+
+
+def last_name(family):
+    """tmp/test-history/last/<the make target>.trx ("rules tests (make sim-test)" gives sim-test.trx)."""
+    m = re.search(r"make ([\w-]+)", family)
+    return os.path.join(LAST, (m.group(1) if m else re.sub(r"[^a-z0-9]+", "-", family.lower()).strip("-")) + ".trx")
+
+
+def keep_last(path, family):
+    os.makedirs(LAST, exist_ok=True)
+    shutil.copyfile(path, last_name(family))
 
 
 def record_bots(path, family):
@@ -90,7 +106,7 @@ def sweep(quiet=False):
             take(family, read, path, "commit gate")
     trx = glob.glob(os.path.join(store.ROOT, "tmp", "**", "*.trx"), recursive=True) + \
         glob.glob(os.path.join(store.ROOT, "sim-tests", "TestResults", "**", "*.trx"), recursive=True)
-    for path in sorted(p for p in trx if not os.path.abspath(p).startswith(RUNS)):
+    for path in sorted(p for p in trx if not os.path.abspath(p).startswith((RUNS, LAST))):
         take("rules tests, a results file found", readers.trx, path, "")
     if done:
         say(", ".join(f"{n} {f}" for f, n in done.items()) + f" read from logs; {before} before, {store.count(db)} now", quiet)

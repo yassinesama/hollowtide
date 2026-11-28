@@ -112,6 +112,13 @@ def belt_lines(pre):
     return [b["points"] if isinstance(b, dict) else b for b in (pre or {}).get("belts", [])]
 
 
+def sides_of(row, key):
+    """A refiner's "in" or "out" sides as a list: one side word ("north", the one-line refiners of FTT-396) or a list of them, the two
+    forms the rules read (sim/Game/Content.Buildings.cs SideBits). None when the row has none."""
+    got = row.get(key)
+    return [got] if isinstance(got, str) else got
+
+
 def load(folder, name):
     with open(os.path.join(folder, name)) as f:
         return json.load(f)
@@ -689,7 +696,7 @@ def check_prebuilt_belts(m, mname, errors, buildings=None):
             if b is None:
                 continue
             way = (sign(near[0] - end[0]), sign(near[1] - end[1]))   # the side the belt crosses: toward its next corner
-            allowed = {turned(names[s], b.get("rotation", 0)) for s in buildings[b["kind"]].get(key, [])}
+            allowed = {turned(names[s], b.get("rotation", 0)) for s in sides_of(buildings[b["kind"]], key) or []}
             if way not in allowed:
                 errors.append(f"{mname}: prebuilt belt {line[0]} to {line[-1]} meets the {b['kind']} at {b['pos']} on a side that is not one of its \"{key}\" sides")
     for line in belt_lines(pre):
@@ -1718,7 +1725,7 @@ def check_view(folder, label, walk_maps):
             if key in b and b.get("kind") != "refiner":
                 errors.append(f"{bname}: only a refiner has \"{key}\" sides")
             if b.get("kind") == "refiner":
-                got = b.get(key)
+                got = sides_of(b, key)
                 if not isinstance(got, list) or not got or any(x not in sides for x in got):
                     errors.append(f"{bname}: a refiner needs \"{key}\", a list of sides from {sides}")
         if b.get("kind") == "refiner" and isinstance(b.get("in"), list) and isinstance(b.get("out"), list) and set(b["in"]) & set(b["out"]):

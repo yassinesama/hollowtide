@@ -68,7 +68,7 @@ namespace Hollowtide.World
                 ("mine", k => k != null && k.Contains("iron"), "forge"),
                 ("fishery", k => k == "pond", null),
             };
-            int slot = 0;
+            int slot = 0; var ids = new Dictionary<string, int>();
             foreach (var step in plan)
             {
                 var spots = new List<Vector2>();
@@ -82,16 +82,18 @@ namespace Hollowtide.World
                 }
                 Debug.Log($"parade {scene}: {step.gatherer} on {spots.Count} candidate nodes: id {g}");
                 if (g < 0) continue;
-                built.Add(step.gatherer);
+                built.Add(step.gatherer); ids[step.gatherer] = g;
                 if (step.refiner == null) { yield return LinkBelt(g, store, step.gatherer + " to storehouse", lines); continue; }
                 int r = -1; Vector2 rat = default;
                 var between = Vector2.Lerp(gat, sat, 0.5f) + new Vector2(slot++ % 2 == 0 ? -6f : 6f, 0f);
                 yield return StandNear(step.refiner, between, (i, p) => { r = i; rat = p; });
                 if (r < 0) { yield return LinkBelt(g, store, step.gatherer + " to storehouse", lines); continue; }
-                built.Add(step.refiner);
+                built.Add(step.refiner); ids[step.refiner] = r;
                 yield return LinkBelt(g, r, step.gatherer + " to " + step.refiner, lines);
                 yield return LinkBelt(r, store, step.refiner + " to storehouse", lines);
             }
+            // FTT-372 (rules 154): wood sent into the forge, which cannot take it, rides straight through to the forge's exit (core2's RefinerPassTests layout: a thing the refiner cannot take on its entry belt).
+            if (ids.TryGetValue("lumber_camp", out int camp) && ids.TryGetValue("forge", out int forge)) yield return LinkBelt(camp, forge, "wood into the forge (it cannot take it)", lines);
             // One of every belt piece, on the middle of a different belt where there are enough, else on a second tile of the same one (a refused piece is logged, the scene goes on).
             var pieces = new[] { "belt_junction", "belt_merge", "belt_gate", "belt_filter", "belt_overflow", "belt_elevator" };
             for (int i = 0; i < pieces.Length && lines.Count > 0; i++)
@@ -114,6 +116,8 @@ namespace Hollowtide.World
             string dir = ShotDir("beltwatch");
             yield return FishingPrepare();
             var built = new List<string>();
+            int passedSeen = 0; System.Action<int, string, Vector3> passed = (b, item, at) => passedSeen++;
+            FeelHooks.BeltItemPassed += passed;
             yield return BuildBusyBase(built);
             Check("the base stands with a gatherer, a refiner and a belt piece", built.Contains("lumber_camp") || built.Contains("mine"), string.Join(", ", built));
             Send(new SetSpeed { speed = 3 }, "game speed x3");
@@ -175,6 +179,8 @@ namespace Hollowtide.World
             }
             Send(new SetSpeed { speed = 1 }, "normal speed");
             MakerPass.StepRate = 0f;
+            FeelHooks.BeltItemPassed -= passed;
+            Check("a thing a refiner cannot take rode straight through it (wood into the forge, rules 154)", passedSeen > 0, $"{passedSeen} pass-through arrivals");
             Check("the rules step test is armed: it fires on a planted 1 m step, stays quiet on a 0.2 m one, and looked at items", RulesJumped(1f, 0f) && !RulesJumped(0.2f, 0f) && simLooked > 1000, $"{simLooked} item looks");
             Check("the rules themselves never move a belt item more than 0.6 m in a tick", simSteps == 0, $"{simSteps} rules steps (the jumps are then in the drawing)");
             Check("no belt item the rules hold is left out of the drawing (no hide spot ever holds one back)", hiddenFrames == 0, $"{hiddenFrames} frames with a hidden item, up to {worstHidden:0} at once");

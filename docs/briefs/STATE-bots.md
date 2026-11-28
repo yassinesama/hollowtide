@@ -1,3 +1,18 @@
+# feed-the-towers-bots: state, 28 Nov (FTT-397 open)
+
+## 28 Nov: FTT-397 bot-layout-onnode, where it stands
+
+- Committed: 2e53b266, the rules bot (sim/Game/Bot.cs) puts the first map's camps and mines on their node (OnNodeAt); BehaviourTests ring-zero test unpinned, red 4 then green 5.
+- Not committed (tools/headless, the bots gate needs every bot test green): on 23ff7662 with these files every bot test is green except 4 that wait for core2's FTT-423 (a one-port refiner jams when two inputs share its belt): iron-chain-to-the-pile, arrows-through-the-storehouse, iron-arrows-reach-a-tower, workshop-arrows-not-into-the-fire. When FTT-423 lands: rerun; the arrow maker plan (PlanBot.Arrows.cs) may still need the junction join the forge got.
+- What changed in the planner bot, all from the rows:
+  - PlanBot.Foot.cs: OnNode, OnNodeSpots (on the node, then beside it within the row's nodeReachTiles, never across a corner), OnPort and EntryTile (rules 150: a one-port refiner takes at one tile, counted as the rules count doors).
+  - Camps: TreeCells offers every spot of OnNodeSpots; Joinable now tries its trial belt from each real tile of the camp's side (it started off the tile row and let boxed-in camps through: abbey-more-towers).
+  - Chains: InBelt 5 tiles between the extractor and its refiner; a second input's belt ends beside its middle tile and a junction goes there after the pieces (Chain.Feeds); TurnedRound also sees the plan's own buildings that give toward a leg's end.
+  - Mines on wide rocks stand on the rock; small rocks as before.
+- Tests: scenes with prebuilt camps or mines get a node under them (Scene.UnderGatherers), real maps put the camp on the nearest tree (OnTree), refiners stand one belt wide from their row (RefinerUnder, RefinerExit), Scene.TreeAmount (default 40). New: layout on-node-spots-the-rules-take, economy forge-fed-through-one-junction, need:planks a-sawmill-of-another-size covers ports. Rewritten with the lead's yes: stone-chain-one-mine-is-enough (FTT-376: one mine feeds a mason), waits-for-a-mine removes the only mine; thrifty-tower's ox case accepts the volley when the fallback names the ballista (the thrifty rule: half the hungriest tower).
+- Lessons: run the tests on HEAD plus my files only (scratchpad bots_on_head.sh; NOHOLD=1 and REF=<commit> options), the shared tree holds other sessions' half work; the frozen sim-tests content has no new row words, so a pin to older rules may test nothing.
+
+
 # feed-the-towers-bots: state, 27 Nov (after FTT-336)
 
 ## 27 Nov: bots-tests-red (FTT-336), four red tests green

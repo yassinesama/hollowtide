@@ -13,6 +13,8 @@ namespace Hollowtide.UI.Check
     {
         const int North = 0, East = 1, South = 2, West = 3;
         static Vec2 T(int x, int y) => ForkGhostSimTests.T(x, y);
+        // The forge lies east to west on tiles -32 and -31 of row 1: one tile wide, two long, so its middle is the corner between them.
+        static Vec2 ForgeAt() => new Vec2(-31f * GameContent.TileSize, 1.5f * GameContent.TileSize);
         static Vec2 Foot(int x, int y, int n) => ForkGhostSimTests.Foot(x, y, n);
         static List<Vec2> L(params Vec2[] p) => new List<Vec2>(p);
 
@@ -93,7 +95,7 @@ namespace Hollowtide.UI.Check
         public void Beside_a_giving_side_it_leaves_the_building()
         {
             var sim = ForkGhostSimTests.Rich();
-            Assert.True(sim.Apply(new PlaceBuilding("forge", Foot(-33, 0, 3), 270)).Ok);   // 3 by 3, its east column at x -31; turned 270 so its front (out) faces east
+            Assert.True(sim.Apply(new PlaceBuilding("forge", ForgeAt(), 270)).Ok);   // one tile wide, two along (since FTT-396), on tiles -32 and -31; turned 270 so its front (out) faces east at x -31
             Assert.Equal(East, Click(sim, T(-30, 1), North));
         }
 
@@ -212,7 +214,7 @@ namespace Hollowtide.UI.Check
             Assert.False(r.EndsBesideBelt);
         }
 
-        // A drag from the middle of a 3 by 3 forge: the ghost's line starts on its east edge tile, and
+        // A drag from inside the forge (two tiles long, FTT-396): the ghost's line starts on its east edge tile, and
         // the sim lays the same belt from the trimmed line as from the raw one.
         [Theory]
         [InlineData(false)]
@@ -222,9 +224,9 @@ namespace Hollowtide.UI.Check
             Hollowtide.Game.Sim Forge()
             {
                 var s = ForkGhostSimTests.Rich();
-                // tiles -33..-31, 0..2, middle (-32, 1). A maker gives only at its front and takes only at its
+                // tiles -32..-31, row 1. A maker gives only at its front and takes only at its
                 // back: out of it faces east at 270, into it (backwards) faces east at 90.
-                Assert.True(s.Apply(new PlaceBuilding("forge", Foot(-33, 0, 3), backwards ? 90 : 270)).Ok);
+                Assert.True(s.Apply(new PlaceBuilding("forge", ForgeAt(), backwards ? 90 : 270)).Ok);
                 return s;
             }
             var sim = Forge();
@@ -260,7 +262,7 @@ namespace Hollowtide.UI.Check
         {
             var sim = ForkGhostSimTests.Rich();
             var a = T(-31, 1); var b = T(-26, 1);
-            if (fromForge) Assert.True(sim.Apply(new PlaceBuilding("forge", Foot(-33, 0, 3), 270)).Ok);        // a is its east edge tile, its front (out) side
+            if (fromForge) Assert.True(sim.Apply(new PlaceBuilding("forge", ForgeAt(), 270)).Ok);        // a is its east edge tile, its front (out) side
             if (toTower) Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", Foot(-26, 1, 2), 0)).Ok);   // b is its west edge tile
             int before = BeltTiles(sim);
             Assert.Equal(expected, TilePlan.NewTiles(5f, fromForge, toTower));

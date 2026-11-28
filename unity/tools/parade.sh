@@ -45,6 +45,7 @@ film            maps/test-flat-arena   -      -      -
 filmclick       maps/test-flat-arena   -      -      -
 filmshape       maps/test-flat-arena   -      -      -
 beltwatch       maps/abbey             proof  -      400
+elevator        maps/abbey             proof  -      400
 filmvideo       maps/test-flat-arena   video  -      -
 record          maps/test-flat-arena   -      -      300
 screen          maps/test-flat-arena   small  front  -

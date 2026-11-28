@@ -426,7 +426,7 @@ namespace Hollowtide.World
                         belts.HighlightIds.Clear();   // 26 Nov, FTT-221: the selected belt's run, lit by the belts' own pass
                         var litBelts = SelectedBeltIds?.Invoke();
                         if (litBelts != null) foreach (int litId in litBelts) belts.HighlightIds.Add(litId);
-                        belts.Show(cur, a, view2); break;
+                        belts.Show(cur, a, view2); ShowElevators(cur, a); break;
                     }
                 case 25: crowd.Show(prev, cur, a, view2); break;
                 case 26: if (bossLook != null) { bossLook.WallsFrom = cur; bossLook.WallNames = runner.Sim.WallNames; }   // the flame crash on stone (rules 35)
@@ -734,7 +734,7 @@ namespace Hollowtide.World
             // The typed catalog of the content just read (sim/Game/Catalog.cs): this file parses no content. Null only when the rules refuse the content.
             Hollowtide.Game.Catalog cat = null;
             try { cat = ContentSource.Read(content); } catch (System.Exception e) { Debug.LogWarning("world: the content catalog was not read: " + e.Message); }
-            if (cat != null) belts.Speed = cat.Tables.Belt.Speed;
+            if (cat != null) { belts.Speed = cat.Tables.Belt.Speed; beltSpacing = cat.Tables.Belt.Spacing; }
             belts.ItemNames = sim.ItemNames;
             foreach (var name in sim.ItemNames)
             {

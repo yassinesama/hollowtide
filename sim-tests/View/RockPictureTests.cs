@@ -30,7 +30,7 @@ namespace Hollowtide.Sim.Tests.View
                 ["peakMinDepthBlocks"] = 2, ["peakMaxDepthBlocks"] = 8, ["peakTallPerWide"] = 0.75, ["peakTall"] = 0.9, ["peakTallPerDepth"] = 0.15, ["peakTallSpread"] = 0.3,
             };
             string file = Path.Combine(Fixtures.ContentDir, "maps", "abbey.json");
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(file), GameContent.Build(c), 1, new SimOptions { IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(file), GameContent.Build(c), 1, TestGame.Options());
             var view = new Hollowtide.Bridge.MapView();
             Hollowtide.View.MapFill.Fill(view, sim, MapData.FromFile(file), File.ReadAllText(file));
             var g = sim.World.Grid;

@@ -23,7 +23,7 @@ namespace Hollowtide.Sim.Tests.View
         {
             string file = Path.Combine(Fixtures.ContentDir, "maps", "abbey.json");
             var map = MapData.FromFile(file);
-            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.RealContent()), 1, new SimOptions { IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.RealContent()), 1, TestGame.Options());
             var view = new MapView();
             MapFill.Fill(view, sim, map, File.ReadAllText(file));
             int hook = map.Plateaus.FindIndex(p => p.Name == "hook_plateau");

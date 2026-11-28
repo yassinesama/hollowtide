@@ -23,7 +23,7 @@ namespace Hollowtide.Sim.Tests.View
             var map = MapData.FromFile(file);
             int named = map.Nodes.Count(n => n.Tree != null), pines = map.Nodes.Count(n => n.Tree == "pine");
             Assert.True(pines > 0, "the map names pines (the test proves nothing otherwise)");
-            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content()), 1, new SimOptions { IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content()), 1, TestGame.Options());
             var view = new Hollowtide.Bridge.MapView();
             Hollowtide.View.MapFill.Fill(view, sim, MapData.FromFile(file), System.IO.File.ReadAllText(file));
             int drawnPines = view.Nodes.Count(n => n.Tree == "pine"), drawnNamed = view.Nodes.Count(n => n.Tree != null);

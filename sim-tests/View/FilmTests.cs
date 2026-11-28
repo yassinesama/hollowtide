@@ -25,7 +25,7 @@ namespace Hollowtide.Sim.Tests.View
             files = new Dictionary<string, string>();
             foreach (var f in Directory.GetFiles(Fixtures.ContentDir, "*.json")) files[Path.GetFileName(f)] = File.ReadAllText(f);
             files["maps/valley.json"] = File.ReadAllText(mapFile);
-            return Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), seed, new SimOptions { CrowdSpacingScale = 1f });
+            return Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), seed, TestGame.Options(so => so.CrowdSpacingScale = 1f));
         }
 
         /// <summary>Plays the newcomer bot for this many ticks, filming every second tick when a path is given; returns the final hash and the images written.</summary>

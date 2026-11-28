@@ -27,7 +27,7 @@ namespace Hollowtide.Sim.Tests.View
                 new JObject { ["name"] = "Plank", ["price"] = new JObject { ["wood"] = 1 }, ["storeMax"] = 100 },
                 new JObject { ["name"] = "Stone", ["price"] = new JObject { ["wood"] = 1 }, ["storeMax"] = 150 },
                 new JObject { ["name"] = "Iron", ["price"] = new JObject { ["wood"] = 1 }, ["storeMax"] = 250 });
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("wood", 50)).Ok);

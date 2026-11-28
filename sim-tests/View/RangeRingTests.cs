@@ -13,7 +13,7 @@ namespace Hollowtide.Sim.Tests.View
         [Fact]
         public void The_rings_read_the_sims_own_ranges()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             sim.Apply(new DebugWaveMultiplier(0));
             sim.Apply(new DebugGive("wood", 500));
             var t = sim.Content.Tables;

@@ -20,7 +20,7 @@ namespace Hollowtide.Sim.Tests.View
         [Fact]
         public void The_picture_holds_the_live_cards_and_a_film_image_keeps_them()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true, StartLevel = 5 });
+            var sim = G.New(o: TestGame.Options(so => so.StartLevel = 5));
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block", "iron" }) sim.Apply(new DebugGive(item, 9000));
             var h = sim.State.Hearthfire.Pos;

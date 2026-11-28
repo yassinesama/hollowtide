@@ -53,6 +53,11 @@ namespace Hollowtide.Sim.Tests.Game
             var wanted = map.Prebuilt.Buildings.GroupBy(b => b.kind).ToDictionary(g => g.Key, g => g.Count());
             foreach (var kv in wanted) output.WriteLine($"{kv.Key}: wanted {kv.Value}, stands {(stood.TryGetValue(kv.Key, out int have) ? have : 0)}");
             foreach (var kv in wanted) Assert.True(stood.TryGetValue(kv.Key, out int got) && got >= kv.Value, $"{kv.Key}: wanted {kv.Value}, stands {(stood.TryGetValue(kv.Key, out int g2) ? g2 : 0)}");
+            // The four that are not buildings on flat ground (FTT-419): a trap row, and a belt that bridges, climbs a cliff, crosses a pond.
+            var beltKinds = sim.State.BeltTiles.Select(t => t.Kind).Distinct().ToList();
+            output.WriteLine($"belt tile kinds: {string.Join(", ", beltKinds)}; trap strips: {sim.State.Traps.Count}");
+            foreach (var bk in new[] { "belt_bridge", "belt_elevator", "belt_water" }) Assert.Contains(bk, beltKinds);
+            Assert.True(sim.State.Traps.Count > 0, "no stake trap stands on the gallery");
             output.WriteLine($"the pile gained {gained} items in a minute");
             Assert.True(gained > 100, $"the pile gained only {gained} items in a minute: the belts do not deliver");
         }

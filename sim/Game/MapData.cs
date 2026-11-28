@@ -43,6 +43,10 @@ namespace Hollowtide.Game
         [SaveAdded(26)] public Dictionary<int, bool> Paused;
         /// <summary>FTT-123: by index in Buildings, how many steps of its ladder it stands on ("steps", plank included). Null when none is given.</summary>
         [SaveAdded(33)] public Dictionary<int, int> Steps;
+        /// <summary>FTT-419 ("traps": [{"kind", "from", "to"}] in prebuilt): stake traps laid at the start, one row each, as PlaceTrap lays them. Null when none.</summary>
+        [SaveAdded(53)] public List<(string kind, Vec2 from, Vec2 to)> Traps;
+        /// <summary>FTT-419: by index in Belts, the lines that are water belts ("belts": [{"points": [...], "kind": "belt_water"}]); the others are plain belts. Null when none.</summary>
+        [SaveAdded(53)] public HashSet<int> WaterBelts;
     }
 
     /// <summary>Monsters that never stop, replacing the nightly waves: so many a minute, drawn from a weighted mix.</summary>
@@ -358,9 +362,11 @@ namespace Hollowtide.Game
                 {
                     var pts = new List<Vec2>();
                     var arr = line is JObject lo ? lo["points"] as JArray : line as JArray;
+                    if (line is JObject wo && J.S(wo, "kind") == "belt_water") (p.WaterBelts ??= new HashSet<int>()).Add(p.Belts.Count);
                     if (arr != null) foreach (var pt in arr) pts.Add(V(pt));
                     p.Belts.Add(pts);
                 }
+            if (pb["traps"] is JArray ts) { p.Traps = new List<(string, Vec2, Vec2)>(); foreach (JObject tr in ts) p.Traps.Add((J.S(tr, "kind"), V(tr["from"]), V(tr["to"]))); }
             if (pb["walls"] is JArray ws) foreach (JObject w in ws) p.Walls.Add((V(w["from"]), V(w["to"]), J.S(w, "kind"), J.F(w, "hp", 0f)));
             if (pb["units"] is JArray us) { p.Units = new List<(string, Vec2)>(); foreach (JObject u in us) p.Units.Add((J.S(u, "kind"), V(u["pos"]))); }
             return p;

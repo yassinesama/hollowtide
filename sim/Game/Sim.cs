@@ -1347,14 +1347,16 @@ namespace Hollowtide.Game
             {
                 var pts = new List<Vec2>();
                 foreach (var q in p.Belts[i]) pts.Add(SnapTile(q));
-                string why = World.CheckBelt(pts, out _);
+                string why = World.CheckBelt(pts, out _, p.WaterBelts != null && p.WaterBelts.Contains(i));
                 if (why != null)
                 {
                     string where = pts.Count == 0 ? "" : why == "no_output" ? ", " + NearestSocketNote(pts[0], false, "starts") : ", " + NearestSocketNote(pts[pts.Count - 1], true, "ends");
                     bad.Add($"prebuilt belts[{i}] from {(pts.Count > 0 ? pts[0].ToString() : "nowhere")} to {(pts.Count > 0 ? pts[pts.Count - 1].ToString() : "nowhere")}: {why}{where}");
                     continue;
                 }
+                World.LayingWater = p.WaterBelts != null && p.WaterBelts.Contains(i);
                 World.AddBelt(pts);
+                World.LayingWater = false;
             }
             if (bad.Count > 0) throw new ContentException(string.Join("; ", bad));
             if (p.Units != null)
@@ -1382,6 +1384,13 @@ namespace Hollowtide.Game
                     if (hp > 0) World.SetWallHealth(id, hp);
                 }
             }
+            if (p.Traps != null)
+                for (int i = 0; i < p.Traps.Count; i++)
+                {
+                    var (kind, from, to) = p.Traps[i];
+                    var r = DoPlaceTrap(new PlaceTrap(kind, from, to), true);   // FTT-419: the same laying the player's drag does, paid from the start pile
+                    if (!r.Ok) throw new ContentException($"prebuilt traps[{i}] {kind} from {from} to {to}: {r.Reason}");
+                }
         }
 
         const float WardenInFront = 1.6f; // clear of the portal's plane

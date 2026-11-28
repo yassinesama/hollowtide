@@ -27,7 +27,7 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (var name in new[] { "mine", "lumber_camp" })
             {
                 c.Buildings[name]!["onNode"] = true;
-                if (reach > 0) c.Buildings[name]!["nodeReachTiles"] = reach;
+                if (reach > 0) c.Buildings[name]!["nodeReachTiles"] = reach; else ((JObject)c.Buildings[name]!).Remove("nodeReachTiles");   // the live rows have the word
             }
             return c;
         }

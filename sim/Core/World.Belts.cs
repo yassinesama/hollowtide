@@ -26,14 +26,14 @@ namespace Hollowtide.Core
                             }
                             if ((Tick + s) % SimTime.TicksPerSecond == 0) PullNode(ref b, k, events); if (b.NodeSlot < 0) { b.Stall = StallReason.NodeEmpty; break; }   // FTT-371: a bare node pulls the next one onto its spot
                             ref Node n = ref Nodes.items[b.NodeSlot];
-                            b.Stall = n.Remaining < 1f ? StallReason.NodeEmpty : b.OutTotal >= k.OutputCap ? StallReason.OutputFull : StallReason.None;
+                            b.Stall = n.Remaining < 1f ? StallReason.NodeEmpty : CountedOut(b) >= k.OutputCap ? StallReason.OutputFull : StallReason.None;
                             // Waiting with its item: the next one starts from nothing once that one leaves (a full cycle, its usual spacing).
                             if (b.Stall == StallReason.OutputFull) { b.ExtractCarry = 0; b.Progress = 0; }
                             if (b.Stall == StallReason.None && b.Paused && b.ExtractCarry <= 0f) { b.Stall = StallReason.Paused; b.Progress = 0; } // paused: no new item; one under way finishes
                             if (b.Stall != StallReason.None) break;
                             b.ExtractCarry += dt * GatherSpeed(b, k) * n.Purity / Math.Max(0.01f, n.SecondsPerItem > 0 ? n.SecondsPerItem : k.SecondsPerItem);
                             b.Progress = b.ExtractCarry;
-                            while (b.ExtractCarry >= 1f && n.Remaining >= 1f && b.OutTotal < k.OutputCap)
+                            while (b.ExtractCarry >= 1f && n.Remaining >= 1f && CountedOut(b) < k.OutputCap)
                             {
                                 b.ExtractCarry -= 1f;
                                 if (!Unlimited(n.Kind)) n.Remaining -= 1f;   // 14 Nov: a deposit never runs out
@@ -85,7 +85,7 @@ namespace Hollowtide.Core
                 if (b.Paused) { b.Stall = StallReason.Paused; return; }
                 int it = FirstStocked(b.Stock);
                 if (it < 0) { b.Stall = StallReason.NoInput; return; }
-                if (b.OutTotal >= k.OutputCap) { b.Stall = StallReason.OutputFull; return; }
+                if (CountedOut(b) >= k.OutputCap) { b.Stall = StallReason.OutputFull; return; }
                 b.Stall = StallReason.None;
                 b.Stock[it]--; b.StockTotal--; b.Out[it]++; b.OutTotal++;
                 CountRate(ref b, 1, it, 1); CountRate(ref b, 0, it, 1);
@@ -107,7 +107,7 @@ namespace Hollowtide.Core
                     if (!ok) continue;
                     if (rec.UnitKind >= 0 && (OrdinaryUnitCount >= UnitCap || Units.slots.IsFull)) { capped = true; continue; }
                     // 10 Nov: a recipe whose output would not fit is not started, so no input is used for something that cannot come out.
-                    if (rec.UnitKind < 0 && b.OutTotal + OutCountOf(rec) > k.OutputCap) { outFull = true; continue; }
+                    if (rec.UnitKind < 0 && CountedOut(b) + OutCountOf(rec) > k.OutputCap) { outFull = true; continue; }
                     if (pick < 0 || (turns && b.RecipeStartedAt[r] < b.RecipeStartedAt[pick])) pick = r;
                     if (!turns) break;
                 }

@@ -1964,3 +1964,6 @@ Found by the guided start (FTT-450): with the fast quarry (FTT-376) the stone be
 
 ### 28 Nov: releases push main by themselves (his call)
 His words: "automatic pushes are fine, do it." A release that is all green (FTT-452) moves main and pushes it to GitHub with no further ask. Only main, only after all green, never a force push. Pushes outside a release still wait for his word.
+
+### 28 Nov: night 9 necromancer at 12000 life (his call)
+The calculator showed towers alone lose night 9 at 12000 and hold only from 9900 down. Asked with both numbers, he chose 12000: night 9 stays a boss night where the hero must help (FTT-400).

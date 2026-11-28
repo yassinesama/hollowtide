@@ -178,4 +178,4 @@ Later, after 1 Dec: several scenes in one app start (way G, about 1 minute per s
 - L8: a saved make ui-check output: "Passed: 712 ... Duration: 1 s".
 - L9: one make sim-test with a results file (--logger trx), 28 Nov, the lead's yes.
 
-The two reading scripts (lock_runs.py, lock_waits.py) and the results file reader (trx_classes.py) are in this session's scratch folder; card step 1 below makes them one make target so the numbers can be measured again after each step.
+The two reading scripts and the results file reader are now one make target (FTT-433): make test-times FROM=2026-11-27T15:51 TO=2026-11-28T12:27 TRX=<file.trx> measures the numbers again after each step (code in tools/test_times/).

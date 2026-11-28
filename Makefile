@@ -531,6 +531,11 @@ tidy:
 	@python3 -I docs/tools/tidy_check.py
 	@echo file:///Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/flow.html
 
+# FTT-433: the ruler for every test speed step (docs/design/test-speed.md). Reads logs only, takes no lock, runs nothing.
+# Window: the last 24 h, or FROM=2026-11-27T15:51 TO=2026-11-28T12:27; TRX=<file.trx> adds one rules run's tail and longest tests.
+test-times:
+	@python3 -I tools/test_times/main.py $(if $(FROM),--from $(FROM),) $(if $(TO),--to $(TO),) $(if $(TRX),--trx $(TRX),)
+
 # The details behind a short health report: every count with its top files.
 health-why:
 	@python3 -I docs/tools/architecture/target_suite.py --tools --why

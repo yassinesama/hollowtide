@@ -1,3 +1,12 @@
+## 2026-11-28
+
+**Shipped**
+- make test-times, the ruler for every test speed step (FTT-433, session feed-the-towers-core2, his order "make the tests much faster"). It reads only logs we already keep and takes no lock: the machine recorder logs give each family of runs in the build lock (runs, median of the runs that ran alone, time in the window, share of the lock), the saved with-lock.sh outputs give the waits behind each family, unity/Logs/parade gives each proof scene's last run, and TRX=<file.trx> adds one rules run's length, work, slow tail and longest tests. FROM= and TO= pick the window (the last 24 h by default). On the report's window (27 Nov 15:51 to 28 Nov 12:27) it gives the report's numbers: make sim-test median 213 s, lock held 6.9 h, test run 174 s with a 57 s tail. Code in tools/test_times/; the old tools/test-times.py is in retired/old-test-times.
+- Gotcha (FTT-433): the bot tests show as one 5 s run alone in the machine log, while the stamp logs (tmp/bots-test-stamps) give 44 s a run; the light runs join beside learner chunks, so they rarely run alone, and their stamp logs stay the better ruler for them.
+
+**Next**
+- FTT-434: the rules suite's tail (longest classes first, the 112 s film test split), measured with make test-times.
+
 ## 2026-11-27
 
 **Shipped**

@@ -22,6 +22,8 @@
 # inside). It is stopped after LIGHT_MAX seconds (300), so light stays light: a build or a short test game, never a sweep.
 # 24 Nov (design: five script sessions shared one light place beside the trainer's 5 minute rounds, and their commits starved): up to
 # LIGHT_SLOTS light runs at a time (2), still only beside learner chunks.
+# 28 Nov (his call: tests before training, FTT-444; the lead: a build for him first): arrival order inside a rank. His build (pass_side.sh,
+# release_build.sh) goes first, then tests and every other run, learner chunks last; see rank_of below. A running chunk is never stopped.
 #
 # Every heavy run also needs a grant: the file unity/.build-grant, written by shift-game-design
 # (first line the session name, second the purpose). Without it the run is refused. The grant is
@@ -106,14 +108,27 @@ ticket="$QUEUE/$(printf '%012d-%08d' "$(date +%s)" "$$")"
 echo "$tag $(whoami) $$ $(date +%H:%M:%S) $*" > "$ticket"
 trap 'rm -f "$ticket"' EXIT
 
-# Older live tickets than mine, one tag per line. Tickets of runs that are gone are cleared on the way.
+# 28 Nov (his call: tests before training; FTT-444): the queue serves by rank first, arrival second. Rank 0 is a build for his game
+# (pass_side.sh or release_build.sh in the command), rank 1 everything else (tests, proof runs, bot runs, the push), rank 2 a learner
+# chunk (--pair). A waiting run of a better rank goes before older runs of a worse one, so a test asked during a learner chunk goes
+# before that learner's next chunk. A running chunk is never stopped: only who enters next changes.
+HIS_BUILD='pass_side\.sh|release_build\.sh'
+rank_of() {   # rank_of <ticket or run file>: 0, 1 or 2
+  awk -v his="$HIS_BUILD" 'NR == 1 { if ($1 ~ /^pair:/) print 2; else if ($0 ~ his) print 0; else print 1; exit }' "$1"
+}
+my_rank="$(rank_of "$ticket")"
+
+# The live tickets that go before mine, one tag per line: older ones of my rank or better, and newer ones of a better rank.
+# Tickets of runs that are gone are cleared on the way.
 ahead_of_me() {
-  local t pid
+  local t pid r older=1
   for t in "$QUEUE"/*; do
     [ -e "$t" ] || continue
-    [ "$t" = "$ticket" ] && return 0
+    if [ "$t" = "$ticket" ]; then older=0; continue; fi
     pid="${t##*-}"; pid=$((10#$pid))
-    if kill -0 "$pid" 2>/dev/null; then awk '{print $1; exit}' "$t"; else rm -f "$t"; fi
+    if ! kill -0 "$pid" 2>/dev/null; then rm -f "$t"; continue; fi
+    r="$(rank_of "$t")"
+    if [ "$r" -lt "$my_rank" ] || { [ "$older" = 1 ] && [ "$r" -eq "$my_rank" ]; }; then awk '{print $1; exit}' "$t"; fi
   done
 }
 
@@ -143,7 +158,11 @@ try_enter() {
     [ "$pairs_in" -eq 1 ] || return 1
     echo "$tags_in" | grep -qx "$tag" && return 1
   fi
-  for a in $ahead; do echo "$tags_in" | grep -qx "$a" || return 1; done
+  # A learner never joins past a waiting run of a better rank (28 Nov, FTT-444); a learner chunk waiting for its own learner does not stop me.
+  for a in $ahead; do
+    case "$a" in pair:*) ;; *) [ "$tag" = light ] || return 1 ;; esac
+    echo "$tags_in" | grep -qx "$a" || return 1
+  done
   return 0
 }
 
@@ -172,7 +191,7 @@ while true; do
   fi
   mutex_off
   if [ $((waited % 30)) -eq 0 ]; then
-    ahead=0; for t in "$QUEUE"/*; do [ "$t" = "$ticket" ] && break; [ -e "$t" ] && ahead=$((ahead + 1)); done
+    ahead=$(ahead_of_me | grep -c .)
     say "waiting, held by $(cat "$LOCK/owner" 2>/dev/null), $ahead waiting ahead of this run"
   fi
   sleep 5

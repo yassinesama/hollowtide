@@ -18,7 +18,10 @@
 # 6. A locked command called under the lock finishes in the same turn (see the case at the end).
 # 7. Two light runs at a time beside a learner chunk, never three (24 Nov, design: five script sessions shared one light place):
 #    L1 holds, X (light, 4 s) and Y (light, 1 s) join it at once, Z (light) arriving while both are inside waits for one to end.
-# Exit 0 when all seven hold. make lock-check; health.py --full runs it before a push.
+# 8. Tests before training, his build first (28 Nov, his call; FTT-444): H holds the lock, then learner chunk L, a test run T and a
+#    build for his game P (pass_side.sh) arrive in that order. Right is "H, P, T, L": the waiting test goes before the learner's next
+#    chunk though it came later, and his build before both.
+# Exit 0 when all eight hold. make lock-check; health.py --full runs it before a push.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 dir="$(mktemp -d -t ht-lock-check)"
@@ -89,11 +92,22 @@ if [ "$two" -ne 1 ] || [ "$most" -ne 2 ]; then
   echo "lock order: FAIL, light runs beside a learner chunk went $seven ($most at once); right is X and Y together at once, never three"
   exit 1
 fi
+mkdir -p "$dir/eight"
+( run "$dir/eight" H 4 ) &
+sleep 1; run "$dir/eight" L 1 --pair learner &
+sleep 1; run "$dir/eight" T 1 &
+sleep 1; BUILD_LOCK_DIR="$dir/eight" bash "$locker" --no-grant bash -c "echo sP >> '$dir/eight/order.txt'; sleep 1; echo eP >> '$dir/eight/order.txt'" pass_side.sh > /dev/null 2>&1 &
+wait
+eight="$(starts "$dir/eight/order.txt")"
+if [ "$eight" != "H P T L" ]; then
+  echo "lock order: FAIL, with a learner chunk, a test run and his build waiting they went $eight; right is H P T L (his build first, the test before the learner's next chunk)"
+  exit 1
+fi
 sleep 6   # a recorder looks every 5 s whether its run is gone
 started=$(cat "$dir"/*/machine/*.log 2>/dev/null | grep -c "recorder started")
 stopped=$(cat "$dir"/*/machine/*.log 2>/dev/null | grep -c "recorder stopped")
-if [ "$started" -ne 15 ] || [ "$stopped" -ne 15 ]; then
-  echo "lock order: FAIL, $started machine recorders started and $stopped stopped for 15 runs; a recorder that outlives its run keeps a copy of with-lock.sh alive"
+if [ "$started" -ne 19 ] || [ "$stopped" -ne 19 ]; then
+  echo "lock order: FAIL, $started machine recorders started and $stopped stopped for 19 runs; a recorder that outlives its run keeps a copy of with-lock.sh alive"
   exit 1
 fi
 # 6. A locked command called by a run that already holds the lock finishes in that same turn (23 Nov 20:56: make sim-on-live-content
@@ -107,5 +121,5 @@ if ! grep -q inner "$dir/six/order.txt" 2>/dev/null || [ "$took" -ge 10 ]; then
   echo "lock order: FAIL, a locked command called under the lock did not finish in the same turn (${took}s); it waits for its own parent's lock"
   exit 1
 fi
-echo "lock order: ok, served in arrival order ($got), the two learners shared a turn and the build went before the next chunk, their builds took turns, a light run joined beside a learner and one too long was stopped, every run ended with its recorder, a locked command called under the lock finished in the same turn, two light runs shared a learner's turn and never three"
+echo "lock order: ok, served in arrival order ($got), the two learners shared a turn and the build went before the next chunk, their builds took turns, a light run joined beside a learner and one too long was stopped, every run ended with its recorder, a locked command called under the lock finished in the same turn, two light runs shared a learner's turn and never three, his build then a test went before a waiting learner chunk"
 exit 0

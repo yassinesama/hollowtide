@@ -43,7 +43,8 @@ namespace Hollowtide.World
             if (HandAt(m, p, hook, out var handed, out float share))
             {
                 // the first part of the wait is the dip on the hook, the rest is the ride
-                float elapsed = share * m.HandSeconds, k = Mathf.Clamp01((elapsed - dip) / Mathf.Max(0.05f, m.HandSeconds - dip));
+                float elapsed = share * m.HandSeconds, rideFrom = Mathf.Min(dip, m.HandSeconds * 0.5f);   // a row whose handover is no longer than its dip (the fishery: 1.2 and 1.2) still gets half of it for the ride
+                float k = Mathf.Clamp01((elapsed - rideFrom) / Mathf.Max(0.05f, m.HandSeconds - rideFrom));
                 var tile = HandTileWorld(m, hook);
                 at = Vector3.Lerp(hook, tile, k * k * (3f - 2f * k));
                 var d = tile - hook; d.y = 0f;

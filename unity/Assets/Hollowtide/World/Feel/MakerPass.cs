@@ -380,11 +380,8 @@ namespace Hollowtide.World
             return null;
         }
 
-        static Vector3 HandTileWorld(Maker m, Vector3 waits)
-        {
-            var rp = m.Root.position;
-            return new Vector3(m.HandKeep.x, Ground.At(m.HandKeep.x, m.HandKeep.y) + (waits.y - Ground.At(rp.x, rp.z)), m.HandKeep.y);
-        }
+        // The belt item's own height on the tile where it appears (build 554ded8a: the piece reached the tile 0.46 m above the belt item): the belt top over the ground there, the item's lift added by the caller.
+        static Vector3 HandTileWorld(Maker m, Vector3 waits) => new Vector3(m.HandKeep.x, Ground.At(m.HandKeep.x, m.HandKeep.y) + BeltRenderer.Top, m.HandKeep.y);
 
         // The place the held thing has reached on its way to the belt tile: from where it waits, at the tile's height above ground (the machine's own height above its ground).
         // The first HandWrapped held things are through their wait (at the tile), the next one has the rules' share, the rest wait.
@@ -397,7 +394,8 @@ namespace Hollowtide.World
             if (rank < m.HandWrapped) share = 1f;
             else if (rank == m.HandWrapped && m.HandShare >= 0f) share = m.HandShare;
             else return false;
-            at = Vector3.Lerp(waits, HandTileWorld(m, waits), Mathf.Clamp01(share));
+            var look = FeelHooks.Item(p.Item);
+            at = Vector3.Lerp(waits, HandTileWorld(m, waits) + Vector3.up * (look.HasValue ? look.Value.Lift : 0f), Mathf.Clamp01(share));
             return true;
         }
 

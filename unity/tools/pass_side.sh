@@ -6,7 +6,9 @@
 # 19 Nov 12:04 (the Mac froze with this script's shader step running beside his game, as on 18 Nov 23:29): it refuses to start while
 # his game (build/mac-mono) or any other Hollowtide app is running. Was in a scratch folder lost on each reset; kept here now.
 set -u
-ROOT=/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide
+# 28 Nov (FTT-451): the root was typed here, so a release build run in a private copy compiled the shared tree. PASS_ROOT names the
+# copy to build (release_build.sh), else the repository this file sits in.
+ROOT="${PASS_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 SIM="$1"; shift
 SIDE="$ROOT/unity/build/${SIDE_DIR:-mac-side}"
 APP="$SIDE/Hollowtide.app"

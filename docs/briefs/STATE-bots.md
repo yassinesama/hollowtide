@@ -1,7 +1,8 @@
-# feed-the-towers-bots: state, 28 Nov (FTT-397 open)
+# feed-the-towers-bots: state, 28 Nov (FTT-397 landed)
 
 ## 28 Nov: FTT-397 bot-layout-onnode, where it stands
 
+- Done 28 Nov 01:06: planner bot committed 5c4a9640, all 200 bot tests green on a clean copy of 95c07a13 (22 red before). The arrow workshop now: in belt InBelt long with the unloader's wood joined by a junction, a belt filter on the maker's out belt (arrows aside into the storehouse, the rest on to the fire's door), the filter set to what the maker makes now (ProductNow), the unloader west of the storehouse.
 - Committed: 2e53b266, the rules bot (sim/Game/Bot.cs) puts the first map's camps and mines on their node (OnNodeAt); BehaviourTests ring-zero test unpinned, red 4 then green 5.
 - Not committed (tools/headless, the bots gate needs every bot test green): on 23ff7662 with these files every bot test is green except 4 that wait for core2's FTT-423 (a one-port refiner jams when two inputs share its belt): iron-chain-to-the-pile, arrows-through-the-storehouse, iron-arrows-reach-a-tower, workshop-arrows-not-into-the-fire. When FTT-423 lands: rerun; the arrow maker plan (PlanBot.Arrows.cs) may still need the junction join the forge got.
 - What changed in the planner bot, all from the rows:

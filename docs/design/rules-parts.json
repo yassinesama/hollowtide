@@ -236,7 +236,9 @@
    "id": "refiners",
    "name": "refiners and stores",
    "files": [
+    "sim-tests/Coverage/Money/Money.cs",
     "sim-tests/Coverage/Money/MoneyMatrixTests.cs",
+    "sim-tests/Coverage/Money/MoneyWallsTests.cs",
     "sim-tests/Game/DebugFillStoreTests.cs",
     "sim-tests/Game/EconomyDriftTests.cs",
     "sim-tests/Game/EquilibriumTests.cs",

@@ -1970,3 +1970,6 @@ The calculator showed towers alone lose night 9 at 12000 and hold only from 9900
 
 ### 28 Nov: no teleport to the base (his call)
 His words while playing the tutorial: "Wtf is that shift + h, remove that, teleport to the base." The hero walks; there is no button or key that sends him home (card no-teleport).
+
+### 28 Nov: camps and mines stand beside their resource, gather from afar (his call)
+His words while playing: "it should be able to be built next to trees, not on it now. Since it gathers from afar", and on the distance "a little more, like the old lumber jack had" (the old camp worked trees up to 8 tiles away). A lumber camp or mine may not cover a tree or rock; it gathers nodes of its kind within 8 tiles. Card gather-beside.

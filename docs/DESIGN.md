@@ -1961,3 +1961,6 @@ From the commit history, these long tests show no sign of ever catching a bug, s
 
 ### 28 Nov: a full belt never starves another input at a junction (lead's call, his to overrule)
 Found by the guided start (FTT-450): with the fast quarry (FTT-376) the stone belt is always full and the wood joining it before the arrow maker never got through, so no stone arrow was made. Rule: a junction where two belts join takes from each input in turn whenever the way ahead has room, so one full belt cannot starve the other. The fast quarry stays.
+
+### 28 Nov: releases push main by themselves (his call)
+His words: "automatic pushes are fine, do it." A release that is all green (FTT-452) moves main and pushes it to GitHub with no further ask. Only main, only after all green, never a force push. Pushes outside a release still wait for his word.

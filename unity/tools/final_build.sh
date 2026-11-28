@@ -17,6 +17,13 @@ export HOLLOWTIDE_CONTENT_DIR="$ROOT/unity/build/content-export/content-$CH"
 if [ ! -d "$HOLLOWTIDE_CONTENT_DIR" ]; then mkdir -p "$HOLLOWTIDE_CONTENT_DIR"; git -C "$ROOT" archive "$CH" content | tar -x -C "$HOLLOWTIDE_CONTENT_DIR" --strip-components=1; fi
 say "commit $SIM, content $CH from $HOLLOWTIDE_CONTENT_DIR"
 
+# WEB_ONLY=1 (28 Nov): the Mac build of this commit is already proven and swapped; only the web build, on the same commit's rules
+# and content (sim-sync first, so the web build never carries another commit's rules).
+if [ "${WEB_ONLY:-0}" = 1 ]; then
+  make -C "$ROOT" --no-print-directory sim-sync SIM_REF="$SIM" > /dev/null || { say "web: sim-sync failed"; exit 1; }
+  say "web only: icons and the Mac build skipped"
+else
+
 say "icons: drawing"
 make -C "$ROOT" --no-print-directory sim-sync SIM_REF="$SIM" > /dev/null || { say "icons: sim-sync failed"; exit 1; }
 bash "$ROOT/unity/tools/icons.sh" "$UNITY" "$ROOT/unity" "$ROOT/unity/Logs" > /dev/null 2>&1 || { say "icons: the icon run failed, see unity/Logs/icons.log"; exit 1; }
@@ -36,6 +43,7 @@ elif [ $rc != 0 ]; then say "mac: the side build or a scene failed, no web build
 else say "mac: passed"; fi
 # NO_WEB=1 (27 Nov, his order "bugs first, no web until I ask"): a proof build of the Mac only.
 [ "${NO_WEB:-0}" = 1 ] && { say "web: skipped (NO_WEB=1)"; exit 0; }
+fi
 
 say "web: building"
 "$UNITY" -batchmode -quit -projectPath "$ROOT/unity" -executeMethod Hollowtide.World.Editor.MainScene.Web -logFile "$ROOT/unity/Logs/build-main-web.log" || { say "web: the Unity web build failed, see unity/Logs/build-main-web.log"; exit 1; }

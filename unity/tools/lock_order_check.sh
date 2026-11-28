@@ -107,11 +107,35 @@ if [ "$eight" != "H G T P L" ]; then
   echo "lock order: FAIL, with a learner chunk, a proof build, a test run and his game's build waiting they went $eight; right is H G T P L (his game's build, tests, proof builds, learner chunks)"
   exit 1
 fi
+# 9. A proof build steps up after LOCK_STEP_UP (28 Nov night: a batch waited 30 min under commit tests): H holds 3 s, proof P arrives,
+#    then six tests T1..T6, one a second, 2 s each. With a step-up of 3 s, P goes right after H, not after the last test.
+mkdir -p "$dir/nine"
+( LOCK_STEP_UP=3 run "$dir/nine" H 3 ) &
+sleep 0.5; ( BUILD_LOCK_DIR="$dir/nine" LOCK_STEP_UP=3 bash "$locker" --no-grant bash -c "echo sP >> '$dir/nine/order.txt'; sleep 1; echo eP >> '$dir/nine/order.txt'" pass_side.sh > /dev/null 2>&1 ) &
+for i in 1 2 3 4 5 6; do sleep 1; ( LOCK_STEP_UP=3 run "$dir/nine" "T$i" 2 ) & done
+wait
+nine="$(starts "$dir/nine/order.txt")"
+case "$nine" in "H P "*) ;; *)
+  echo "lock order: FAIL, a proof build under a stream of tests went $nine; right is H P then the tests (it steps up after LOCK_STEP_UP)"
+  exit 1 ;;
+esac
+# 10. A free lock that the runs said to be ahead never take is taken (28 Nov night: old and new waiters each waited for the other,
+#     75 min): a ticket of a live process that never enters sits ahead of X; with a fallback of 5 s, X runs within LOCK_MAX_WAIT 20 s.
+mkdir -p "$dir/ten/.build-queue"
+sleep 30 & stuck=$!
+printf 'solo nobody %s 00:00:00 a run on an older lock script\n' "$stuck" > "$dir/ten/.build-queue/$(printf '%012d-%08d' $(( $(date +%s) - 10 )) "$stuck")"
+LOCK_FREE_FALLBACK=5 LOCK_MAX_WAIT=20 run "$dir/ten" X 1
+kill "$stuck" 2>/dev/null; wait "$stuck" 2>/dev/null
+ten="$(starts "$dir/ten/order.txt" 2>/dev/null)"
+if [ "$ten" != "X" ]; then
+  echo "lock order: FAIL, behind a run that never takes the free lock, X went '$ten'; right is X (taken after LOCK_FREE_FALLBACK)"
+  exit 1
+fi
 sleep 6   # a recorder looks every 5 s whether its run is gone
 started=$(cat "$dir"/*/machine/*.log 2>/dev/null | grep -c "recorder started")
 stopped=$(cat "$dir"/*/machine/*.log 2>/dev/null | grep -c "recorder stopped")
-if [ "$started" -ne 20 ] || [ "$stopped" -ne 20 ]; then
-  echo "lock order: FAIL, $started machine recorders started and $stopped stopped for 20 runs; a recorder that outlives its run keeps a copy of with-lock.sh alive"
+if [ "$started" -ne 29 ] || [ "$stopped" -ne 29 ]; then
+  echo "lock order: FAIL, $started machine recorders started and $stopped stopped for 29 runs; a recorder that outlives its run keeps a copy of with-lock.sh alive"
   exit 1
 fi
 # 6. A locked command called by a run that already holds the lock finishes in that same turn (23 Nov 20:56: make sim-on-live-content
@@ -125,5 +149,5 @@ if ! grep -q inner "$dir/six/order.txt" 2>/dev/null || [ "$took" -ge 10 ]; then
   echo "lock order: FAIL, a locked command called under the lock did not finish in the same turn (${took}s); it waits for its own parent's lock"
   exit 1
 fi
-echo "lock order: ok, served in arrival order ($got), the two learners shared a turn and the build went before the next chunk, their builds took turns, a light run joined beside a learner and one too long was stopped, every run ended with its recorder, a locked command called under the lock finished in the same turn, two light runs shared a learner's turn and never three, his game's build then a test then a proof build went before a waiting learner chunk"
+echo "lock order: ok, served in arrival order ($got), the two learners shared a turn and the build went before the next chunk, their builds took turns, a light run joined beside a learner and one too long was stopped, every run ended with its recorder, a locked command called under the lock finished in the same turn, two light runs shared a learner's turn and never three, his game's build then a test then a proof build went before a waiting learner chunk, a proof build under a stream of tests stepped up, a free lock nobody ahead took was taken"
 exit 0

@@ -117,8 +117,16 @@ trap 'rm -f "$ticket"' EXIT
 # rank 3 a learner chunk (--pair).
 HIS_BUILD='swap_side\.sh|HIS_GAME=1'
 PROOF='pass_side\.sh|release_build\.sh|parade\.sh|parade_repeat\.sh'
+# 28 Nov night (the lead, after a proof batch waited 30 min under a stream of commit tests): a ticket that has waited LOCK_STEP_UP
+# seconds (900) moves up one rank, never to rank 0: his game's build is never passed, a proof build gets in within about 15 minutes.
+# The age is the ticket file's own time, so every waiter reads the same rank for it.
+STEP_UP="${LOCK_STEP_UP:-900}"
 rank_of() {   # rank_of <ticket or run file>: 0, 1, 2 or 3
-  awk -v his="$HIS_BUILD" -v proof="$PROOF" 'NR == 1 { if ($1 ~ /^pair:/) print 3; else if ($0 ~ his) print 0; else if ($0 ~ proof) print 2; else print 1; exit }' "$1"
+  local r age
+  r="$(awk -v his="$HIS_BUILD" -v proof="$PROOF" 'NR == 1 { if ($1 ~ /^pair:/) print 3; else if ($0 ~ his) print 0; else if ($0 ~ proof) print 2; else print 1; exit }' "$1")"
+  age=$(( $(date +%s) - $(stat -f %m "$1" 2>/dev/null || date +%s) ))
+  [ "${r:-1}" -ge 2 ] && [ "$age" -ge "$STEP_UP" ] && r=$((r - 1))
+  echo "${r:-1}"
 }
 my_rank="$(rank_of "$ticket")"
 
@@ -126,6 +134,7 @@ my_rank="$(rank_of "$ticket")"
 # Tickets of runs that are gone are cleared on the way.
 ahead_of_me() {
   local t pid r older=1
+  my_rank="$(rank_of "$ticket")"   # mine may have stepped up while I waited
   for t in "$QUEUE"/*; do
     [ -e "$t" ] || continue
     if [ "$t" = "$ticket" ]; then older=0; continue; fi
@@ -171,8 +180,20 @@ try_enter() {
 }
 
 waited=0
+free_for=0
+# 28 Nov night (the queue stood still 75 min: waiters on an older copy of this script and waiters on the new one each saw the other
+# ahead): when the lock has been free LOCK_FREE_FALLBACK seconds (60) while runs said to be ahead of me never took it, they are stuck,
+# and I take it. The mutex still lets only one in; a run that is really about to enter does so within its 5 s look.
+FREE_FALLBACK="${LOCK_FREE_FALLBACK:-60}"
 while true; do
   mutex_on
+  if [ ! -d "$LOCK" ] && [ "$free_for" -ge "$FREE_FALLBACK" ] && mkdir "$LOCK" 2>/dev/null; then
+    say "the lock stood free ${free_for}s while the runs ahead never took it: taking it"
+    echo "$tag $(whoami) $$ $(date +%H:%M:%S) $*" > "$LOCK/run-$$"
+    echo "$(whoami) $$ $(date +%H:%M:%S) $*" > "$LOCK/owner"
+    mutex_off
+    break
+  fi
   if try_enter; then
     echo "$tag $(whoami) $$ $(date +%H:%M:%S) $*" > "$LOCK/run-$$"
     [ -f "$LOCK/owner" ] || echo "$(whoami) $$ $(date +%H:%M:%S) $*" > "$LOCK/owner"
@@ -198,6 +219,7 @@ while true; do
     ahead=$(ahead_of_me | grep -c .)
     say "waiting, held by $(cat "$LOCK/owner" 2>/dev/null), $ahead waiting ahead of this run"
   fi
+  if [ -d "$LOCK" ]; then free_for=0; else free_for=$((free_for + 5)); fi
   sleep 5
   waited=$((waited + 5))
   # 23 Nov (a bots commit held git's index for minutes: its pre-commit's bots-test waited here behind a Unity build, and every

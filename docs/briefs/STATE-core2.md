@@ -52,3 +52,11 @@ A second rules worker (sim/, sim-tests/) beside feed-the-towers-core. Same rules
 - guided-wood finishes on seeds 7, 8 and 9. guided-stone now stops at step 5 on all seeds, "No junction on the lumber_camp's belts can reach the tower" (no_branch): the tutorial player's belt layout, told to screens.
 - RulesNow lives in sim/Core/World.RulesLevels.cs since core's split (d8aa8c11).
 - Numbers taken: rules 146 to 153, save generations 47 to 52.
+
+## Landed 28 Nov: FTT-423, rules 154, no save field
+
+- A refiner never blocks its entry (World.RefinerPass.cs PassOn, CanPass): what it cannot take now rides through to its exit like a product, from a belt end at the entry or from a fork or plain belt junction on the entry tile when none of the junction's other ways takes it. ItemArrived Other 1 marks a passed thing; the tutorial's itemsArrived skips it.
+- The lead's rule A (World.NoDeadEnd.cs): a plain junction never sends a thing down a way whose line ends at a building that never takes that kind, while another way can. Needed because pass-through puts mixed things on exit belts (guided-stone step 6: stone stood at the tower for good).
+- Tests: sim-tests/RefinerPassTests.cs. A test that feeds a junction must not alternate two kinds over two ways: the junction takes turns in step with it and never shows the jam (use wood, wood, stone).
+- Long tests (10 min) need DebugFireImmortal(true): the game was lost at about 529 s and the world stopped ticking.
+- Numbers taken: rules 146 to 154, save generations 47 to 52.

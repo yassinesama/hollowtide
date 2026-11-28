@@ -25,7 +25,7 @@ namespace Hollowtide.World
         /// <summary>The scene's coroutine: its own name first, then a registered pattern ending in * ("edges-*" takes edges-<map>); null when there is none.</summary>
         IEnumerator SceneBody(string name)
         {
-            if (SceneBodies.TryGetValue(name, out var body)) return body(this);
+            if (SceneBodies.TryGetValue(name, out var body)) return WithFastClock(body(this));   // FTT-436: a listed scene runs on the fast clock
             foreach (var kv in SceneBodies) if (kv.Key.EndsWith("*") && name.StartsWith(kv.Key.Substring(0, kv.Key.Length - 1), StringComparison.Ordinal)) return kv.Value(this);
             return null;
         }

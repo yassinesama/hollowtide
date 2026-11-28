@@ -40,6 +40,14 @@ namespace Hollowtide.World
 
         static bool InStepRegion(Vector3 p) => (new Vector2(p.x, p.z) - stepCentre).sqrMagnitude <= stepRadius * stepRadius;
 
+        // FTT-405: a piece riding up a steep ramp rises with the ground, that is no step. The distance counts the way along the ground and the change of its height above the ground.
+        static float StepDistance(Vector3 a, Vector3 b)
+        {
+            float flat = new Vector2(a.x - b.x, a.z - b.z).magnitude;
+            float above = (a.y - Ground.At(a.x, a.z)) - (b.y - Ground.At(b.x, b.z));
+            return Mathf.Sqrt(flat * flat + above * above);
+        }
+
         static void StepRoll()
         {
             float limit = StepLimit + StepRate * Time.unscaledDeltaTime;
@@ -49,7 +57,7 @@ namespace Hollowtide.World
                     var p = stepNow[n];
                     if (!InStepRegion(p) || stepNowTag[n].StartsWith("choreo")) continue;   // the choreographed pieces are neighbours for the others; they come from nothing by design
                     float best = float.MaxValue; int near = -1;
-                    for (int j = 0; j < stepPrev.Count; j++) { float d = (p - stepPrev[j]).magnitude; if (d < best) { best = d; near = j; } }
+                    for (int j = 0; j < stepPrev.Count; j++) { float d = StepDistance(p, stepPrev[j]); if (d < best) { best = d; near = j; } }
                     if (best < float.MaxValue) StepMax = Mathf.Max(StepMax, Mathf.Min(best, 5f));
                     if (best >= limit && stepLogged++ < 30)
                         Debug.Log($"step jump: {stepNowTag[n]} at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}), {best:0.00} m from the nearest piece a frame before ({(near >= 0 ? stepPrevTag[near] : "none")}), frame {Time.frameCount}, {Time.unscaledDeltaTime * 1000f:0} ms");

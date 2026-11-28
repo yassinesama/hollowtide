@@ -249,11 +249,12 @@ namespace Hollowtide.Core
                 for (int tries = 0; tries < b.OutWayCount && (b.OutTotal > 0 || LaneTwoHolds(b)); tries++)
                 {
                     var way = b.OutWays[b.OutRoundRobin % b.OutWayCount];
+                    bool two = WayIsLaneTwo(b, way); int item = two ? LaneTwoFirst(b) : FirstGiveable(b);   // rules 148: each lane gives on its own exit
+                    if (TurnWaits(b, item, two)) break;   // rules 153: all it holds waits for its hand-over; the turn stays with this way
                     b.OutRoundRobin++;
                     // 13 Nov (ui's seed 7, tower 2 starved for 3 minutes): a touching junction pulls the item itself (StepMerges, after this). Its turn
                     // used to be skipped for the next belt, so beside other belts it got nothing until they all filled. On its turn the item waits for it.
                     if (IntoJunction(way)) break;
-                    bool two = WayIsLaneTwo(b, way); int item = two ? LaneTwoFirst(b) : FirstGiveable(b);   // rules 148: each lane gives on its own exit
                     if (item < 0 || !GiveOut(way, item, spacing, b.Pos, events)) continue;
                     if (two) TakeLaneTwoOut(b, item); else { b.Out[item]--;
                     b.OutTotal--; }

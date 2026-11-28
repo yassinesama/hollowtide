@@ -44,3 +44,11 @@ A second rules worker (sim/, sim-tests/) beside feed-the-towers-core. Same rules
 - FTT-421 (38a6433d): a thing held for its hand-over no longer counts against outputCap (World.HoldNotSlow.cs CountedOut, read by every cap check in World.Belts.cs and World.StoreStock.cs). A thing whose hand-over ends this tick is still left out: the makers step before the belts, so counting it would stall a gatherer for one tick, and a stall throws away its progress (the first try gave the camp 38 a minute, not 59).
 - Live content: the 4 GuidedStartTests (belt routes, "no_route", "no belt fits") fail on the tree's content with the committed rules too: map's uncommitted content, not the rules.
 - Numbers taken: rules 146 to 152, save generations 47 to 52.
+
+## Landed 28 Nov: FTT-422, rules 153, no save field
+
+- FTT-422 (392729e3): a building whose things all still wait for their hand-over keeps its turn on the same way out (World.HeldTurn.cs TurnWaits, read in StepBelts before the turn moves on). Before, the turn moved on by the number of ways every tick, so a camp with two lines always gave on the same one (64 and 3 a minute). Test: sim-tests/SideBeltTakesTests.cs.
+- His 15 Nov rule stands (the lead chose B): a belt that only passes a building takes nothing from it. A first try at a rule 153 letting it take was dropped.
+- guided-wood finishes on seeds 7, 8 and 9. guided-stone now stops at step 5 on all seeds, "No junction on the lumber_camp's belts can reach the tower" (no_branch): the tutorial player's belt layout, told to screens.
+- RulesNow lives in sim/Core/World.RulesLevels.cs since core's split (d8aa8c11).
+- Numbers taken: rules 146 to 153, save generations 47 to 52.

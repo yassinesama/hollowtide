@@ -889,6 +889,7 @@ TARGETS = [
     ("B15", "References that point the wrong way (rules, bridge, drawing, screens)", t_wrong_way_references, 0, "jam"),
     ("B16", "Lines of rules code without null checks (#nullable enable; must not rise)", t_files_without_null_checks, None, "hold"),
     ("B17", "Numbers the content reader types as a row field's default (must not rise; a needed number is written on its row)", t_typed_row_defaults, None, "hold"),
+    ("B19", "Rules test files that set a shared game setting themselves (fog, or a SimOptions built by hand) outside the one test starter sim-tests/TestGame.cs (test_settings.py)", lambda: __import__("test_settings").count(ROOT), 0, "jam"),
     # FTT-415 (his words 27 Nov: "a max size per file, with exceptions, but they should be deserved and discussed"): big_files.py.
     ("B18a", "Hand written files over their max size (a new one is refused; code 500 lines, Python 600, tables 40 KB)", t_files_over_max, 0, "after"),
     ("B18b", "Lines (KB for tables) past the max in files held at their size (warns until 2 Dec, then refused)", t_size_over_max, 0, "grow"),

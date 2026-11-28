@@ -52,6 +52,7 @@ namespace Hollowtide.Game
                 Ids.KindBelt => World.BeltPieces.TryResolve(c.Id, out _),
                 Ids.KindSplitter => World.Splitters.TryResolve(c.Id, out _),
                 Ids.KindWall => World.Walls.TryResolve(c.Id, out _),
+                Ids.KindTrap => World.Traps.TryResolve(c.Id, out _),   // FTT-453: a stake trap is taken down like the rest, its cost back for the charges left (World.RemoveTrap)
                 _ => false,
             };
             if (!exists) return Result.Fail(kind == Ids.KindEnemy || kind == Ids.KindUnit ? Reasons.NotRemovable : Reasons.NoTarget);

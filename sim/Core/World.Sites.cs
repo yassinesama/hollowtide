@@ -82,6 +82,7 @@ namespace Hollowtide.Core
                 case Ids.KindSplitter: if (!Splitters.TryResolve(id, out int f)) return false; pos = Splitters.items[f].Pos; return true;
                 case Ids.KindWall: if (!Walls.TryResolve(id, out int w)) return false; pos = (Walls.items[w].From + Walls.items[w].To) * 0.5f; return true;
                 case Ids.KindStatic: if (!Nodes.TryResolve(id, out int n)) return false; pos = Nodes.items[n].Pos; return true;
+                case Ids.KindTrap: if (!Traps.TryResolve(id, out int t)) return false; pos = Traps.items[t].Mid; return true;   // FTT-453: so a far trap refuses like a far wall
                 default: return false;
             }
         }

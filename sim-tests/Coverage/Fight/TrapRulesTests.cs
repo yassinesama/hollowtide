@@ -16,8 +16,8 @@ namespace Hollowtide.Sim.Tests.Game
         static int Planks(Hollowtide.Game.Sim sim) => sim.State.Pile["plank"];
 
         /// <summary>
-        /// The planks that come back when the world dismantles the trap for the player. It goes through World.Remove: the player's Remove command
-        /// answers no_target for a trap today (Sim.Orders DoRemove lists no trap kind), reported on the card.
+        /// The planks that come back when the world dismantles the trap for the player, straight through World.Remove, so the refund rules
+        /// (charges left, burning, pushed) are set exactly; the player's own Remove command is the test above.
         /// </summary>
         static int TakeDown(Hollowtide.Game.Sim sim, int id)
         {
@@ -37,6 +37,21 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(paid > 0);
             Assert.Equal(paid, TakeDown(sim, r.Id));
             Assert.False(sim.World.Traps.TryResolve(r.Id, out _));
+        }
+
+        [Fact]
+        public void The_players_remove_command_takes_a_stake_trap_down_and_gives_back_what_it_cost()
+        {
+            var sim = TrapScene.New();
+            int start = Planks(sim);
+            var r = TrapScene.Lay(sim, 2);
+            Assert.True(r.Ok, r.ToString());
+            Assert.True(start > Planks(sim));
+            var rm = sim.Apply(new Remove(r.Id));
+            Assert.True(rm.Ok, rm.ToString());                                  // FTT-453: it answered no_target
+            Assert.Equal(start, Planks(sim));
+            Assert.False(sim.World.Traps.TryResolve(r.Id, out _));
+            Assert.Equal(Reasons.NoTarget, sim.Apply(new Remove(r.Id)).Reason);   // gone: nothing left to take down
         }
 
         [Fact]

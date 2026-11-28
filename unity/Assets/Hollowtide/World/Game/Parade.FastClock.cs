@@ -18,6 +18,11 @@ namespace Hollowtide.World
         static readonly HashSet<string> FastClockScenes = new HashSet<string> { "fletcherline", "lumbermachine", "garrisonday" };
         const float FastStep = 1f / 30f;
         const float CatchUpLimitSeconds = 0.05f;   // real seconds a frame waits for the sim thread before it goes on
+        // parade.sh starts every proof window with -fps 30 (18 Nov, so a test game takes little of the graphics chip), and at 30 frames a second a
+        // game that moves a 30th per frame still runs in real time (the 28 Nov proof: fletcherline 301 s, no gain). The fast clock lifts that to
+        // this ceiling, still a cap and not unlimited, and puts the old one back when the scene ends.
+        const int FastFps = 120;
+        int fpsBefore, syncBefore;
 
         bool fastClockOn;
 
@@ -32,6 +37,8 @@ namespace Hollowtide.World
         {
             Debug.Log($"parade {scene}: fast clock on, {FastStep * 1000f:0.#} ms of game time a frame");
             fastClockOn = true;
+            fpsBefore = Application.targetFrameRate; syncBefore = QualitySettings.vSyncCount;
+            QualitySettings.vSyncCount = 0; Application.targetFrameRate = FastFps;
             Time.captureDeltaTime = FastStep;
             double at = runner.BeginPacedClock();
             var pump = host.StartCoroutine(PumpFastClock(at));
@@ -55,6 +62,7 @@ namespace Hollowtide.World
             }
             runner.EndPacedClock();
             Time.captureDeltaTime = 0f;
+            QualitySettings.vSyncCount = syncBefore; Application.targetFrameRate = fpsBefore;
         }
     }
 }

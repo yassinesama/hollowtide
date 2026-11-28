@@ -240,7 +240,7 @@ namespace Hollowtide.World
             }
             go ??= any;
             if (go == null) return;
-            if (handLogged++ < 12) Debug.Log($"handover out: {m.Kind} share {m.HandShare:0.00}, seconds {m.HandSeconds:0.00}, tile ({m.HandTile.x:0.0}, {m.HandTile.y:0.0}), piece at {(go.A != null ? go.A.position.ToString("0.0") : "none")}, item at ({at.x:0.0}, {at.z:0.0}), oldest held {(OldestHeld(m) == go)}");
+            if (handLogged++ < 12) Debug.Log($"handover out: {m.Kind} share {m.HandShare:0.00}, seconds {m.HandSeconds:0.00}, tile ({m.HandTile.x:0.0}, {m.HandTile.y:0.0}), piece at {(go.A != null ? go.A.position.ToString("0.0") : "none")}, item at ({at.x:0.0}, {at.z:0.0}), oldest held {(OldestHeld(m) == go)}, keep {m.HasKeep}, wrapped {m.HandWrapped}, pieces {m.Pieces.Count}, last share {m.HandLast:0.00}, frame {Time.frameCount}");
             if (m.How == "rod" || m.How == "gather") { RodOut(m, go, at); return; }
             if (m.Fl != null) { go.LeaveAt = Time.time + LeaveSeconds; return; }   // a choreographed maker's arrow waits at the out edge, where the belt item appears: it goes a moment after, no ride and no hiding
             // The belt item is on its tile now, where the drawn thing has just arrived: the drawn thing goes at once, nothing is hidden.

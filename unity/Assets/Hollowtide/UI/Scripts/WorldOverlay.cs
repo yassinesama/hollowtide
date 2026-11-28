@@ -326,7 +326,6 @@ namespace Hollowtide.UI
         void BuildingLabels(UiState s, UiBuilding b, bool night)
         {
             var row = catalog.Row(b.kind);
-            float height = row != null ? row.height : 2f;
             float size = row != null ? row.size : PlacementTool.Tile;
             if (b.wrecked)
             {
@@ -334,8 +333,8 @@ namespace Hollowtide.UI
                 RuinSign(b.pos);
                 return;
             }
-            var top = Ghost.Ground(b.pos, height + 0.4f);
-            HealthBar(Ghost.Ground(b.pos, height + 0.2f), b.hp, b.maxHp, Mathf.Clamp(size * 16f, 30f, 60f));
+            var top = BuildingTop(b, row);
+            HealthBar(Ghost.Ground(b.pos, BuildingHeight(row) + 0.2f), b.hp, b.maxHp, Mathf.Clamp(size * 16f, 30f, 60f));
             // Coming down (12 Nov: five Remove clicks on a junction because nothing said so): a tag over it
             // with how far along it is; its counters step aside.
             if (ComingDownTag(s, b.id, b.takeDownProgress, top)) return;
@@ -382,6 +381,12 @@ namespace Hollowtide.UI
         }
 
         // The counter over a building: what that store itself holds (its one kind), else what its hoppers hold, the ammo fired last kept bright.
+        // One home for what the signs over a building stand on: its drawn height (2 m when the catalog has no row), the point above it its
+        // signs hang from, and the size of a store's counter at scale 1.
+        static readonly Vector2 StoreSize = new Vector2(86f, 20f);
+        static float BuildingHeight(BarRow row) => row != null ? row.height : 2f;
+        static Vector3 BuildingTop(UiBuilding b, BarRow row) => Ghost.Ground(b.pos, BuildingHeight(row) + 0.4f);
+
         // Each building's upright line on the canvas this frame (foot to top), for the store counters to keep clear of.
         readonly List<(int id, float x, float foot, float top)> bodies = new List<(int, float, float, float)>();
         void FillBodies(UiState s)
@@ -391,7 +396,7 @@ namespace Hollowtide.UI
             {
                 if (b.wrecked) continue;
                 var row = catalog.Row(b.kind);
-                if (!ToCanvas(Ghost.Ground(b.pos, 0f), out var foot, 400f) || !ToCanvas(Ghost.Ground(b.pos, (row != null ? row.height : 2f) + 0.4f), out var top, 400f)) continue;
+                if (!ToCanvas(Ghost.Ground(b.pos, 0f), out var foot, 400f) || !ToCanvas(BuildingTop(b, row), out var top, 400f)) continue;
                 bodies.Add((b.id, foot.x, foot.y, top.y));
             }
         }
@@ -404,8 +409,8 @@ namespace Hollowtide.UI
             for (int k = 0; k < 2; k++) c.icons2[k].rectTransform.localScale = Vector3.one;
             // A store's label is the big obvious one (his words, 26 Nov): its own "72 / 150" with its kind's icon, drawn 1.7 times the size.
             // FTT-455: a store's counter shrinks until it lies over no other building (MakerPlan.StoreLabelScale).
-            float storeScale = row.showsPile ? MakerPlan.StoreLabelScale(b.id, cp.x, cp.y + 8f, 86f, 20f, bodies) : 1f;
-            c.rect.sizeDelta = row.showsPile ? new Vector2(86, 20) : new Vector2(58 + extra * 58, 20);
+            float storeScale = row.showsPile ? MakerPlan.StoreLabelScale(b.id, cp.x, cp.y + 8f, StoreSize.x, StoreSize.y, bodies) : 1f;
+            c.rect.sizeDelta = row.showsPile ? StoreSize : new Vector2(58 + extra * 58, 20);
             c.rect.localScale = row.showsPile ? new Vector3(storeScale, storeScale, 1f) : Vector3.one;
             c.text.rectTransform.sizeDelta = new Vector2(row.showsPile ? 64 : 38, 0);
             for (int k = 0; k < 2; k++)

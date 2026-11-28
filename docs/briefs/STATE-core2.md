@@ -87,3 +87,9 @@ A second rules worker (sim/, sim-tests/) beside feed-the-towers-core. Same rules
 - Classes start longest first (sim-tests/LongestFirst.cs) from sim-tests/fixtures/class-times.txt; refresh: make sim-test, then make test-times CLASS_TIMES=1 (reads tmp/test-history/last/sim-test.trx, kept by FTT-449's recorder).
 - The Makefile often holds other sessions' hunks: commit only mine through a private index (scratchpad commit_mine.sh: read-tree HEAD, a hand made blob, commit, git reset the path).
 - tools/headless (the bot tests) may gain the same from the server cleaner: not tried.
+
+## Landed 28 Nov: FTT-437, belt jump check as a rules test (no rules change)
+- sim-tests/View/BeltStepTests.cs: the busy abbey base (beltwatch's plan) through PlaceBuilding and RouteBelt; per tick, every belt item: step at most 0.6 m, its prev equals an old item's place (to 0.001), appear and vanish only within a building's half width plus 1.5 m. 0.6 s for 6000 ticks.
+- The picture has no item ids: continuity is checked by matching ItemPrev to the old tick's places, and every old place must be some item's prev.
+- The frozen abbey has no pond, its stone nodes are "quarry", and belt_merge and belt_elevator are unknown kinds there.
+- The repo's commit-msg hook refuses AI attribution lines: plain messages.

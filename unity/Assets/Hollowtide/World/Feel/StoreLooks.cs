@@ -29,6 +29,7 @@ namespace Hollowtide.World
         sealed class Bundle { public InstancedBatch Tub, Shaft, Tip; }
         readonly Dictionary<string, Bundle> bundles = new Dictionary<string, Bundle>();
         readonly HashSet<int> stores = new HashSet<int>();
+        readonly List<string> shownKinds = new List<string>();
 
         public static int ArrowsShown(int shots, int maxShots) =>
             shots <= 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt(MostArrows * (float)shots / Mathf.Max(1, maxShots)), 1, MostArrows);
@@ -105,14 +106,20 @@ namespace Hollowtide.World
                     // The spots are laid out for a 2 m storehouse (half width 1); a bigger one spreads them.
                     float half = FeelHooks.BuildingHalf(line.BuildingId);
                     if (half <= 0f) half = 1f;
-                    int tubs = 0;
-                    foreach (var kind in ArrowKinds)
+                    // One tub per kind in the pile, on the front spots the look has (FrontTubs): when there are more kinds than spots the most plentiful ones stand.
+                    shownKinds.Clear();
+                    foreach (var kind in ArrowKinds) if (PileArrowsShown(FeelHooks.PileOf(kind)) > 0) shownKinds.Add(kind);
+                    // Too many kinds: the least plentiful goes (the later one in the table on a tie) until they fit; the ones left keep the table's order, so a tub never changes its spot as counts move.
+                    while (shownKinds.Count > FrontTubs.Length)
                     {
-                        int shown = PileArrowsShown(FeelHooks.PileOf(kind));
-                        if (shown == 0) continue;
-                        if (tubs >= FrontTubs.Length) break;   // FTT-463: four spots on the front edge; with more kinds of arrow in the pile than spots (the gallery map has a pile of every kind) the fifth one indexed past them, every frame
-                        var front = FrontTubs[tubs++];
-                        Tub(BundleOf(kind), at + new Vector3(front.x * half, 0f, front.y * half), shown);
+                        int least = 0;
+                        for (int k = 1; k < shownKinds.Count; k++) if (FeelHooks.PileOf(shownKinds[k]) <= FeelHooks.PileOf(shownKinds[least])) least = k;
+                        shownKinds.RemoveAt(least);
+                    }
+                    for (int tubs = 0; tubs < shownKinds.Count; tubs++)
+                    {
+                        var front = FrontTubs[tubs];
+                        Tub(BundleOf(shownKinds[tubs]), at + new Vector3(front.x * half, 0f, front.y * half), PileArrowsShown(FeelHooks.PileOf(shownKinds[tubs])));
                     }
                     continue;
                 }

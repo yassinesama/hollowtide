@@ -89,24 +89,35 @@ namespace Hollowtide.Sim.Tests.Coverage.Money
         {
             var miss = new List<string>();
             var sim = M.New();
-            var t = sim.Content.Tables;
-            var k = t.Traps.First(x => x.Name == name);
+            var k = sim.Content.Tables.Traps.First(x => x.Name == name);
+            int id = Strip(sim, k, 2, miss, "place a strip of 2 tiles");
+            if (id != 0) Money.TakeDown(sim, id, miss, "take down a whole strip", k.Cost, 2f);
+            Strip(sim, k, 1, miss, "place a single trap");
+            // FTT-460: a game begun before rules 37 lays a strip whole on its own path; it pays through the same one place
+            var old = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, TestGame.Options(so => { so.StartLevel = 99; so.Rules = World.RulesTrapSkip - 1; }));
+            Assert.True(old.Apply(new DebugBuildRadius(0)).Ok);
+            Strip(old, k, 2, miss, "place a strip of 2 tiles under the rules before 37");
+            return miss;
+        }
+
+        /// <summary>A strip of n tiles east from a free spot near the fire, by the player's command; it must take its price per tile once. Its id, or 0.</summary>
+        static int Strip(Hollowtide.Game.Sim sim, TrapKind k, int n, List<string> miss, string moment)
+        {
             Money.Plentiful(sim);
             var h = sim.State.Hearthfire.Pos;
             var grid = sim.World.Grid;
-            int id = 0;
             foreach (var off in Offsets())
             {
                 var from = grid.CellCentre(grid.CellOf(h + off));
-                var to = grid.CellCentre(grid.CellOf(from + new Vec2(1f, 0f)));
-                var place = new PlaceTrap(name, from, to);
+                var to = grid.CellCentre(grid.CellOf(from + new Vec2(n - 1, 0f)));
+                var place = new PlaceTrap(k.Name, from, to);
                 if (!sim.Check(place).Ok) continue;
-                Money.Expect(sim, miss, "place a strip of 2 tiles", () => { var r = sim.Apply(place); id = r.Ok ? r.Id : 0; return r; }, k.Cost, -2f);
-                break;
+                int id = 0;
+                Money.Expect(sim, miss, moment, () => { var r = sim.Apply(place); id = r.Ok ? r.Id : 0; return r; }, k.Cost, -n);
+                return id;
             }
-            if (id == 0) { if (miss.Count == 0) miss.Add("no place for a strip of 2 tiles near the fire"); return miss; }
-            Money.TakeDown(sim, id, miss, "take down a whole strip", k.Cost, 2f);
-            return miss;
+            miss.Add($"{moment}: no free place near the fire");
+            return 0;
         }
 
         /// <summary>The moments every wall or gate piece has: repair one, ruin and put back one, the next kind of its chain on one, take one down.</summary>

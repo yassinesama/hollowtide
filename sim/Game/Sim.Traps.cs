@@ -1,3 +1,4 @@
+#nullable enable
 using System.Collections.Generic;
 using Hollowtide.Core;
 
@@ -6,7 +7,7 @@ namespace Hollowtide.Game
     // 17 Nov (design: "where is the trap"): the stake trap laid by the player (World.Traps for what it does).
     public sealed partial class Sim
     {
-        [NotSaved] List<int> trapCells;
+        [NotSaved] List<int>? trapCells;
 
         Result DoPlaceTrap(PlaceTrap c, bool apply)
         {
@@ -27,14 +28,18 @@ namespace Hollowtide.Game
             if (!apply) return new Result(true, null) { Pays = PaysFor(k.Cost, tiles) };
             var mid = (World.Grid.CellCentre(cells[0]) + World.Grid.CellCentre(cells[cells.Count - 1])) * 0.5f;
             int id = World.AddTrap(kind, cells, events, facing);
-            World.Pay(k.Cost, tiles, id, mid);
+            PayTrap(k, tiles, id, mid);
             events.Add((int)EventType.TrapPlaced, id, kind, cells.Count, 0, mid);
             return Result.Made(id);
         }
 
-        [NotSaved] List<int> trapTiles, trapRuns, trapLay;
-        [NotSaved] List<string> trapWhy;
-        [NotSaved] List<LineTile> trapLine;
+        /// <summary>FTT-460: the one place a trap is paid for, whichever rules laid it (a strip before rules 37, the stretches after): its price
+        /// per tile laid, under the first trap's id so a refund gives back the planks it took.</summary>
+        void PayTrap(TrapKind k, float tiles, int id, Vec2 mid) => World.Pay(k.Cost, tiles, id, mid);
+
+        [NotSaved] List<int>? trapTiles, trapRuns, trapLay;
+        [NotSaved] List<string?>? trapWhy;
+        [NotSaved] List<LineTile>? trapLine;
 
         /// <summary>
         /// 18 Nov, rules 37 (Yassine's abbey run 2026-11-18-202145: a row drawn over his own trap was refused whole as "something is in the way"):
@@ -43,7 +48,7 @@ namespace Hollowtide.Game
         Result PlaceTrapRow(int kind, TrapKind k, PlaceTrap c, int facing, bool apply)
         {
             var tiles = trapTiles ??= new List<int>();
-            var why = trapWhy ??= new List<string>();
+            var why = trapWhy ??= new List<string?>();
             var runs = trapRuns ??= new List<int>();
             string bad = World.PlanTrap(kind, c.From, c.To, tiles, why);
             if (bad != null) return Result.Fail(bad);
@@ -85,7 +90,7 @@ namespace Hollowtide.Game
                 if (first == 0) { first = id; mid = m; }
                 events.Add((int)EventType.TrapPlaced, id, kind, lay.Count, 0, m);
             }
-            World.Pay(k.Cost, paid, first, mid);
+            PayTrap(k, paid, first, mid);
             return new Result(true, null, null, first) { LineTiles = line, RefusedAt = skippedAt };
         }
     }

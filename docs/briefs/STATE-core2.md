@@ -60,3 +60,10 @@ A second rules worker (sim/, sim-tests/) beside feed-the-towers-core. Same rules
 - Tests: sim-tests/RefinerPassTests.cs. A test that feeds a junction must not alternate two kinds over two ways: the junction takes turns in step with it and never shows the jam (use wood, wood, stone).
 - Long tests (10 min) need DebugFireImmortal(true): the game was lost at about 529 s and the world stopped ticking.
 - Numbers taken: rules 146 to 154, save generations 47 to 52.
+
+## Landed 28 Nov: FTT-425, one test starter, no rules change
+- Every rules test takes its game settings from sim-tests/TestGame.cs: TestGame.Options() for the shared ones, TestGame.Options(so => so.StartLevel = 2) or TestGame.Options(so => { so.A = x; so.B = y; }) for what differs. Never write new SimOptions in sim-tests; check B19 (docs/tools/architecture/test_settings.py, goal 0, jam) refuses it, and IgnoreFog or DebugRevealAll anywhere in sim-tests or tools/headless.
+- A setting every test needs goes into TestGame.Options once. FTT-388 deletes IgnoreFog: then only TestGame.cs changes on the test side.
+- tools/headless still builds its own SimOptions (real tool options); only the fog words count there. The Unity side (Parade, RealSim, AdminPanel, FakeGame) is world's next card.
+- The rewrite was a script (balanced braces, top level commas): /private/tmp/claude-501/-Users-yassineboujida-workspace-game-jams-game-off-2026-hollowtide/0eeb246b-a7f0-4410-ae18-09977d365dab/scratchpad/starter.py
+- A commit touching tools/headless waits for the bots' fault tests (bots stamp); commit again when the stamp log says passed.

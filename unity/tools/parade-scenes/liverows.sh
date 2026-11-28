@@ -1,0 +1,2 @@
+# Read by unity/tools/parade.sh for the scene liverows (sourced in its loop: scene, map, win, look, extra, ROOT, APP are set). liverows (27 Nov, FTT-355): its three live numbers files are made fresh under tmp/liverows (good a, good b, one for other rules); the game starts on file a.
+python3 -I "$ROOT/tools/headless/liverows_proof_files.py" "$ROOT/tmp/liverows" >/dev/null && extra+=(-liverows "$ROOT/tmp/liverows/liverows-a.json");

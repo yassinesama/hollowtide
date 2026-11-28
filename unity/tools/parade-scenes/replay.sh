@@ -1,0 +1,3 @@
+# Read by unity/tools/parade.sh for the scene replay (sourced in its loop: scene, map, win, look, extra, ROOT, APP are set). The replay scene needs a game recorded on this very build (older recordings are greyed): a short one first, 2400 ticks. PARADE_REPLAY=<id> plays that recorded game (replays/) or record (records/) instead of the first or shortest.
+[ "${PARADE_DRY:-0}" = 1 ] || BOTRUN_APP="$APP" BOTRUN_STOPAT=2400 bash "$ROOT/unity/tools/botrun.sh" yassine 1 maps/valley parade-replay-valley-1 | grep "^botrun: parade" | cut -c1-120
+[ -n "${PARADE_REPLAY:-}" ] && extra+=(-replaypick "$PARADE_REPLAY")

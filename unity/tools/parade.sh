@@ -99,6 +99,7 @@ fletcherline   maps/test-flat-arena   proof  -      300   # 26 Nov (FTT-319): th
 machinebelt     maps/test-flat-arena   proof  -      200   # 26 Nov (FTT-320): belt ends tilt up to the bed of a machine and down from its out end
 forms           maps/abbey             proof  front  200
 rampcheck       maps/abbey             proof  front  300
+gallery         maps/test-gallery      proof  front  -     # 28 Nov (FTT-455): the gallery at his starting camera, then after 8 s of play
 rampall         maps/abbey             -      -      -
 menubackdrop    maps/abbey             proof  -      -
 abbeyground     maps/abbey             proof  -      150

@@ -592,7 +592,7 @@ namespace Hollowtide.Sim.Tests.Game
                 touching = sim.BuildingLinks(mill).Any(l => !l.Out);   // the junction already touches a side that takes: fed with no belt
                 toMill = touching ? null : sim.RouteBelt(millJ, mill);
                 // rules 150: one entry and one exit, so the turn must leave a way out to the fire as well as a way in
-                if (!touching && toMill != null && toMill.Ok && !sim.RouteBelt(mill, FirstOf(sim, "hearthfire")).Ok) toMill = null;
+                if ((touching || (toMill != null && toMill.Ok)) && !sim.RouteBelt(mill, FirstOf(sim, "hearthfire")).Ok) { touching = false; toMill = null; }
             }
             Assert.True(touching || toMill.Ok, "wood to the sawmill: " + toMill?.Reason);
             Pass(sim, "sawmill", 10);

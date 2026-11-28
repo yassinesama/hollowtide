@@ -24,19 +24,31 @@ def stamp(text):
     return datetime.fromisoformat(re.sub(r"(\.\d{6})\d*", r"\1", text)).timestamp()
 
 
+def results(path):
+    """The one reader of a results file (FTT-449 shares it): (times, rows). times holds the run's start and finish (epoch
+    seconds); each row is a dict: cls, name, outcome (Passed, Failed, NotExecuted), seconds and end (None when not run),
+    failure (the first line of the error message, or "")."""
+    root = ET.parse(path).getroot()
+    cls = {d.get("id"): d.find(NS + "TestMethod").get("className").split(".")[-1] for d in root.iter(NS + "UnitTest")}
+    rows = []
+    for r in root.iter(NS + "UnitTestResult"):
+        msg = r.find(f"{NS}Output/{NS}ErrorInfo/{NS}Message")
+        text = (msg.text or "").strip() if msg is not None else ""
+        rows.append({"cls": cls.get(r.get("testId"), "?"), "name": r.get("testName"), "outcome": r.get("outcome") or "?",
+                     "seconds": seconds(r.get("duration")) if r.get("duration") else None,
+                     "end": stamp(r.get("endTime")) if r.get("endTime") else None,
+                     "failure": text.splitlines()[0][:300] if text else ""})
+    times = root.find(NS + "Times")
+    return {"start": stamp(times.get("start")), "finish": stamp(times.get("finish"))}, rows
+
+
 class Run:
     def __init__(self, path):
-        root = ET.parse(path).getroot()
-        cls = {d.get("id"): d.find(NS + "TestMethod").get("className").split(".")[-1] for d in root.iter(NS + "UnitTest")}
-        self.tests = []   # (seconds, class, name, start, end)
-        for r in root.iter(NS + "UnitTestResult"):
-            if r.get("duration") is None or r.get("endTime") is None:
-                continue
-            d, e = seconds(r.get("duration")), stamp(r.get("endTime"))
-            self.tests.append((d, cls.get(r.get("testId"), "?"), r.get("testName"), e - d, e))
+        times, rows = results(path)
+        self.tests = [(r["seconds"], r["cls"], r["name"], r["end"] - r["seconds"], r["end"])   # (seconds, class, name, start, end)
+                      for r in rows if r["seconds"] is not None and r["end"] is not None]
         self.t0 = min(t[3] for t in self.tests)
-        times = root.find(NS + "Times")
-        self.length = stamp(times.get("finish")) - stamp(times.get("start"))
+        self.length = times["finish"] - times["start"]
         self.work = sum(t[0] for t in self.tests)
         self.at_once = self._at_once()
 

@@ -1,9 +1,13 @@
 # STATE-art2 (feed-the-towers-art2), 28 Nov 2026
 
+## Card FTT-457 money-traps-walls (28 Nov, in review)
+- sim-tests/Coverage/Money/MoneyWallsTests.cs: walls (not retired, not gates), gates (BeltsCross) and traps, one Theory each, plus a count test. Money.cs holds the shared checks (Plentiful, Expect with a signed share, TakeDown, Report) for both matrices.
+- A gate's piece price is its whole cost times 1 / its width; WallMaking finds the wall a gate is made from. New test files under sim-tests need a line in docs/design/rules-parts.json (committed first, design area).
+
 ## Card FTT-454 money-matrix (28 Nov, in review)
 - sim-tests/Coverage/Money/MoneyMatrixTests.cs: a Theory over every kind of BuildingMatrixTests.Kinds (22), plus a count test. Expected pile moves come from the row (Cost, Tiers) and Cost.Charge (rounded up per item); a pile of 2000 of each item keeps wood paid as wood.
 - BuildingMatrixTests: New, Kinds, EmptyPile, GivePrice, Spot, B, Finish are internal; NewFor(name, out kind) picks the abbey for a gatherer whose node the first map lacks.
-- Not covered: stake traps and walls (other tables).
+- Traps and walls: FTT-457.
 
 ## Card FTT-449 test-history (28 Nov, in review)
 - tmp/test-history.sqlite, two tables: runs (family, source unique, at, seconds, commit, dirty, who) and results (one row per test). Only docs/tools/test_history/store.py opens it. The same source read twice adds nothing.

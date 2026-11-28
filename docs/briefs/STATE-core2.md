@@ -67,3 +67,10 @@ A second rules worker (sim/, sim-tests/) beside feed-the-towers-core. Same rules
 - tools/headless still builds its own SimOptions (real tool options); only the fog words count there. The Unity side (Parade, RealSim, AdminPanel, FakeGame) is world's next card.
 - The rewrite was a script (balanced braces, top level commas): /private/tmp/claude-501/-Users-yassineboujida-workspace-game-jams-game-off-2026-hollowtide/0eeb246b-a7f0-4410-ae18-09977d365dab/scratchpad/starter.py
 - A commit touching tools/headless waits for the bots' fault tests (bots stamp); commit again when the stamp log says passed.
+
+## Landed 28 Nov: FTT-429, why the tests are slow (a report, no code)
+- The report: docs/design/test-speed.md. The lock was held 6.9 of 20.6 hours; rules tests took 3.7 h of it, Unity side builds 2.1 h. Saved outputs show about 19 h of waiting for the lock from 22 to 28 Nov.
+- One rules run is 174 s of tests for 124 s of work on 12 cores: the last 57 s wait on FilmTests' 112 s test. A trx file's startTime is the report time: a test starts at its end minus its duration.
+- Proof scenes play in real seconds: SimRunner reads Time.unscaledDeltaTime, which Unity's fixed frame step (captureDeltaTime) does not change.
+- The reading scripts (lock_runs.py, lock_waits.py, trx_classes.py) are in /private/tmp/claude-501/-Users-yassineboujida-workspace-game-jams-game-off-2026-hollowtide/0eeb246b-a7f0-4410-ae18-09977d365dab/scratchpad until FTT-433 makes them make test-times.
+- Cards made from it: FTT-433 to FTT-439 (test-times, rules-tail, heavy-tests, scene-clock, belt-step-test, beltwatch-short, live-content-reuse).

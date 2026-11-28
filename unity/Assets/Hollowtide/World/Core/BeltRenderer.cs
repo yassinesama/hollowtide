@@ -93,6 +93,7 @@ namespace Hollowtide.World
             if (!entries.TryGetValue((kx, ky, kind), out var e) || Time.time - e.Time > 1.5f) return false;
             at = e.At; return true;
         }
+        static int tiltLogged;
         readonly Dictionary<(int, int), Tilt> tilts = new Dictionary<(int, int), Tilt>();
         public readonly List<float> TiltSlopes = new List<float>();   // checks: each tilted piece's rise over its run, the way it was drawn
         public int TiltedPieces => tilts.Count;   // checks: the belt pieces drawn tilted to or from a machine's bed
@@ -356,6 +357,7 @@ namespace Hollowtide.World
                 tilt.Length += reach; tilt.Far = bAt - tilt.Way * RenderSnapshot.TileSize * 0.5f;
                 if (tilt.Any) TiltSlopes.Add(0f);   // filled below, once the piece is placed
                 if (tilt.Any) tilts[(Mathf.FloorToInt(bAt.x / RenderSnapshot.TileSize), Mathf.FloorToInt(bAt.y / RenderSnapshot.TileSize))] = tilt;
+                if (tilt.Any && tiltLogged++ < 40) Debug.Log($"belt tilt: tile ({bAt.x:0.0}, {bAt.y:0.0}) out {side} in {from}, way ({tilt.Way.x:0}, {tilt.Way.y:0}), rise {tilt.Rise:0.00}, reach {reach:0.00}, length {tilt.Length:0.00}");
                 if (tilt.Any)
                 {
                     // longer toward the machine by the reach: its far end stays where it was, its near end meets the bed's end

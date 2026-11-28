@@ -597,6 +597,10 @@ namespace Hollowtide.Sim.Tests.Game
                     var way = sim.RouteBelt(mill, FirstOf(sim, "hearthfire"));
                     // and the belt in must not lie over the exit's own tile (the route's first point), or the exit is taken once it is laid
                     bool exitTaken = way.Ok && !touching && TilesOf(toMill.Points.ToList()).Any(t => Vec2.Dist(t, way.Points[0]) < 0.5f);
+                    // a tile beside the mill's middle at the end of either axis is a port: the belt in may cover only its own (the junction counts too)
+                    var mc = B(sim, mill).Pos; var ends = new[] { new Vec2(0, 1.5f), new Vec2(0, -1.5f), new Vec2(1.5f, 0), new Vec2(-1.5f, 0) };
+                    var mine = new List<Vec2> { B(sim, millJ).Pos }; if (!touching) { mine.AddRange(TilesOf(toMill.Points.ToList())); mine.Add(toMill.Points[toMill.Points.Count - 1]); }
+                    if (ends.Count(e => mine.Any(t => Vec2.Dist(t, mc + e) < 0.7f)) > 1) exitTaken = true;
                     if (!way.Ok || exitTaken) { touching = false; toMill = null; }
                 }
             }

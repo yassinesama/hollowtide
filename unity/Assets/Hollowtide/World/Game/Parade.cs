@@ -264,6 +264,7 @@ namespace Hollowtide.World
                 "abbeydecor" => AbbeyDecorScene(),
                 "forms" => FormsScene(),
                 "rampcheck" => RampCheckScene(),
+                "gallery" => GalleryScene(),
                 _ => null,
             };
             if (body == null) Check("scene", false, "no scene called " + scene);

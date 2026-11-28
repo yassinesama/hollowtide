@@ -62,3 +62,7 @@ Drop the cloth and keep only the lantern on a short pole, the colour on the glas
 - To measure: add coverlet.collector 6.0.0 to the check project for one run, with IncludeTestAssembly=true (the test assembly holds the screen files, coverlet skips it otherwise); undo before commit.
 - Still not run by any test: BeltGesture.cs (38 lines, the drag into a port and the flick route) and BlueprintPlan.cs (12 lines, the open last belt tile). Next worker: start there. Five TilePlanTests were red before this card (not mine).
 
+## gallery-readable FTT-455 (28 Nov)
+- Store counters: MakerPlan.StoreLabelScale picks the biggest of 1.7, 1.35, 1, 0.75 that lies over no other building (each building is its upright line on the screen, foot to top, from WorldOverlay.FillBodies). General rule for any dense base, no map name. 5 tests in StoreLabelScaleTests.cs, each seen red.
+- Bay names (World/Game/GalleryLabels.cs, asked nobody: the card named it): a dark plate behind each, and a size kept at 26 pixels tall on the screen whatever the distance (never below the old size). Compiles; NOT seen in a picture yet, needs a proof scene from shift-audit.
+

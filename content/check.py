@@ -106,6 +106,12 @@ DIES_AT_FULL_DAMAGE = {
 
 
 
+def belt_lines(pre):
+    """The points of every prebuilt belt line in a prebuilt block: a line is a list of points, or since FTT-419 a water belt
+    {"points": [...], "kind": "belt_water"} (sim/Game/MapData.cs reads both)."""
+    return [b["points"] if isinstance(b, dict) else b for b in (pre or {}).get("belts", [])]
+
+
 def load(folder, name):
     with open(os.path.join(folder, name)) as f:
         return json.load(f)
@@ -137,7 +143,7 @@ def check_footprint(what, kind, pos, buildings, errors):
 def check_tutorial_footprints(tut, buildings, errors):
     for b in tut.get("prebuilt", {}).get("buildings", []):
         check_footprint("tutorial prebuilt", b["kind"], b["pos"], buildings, errors)
-    for belt in tut.get("prebuilt", {}).get("belts", []):
+    for belt in belt_lines(tut.get("prebuilt")):
         for p in belt:
             if not snaps(p, 1):
                 errors.append(f"tutorial prebuilt belt point {p} is not on a tile centre")
@@ -353,7 +359,7 @@ def check_on_tiles(m, mname, errors, buildings):
         if key in seen:
             errors.append(f"{mname}: nodes {seen[key]} and {n['id']} share a tile")
         seen[key] = n["id"]
-    for belt in pre.get("belts", []):
+    for belt in belt_lines(pre):
         for a, b in zip(belt, belt[1:]):
             if off(a) or off(b) or (a[0] != b[0] and a[1] != b[1]):
                 errors.append(f"{mname}: prebuilt belt leg {a} to {b} must run tile to tile, north, south, east or west")
@@ -628,7 +634,7 @@ def check_flat_start(m, mname, pre, places, buildings, errors):
         one_level({tile((b["pos"][0] - h + i, b["pos"][1] - h + j)) for i in range(s) for j in range(s)}, f"prebuilt {b['kind']} at {b['pos']}")
     for s in pre.get("splitters", []):
         one_level({tile(s["pos"])}, f"prebuilt fork at {s['pos']}")
-    for line in pre.get("belts", []):
+    for line in belt_lines(pre):
         cells = []
         for a, b in zip(line, line[1:]):
             steps = max(1, int(max(abs(a[0] - b[0]), abs(a[1] - b[1]))))
@@ -677,7 +683,7 @@ def check_prebuilt_belts(m, mname, errors, buildings=None):
             for i in range(sides.get(b["kind"], 1)):
                 for j in range(sides.get(b["kind"], 1)):
                     makers[(b["pos"][0] - h + i, b["pos"][1] - h + j)] = b
-    for line in pre.get("belts", []):
+    for line in belt_lines(pre):
         for end, near, key in ((line[-1], line[-2], "in"), (line[0], line[1], "out")):
             b = makers.get(tuple(end))
             if b is None:
@@ -686,7 +692,7 @@ def check_prebuilt_belts(m, mname, errors, buildings=None):
             allowed = {turned(names[s], b.get("rotation", 0)) for s in buildings[b["kind"]].get(key, [])}
             if way not in allowed:
                 errors.append(f"{mname}: prebuilt belt {line[0]} to {line[-1]} meets the {b['kind']} at {b['pos']} on a side that is not one of its \"{key}\" sides")
-    for line in pre.get("belts", []):
+    for line in belt_lines(pre):
         for a, b in zip(line, line[1:]):
             steps = max(1, int(max(abs(a[0] - b[0]), abs(a[1] - b[1]))))
             for s in range(steps + 1):
@@ -1277,7 +1283,7 @@ def check_first_night(folder, t, items, buildings, enemies, errors):
         must_be_free(b["pos"], b["kind"], allow_tree=b["kind"] == "lumber_camp", side=buildings.get(b["kind"], {}).get("tiles", 1))
     for s in pre["splitters"]:
         must_be_free(s["pos"], "fork")
-    for line in pre["belts"]:
+    for line in belt_lines(pre):
         for a, b in zip(line, line[1:]):
             if a[0] != b[0] and a[1] != b[1]:
                 errors.append(f"tutorial: belt leg {a} to {b} must run north, south, east or west")
@@ -1431,12 +1437,12 @@ def check_fire_doors(folder, buildings, errors):
             continue
         m = json.load(open(path))
         if "hearthfire" in m:
-            sources.append((os.path.basename(path), m["hearthfire"]["pos"], m.get("prebuilt", {}).get("belts", [])))
+            sources.append((os.path.basename(path), m["hearthfire"]["pos"], belt_lines(m.get("prebuilt"))))
     t = load(folder, "tutorial.json")
     for g in t.get("games", []):
         mp = os.path.join(folder, "maps", g["map"] + ".json")
         if os.path.exists(mp) and g.get("prebuilt", {}).get("belts"):
-            sources.append((f"tutorial {g['id']}", json.load(open(mp))["hearthfire"]["pos"], g["prebuilt"]["belts"]))
+            sources.append((f"tutorial {g['id']}", json.load(open(mp))["hearthfire"]["pos"], belt_lines(g["prebuilt"])))
     for where, (fx, fy), belts in sources:
         for line in belts:
             for x, y in (line[0], line[-1]):

@@ -628,7 +628,7 @@ namespace Hollowtide.Bridge
                 foreach (var id in ContentSource.Catalog.MapIds)
                 {
                     var row = ContentSource.Map(Hollowtide.Game.Catalog.MapPrefix + id);
-                    if (row != null && row.Data != null && row.InMenu) { row.Id ??= id; rows.Add(row); }   // a file the rules refuse (the waves design) has no data and does not show
+                    if (Hollowtide.Game.Catalog.Offered(row)) { row.Id ??= id; rows.Add(row); }   // a file the rules refuse (the waves design) has no data and does not show
                 }
                 rows.Sort((x, y) => { int o = x.MenuOrder.CompareTo(y.MenuOrder); return o != 0 ? o : string.CompareOrdinal(x.Id, y.Id); });
                 testMaps = new List<UiMenuMap>();

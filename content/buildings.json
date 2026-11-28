@@ -70,7 +70,7 @@
     "secondsPerItem": 6.0, "workRadius": 8
   },
 
-  "fishery": {"nodeReachTiles": 1, "handoverSeconds": 1.2, "group": "gather", "hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "fewNodes": 0,
+  "fishery": {"nodeReachTiles": 1, "handoverSeconds": 1.2, "group": "hidden", "hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "fewNodes": 0,
     "displayName": "Fishing machine", "what": "Put it on a pond. It catches fish and puts them on a belt. It is dear.",
     "kind": "extractor", "nodeKinds": ["pond"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 120, "plank": 20}, "hp": 400, "tiles": 2,
     "secondsPerItem": 6.0, "workRadius": 8,
@@ -119,7 +119,7 @@
     "tiers": [{"name": "Plank", "price": {"wood": 15, "plank": 10}, "rateScale": 1.5, "hpScale": 1.25, "model": "unloader_hall_plank"}, {"name": "Stone", "material": "stone", "price": {"wood": 15, "plank": 10, "block": 8}, "rateScale": 2, "hpScale": 1.6}, {"name": "Iron", "material": "iron", "price": {"wood": 15, "plank": 10, "block": 12, "iron": 12}, "rateScale": 3, "hpScale": 2.0}]
   },
   "barracks": {"repairShare": 0.5, "group": "towers", "key": "U",
-    "displayName": "Barracks", "what": "Feed it wood and it keeps a garrison: warriors, then archers, then fire mages. By day they wait inside, at night they run out and fight monsters near it. Fish keeps them out: one soldier per fish that came in during the last minute.",
+    "displayName": "Barracks", "what": "Feed it wood and it keeps a garrison: warriors, then archers, then fire mages. By day they wait inside, at night they run out and fight monsters near it.",
     "kind": "barracks", "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 5, "cost": {"wood": 90, "plank": 10}, "hp": 400, "tiles": 3, "hopperMax": 20,
     "maxByLevel": [0, 2, 3], "alertTiles": 30, "leashTiles": 36, "strollTiles": 4, "warriorsPerMonster": 3,
     "garrison": [
@@ -127,7 +127,6 @@
       {"unit": "archer",     "max": 10, "fromLevel": 2, "in": {"wood": 15}, "seconds": 15},
       {"unit": "pyromancer", "max": 5,  "fromLevel": 3, "in": {"coal": 10}, "seconds": 25}
     ],
-    "fed": {"item": "fish", "windowSeconds": 60, "soldiersPerItem": 1},
     "ironArms": {"unit": "knight", "instead": "warrior", "extra": {"iron": 2}},
     "tiers": [{"name": "Plank", "price": {"wood": 15, "plank": 10}, "rateScale": 1.15, "hpScale": 1.25}, {"name": "Stone", "material": "stone", "price": {"block": 8}, "rateScale": 1.3, "hpScale": 1.6}, {"name": "Iron", "material": "iron", "price": {"iron": 12}, "rateScale": 1.5, "hpScale": 2.0}]
   },

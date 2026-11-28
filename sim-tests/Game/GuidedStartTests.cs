@@ -591,6 +591,8 @@ namespace Hollowtide.Sim.Tests.Game
                 G.Run(sim, 20);   // a second for the links to settle
                 touching = sim.BuildingLinks(mill).Any(l => !l.Out);   // the junction already touches a side that takes: fed with no belt
                 toMill = touching ? null : sim.RouteBelt(millJ, mill);
+                // rules 150: one entry and one exit, so the turn must leave a way out to the fire as well as a way in
+                if (!touching && toMill != null && toMill.Ok && !sim.RouteBelt(mill, FirstOf(sim, "hearthfire")).Ok) toMill = null;
             }
             Assert.True(touching || toMill.Ok, "wood to the sawmill: " + toMill?.Reason);
             Pass(sim, "sawmill", 10);
@@ -674,7 +676,7 @@ namespace Hollowtide.Sim.Tests.Game
             int comb = PlaceNear(sim, "combiner", lay.Combiner);
             Pass(sim, "combiner", 10);
             At(sim, "stoneBelt");
-            BeltFrom(sim, mine, comb, lay.LongBelt, lay.YFirst, "stone to the combiner");
+            var stoneLine = BeltFrom(sim, mine, comb, lay.LongBelt, lay.YFirst, "stone to the combiner");
             Pass(sim, "stoneBelt", 120);
             At(sim, "woodBelt");
             int plankJ = 0;                                                                      // the base's junction on the wood line by the fire
@@ -682,7 +684,9 @@ namespace Hollowtide.Sim.Tests.Game
             for (int i = 0; i < bs.High; i++)
                 if (bs.IsAlive(i) && sim.State.BuildingKindName(bs.Items[i].Kind) == "belt_junction" && bs.Items[i].Pos.y < 4) plankJ = bs.Items[i].Id;
             Assert.NotEqual(0, plankJ);
-            BeltFrom(sim, plankJ, comb, false, lay.YFirst, "wood to the combiner");
+            // rules 150: the combiner has one entry and the stone belt holds it, so the wood joins at the entry through a junction on the stone belt's last tile
+            int entryJ = JunctionOn(sim, stoneLine, stoneLine[stoneLine.Count - 1], TilesOf(stoneLine).Count - 1, TilesOf(stoneLine).Count - 1);
+            BeltFrom(sim, plankJ, entryJ, false, lay.YFirst, "wood to the combiner's entry");
             Pass(sim, "woodBelt", 120);
             At(sim, "tower1");
             int hub = PlaceNear(sim, "belt_junction", lay.Hub);

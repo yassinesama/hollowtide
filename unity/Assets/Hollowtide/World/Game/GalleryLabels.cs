@@ -14,10 +14,10 @@ namespace Hollowtide.World
         const float MetresPerDistance = 1.0f; // camera distance per metre of the box's longer side
 
         // FTT-455 (his picture: the names were tiny white text, unreadable at the starting camera): each name stands on a dark plate and is kept
-        // PixelHeight tall on the screen whatever the camera distance, never smaller than it was drawn first.
-        const float PixelHeight = 26f, PlatePad = 0.25f;   // PlatePad: the plate's margin, in text heights
+        // PixelHeight tall on the screen whatever the camera distance, but never wider than its bay (the picture: neighbours ran into each other).
+        const float PixelHeight = 26f, PlatePad = 0.25f, WidthShare = 0.9f;   // PlatePad: the plate's margin, in text heights
 
-        sealed class Label { public string text; public Vector2 at; public TextMesh mesh; public float lineHeight; public Transform plate; }
+        sealed class Label { public string text; public Vector2 at; public TextMesh mesh; public float lineHeight, textWidth, maxWidth; public Transform plate; }
         readonly List<Label> labels = new List<Label>();
         CameraRig rig;
         bool framed;
@@ -32,15 +32,18 @@ namespace Hollowtide.World
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             foreach (var (text, at) in bays)
             {
+                // A name may be no wider than 90% of the gap to the nearest other bay, so neighbours never run into each other.
+                float gap = float.MaxValue;
+                foreach (var (_, other) in bays) if (other != at) gap = Mathf.Min(gap, Vector2.Distance(at, other));
                 var go = new GameObject("gallery label " + text);
                 go.transform.SetParent(host.transform, false);
                 var mesh = go.AddComponent<TextMesh>();
-                mesh.text = text; mesh.font = font; mesh.fontSize = 64; mesh.characterSize = 0.07f;
+                mesh.text = Wrapped(text); mesh.font = font; mesh.fontSize = 64; mesh.characterSize = 0.07f;
                 mesh.anchor = TextAnchor.LowerCenter; mesh.alignment = TextAlignment.Center;
                 mesh.color = new Color(1f, 0.95f, 0.75f);
                 var renderer = go.GetComponent<MeshRenderer>();
                 renderer.sharedMaterial = font.material;
-                me.labels.Add(new Label { text = text, at = at, mesh = mesh });
+                me.labels.Add(new Label { text = text, at = at, mesh = mesh, maxWidth = gap * WidthShare });
             }
         }
 
@@ -62,13 +65,21 @@ namespace Hollowtide.World
             return ((lo + hi) * 0.5f, Mathf.Max(size.x, size.y) * FrameMargin);
         }
 
+        // A long name on two lines (at its first space), so it fits a bay's width at a bigger size.
+        const int WrapFrom = 10;
+        static string Wrapped(string text)
+        {
+            int cut = text.IndexOf(' ');
+            return text.Length > WrapFrom && cut > 0 ? text.Substring(0, cut) + "\n" + text.Substring(cut + 1) : text;
+        }
+
         // Once the text has a size: a dark plate behind it, a little wider and taller than the words. False while the size is still unknown.
         static bool AddPlate(Label l)
         {
             var size = l.mesh.GetComponent<MeshRenderer>().localBounds.size;   // the text's own size before any scaling
             if (size.y < 0.001f) return false;
             float h = size.y;
-            l.lineHeight = h;
+            l.lineHeight = h; l.textWidth = size.x + h * PlatePad * 2f;   // with the plate's margin
             var plate = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Destroy(plate.GetComponent<Collider>());
             plate.name = "gallery plate " + l.text;
@@ -92,10 +103,11 @@ namespace Hollowtide.World
                 var t = l.mesh.transform;
                 t.position = WorldKit.ToWorld(l.at.x, l.at.y, LabelHeight);
                 t.rotation = cam.transform.rotation;
-                // Metres one screen pixel spans at the label, then the scale that makes a line PixelHeight pixels tall (never below 1).
+                // Metres one screen pixel spans at the label, then the scale that makes the text PixelHeight pixels tall, capped so it is no wider than its bay.
                 float metresPerPixel = cam.orthographic ? 2f * cam.orthographicSize / Screen.height
                     : 2f * Vector3.Distance(cam.transform.position, t.position) * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / Screen.height;
-                t.localScale = Vector3.one * Mathf.Max(1f, PixelHeight * metresPerPixel / l.lineHeight);
+                float fit = PixelHeight * metresPerPixel / l.lineHeight;   // tall enough to read, but never wider than its bay
+                t.localScale = Vector3.one * Mathf.Min(fit, l.maxWidth / l.textWidth);
             }
             if (!framed && rig != null) Frame();
         }

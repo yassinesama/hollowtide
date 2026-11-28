@@ -59,7 +59,7 @@ namespace Hollowtide.World
             public Transform Hang; public Quaternion HangRest; public float HookDrop;   // FTT-315: a part that keeps hanging straight down while its parent swings (a fishing line), and how far the hook hangs below it (row words "hangs", "hookDrop")
             public Vector3 TapAxis = Vector3.right; public float TapDelay;   // FTT-339: the axis the tapping part swings about and how long after the item it starts (row words "tapAxis", "tapDelay")
             public List<LaneTool> Lt;   // FTT-372: a laned refiner's tools in pairs (row "laneTools", MakerPass.Lanes.cs)
-            public float HandShare = -1f, HandSeconds; public Vector2 HandTile; public Crane Cr; public int Node; public float PieceWait; public int HeldMax = MostHeld;   // PieceWait: seconds after the item is made before its drawn piece leaves the machine (row word "pieceSeconds", else the dip)
+            public float Spot; public float HandShare = -1f, HandSeconds; public Vector2 HandTile; public Crane Cr; public int Node; public float PieceWait; public int HeldMax = MostHeld;   // PieceWait: seconds after the item is made before its drawn piece leaves the machine (row word "pieceSeconds", else the dip)
             //   // FTT-339: a gather machine's crane (row words "crane"...) and the node the rules say it works now
             public Choreo Fl;   // FTT-328: a whole cycle played from the rules' progress (the row's "choreo" block), null for a maker without one
             public readonly List<Piece> Pieces = new List<Piece>();
@@ -195,7 +195,7 @@ namespace Hollowtide.World
         // Along runs 0 at the back edge, Half at the working part, 2 Half at the front edge.
         void Step(Maker m, float speed, float dt)
         {
-            float spot = m.Half, exit = m.Half * 2f;
+            float spot = m.Spot, exit = m.Half * 2f;
             bool working = false;
             if (m.Fl != null) ChoreoLeave(m);
             // One queue a lane: an item stops at the spot, or Spacing behind the one ahead of it in its lane.
@@ -281,6 +281,7 @@ namespace Hollowtide.World
             string hangs = FeelKinds.Word(kind, "hangs");
             if (hangs != null) { m.Hang = Oak.Find(m.Root, hangs); if (m.Hang != null) m.HangRest = Quaternion.Inverse(m.Root.rotation) * m.Hang.rotation; m.HookDrop = LookTable.F(row, "hookDrop", 0.6f); }
             if (m.Hang == null) m.HookDrop = LookTable.F(row, "hookDrop", 0f);   // a gather machine's chute: its piece starts this far below the machine's middle (negative: above)
+            m.Spot = m.Half - LookTable.F(row, "workZ", 0f);   // the one belt line works an item north (+) or south (-) of its middle: along runs 0 at the entry, 2 Half at the exit
             m.PieceWait = LookTable.F(row, "pieceSeconds", m.DipSeconds); m.HeldMax = Mathf.RoundToInt(LookTable.F(row, "mostHeld", MostHeld));   // how many pieces may be on their way at once: a fast machine needs more than a slow one, or its belt item appears with no piece near it
             ToolSpins(m, FeelKinds.Word(kind, "spins"));
             string tips = FeelKinds.Word(kind, "tips");
@@ -634,6 +635,7 @@ namespace Hollowtide.World
         // bug": it used to ride out on Produced even with the out belt full). The first made item waiting at the working
         // part, of that kind if one is, rides out of the front now. From the first ItemOut on, every made item waits
         // for its own (outSeen); a sim that never sends it keeps the old ride out on Produced.
+        static int handLogged;   // diagnostic: the first twelve hand-overs of a run say where the piece was when the belt item appeared
         static bool outSeen = true;   // FTT-405: every sim since the handover sends ItemOut: a made thing always waits for its own (no ride out on Produced)
 
         void Out(int building, string item, Vector3 at)
@@ -648,6 +650,7 @@ namespace Hollowtide.World
             }
             go ??= any;
             if (go == null) return;
+            if (handLogged++ < 12) Debug.Log($"handover out: {m.Kind} share {m.HandShare:0.00}, seconds {m.HandSeconds:0.00}, tile ({m.HandTile.x:0.0}, {m.HandTile.y:0.0}), piece at {(go.A != null ? go.A.position.ToString("0.0") : "none")}, item at ({at.x:0.0}, {at.z:0.0}), oldest held {(OldestHeld(m) == go)}");
             if (m.How == "rod" || m.How == "gather") { RodOut(m, go, at); return; }
             if (m.Fl != null) { go.LeaveAt = Time.time + LeaveSeconds; return; }   // a choreographed maker's arrow waits at the out edge, where the belt item appears: it goes a moment after, no ride and no hiding
             // The belt item is on its tile now, where the drawn thing has just arrived: the drawn thing goes at once, nothing is hidden.

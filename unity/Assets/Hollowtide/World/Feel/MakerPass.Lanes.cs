@@ -5,7 +5,8 @@ namespace Hollowtide.World
 {
     // FTT-372 (his words 27 Nov: "buildings and belts are one system"): a refiner with two lanes (art's *_lanes models) has its tools in pairs, one per lane, named
     // <model>_<word>_1 and <model>_<word>_2 (arm_1, blade_2, stamp_1, press_2, hammer_1, feather_2, tread_1, wheel_2 ...). The row's "laneTools" block says what each word does:
-    //   slide:  "word:metres, ..."   slides down its local y that far for each item made (the saw arm, the mason's stamp, the arrow maker's press), then back up;
+    //   FTT-372, the one belt line (art2's <kind>_line models, parts named <model>_<word>): each entry is "word:amount:axis", axis x, y or z of the part's own frame (default x);
+    //   slide:  "word:metres:axis, ..."   slides that far (signed) along its local axis for each item made (the saw arm, the mason's stamp, the arrow maker's press), then back up;
     //   swing:  "word:degrees, ..."  swings about its local x that far for each item made (the forge's hammer);
     //   spin:   "word:degrees a second, ..."  turns about its local x while the machine works (blades, wheels, feathers);
     //   scroll: "word:speed"         runs its band's picture along the way the items ride while the machine works (the treads).
@@ -15,7 +16,7 @@ namespace Hollowtide.World
     {
         sealed class LaneTool
         {
-            public Transform Part; public string How; public float Amount, Angle;
+            public Transform Part; public string How; public float Amount, Angle; public Vector3 Axis;
             public Vector3 RestPos; public Quaternion RestTurn; public Material Band;
         }
 
@@ -31,9 +32,10 @@ namespace Hollowtide.World
                 {
                     var bits = one.Trim().Split(':');
                     if (bits.Length < 2 || !float.TryParse(bits[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float amount)) continue;
-                    var part = LanePart(m.Root, bits[0], 1);   // lane one: the lane the rules' work drives
+                    var axis = bits.Length > 2 && bits[2] == "z" ? Vector3.forward : bits.Length > 2 && bits[2] == "y" ? Vector3.up : Vector3.right;   // "word:amount:axis", the part's own local axis (default x)
+                    var part = LanePart(m.Root, bits[0], 0);   // the one belt line has one lane (lane 0: _<word>); the two-lane models' lane one is _<word>_1
                     if (part == null) continue;
-                    var tool = new LaneTool { Part = part, How = how, Amount = amount, RestPos = part.localPosition, RestTurn = part.localRotation };
+                    var tool = new LaneTool { Part = part, How = how, Amount = amount, RestPos = part.localPosition, RestTurn = part.localRotation, Axis = axis };
                     if (how == "scroll") { var r = part.GetComponentInChildren<Renderer>(); if (r != null) tool.Band = r.material; }
                     list.Add(tool);
                 }
@@ -43,7 +45,8 @@ namespace Hollowtide.World
         // The part of a lane: the one whose name ends with _<word>_<lane>, in any step of the model.
         static Transform LanePart(Transform root, string word, int lane)
         {
-            foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name.EndsWith("_" + word + "_" + lane)) return t;
+            string end = lane == 0 ? "_" + word : "_" + word + "_" + lane;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name.EndsWith(end)) return t;
             return null;
         }
 
@@ -56,9 +59,9 @@ namespace Hollowtide.World
                 if (t.Part == null) continue;
                 switch (t.How)
                 {
-                    case "slide": t.Part.localPosition = t.RestPos - Vector3.up * (t.Amount * down); break;
-                    case "swing": t.Part.localRotation = t.RestTurn * Quaternion.AngleAxis(t.Amount * down, Vector3.right); break;
-                    case "spin": if (working) t.Angle = Mathf.Repeat(t.Angle + t.Amount * dt, 360f); t.Part.localRotation = t.RestTurn * Quaternion.AngleAxis(t.Angle, Vector3.right); break;
+                    case "slide": t.Part.localPosition = t.RestPos + t.Axis * (t.Amount * down); break;   // signed: along its local axis, then back
+                    case "swing": t.Part.localRotation = t.RestTurn * Quaternion.AngleAxis(t.Amount * down, t.Axis); break;
+                    case "spin": if (working) t.Angle = Mathf.Repeat(t.Angle + t.Amount * dt, 360f); t.Part.localRotation = t.RestTurn * Quaternion.AngleAxis(t.Angle, t.Axis); break;
                     case "scroll": if (working && t.Band != null) { var off = t.Band.mainTextureOffset; off.y = Mathf.Repeat(off.y + t.Amount * dt, 1f); t.Band.mainTextureOffset = off; } break;
                 }
                 LaneToolsMoved++;

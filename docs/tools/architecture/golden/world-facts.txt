@@ -1038,22 +1038,22 @@ buildings belt_merge: {"hub": "merge", "made": "hub", "oak": "belt_merge", "oakM
 buildings belt_overflow: {"arrow": "belt_overflow_arrow_s_out", "hub": "junction", "oak": "belt_overflow", "oakMade": "side_arrows"}
 buildings belt_water: {"iconModel": "belt_water_straight"}
 buildings catapult: {"flash": "rock", "hex": "building_tower_catapult_blue", "interval": 2, "oak": "catapult", "tower": "arm", "wooden": true}
-buildings combiner: {"dipSeconds": 0.4, "hex": "building_lumbermill_blue", "laneTools": {"scroll": "tread:0.9", "slide": "press:0.3", "spin": "feather:900,wheel:240"}, "maker": "joiner", "oak": "combiner_lanes"}
+buildings combiner: {"dipSeconds": 0.4, "hex": "building_lumbermill_blue", "laneTools": {"scroll": "tread:0.9", "slide": "press:-0.32:y", "spin": "feather:900:x", "swing": "handle:180:y"}, "maker": "joiner", "oak": "combiner_line", "workZ": 0.18}
 buildings fishery: {"dipSeconds": 1.2, "hangs": "fishery_line", "hookDrop": 0.6, "maker": "rod", "oak": "fishery", "spins": "fishery_reel:90", "swings": "fishery_balance", "tapDegrees": 50, "taps": "fishery_rod"}
 buildings flame_tower: {"flash": "flame", "hex": "building_tower_B_red", "oak": "flame_tower", "tower": "flame", "wooden": true}
-buildings forge: {"dipSeconds": 0.5, "fireGlow": true, "hex": "building_blacksmith_blue", "laneTools": {"scroll": "tread:0.9", "spin": "wheel:240", "swing": "hammer:38"}, "maker": "smith", "oak": "forge_lanes", "smoke": true, "wooden": true}
+buildings forge: {"dipSeconds": 0.5, "fireGlow": true, "hex": "building_blacksmith_blue", "laneTools": {"scroll": "tread:0.9", "spin": "cam:300:z", "swing": "hammer:31:z,bellows:14:z"}, "maker": "smith", "oak": "forge_line", "smoke": true, "wooden": true, "workZ": 0.25}
 buildings frost_tower: {"flash": "frost", "hex": "building_tower_B_blue", "oak": "frost_tower", "still": true, "tower": "frost", "wooden": true}
 buildings harpoon_pier: {"crew": "harpoon", "oak": "harpoon_pier"}
 buildings hearthfire: {"fire": true, "made": "fire", "model": "hearthfire", "plain": true, "tiles": 2}
 buildings holy_tower: {"flash": "holy", "hex": "building_tower_B_yellow", "interval": 2, "oak": "holy_tower", "still": true, "tower": "holy", "wooden": true}
 buildings kiln: {"fireGlow": true, "hex": "building_home_A_blue", "maker": "kiln", "oak": "kiln", "smoke": true}
 buildings lumber_camp: {"crane": "lumber_camp_turn", "craneHook": "lumber_camp_hook", "craneReel": "lumber_camp_reel", "craneRope": "lumber_camp_rope", "dipSeconds": 0.9, "gather": "wood", "hookDrop": -0.7, "made": "stump", "maker": "gather", "mostHeld": 5, "oak": "lumber_camp", "ownMotion": true, "pieceSeconds": 0.3, "pullSeconds": 3.0, "ropeLong": 0.45, "tapAxis": "z", "tapUp": -110, "taps": "lumber_camp_axe"}
-buildings mason: {"dipSeconds": 0.4, "laneTools": {"scroll": "tread:0.9", "slide": "stamp:0.36", "spin": "wheel:240"}, "made": "wheel_bench", "maker": "wheel", "oak": "mason_lanes"}
+buildings mason: {"dipSeconds": 0.4, "laneTools": {"scroll": "tread:0.9", "slide": "stamp:-0.3:y", "spin": "grind:240:y", "swing": "rocker:36:z"}, "made": "wheel_bench", "maker": "wheel", "oak": "mason_line", "workZ": 0.1}
 buildings mine: {"dipSeconds": 0.6, "gather": "ore", "hookDrop": -0.5, "maker": "gather", "mostHeld": 5, "oak": "mine", "ownMotion": true, "pieceSeconds": 0.3, "tapAxis": "z", "tapDown": "11,7,0", "tapUp": 75, "taps": "mine_hammer"}
 buildings outpost: {"hex": "tent", "made": "fenced_tent", "oak": "outpost"}
 buildings point_maker: {"iconBadge": "item_stone_point"}
 buildings pot_maker: {"hex": "building_tavern_blue", "oak": "pot_maker", "smoke": true}
-buildings sawmill: {"dipSeconds": 0.4, "laneTools": {"scroll": "tread:0.9", "slide": "arm:0.47", "spin": "blade:900,wheel:240"}, "made": "saw_bench", "maker": "saw", "oak": "sawmill_lanes"}
+buildings sawmill: {"dipSeconds": 0.4, "laneTools": {"scroll": "tread:0.9", "slide": "carriage:-0.9:z", "spin": "blade:900:x,pulley:600:x"}, "made": "saw_bench", "maker": "saw", "oak": "sawmill_line", "workZ": 0.0}
 buildings stake_trap: {"oak": "stake_trap", "trap": true}
 buildings stick_maker: {"iconBadge": "item_stick"}
 buildings storehouse: {"halves": {"arrowLength": 0.4, "arrowWidth": 0.3, "arrowZ": -0.74, "glowAlpha": 0.35, "halfX": 0.5, "in": [0.9, 0.15, 0.15], "lift": 0.03, "line": [1.0, 1.0, 1.0], "lineFrom": -0.97, "lineTo": 0.97, "lineWidth": 0.05, "out": [0.15, 0.45, 1.0]}, "hex": "building_market_blue", "oak": "storehouse_open", "showsStock": {"columns": 6, "perShelf": 12, "reach": 0.3, "shelf": "_shelf_", "sign": "_sign"}, "store": "crates", "wooden": true}

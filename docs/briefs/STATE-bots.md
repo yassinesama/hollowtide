@@ -1,5 +1,12 @@
 # feed-the-towers-bots: state, 28 Nov (FTT-397 landed)
 
+## 28 Nov: FTT-412 split-bot-tests, landed
+
+- The bot tests now live one file per family of test names, as docs/design/file-split-scheme.md says: tools/headless/BotTests.<Family>.cs (Aim, Build, Cover, Economy, Economy.Stores, Facts, Hero.Fight, Need.Damage, Need.Damage.Lines, Need.Income, Need.Supply, Need.Upgrade, Need.Walls, Night, Optimise). BotTests.Fight.cs is gone. No file over 330 lines.
+- A new test goes in the file of its family (the word before the first space of its name). A new family is a new file with a list named <Family>Tests: BotTests.cs finds every list whose name ends in Tests by itself, in name order, so no line to add anywhere.
+- need:damage is cut in two: where a tower stands (Need.Damage) and the line that feeds it (Need.Damage.Lines). economy too: camps and chains (Economy) and unloaders, storehouses, workshop (Economy.Stores).
+- Proof: the same 200 test names, all green before and after (commits 8120fb37, 61159824, 798d920c).
+
 ## 28 Nov: FTT-397 bot-layout-onnode, where it stands
 
 - Done 28 Nov 01:06: planner bot committed 5c4a9640, all 200 bot tests green on a clean copy of 95c07a13 (22 red before). The arrow workshop now: in belt InBelt long with the unloader's wood joined by a junction, a belt filter on the maker's out belt (arrows aside into the storehouse, the rest on to the fire's door), the filter set to what the maker makes now (ProductNow), the unloader west of the storehouse.

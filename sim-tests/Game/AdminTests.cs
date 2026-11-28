@@ -13,7 +13,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Ring_zero_patches_the_map()
         {
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { MaxRing = 0 });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, TestGame.Options(so => so.MaxRing = 0));
             var rewards = sim.State.Ruins.SelectMany(r => r.Reward.Keys).Distinct().ToList();
             Assert.Contains("wood", rewards);
             Assert.DoesNotContain("silver", rewards);
@@ -89,7 +89,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Even_the_boss_and_fire_proof_enemies_burn()
         {
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.WithElementals(G.Content()), 1, new SimOptions { StartLevel = 5 });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.WithElementals(G.Content()), 1, TestGame.Options(so => so.StartLevel = 5));
             sim.World.Rules = World.RulesLineBegins;
             int boss = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("rift_mother"), new Vec2(-60, 0));
             int fireProof = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("fire_elemental"), new Vec2(-60, 10));
@@ -152,7 +152,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Admin_spawns_respect_the_ring()
         {
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { MaxRing = 0 });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, TestGame.Options(so => so.MaxRing = 0));
             Assert.Equal("unknown_kind", sim.Apply(new DebugSpawnEnemy("husk", -1, 1)).Reason);
             Assert.True(sim.Apply(new DebugSpawnEnemy("runner", 0, 1)).Ok);
         }

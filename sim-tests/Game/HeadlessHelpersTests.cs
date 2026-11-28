@@ -18,7 +18,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         static Hollowtide.Game.Sim New(bool fireStays = true)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = fireStays, CrowdSpacingScale = 1f, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = fireStays; so.CrowdSpacingScale = 1f; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) Assert.True(sim.Apply(new DebugGive(item, 9000)).Ok);

@@ -19,7 +19,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Valley(bool rich)
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 7, new SimOptions { Profile = "desktop", CrowdSpacingScale = 1f, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 7, TestGame.Options(so => { so.Profile = "desktop"; so.CrowdSpacingScale = 1f; }));
             sim.Apply(new DebugSetCoreLevel(5));
             if (rich) foreach (var item in new[] { "wood", "plank", "stone", "block", "iron" }) sim.Apply(new DebugGive(item, 500));
             return sim;

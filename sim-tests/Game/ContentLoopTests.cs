@@ -18,7 +18,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Every_towers_ammo_can_be_made_and_a_belt_can_bring_it()
         {
             var cs = G.RealContent();
-            var o = new SimOptions();
+            var o = TestGame.Options();
             var gc = GameContent.Build(cs, o.MaxRing, o.Profile);
             var t = gc.Tables;
             var made = new HashSet<int>();
@@ -52,7 +52,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var map = G.Map();
             map.Nodes.Clear();
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.RealContent(), o.MaxRing, o.Profile), 1, o);
             sim.Apply(new DebugBuildRadius(0));
             sim.Apply(new DebugSetCoreLevel(9));

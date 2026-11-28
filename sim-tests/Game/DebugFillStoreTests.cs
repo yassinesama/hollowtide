@@ -21,7 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
             row["storeMax"] = 60;
             row["itemsPerSecond"] = 1;
             row["tiers"] = new JArray(new JObject { ["name"] = "Plank", ["price"] = new JObject { ["wood"] = 1 }, ["storeMax"] = 100 });
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             return sim;

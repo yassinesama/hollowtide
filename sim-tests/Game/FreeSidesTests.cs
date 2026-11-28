@@ -191,7 +191,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Makers_read_their_axis_the_rest_keep_every_side_and_the_junction_takes_and_gives_on_all_sides()
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = TestGame.Options(so => so.StartLevel = 5);
             var built = GameContent.Build(G.Content(), o.MaxRing, o.Profile);
             for (int k = 0; k < built.Tables.Buildings.Count; k++)
             {

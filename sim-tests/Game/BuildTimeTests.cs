@@ -22,7 +22,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         static Hollowtide.Game.Sim Real(MapData map = null, ulong seed = 1)
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true, Rules = World.RulesPlanksOwn };   // the build circle before rules 25 (HeroBuildRangeTests)
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; so.Rules = World.RulesPlanksOwn; });   // the build circle before rules 25 (HeroBuildRangeTests)
             var sim = Hollowtide.Game.Sim.Create(map ?? G.Treeless(), GameContent.Build(G.RealContent(), o.MaxRing, o.Profile), seed, o);
             foreach (var item in new[] { "wood", "stone", "iron", "plank", "block", "coal", "lapis", "arrow" }) sim.Apply(new DebugGive(item, 500));
             return sim;
@@ -402,7 +402,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(Play(one), Play(Real()));
             Assert.NotEqual(0, one.State.Sites.Length);
 
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true, Rules = World.RulesPlanksOwn };   // the build circle before rules 25 (HeroBuildRangeTests)
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; so.Rules = World.RulesPlanksOwn; });   // the build circle before rules 25 (HeroBuildRangeTests)
             var played = Hollowtide.Game.Sim.Create(G.Treeless(), G.RealContent(), 1, o);
             foreach (var item in new[] { "wood", "stone" }) played.Apply(new DebugGive(item, 500));
             Play(played);
@@ -429,7 +429,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_bot_builds_past_the_circle_and_its_things_rise_in_time()
         {
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.RealContent(), 1, new SimOptions { MaxRing = 0 });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.RealContent(), 1, TestGame.Options(so => so.MaxRing = 0));
             var bot = new Bot(sim);
             Assert.Equal(0f, sim.State.BuildRadius);
             bool frames = false;
@@ -485,7 +485,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_game_begun_before_the_night_circle_keeps_the_day_s_circle_until_it_is_resumed()
         {
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 3, new SimOptions());
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 3, TestGame.Options());
             G.Run(sim, 20);
             string save = sim.SaveText();
             Assert.Contains($"\"rules\":{World.RulesNow}", save.Split('\n')[0]);                  // a new game says its rules level in its header

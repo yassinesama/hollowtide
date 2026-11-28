@@ -20,7 +20,7 @@ namespace Hollowtide.Sim.Tests.Game
         List<(Vec2 pos, int kind, int count, float seconds, int tag)> AtDawn(int rules)
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), 1, new SimOptions { FireCannotGoOut = true, Rules = rules });
+            var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), 1, TestGame.Options(so => { so.FireCannotGoOut = true; so.Rules = rules; }));
             var t = sim.Content.Tables;
             var night1 = sim.Waves.Nights.First(n => n.Night == 1);
             night1.Day = new List<(string rift, WaveEntry row)>

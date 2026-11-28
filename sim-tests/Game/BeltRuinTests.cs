@@ -21,7 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         static Hollowtide.Game.Sim New()
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; });
             var c = G.Content();
             ((Newtonsoft.Json.Linq.JObject)c.Buildings["belt"]!)["tiers"] = BeltTierTests.Tiers();   // the belt's ladder as content writes it
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);

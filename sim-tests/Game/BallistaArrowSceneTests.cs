@@ -43,7 +43,7 @@ namespace Hollowtide.Sim.Tests.Game
         (int want, int shot, float nearest) Play(string item, string enemy, Vec2 off)
         {
             var content = ContentSet.FromDirectory(Fixtures.LiveContentDir);
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 20 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 20; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(content, o.MaxRing, o.Profile), 1, o);
             var t = sim.Content.Tables;
             int k = t.Buildings.FindIndex(b => b.Name == "ballista_mast"), it = t.Items.Find(item);

@@ -54,7 +54,7 @@ namespace Hollowtide.Sim.Tests.Game
             var sb = new StringBuilder();
             foreach (string name in names)
             {
-                var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(file), content, 1, new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5 });
+                var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(file), content, 1, TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; }));
                 var t = sim.Content.Tables;
                 int kind = t.FindBuilding(name);
                 if (kind == sim.Content.HearthfireKind) continue;

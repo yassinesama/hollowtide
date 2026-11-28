@@ -21,7 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
             c.Enemies["test_drakeling"] = JObject.Parse(@"{""breathUnitBurnSeconds"": 3, ""behaviour"": ""walker"", ""class"": ""flyer"", ""ring"": 0, ""hp"": 2000, ""speed"": 4, ""size"": 0.7, ""range"": 0.5, ""damage"": 4,
                 ""attacksPerSecond"": 1, ""windupSeconds"": 0.4, ""flies"": true, ""targets"": ""nearest_building"", ""breathEverySeconds"": 4, ""breathTiles"": 4, ""breathDegrees"": 30,
                 ""breathBurnSeconds"": 4, ""breathBurnPerSecond"": 15, ""breathStoneScale"": 0.1}");
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);

@@ -25,7 +25,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>The shipping numbers: frames take time, a bridge costs its real price.</summary>
         static Hollowtide.Game.Sim Real()
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(Open(), GameContent.Build(G.RealContent(), o.MaxRing, o.Profile), 1, o);
             sim.Apply(new DebugGive("wood", 500));
             sim.Apply(new DebugGive("plank", 500));                                                 // a bridge costs planks since content d9fc833

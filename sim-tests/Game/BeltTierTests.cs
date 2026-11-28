@@ -31,7 +31,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             ((JObject)c.Buildings["belt"]!)["tiers"] = Tiers();
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var it in sim.World.Tables.Items.Names) sim.Apply(new DebugGive(it, 500));

@@ -24,7 +24,7 @@ namespace Hollowtide.Sim.Tests.Game
             j["range"] = JObject.Parse(@"{""lanes"": " + lanes + @", ""endlessPile"": true, ""noNight"": true, ""noLose"": true, ""buildAnywhere"": true, ""endlessAmmo"": true}");
             var c = G.Content();
             tweak?.Invoke(c);
-            return Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/test-range"), c, 1, new SimOptions { Rules = rules });
+            return Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/test-range"), c, 1, TestGame.Options(so => so.Rules = rules));
         }
 
         const string Giants = @"[{""id"": ""giants"", ""enemy"": ""shield_husk"", ""count"": 4, ""everySeconds"": 30, ""from"": [-26, 20], ""to"": [26, 20], ""width"": 6}]";

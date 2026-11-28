@@ -16,7 +16,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Night()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, G.WithElementals(G.ShortestWalk(ContentSet.FromDirectory(Fixtures.ContentDir))), 1, new SimOptions { CrowdSpacingScale = 1f, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, G.WithElementals(G.ShortestWalk(ContentSet.FromDirectory(Fixtures.ContentDir))), 1, TestGame.Options(so => so.CrowdSpacingScale = 1f));
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);                                   // no wave of its own: only the test's runners
             sim.Apply(new DebugSetPhase("night"));
             sim.Apply(new DebugKillAllEnemies());

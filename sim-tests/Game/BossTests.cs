@@ -36,7 +36,7 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (var name in new[] { "test_hound", "test_ox", "test_wide", "test_dragon", "test_colossus", "test_ox_throws", "test_dragon_hot", "test_brute" }) c.Enemies[name]["ring"] = 0;
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
             return sim;

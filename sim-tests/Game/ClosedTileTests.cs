@@ -21,7 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>A sim with the tree nearest the hero felled to a stump and the hero standing on its tile.</summary>
         static (Hollowtide.Game.Sim sim, int tree, Vec2 spot) HeroOnStump(int rules)
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true, Rules = rules });
+            var sim = G.New(o: TestGame.Options(so => so.Rules = rules));
             var w = sim.World;
             var h = sim.State.Hero.Pos;
             int best = -1; float bd = float.MaxValue;

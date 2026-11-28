@@ -23,7 +23,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>Runners come at the fire for a minute of night while the hero stands among them, then builds a wall and repairs it.</summary>
         Night Play(bool off)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, HeroDoesNotAttack = off };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; so.HeroDoesNotAttack = off; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) Assert.True(sim.Apply(new DebugGive(item, 9000)).Ok);
@@ -78,7 +78,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_game_has_it_off()
         {
-            Assert.False(new SimOptions().HeroDoesNotAttack);
+            Assert.False(TestGame.Options().HeroDoesNotAttack);
         }
     }
 }

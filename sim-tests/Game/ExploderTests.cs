@@ -22,7 +22,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             c.Enemies["test_exploder"] = JObject.Parse("{\"behaviour\": \"breaker\", \"ring\": 0, \"hp\": 30, \"speed\": 3, \"size\": 0.6, \"range\": 0.25, \"damage\": 5, \"attacksPerSecond\": 1, \"targets\": \"hearthfire\", \"blastRadiusTiles\": 1.5, \"blastDamage\": 100, \"blastWallDamage\": 300, \"fuseSeconds\": 1}");
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.Rules = rules; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("wood", 5000)).Ok);
@@ -96,7 +96,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Contents_exploder_reaches_the_wall_and_blows(string phase)
         {
             // 23 Nov, rules 110: the hero now shoots the one nearest the fire first and killed an exploder on its way; the scene is the exploder's, he stays out of it
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5, HeroDoesNotAttack = true };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.StartLevel = 5; so.HeroDoesNotAttack = true; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Content.Tables.FindEnemy("exploder") >= 0, "content's exploder row");
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);

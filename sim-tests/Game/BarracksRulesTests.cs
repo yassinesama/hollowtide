@@ -29,7 +29,7 @@ namespace Hollowtide.Sim.Tests.Game
             map.Prebuilt.Fill[index] = 1f;
             map.Prebuilt.Rally[index] = Rally;
             map.StartLevel = 5;   // a barracks needs the fire's level 3: the stage starts above it
-            var sim = Hollowtide.Game.Sim.Create(map, OldContent(), 1, new SimOptions { MaxRing = 3, FireCannotGoOut = true, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, OldContent(), 1, TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; }));
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);   // the rules of the barracks, not a night
             var w = sim.World;
             int barracks = sim.Content.Tables.FindBuilding("barracks");

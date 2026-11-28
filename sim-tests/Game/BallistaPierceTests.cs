@@ -21,7 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             foreach (var f in ((JObject)c.Buildings["ballista_mast"]["feeds"]).Properties()) { ((JObject)f.Value)["pierceAir"] = 5; ((JObject)f.Value)["pierceCount"] = 3; ((JObject)f.Value)["pierceReachTiles"] = 4; ((JObject)f.Value)["pierceWidthTiles"] = 0.75; }   // its own numbers (23 Nov: the live ballista no longer pierces on the ground; 25 Nov: a piercing feed writes its reach and width)
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.Rules = rules; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("wood", 9000)).Ok);

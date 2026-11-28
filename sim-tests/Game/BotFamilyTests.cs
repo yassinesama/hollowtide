@@ -31,7 +31,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             // 13 Nov: 1600 tournament games showed 0 unit damage. The bots never made one (no iron or coal for a recipe); this proves units fight (knights did not: their reach missed the body width, fixed in World.StepUnits).
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, new SimOptions { CrowdSpacingScale = 1f, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, TestGame.Options(so => so.CrowdSpacingScale = 1f));
             sim.Apply(new DebugSetPhase("night"));
             var h = sim.Map.Hearthfire;
             Assert.True(sim.Apply(new DebugSpawnUnit(kind, h + new Vec2(0, 30), 4)).Ok);                // far from the hero and the towers by the fire

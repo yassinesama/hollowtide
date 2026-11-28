@@ -41,7 +41,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             edit?.Invoke(c);
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = TestGame.Options(so => so.StartLevel = 5);
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "plank", "stone", "block", "iron" }) sim.Apply(new DebugGive(item, 5000));
             return sim;

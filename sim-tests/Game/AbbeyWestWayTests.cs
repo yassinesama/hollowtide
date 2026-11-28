@@ -29,7 +29,7 @@ namespace Hollowtide.Sim.Tests.Game
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json"));
             var c = G.RealContent();
             ((JObject)c.Limits)["rampSideStepMetres"] = sideStep;
-            var sim = Hollowtide.Game.Sim.Create(map, c, 1, new SimOptions { FireCannotGoOut = true, IgnoreFog = true, Rules = rules });
+            var sim = Hollowtide.Game.Sim.Create(map, c, 1, TestGame.Options(so => { so.FireCannotGoOut = true; so.Rules = rules; }));
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             Assert.True(sim.Apply(new DebugHeroGodMode(true)).Ok);
             Assert.True(GoTo(sim, PlateauTop) >= 0, "the hero reaches the hook plateau's top");

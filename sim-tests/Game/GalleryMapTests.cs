@@ -39,7 +39,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_bay_of_a_camp_a_belt_and_a_storehouse_stands_and_delivers_on_any_content()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true }, map: MapData.FromJson(OneBay, "maps/test-gallery-bay"));
+            var sim = G.New(o: TestGame.Options(), map: MapData.FromJson(OneBay, "maps/test-gallery-bay"));
             int before = sim.State.PileByItem.ToArray().Sum();
             G.Run(sim, 20 * 60);
             int gained = sim.State.PileByItem.ToArray().Sum() - before;
@@ -53,7 +53,7 @@ namespace Hollowtide.Sim.Tests.Game
             // The real gallery map is made from the live rules (a pond, 1 by 2 refiners): it only makes sense on live content (make sim-on-live-content).
             if (Fixtures.ContentDir == Fixtures.FrozenContentDir || Fixtures.ContentDir == Fixtures.PlankContentDir) return;
             var map = MapData.FromFile(Path.Combine(Fixtures.LiveContentDir, "maps", "test-gallery.json"));
-            var sim = G.New(o: new SimOptions { IgnoreFog = true }, map: map);
+            var sim = G.New(o: TestGame.Options(), map: map);
             int before = sim.State.PileByItem.ToArray().Sum();
             G.Run(sim, 20 * 60);
             int gained = sim.State.PileByItem.ToArray().Sum() - before;

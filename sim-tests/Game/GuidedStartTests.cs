@@ -73,7 +73,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = G.Content();
             c.Tutorial = JObject.Parse(Guided);
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json"));
-            return Hollowtide.Game.Sim.Create(map, c, 3, new SimOptions { Tutorial = true, GuidedGame = game, IgnoreFog = true, CrowdSpacingScale = 1f, Rules = World.RulesOnNode - 1 }   /* FTT-371: this scripted tutorial puts its camp beside the trees, the circle camp before rules 146 */);
+            return Hollowtide.Game.Sim.Create(map, c, 3, TestGame.Options(so => { so.Tutorial = true; so.GuidedGame = game; so.CrowdSpacingScale = 1f; so.Rules = World.RulesOnNode - 1; })   /* FTT-371: this scripted tutorial puts its camp beside the trees, the circle camp before rules 146 */);
         }
 
         static void Until(Hollowtide.Game.Sim sim, string stepId, int seconds)
@@ -157,7 +157,7 @@ namespace Hollowtide.Sim.Tests.Game
             c.Tutorial = Fixtures.FirstNightGame();   // the file as it was before 12 Nov (one game, no "games"), frozen in sim-tests/fixtures
             Assert.Single(GameContent.Build(c).Guided);
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, c, 1, new SimOptions { Tutorial = true });
+            var sim = Hollowtide.Game.Sim.Create(map, c, 1, TestGame.Options(so => so.Tutorial = true));
             sim.Tick();
             Assert.Empty(sim.State.Tutorial.Allow);                                             // no allow list: nothing gated
             Assert.True(sim.Apply(new HeroMove(new Vec2(2, 2))).Ok);
@@ -168,10 +168,10 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Start(1);
             G.Run(sim, 20 * 5);
-            var back = Hollowtide.Game.Sim.Resume(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), Content(), sim.SaveText(), new SimOptions { IgnoreFog = true, CrowdSpacingScale = 1f });
+            var back = Hollowtide.Game.Sim.Resume(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), Content(), sim.SaveText(), TestGame.Options(so => so.CrowdSpacingScale = 1f));
             Assert.Equal(1, back.State.Tutorial.Game);
             Assert.Equal(sim.Hash(), back.Hash());
-            var st = Hollowtide.Game.Sim.ResumeState(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), Content(), sim.SaveState(), new SimOptions { IgnoreFog = true, CrowdSpacingScale = 1f, Rules = World.RulesOnNode - 1 });   // FTT-371: a state carries no rules in its header; begun under 145
+            var st = Hollowtide.Game.Sim.ResumeState(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), Content(), sim.SaveState(), TestGame.Options(so => { so.CrowdSpacingScale = 1f; so.Rules = World.RulesOnNode - 1; }));   // FTT-371: a state carries no rules in its header; begun under 145
             Assert.Equal(1, st.State.Tutorial.Game);
         }
 
@@ -189,7 +189,7 @@ namespace Hollowtide.Sim.Tests.Game
             c.Tutorial = JObject.Parse(File.ReadAllText(Path.Combine(Frozen, "tutorial.json")));
             var game = TutorialPlan.ReadAll(c.Tutorial).Find(x => x.Id == id);
             var map = MapData.FromFile(Path.Combine(Frozen, "maps", game.Map + ".json"));
-            var sim = Hollowtide.Game.Sim.Create(map, c, 5, new SimOptions { Tutorial = true, GuidedId = id, CrowdSpacingScale = 1f });
+            var sim = Hollowtide.Game.Sim.Create(map, c, 5, TestGame.Options(so => { so.Tutorial = true; so.GuidedId = id; so.CrowdSpacingScale = 1f; }));
             foreach (var item in new[] { "plank", "iron" }) Assert.True(sim.Apply(new DebugGive(item, 500)).Ok);   // 19 Nov night: content's material ladder prices junctions, gates and towers in planks; the frozen chapters had none
             return sim;
         }
@@ -297,7 +297,7 @@ namespace Hollowtide.Sim.Tests.Game
   ]}]}";
             var c = G.Content();
             c.Tutorial = JObject.Parse(json);
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, Rules = World.RulesOnNode - 1 });   // FTT-371: its camp beside the trees
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, TestGame.Options(so => { so.Tutorial = true; so.CrowdSpacingScale = 1f; so.Rules = World.RulesOnNode - 1; }));   // FTT-371: its camp beside the trees
             sim.Tick();
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-7, 9), 0)).Ok);
             Until(sim, "camp2", 10);
@@ -788,7 +788,7 @@ namespace Hollowtide.Sim.Tests.Game
   ]}]}";
             var c = G.Content();
             c.Tutorial = JObject.Parse(json);
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, StartLevel = 5 });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, TestGame.Options(so => { so.Tutorial = true; so.CrowdSpacingScale = 1f; so.StartLevel = 5; }));
             sim.Tick();
             Assert.Equal("", sim.State.Tutorial.Button);                                          // no skip on the volley step
             Assert.False(sim.Apply(new TutorialButton("Skip")).Ok);
@@ -822,7 +822,7 @@ namespace Hollowtide.Sim.Tests.Game
   ]}]}";
             var c = G.Content();
             c.Tutorial = JObject.Parse(json);
-            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, StartLevel = 5 });
+            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), c, 3, TestGame.Options(so => { so.Tutorial = true; so.CrowdSpacingScale = 1f; so.StartLevel = 5; }));
             for (int t = 0; t < 20 * 3; t++) sim.Tick();
             Assert.Equal("pile", sim.State.Tutorial.Id);
             Assert.True(sim.Apply(new DebugGive("wood", 400)).Ok);
@@ -866,7 +866,7 @@ namespace Hollowtide.Sim.Tests.Game
   ]}]}";
                 var c = G.Content();
                 c.Tutorial = JObject.Parse(json);
-                var sim = Hollowtide.Game.Sim.Create(G.Treeless(), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f });
+                var sim = Hollowtide.Game.Sim.Create(G.Treeless(), c, 3, TestGame.Options(so => { so.Tutorial = true; so.CrowdSpacingScale = 1f; }));
                 sim.Tick();
                 var h = sim.State.Hearthfire.Pos;
                 var wall = sim.Apply(new PlaceWall(h + new Vec2(8, -2), h + new Vec2(8, 2), "palisade"));
@@ -910,7 +910,7 @@ namespace Hollowtide.Sim.Tests.Game
   ]}]}";
             var c = G.Content();
             c.Tutorial = JObject.Parse(json);
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, Rules = World.RulesOnNode - 1 });   // FTT-371: its camp beside the trees
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, TestGame.Options(so => { so.Tutorial = true; so.CrowdSpacingScale = 1f; so.Rules = World.RulesOnNode - 1; }));   // FTT-371: its camp beside the trees
             sim.Tick();
             Assert.Null(sim.State.Tutorial.DemoKind);
             int camp = PlaceNear(sim, "lumber_camp", new Vec2(-7, 13), r => r.Warning == null);
@@ -944,7 +944,7 @@ namespace Hollowtide.Sim.Tests.Game
             c.Tutorial = JObject.Parse(json);
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var sim = Hollowtide.Game.Sim.Create(map, c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, StartLevel = 5 });
+            var sim = Hollowtide.Game.Sim.Create(map, c, 3, TestGame.Options(so => { so.Tutorial = true; so.CrowdSpacingScale = 1f; so.StartLevel = 5; }));
             sim.Tick();
             Assert.True(sim.Apply(new PlaceBuilding("belt_junction", G.T(6, 4), 0)).Ok);
             var west = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(2f, 5f), 2), 0));
@@ -980,7 +980,7 @@ namespace Hollowtide.Sim.Tests.Game
             c.Tutorial = JObject.Parse(json);
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var sim = Hollowtide.Game.Sim.Create(map, c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, StartLevel = 5 });
+            var sim = Hollowtide.Game.Sim.Create(map, c, 3, TestGame.Options(so => { so.Tutorial = true; so.CrowdSpacingScale = 1f; so.StartLevel = 5; }));
             sim.Tick();
             // "kind": an overflow splitting first does not pass a junction step
             Assert.True(sim.Apply(new PlaceBuilding("belt_overflow", G.T(6, -6), 0)).Ok);
@@ -1049,7 +1049,7 @@ namespace Hollowtide.Sim.Tests.Game
   ""steps"": [{""id"": ""camp"", ""allow"": [""place:lumber_camp""], ""pass"": {""trigger"": ""buildingPlaced"", ""kind"": ""lumber_camp"", ""count"": 3}, ""then"": {""do"": ""openRealGame""}}]}]}";
             var c = G.Content();
             c.Tutorial = JObject.Parse(json);
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, Rules = World.RulesOnNode - 1 });   // FTT-371: its camp beside the trees
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, TestGame.Options(so => { so.Tutorial = true; so.CrowdSpacingScale = 1f; so.Rules = World.RulesOnNode - 1; }));   // FTT-371: its camp beside the trees
             sim.Tick();
             int wood = sim.State.ItemIndex("wood");
             Assert.Equal(100, sim.World.PileOf(wood));
@@ -1092,7 +1092,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             c.Tutorial = JObject.Parse(Missions);
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, Rules = World.RulesOnNode - 1 });   // FTT-371: its camp beside the trees
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, TestGame.Options(so => { so.Tutorial = true; so.CrowdSpacingScale = 1f; so.Rules = World.RulesOnNode - 1; }));   // FTT-371: its camp beside the trees
             var v = sim.State.Tutorial;
             sim.Tick();
             Assert.Equal(("Build 2 camps", 0, 2, 0), (v.MissionText, v.MissionCount, v.MissionTotal, v.Mission));

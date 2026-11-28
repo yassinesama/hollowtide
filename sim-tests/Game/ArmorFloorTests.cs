@@ -25,7 +25,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = G.Content();
             ((JObject)c.Enemies["runner"]!)["armor"] = 3;
             c.Limits["armorLeavesAtLeast"] = 1;
-            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c), 1, new SimOptions { StartLevel = 5, Rules = rules });
+            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c), 1, TestGame.Options(so => { so.StartLevel = 5; so.Rules = rules; }));
             var t = sim.Content.Tables;
             int ek = t.FindEnemy("runner");
             var k = t.Enemies[ek];
@@ -68,7 +68,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             c.Limits["armorLeavesAtLeast"] = 1;
-            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c), 1, new SimOptions { StartLevel = 5, Rules = rules, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c), 1, TestGame.Options(so => { so.StartLevel = 5; so.Rules = rules; }));
             var t = sim.Content.Tables;
             Result r = default;
             foreach (var off in new[] { new Vec2(10, 0), new Vec2(-10, 0), new Vec2(0, 10), new Vec2(0, -10), new Vec2(14, 6), new Vec2(-14, -6) })

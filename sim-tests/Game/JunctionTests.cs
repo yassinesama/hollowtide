@@ -286,7 +286,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = G.Content();
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = TestGame.Options(so => so.StartLevel = 5);
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
             var j = sim.Apply(new PlaceBuilding("belt_overflow", T(6, 4), 90));                 // front south at 0, turned 90: west
@@ -330,7 +330,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
             const int X = 16;                                                                     // clear room west for the belt on

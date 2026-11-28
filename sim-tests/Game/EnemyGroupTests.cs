@@ -24,7 +24,7 @@ namespace Hollowtide.Sim.Tests.Game
         internal static March Measure(int rules, int count, out Hollowtide.Game.Sim sim, int seconds = 40)
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var o = new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; });
             sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), 1, o);
             sim.World.Rules = rules;
             sim.Apply(new DebugWaveMultiplier(0));
@@ -101,7 +101,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             // The march costs two looks to the sides a tick for each marcher (level 12): measured on the enemies part of the step.
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var o = new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), 1, o);
             sim.World.Rules = rules;
             sim.Apply(new DebugWaveMultiplier(0));
@@ -126,7 +126,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Valley(int rules)
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), 1, new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true });
+            var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), 1, TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; }));
             sim.World.Rules = rules;
             return sim;
         }

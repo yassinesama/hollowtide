@@ -48,7 +48,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_frame_shows_nothing_and_its_grace_starts_when_it_stands()
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.RealContent(), o.MaxRing, o.Profile), 1, o);
             sim.World.LightHoldTicks = 0;
             sim.Apply(new DebugGive("wood", 500));

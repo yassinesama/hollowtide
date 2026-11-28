@@ -38,7 +38,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>The first map with its trees, fog off, every building open, build anywhere, plenty to pay with.</summary>
         static Hollowtide.Game.Sim Game(int rules = World.RulesOnNode)
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);   // no waves: nothing wrecks the camp while a tree is cut down
@@ -274,7 +274,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_mine_on_an_ore_not_open_yet_says_its_level()
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 1 };
+            var o = TestGame.Options(so => so.StartLevel = 1);
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "plank", "block", "iron", "stone" }) sim.Apply(new DebugGive(item, 5000));

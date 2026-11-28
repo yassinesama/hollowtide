@@ -30,7 +30,7 @@ namespace Hollowtide.Sim.Tests.Game
             l["shotFlights"] = new JObject { ["arrow"] = new JObject { ["arcPerMetre"] = 0.2083, ["arcMaxMetres"] = 2.5 } };
             l["towerShotFromMetres"] = 1.6; l["unitShotFromMetres"] = 1.6; l["shotAimMetres"] = 1.6;
             var map = MapData.FromFile(Path.Combine(dir, "maps", "abbey.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c), 1, new SimOptions { IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c), 1, TestGame.Options());
             var g = sim.World.Grid; var t = sim.Content.Tables;
             var tower = new Vec2(-4, -17);
             int tc = g.CellOf(tower);
@@ -83,7 +83,7 @@ namespace Hollowtide.Sim.Tests.Game
                 foreach (var tw in (JArray)JObject.Parse(File.ReadAllText(f))["towers"]!)
                     if ((string?)tw["kind"] == "arrow_tower" && tw["x"] != null) spots.Add(((float)tw["x"]!, (float)tw["y"]!));   // a "near" tower has no spot of his
             Assert.NotEmpty(spots);
-            Hollowtide.Game.Sim Make(int rules) => Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(dir, "maps", "abbey.json")), GameContent.Build(ContentSet.FromDirectory(dir)), 1, new SimOptions { IgnoreFog = true, Rules = rules });
+            Hollowtide.Game.Sim Make(int rules) => Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(dir, "maps", "abbey.json")), GameContent.Build(ContentSet.FromDirectory(dir)), 1, TestGame.Options(so => so.Rules = rules));
             var then = Make(World.RulesRockTop - 1);
             var now = Make(World.RulesNow);
             var g = now.World.Grid; var t = now.Content.Tables;

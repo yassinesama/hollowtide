@@ -36,7 +36,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             c.Tutorial = JObject.Parse(Json);
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, TestGame.Options(so => { so.Tutorial = true; so.CrowdSpacingScale = 1f; }));
             var v = sim.State.Tutorial;
             Run(sim, 3);
             Assert.Equal("sword", v.Id);
@@ -100,7 +100,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             c.Tutorial = JObject.Parse(DawnJson);
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, TestGame.Options(so => { so.Tutorial = true; so.CrowdSpacingScale = 1f; }));
             var v = sim.State.Tutorial;
             Run(sim, 3);
             Assert.True(sim.Apply(new PlaceWall(new Vec2(-3, 6), new Vec2(0, 6), "palisade")).Ok);

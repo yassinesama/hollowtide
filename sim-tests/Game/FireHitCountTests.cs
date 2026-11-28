@@ -20,7 +20,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Monsters_that_hit_the_fire_are_named_in_ReachedFire_and_their_damage_is_the_fires_damage_taken()
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = false, CrowdSpacingScale = 1f, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = false; so.CrowdSpacingScale = 1f; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new NightTrials(true)).Ok);

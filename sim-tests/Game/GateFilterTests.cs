@@ -23,7 +23,7 @@ namespace Hollowtide.Sim.Tests.Game
             c.Buildings["watcher"] = JObject.Parse(@"{""group"": ""belts"", ""level"": 1, ""ring"": 0, ""buildSeconds"": 1, ""cost"": {""wood"": 1}, ""hp"": 60, ""repairShare"": 0.5, ""tiles"": 1, ""watcher"": true, ""emptySeconds"": 3, ""front"": ""north""}");
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
@@ -297,7 +297,7 @@ namespace Hollowtide.Sim.Tests.Game
         [InlineData(0, false)]
         public void His_case_on_todays_rows(int watcherRot, bool works)
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = TestGame.Options(so => so.StartLevel = 5);
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);

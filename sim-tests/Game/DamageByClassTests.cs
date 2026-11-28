@@ -18,7 +18,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Every_hit_reads_its_class_multiplier_from_content()
         {
-            var sim = G.New(o: new SimOptions { StartLevel = 5 });
+            var sim = G.New(o: TestGame.Options(so => so.StartLevel = 5));
             var t = sim.Content.Tables;
             Assert.NotEmpty(t.EnemyClasses);
             int arrowTower = t.FindBuilding("arrow_tower");
@@ -51,7 +51,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_tower_picks_its_ammo_by_the_class_numbers()
         {
-            var sim = G.New(o: new SimOptions { StartLevel = 5 }, tweak: gc =>
+            var sim = G.New(o: TestGame.Options(so => so.StartLevel = 5), tweak: gc =>
             {
                 var hk = gc.Tables.Enemies[gc.Tables.FindEnemy("husk")];
                 hk.DamageMultiplier[(int)DamageKind.Pierce] = 0.1f; hk.DamageMultiplier[(int)DamageKind.Physical] = 1f; hk.Armor = 0;   // the old way: a resist that makes iron the worse choice

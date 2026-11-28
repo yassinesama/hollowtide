@@ -36,7 +36,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var log = Log(file);
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", Path.GetFileName(log.Map)));
-            var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), log.Seed, new SimOptions { MaxRing = log.Ring, CrowdSpacingScale = 1f, FireCannotGoOut = true });   // past tick 12048 a replay drifts from his game (enemies): the fire stays lit so the layout keeps building
+            var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), log.Seed, TestGame.Options(so => { so.MaxRing = log.Ring; so.CrowdSpacingScale = 1f; so.FireCannotGoOut = true; }));   // past tick 12048 a replay drifts from his game (enemies): the fire stays lit so the layout keeps building
             log.RulesOn(sim);
             // His layout, not his fights: no waves (a replay's enemies part from his game's at night 1 and break other belts than his did).
             Assert.True(sim.Apply(new DebugWaveMultiplier(0)).Ok);

@@ -14,7 +14,7 @@ namespace Hollowtide.Sim.Tests.Game
     {
         static Hollowtide.Game.Sim Real()
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var o = TestGame.Options(so => so.StartLevel = 5);
             return Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(G.RealContent(), 3), 1, o);
         }
 

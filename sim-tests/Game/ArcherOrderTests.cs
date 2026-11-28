@@ -17,7 +17,7 @@ namespace Hollowtide.Sim.Tests.Game
             c.Buildings["walls"]["stone"]["arrowTakes"] = arrowTakes;
             c.Enemies["bone_archer"]["hurtFloor"] = hurtFloor;
             c.Enemies["bone_archer"]["range"] = 12;   // the geometry below is for a reach of 12 (content raised it to 13 on 19 Nov night)
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.Rules = rules; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "block", "plank" }) Assert.True(sim.Apply(new DebugGive(item, 5000)).Ok);

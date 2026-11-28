@@ -21,7 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         static Hollowtide.Game.Sim Make(ContentSet c, int rules = World.RulesNow)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 20, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 20; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugFireImmortal(true)).Ok);

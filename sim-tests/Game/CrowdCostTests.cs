@@ -20,7 +20,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Valley(int rules, int roamers, out int made)
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var o = new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), 1, o);
             sim.World.Rules = rules;
             sim.Apply(new EndlessPile(true));
@@ -75,7 +75,7 @@ namespace Hollowtide.Sim.Tests.Game
             // The curve Yassine will see: the enemies part at 1000 to 4000 roamers at the rifts; about 900 things built (his size), or about 2800,
             // which reach within the roamers' sight of the rifts, so those roamers do look.
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var o = new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; so.StartLevel = 5; });
             var gc = GameContent.Build(G.RealContent(), o.MaxRing, o.Profile);
             gc.Tables.Limits.MaxEnemies = 4500;                                                  // a stress run's cap, as world's -enemycap
             var sim = Hollowtide.Game.Sim.Create(map, gc, 1, o);

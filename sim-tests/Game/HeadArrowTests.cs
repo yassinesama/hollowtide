@@ -49,7 +49,7 @@ namespace Hollowtide.Sim.Tests.Game
             var stone = (JObject)row["feeds"]!["stone_arrow"]!;
             row["feeds"] = new JObject { [item] = FeedOf(stone, head) };
             row["feedPriority"] = new JArray(item);
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var it in sim.World.Tables.Items.Names) sim.Apply(new DebugGive(it, 9000));

@@ -20,7 +20,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Lake(bool frozen, out HashSet<int> fence)
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "test-frozen-lake.json"));
-            var o = new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugSetSeason(frozen ? "winter" : "summer")).Ok);
             sim.Apply(new DebugSetPhase("night"));                                                  // no sunburn

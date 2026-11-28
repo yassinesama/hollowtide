@@ -34,7 +34,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         static Hollowtide.Game.Sim Game(int reach = 1, int rules = World.RulesNodeReach)
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(Content(reach), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);

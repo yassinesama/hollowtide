@@ -75,7 +75,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             // Mountain hold, his commands: camp 1 stands west of the corner, camp 2 below; junction before the corner, then on it, then a sawmill east.
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "mountain-hold.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { MaxRing = 3, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, TestGame.Options(so => so.MaxRing = 3));
             foreach (var item in new[] { "wood", "plank", "stone" }) sim.Apply(new DebugGive(item, 300));
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-17, -22), 0)).Ok);
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-17, -28), 0)).Ok);

@@ -25,7 +25,7 @@ namespace Hollowtide.Sim.Tests.Game
             var model = G.Map().Nodes.Find(n => n.Kind == "woods");
             for (int i = 0; i < trees; i++)
                 map.Nodes.Add(new MapNode { Name = "woods_test_" + (i + 1), Kind = "woods", Pos = at != null ? at[i] : Tree(i), Radius = model.Radius, Amount = Most, Purity = 1 });
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true, Rules = rules };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; so.Rules = rules; });
             var gc = GameContent.Build(G.Content(), o.MaxRing, o.Profile);
             gc.NodeRegrow["woods"] = (Rate, Most);
             var sim = Hollowtide.Game.Sim.Create(map, gc, seed, o);
@@ -130,7 +130,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.DoesNotContain(G.Run(sim, 3), e => e.Type == (int)EventType.NodeRemoved);
 
             string text = System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "mountain-hold.json"));
-            var hold = Hollowtide.Game.Sim.Create(MapData.FromJson(text, "maps/mountain-hold"), G.Content(), 1, new SimOptions { MaxRing = 0 });
+            var hold = Hollowtide.Game.Sim.Create(MapData.FromJson(text, "maps/mountain-hold"), G.Content(), 1, TestGame.Options(so => so.MaxRing = 0));
             Assert.DoesNotContain(hold.Tick().ToArray(), e => e.Type == (int)EventType.NodeRemoved);
         }
 

@@ -21,7 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
             wood.Remove("storeMax");   // a hopper feed, not a store
             wood["shotsPerItem"] = 3;
             wood["shotsPerSecond"] = 1.5;   // three shots every two seconds
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank" }) sim.Apply(new DebugGive(item, 2000));
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);

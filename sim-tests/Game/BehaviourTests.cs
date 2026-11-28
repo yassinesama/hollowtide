@@ -124,7 +124,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             // 23 Nov (his "fire does not heal by day": the content's rates go to 0, the mechanism stays, "keep the code that does"): the test
             // gives each level its own rate and checks the fire reads its level's.
-            var sim = G.New(o: new SimOptions { StartLevel = 1 }, tweak: gc => { gc.HearthfireLevels[0].HealPerSecondByDay = 2f; gc.HearthfireLevels[1].HealPerSecondByDay = 3f; });
+            var sim = G.New(o: TestGame.Options(so => so.StartLevel = 1), tweak: gc => { gc.HearthfireLevels[0].HealPerSecondByDay = 2f; gc.HearthfireLevels[1].HealPerSecondByDay = 3f; });
             Assert.Equal(2f, sim.HealPerSecondByDay);
             Assert.True(sim.Apply(new DebugSetCoreLevel(2)).Ok);
             Assert.Equal(3f, sim.HealPerSecondByDay);
@@ -167,7 +167,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_lumber_camp_moves_on_to_the_next_tree_in_its_circle_by_itself()
         {
             // Since the work circle (4 Nov): the bot no longer has to move a camp whose tree runs dry. FTT-371: the circle camp, before rules 146.
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { MaxRing = 0, Rules = World.RulesOnNode - 1 });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, TestGame.Options(so => { so.MaxRing = 0; so.Rules = World.RulesOnNode - 1; }));
             var bot = new Bot(sim);
             for (int i = 0; i < 20 * 60; i++) { bot.Step(); sim.Tick(); }
             int camp = -1;
@@ -198,7 +198,7 @@ namespace Hollowtide.Sim.Tests.Game
             c.Buildings["lumber_camp"]!["onNode"] = true;
             c.Buildings["lumber_camp"]!["pullTiles"] = 8;
             c.Buildings["mine"]!["onNode"] = true;
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), c, 1, new SimOptions { MaxRing = 0 });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), c, 1, TestGame.Options(so => so.MaxRing = 0));
             Assert.True(sim.World.OnNodeNow(sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding("lumber_camp")]));
             var bot = new Bot(sim, bossLane: true, feedByHand: true);
             for (int i = 0; i < 20 * 180; i++) { bot.Step(); sim.Tick(); }   // 19 Nov night: a sawmill first now (the junction costs a plank)

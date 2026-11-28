@@ -19,7 +19,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Valley()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), 1, new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true, StartLevel = 5 });
+            var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), 1, TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; so.StartLevel = 5; }));
             G.Run(sim, 2);
             return sim;
         }
@@ -154,7 +154,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 var c = G.Content();
                 c.Enemies[name] = Newtonsoft.Json.Linq.JObject.Parse($"{{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": 5000, \"speed\": 2, \"size\": 0.8, {json}}}");
-                var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+                var o = TestGame.Options(so => so.StartLevel = 5);
                 var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
                 foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 500));
                 var core = sim.Map.Hearthfire;

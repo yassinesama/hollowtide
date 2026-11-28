@@ -65,7 +65,7 @@ namespace Hollowtide.Sim.Tests.Game
                 var lines = File.ReadLines(log).ToList();
                 string hash = Regex.Match(lines[0], "\"content\":\"([0-9a-f]+)\"").Groups[1].Value;
                 string content = ContentAt(hash);
-                var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(content, "maps", "abbey.json")), GameContent.Build(ContentSet.FromDirectory(content)), 1, new SimOptions { IgnoreFog = true });
+                var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(content, "maps", "abbey.json")), GameContent.Build(ContentSet.FromDirectory(content)), 1, TestGame.Options());
                 var w = sim.World; var t = w.Tables;
                 int gameTotal = 0, gameSlope = 0;
                 foreach (var line in lines.Skip(1))

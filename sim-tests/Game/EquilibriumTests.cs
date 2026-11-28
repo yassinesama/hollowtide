@@ -81,7 +81,7 @@ namespace Hollowtide.Sim.Tests.Game
             var j = MapJson(1);
             var gc = GameContent.Build(G.Content(), 3);
             gc.Calendar.DaySecondsByNight.Clear(); gc.Calendar.DaySeconds = 0.5f; gc.Calendar.DuskSeconds = 0.5f; gc.Calendar.NightSeconds = 0.5f; gc.NightCapSeconds = 0.5f;
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), gc, 1, new SimOptions { FireCannotGoOut = true });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), gc, 1, TestGame.Options(so => so.FireCannotGoOut = true));
             G.Run(sim, 30 * 13 + 10); // a day is 1.5 s (30 ticks): into day 14
             Assert.Equal(Outcome.Running, sim.State.Outcome);  // the twelfth night passed without a win
             Assert.Equal(14, sim.State.Clock.Day);
@@ -106,7 +106,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_map_sets_its_own_ring()
         {
             var j = MapJson();
-            var sim = Make(j, new SimOptions { MaxRing = 0 }); // the build says ring 0, the map says 3
+            var sim = Make(j, TestGame.Options(so => so.MaxRing = 0)); // the build says ring 0, the map says 3
             Assert.True(sim.Content.Tables.FindBuilding("tesla_tower") >= 0);
         }
     
@@ -144,7 +144,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_hero_carries_two_kinds_and_each_target_takes_the_one_it_accepts()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             foreach (var item in new[] { "stone", "iron", "arrow", "coal" }) sim.Apply(new DebugGive(item, 100));
             sim.Apply(new DebugGive("wood", 300));                                          // a storehouse costs 160 wood (one wood, 15 Nov)
             var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5.5f, -5.5f), 0));

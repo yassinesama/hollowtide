@@ -20,7 +20,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         static Hollowtide.Game.Sim New(MapData map = null)
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 99, FireCannotGoOut = true, CrowdSpacingScale = 1f };
+            var o = TestGame.Options(so => { so.StartLevel = 99; so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; });
             var sim = Hollowtide.Game.Sim.Create(map ?? G.Map(), G.Content(), 1, o);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
@@ -225,7 +225,7 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 20 * 20);
             if (k.Role == BuildingRole.Tower) sim.Apply(new DebugFillHoppers());
             G.Run(sim, 20 * 5);
-            var opts = new SimOptions { IgnoreFog = true, StartLevel = 99, FireCannotGoOut = true, CrowdSpacingScale = 1f };
+            var opts = TestGame.Options(so => { so.StartLevel = 99; so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; });
             var back = Hollowtide.Game.Sim.Resume(G.Map(), G.Content(), sim.SaveText(), opts);
             if (back.ResumeDiffers) { miss.Add("save and load play differently"); return; }
             for (int i = 0; i < 100; i++) { sim.Tick(); back.Tick(); }
@@ -352,13 +352,13 @@ namespace Hollowtide.Sim.Tests.Game
             // 20 Nov (rules 95: from its plateau the tesla reaches 10 percent further and cleared the runner lane before the volley's lob landed):
             // each tower alone on a fresh Range, so what is judged is that tower's own damage, not who took the kills on a shared lane.
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "range.json"));
-            var t = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.RealContent()), 1, new SimOptions()).Content.Tables;
+            var t = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.RealContent()), 1, TestGame.Options()).Content.Tables;
             var lines = new List<string>();
             var towers = t.Buildings.Where(k => k.Role == BuildingRole.Tower && !k.Retired).ToList();
             int n = 0;
             foreach (var k in towers)
             {
-                var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "range.json")), GameContent.Build(G.RealContent()), 1, new SimOptions());
+                var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "range.json")), GameContent.Build(G.RealContent()), 1, TestGame.Options());
                 var placed = new List<(string name, int id)>();
                 var laneOf = new Dictionary<int, int>();
                 // the lane its first ammo hits hardest, of a kind it can reach (no boss)
@@ -444,7 +444,7 @@ namespace Hollowtide.Sim.Tests.Game
             j["rifts"] = new Newtonsoft.Json.Linq.JArray();
             j["range"] = Newtonsoft.Json.Linq.JObject.Parse(@"{""lanes"": [{""id"": ""lane"", ""enemy"": """ + enemy + @""", ""count"": 3, ""everySeconds"": 6, ""from"": [-28, 20], ""to"": [28, 20], ""width"": 3}],
                 ""endlessPile"": true, ""allUnlocked"": true, ""buildAnywhere"": true, ""noNight"": true, ""noLose"": true, ""endlessAmmo"": true}");
-            return Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/test-range"), G.Content(), 1, new SimOptions { Rules = rules });
+            return Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/test-range"), G.Content(), 1, TestGame.Options(so => so.Rules = rules));
         }
 
         /// <summary>A tower beside the lane, past its minimum reach, a little way in from where they come out. Its id, or 0.</summary>

@@ -29,7 +29,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = G.Content();
             c.Enemies["test_post"] = JObject.Parse("{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": 5000, \"speed\": 1, \"size\": 0.8, \"damage\": 0, \"stationary\": true}");
             edit?.Invoke(c);
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 9, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 9; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "test-cliff-ramp.json")), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
@@ -287,7 +287,7 @@ namespace Hollowtide.Sim.Tests.Game
             l["shotFlights"] = G.Flights(c, new JObject { ["arc"] = new JObject { ["arcPerMetre"] = 0, ["arcMaxMetres"] = 0 }, ["rock"] = new JObject { ["arcPerMetre"] = 0.5, ["arcMaxMetres"] = 10 } });
             l["towerShotFromMetres"] = 4; l["unitShotFromMetres"] = 1.2; l["shotAimMetres"] = 1;
             l["rocks"] = new JObject { ["floorMetres"] = 5, ["blockMetres"] = 2, ["ridgeMetres"] = 24, ["peakEveryBlocks"] = 3, ["peakWideBlocks"] = 0, ["peakMinDepthBlocks"] = 2, ["peakMaxDepthBlocks"] = 8, ["peakTallPerWide"] = 0.75, ["peakTall"] = 0.9, ["peakTallPerDepth"] = 0.15, ["peakTallSpread"] = 0.3 };
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 9 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 9; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in sim.World.Tables.Items.Names) sim.Apply(new DebugGive(item, 9000));

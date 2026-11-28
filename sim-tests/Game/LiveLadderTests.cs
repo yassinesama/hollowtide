@@ -61,7 +61,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 var k = content.Tables.Buildings[kind];
                 if (k.Role != BuildingRole.Tower || k.Retired || k.Tiers == null || k.Tiers.Length == 0) continue;
-                var o = new SimOptions { IgnoreFog = true, StartLevel = 99, FireCannotGoOut = true };
+                var o = TestGame.Options(so => { so.StartLevel = 99; so.FireCannotGoOut = true; });
                 var sim = Hollowtide.Game.Sim.Create(G.Treeless(), content, 1, o);
                 Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
                 for (int i = 0; i < content.Tables.Items.Count; i++) sim.Apply(new DebugGive(content.Tables.Items[i], 5000));

@@ -19,7 +19,7 @@ namespace Hollowtide.Sim.Tests.Game
                 {""id"": ""quick_belts"", ""column"": ""works"", ""tier"": 1, ""effect"": ""beltSpeedPct"", ""amount"": 25}]}");
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var o = new SimOptions { IgnoreFog = true, StartLevel = level };
+            var o = TestGame.Options(so => so.StartLevel = level);
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
             return sim;

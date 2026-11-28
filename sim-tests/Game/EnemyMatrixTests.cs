@@ -89,7 +89,7 @@ namespace Hollowtide.Sim.Tests.Game
         Scene Run(string kind, string wallKind = "palisade", float seconds = 70f, int count = 1, Func<Hollowtide.Game.Sim, Vec2> spawnAt = null, Action<Hollowtide.Game.Sim> extra = null, bool closed = false)
         {
             var sc = new Scene();
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5, MaxRing = 3 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.StartLevel = 5; so.MaxRing = 3; });
             var sim = sc.Sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.RealContent(), o.MaxRing, o.Profile), 1, o);
             var t = sim.Content.Tables;
             Assert.True(t.FindEnemy(kind) >= 0, $"{kind} is in this build");

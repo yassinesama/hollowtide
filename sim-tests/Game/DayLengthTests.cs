@@ -28,7 +28,7 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (var season in ((JObject)c.Seasons["seasons"]!).Properties()) ((JObject)season.Value)["dayScale"] = 0.75;
             if (byNight != null) c.Seasons["daySecondsByNight"] = byNight; else c.Seasons.Remove("daySecondsByNight");
             if (after != null) c.Seasons["daySecondsAfterList"] = after;
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             var lengths = new List<float>();

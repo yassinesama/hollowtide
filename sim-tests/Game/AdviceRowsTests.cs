@@ -26,7 +26,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         List<string> Fired(int rules, bool fullMoon, bool bloodMoon = false)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; so.Rules = rules; });
             var map = G.Map();
             if (fullMoon) map.FullMoons = new[] { 1 };
             if (bloodMoon) { map.FullMoons = new int[0]; map.BloodMoons = new[] { 1 }; }
@@ -78,7 +78,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 var c = G.Content();
                 c.Advice = JObject.Parse("{\"advice\": [{\"id\": \"night1\", \"when\": \"night_coming\", \"night\": 1, \"line\": \"x\"}, {\"id\": \"night2\", \"when\": \"night_coming\", \"night\": 2, \"line\": \"y\"}, {\"id\": \"elsewhere\", \"when\": \"night_coming\", \"night\": 1, \"map\": \"nowhere\", \"line\": \"z\"}]}");
-                var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
+                var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; so.Rules = rules; });
                 var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
                 Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
                 var fired = new List<(string, int, int)>();
@@ -106,7 +106,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 var c = G.Content();
                 c.Advice = JObject.Parse("{\"advice\": [{\"id\": \"mend\", \"when\": \"dawn_hurt\", \"night\": 1, \"line\": \"x\"}]}");
-                var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
+                var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; so.Rules = rules; });
                 var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
                 Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
                 Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);

@@ -17,7 +17,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         int Shots(int rules, bool plateau)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.Rules = rules; so.StartLevel = 5; });
             var content = G.Content();
             ((Newtonsoft.Json.Linq.JObject)content.Limits)["rocks"] = Newtonsoft.Json.Linq.JObject.Parse("{\"floorMetres\": 99, \"blockMetres\": 2, \"ridgeMetres\": 24, \"peakEveryBlocks\": 3, \"peakWideBlocks\": 0, \"peakMinDepthBlocks\": 2, \"peakMaxDepthBlocks\": 8, \"peakTallPerWide\": 0.75, \"peakTall\": 0.9, \"peakTallPerDepth\": 0.15, \"peakTallSpread\": 0.3}");   // rules 122: rock taller than any flight (a low floor is flown over, RockFlightTests)
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(content, o.MaxRing, o.Profile), 1, o);

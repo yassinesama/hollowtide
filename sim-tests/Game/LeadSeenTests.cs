@@ -21,7 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
             j["rifts"] = new JArray();
             j["range"] = JObject.Parse(@"{""lanes"": [{""id"": ""lane"", ""enemy"": """ + enemy + @""", ""count"": 3, ""everySeconds"": 60, ""from"": [-26, 20], ""to"": [26, 20], ""width"": 3}],
                 ""endlessPile"": true, ""noNight"": true, ""noLose"": true, ""buildAnywhere"": true, ""endlessAmmo"": true, ""wallsHold"": true}");
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/test-range"), G.Content(), 1, new SimOptions { Rules = rules });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/test-range"), G.Content(), 1, TestGame.Options(so => so.Rules = rules));
             if (wall) Assert.True(sim.Apply(new PlaceWall(new Vec2(-8, 14), new Vec2(-8, 26), "palisade")).Ok);
             return sim;
         }

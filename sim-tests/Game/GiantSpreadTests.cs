@@ -29,7 +29,7 @@ namespace Hollowtide.Sim.Tests.Game
             var giant = (JObject)c.Enemies["shield_husk"];
             giant["keepApartTiles"] = Apart;
             giant["hp"] = 100000;
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.CrowdSpacingScale = 1f; so.Rules = rules; so.StartLevel = 5; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             var w = sim.World;
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);

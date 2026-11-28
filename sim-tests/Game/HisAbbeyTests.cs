@@ -26,7 +26,7 @@ namespace Hollowtide.Sim.Tests.Game
             // The content of his game (content just before e312358 made the abbey endless), frozen: a save holds to the content it was made with.
             string content = Path.Combine(Fixtures.RepoRoot, "sim-tests", "fixtures", "content-abbey-1559");
             var map = MapData.FromFile(Path.Combine(content, "maps", "abbey.json"));
-            var sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(content), bytes, new SimOptions { CrowdSpacingScale = 1f });
+            var sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(content), bytes, TestGame.Options(so => so.CrowdSpacingScale = 1f));
             sim.World.Rules = rules;
             var log = CommandLog.Read(File.ReadAllLines(Path.Combine(dir, Log)));
             foreach (var (tick, cmd) in log.Commands)
@@ -55,7 +55,7 @@ namespace Hollowtide.Sim.Tests.Game
         [InlineData(World.RulesNow, false, true)]
         public void An_overflow_dropped_on_a_line_spills_into_a_line_begun_beside_it_in_either_order(int rules, bool overflowFirst, bool linked)
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             sim.World.Rules = rules;
             sim.Apply(new DebugGive("wood", 500));
             Assert.True(sim.Apply(new PlaceBelt(L(T(0, -12), T(0, -3)))).Ok);
@@ -93,7 +93,7 @@ namespace Hollowtide.Sim.Tests.Game
         [InlineData(World.RulesNow, true)]
         public void A_line_dragged_onto_a_turning_tile_takes_it_over_straight_and_the_old_line_no_longer_feeds_it(int rules, bool takesOver)
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true }, map: G.Treeless());
+            var sim = G.New(o: TestGame.Options(), map: G.Treeless());
             sim.World.Rules = rules;
             sim.Apply(new DebugGive("wood", 500));
             Assert.True(sim.Apply(new PlaceBelt(L(T(12, 8), T(9, 8), T(9, 4))) { PressedOn = 0, ReleasedOn = 0 }).Ok);   // the camp's line: west, then south at (9, 8)

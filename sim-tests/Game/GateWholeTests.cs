@@ -31,7 +31,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             string content = Path.Combine(Replays, "2026-11-18-230639-abbey-content");
             var map = MapData.FromFile(Path.Combine(content, "maps", "abbey.json"));
-            var sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(content), File.ReadAllBytes(Path.Combine(Replays, "2026-11-18-230639-abbey.23350.state")), new SimOptions { CrowdSpacingScale = 1f });
+            var sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(content), File.ReadAllBytes(Path.Combine(Replays, "2026-11-18-230639-abbey.23350.state")), TestGame.Options(so => so.CrowdSpacingScale = 1f));
             sim.World.Rules = System.Math.Min(rules, World.RulesNoPlacedGates - 1);   // 19 Nov night: gates are drawn here; from rules 62 MakeGate makes them (MakeGateTests)
             var cmds = CommandLog.Read(File.ReadAllLines(Path.Combine(Replays, "2026-11-18-230639-abbey.jsonl"))).Commands;
             int next = 0;
@@ -61,7 +61,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             foreach (bool rich in new[] { true, false })
             {
-                var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true };
+                var o = TestGame.Options(so => so.FireCannotGoOut = true);
                 var sim = G.New(o: o);   // 19 Nov night, rules 62: gates are made from a wall (MakeGate), no longer drawn
                 Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
                 foreach (var item in new[] { "wood", "plank", "block", "iron" }) Assert.True(sim.Apply(new DebugGive(item, 5000)).Ok);

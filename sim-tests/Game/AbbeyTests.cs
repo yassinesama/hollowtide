@@ -15,7 +15,7 @@ namespace Hollowtide.Sim.Tests.Game
     {
         static MapData Abbey() => MapData.FromFile(Path.Combine(Fixtures.RepoRoot, "sim-tests", "fixtures", "maps", "abbey-17nov.json"));   // 18 Nov: the abbey as these rules were written for (content 935181ab moved its rifts)
 
-        static Hollowtide.Game.Sim New(MapData map = null) => G.New(map: map ?? Abbey(), o: new SimOptions { StartLevel = 2 });
+        static Hollowtide.Game.Sim New(MapData map = null) => G.New(map: map ?? Abbey(), o: TestGame.Options(so => so.StartLevel = 2));
 
         /// <summary>A night's whole count of one kind as the abbey's map writes it (its byRift rows on every rift live that night): content tunes these numbers.</summary>
         static int MapCount(int night, string kind, int fromNight2 = 2)
@@ -154,7 +154,7 @@ namespace Hollowtide.Sim.Tests.Game
             var k = sim.Content.Tables.Enemies[boss];
             Assert.True(((GameEnemyKind)k).Boss, "a boss");
 
-            var flat = G.New(o: new SimOptions { IgnoreFog = true });
+            var flat = G.New(o: TestGame.Options());
             var wood = flat.Apply(new PlaceWall(new Vec2(5, 12), new Vec2(9, 12), "palisade"));
             Assert.True(wood.Ok, wood.ToString());
             int drake = flat.World.SpawnEnemy(flat.Content.Tables.FindEnemy("ember_drake"), new Vec2(7, 16), -1);
@@ -215,7 +215,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_start_sets_overflow_fills_the_tower_first_then_the_fire()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json"));
-            var o = new SimOptions { FireCannotGoOut = true };
+            var o = TestGame.Options(so => so.FireCannotGoOut = true);
             var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), 1, o);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             var t = sim.Content.Tables;

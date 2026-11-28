@@ -30,7 +30,7 @@ namespace Hollowtide.Sim.Tests.Game
         void ShootsAt(string item, string enemy)
         {
             var content = ContentSet.FromDirectory(Fixtures.LiveContentDir);
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 20 };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 20; });
             var probe = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(content, o.MaxRing, o.Profile), 1, o);
             var t = probe.Content.Tables;
             int it = t.Items.Find(item);

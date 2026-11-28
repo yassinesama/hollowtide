@@ -142,7 +142,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         public static Hollowtide.Game.Sim New(ulong seed = 1, SimOptions o = null, Action<GameContent> tweak = null, MapData map = null)
         {
-            o = o ?? new SimOptions();
+            o = o ?? TestGame.Options();
             if (o.StartLevel == 0) o.StartLevel = 5; // tests see every building and item open, unless they ask for a level
             var gc = GameContent.Build(Content(), o?.MaxRing ?? 3, o?.Profile ?? "desktop");
             tweak?.Invoke(gc);
@@ -158,7 +158,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>The one rich sim of the tests: fog off, everything open at this level, 500 of every item a build asks for.</summary>
         public static Hollowtide.Game.Sim Rich(int level = 5, Action<GameContent> tweak = null, MapData map = null, int rules = World.RulesNow, Action<ContentSet> edit = null)
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = level, Rules = rules };
+            var o = TestGame.Options(so => { so.StartLevel = level; so.Rules = rules; });
             var cs = Content();
             edit?.Invoke(cs);
             var gc = GameContent.Build(cs, o.MaxRing, o.Profile);
@@ -292,7 +292,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_new_run_starts_on_day_one_with_the_start_pile_and_a_lit_fire()
         {
-            var sim = G.New(o: new SimOptions { StartLevel = 1 });
+            var sim = G.New(o: TestGame.Options(so => so.StartLevel = 1));
             var st = sim.State;
             Assert.Equal(1, st.Clock.Day);
             Assert.Equal(Phase.Day, st.Clock.Phase);
@@ -329,7 +329,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Placing_takes_the_cost_and_says_why_when_it_cannot()
         {
-            var sim = G.New(o: new SimOptions { Rules = World.RulesOnNode - 1 });   // FTT-371: the circle gatherer, before rules 146 (its "no_node" refusal)
+            var sim = G.New(o: TestGame.Options(so => so.Rules = World.RulesOnNode - 1));   // FTT-371: the circle gatherer, before rules 146 (its "no_node" refusal)
             sim.Apply(new DebugGive("stone", 20));                         // the start pile has wood only
             var r = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
             Assert.True(r.Ok, r.ToString());
@@ -375,7 +375,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Hero_gathers_wood_by_hand_and_feeds_the_fire_to_level_two()
         {
-            var sim = G.New(o: new SimOptions { StartLevel = 1 });
+            var sim = G.New(o: TestGame.Options(so => so.StartLevel = 1));
             int woods = G.NodeId(sim, "woods_n");
             for (int trip = 0; trip < 3; trip++)
             {

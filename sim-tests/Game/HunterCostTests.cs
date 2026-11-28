@@ -19,7 +19,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Two_hundred_hounds_hunting_stay_cheap()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), 1, new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true, StartLevel = 5 });
+            var sim = Hollowtide.Game.Sim.Create(map, G.RealContent(), 1, TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; so.StartLevel = 5; }));
             sim.Apply(new DebugSetPhase("night"));
             var core = sim.Map.Hearthfire;
             for (int i = 0; i < 6; i++) sim.Apply(new DebugSpawnUnit("knight", core + new Vec2(-6 + 2 * i, -4), 1));

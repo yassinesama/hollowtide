@@ -14,7 +14,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Hold()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "mountain-hold.json"));
-            var o = new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             sim.Apply(new DebugSetPhase("night"));                                           // no sunburn
             G.Run(sim, 2);

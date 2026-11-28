@@ -16,7 +16,7 @@ namespace Hollowtide.Sim.Tests.Game
             change?.Invoke(c);
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "mountain-hold.json"));
             if (!deadSoil) map.DeadSoil.Clear();
-            var o = new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             sim.World.Rules = World.RulesGroups - 1;   // 15 Nov: the gathering by day is the rule of games begun before level 12 (EnemyGroupTests has today's)
             return sim;
@@ -103,7 +103,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
             Assert.True(map.DeadSoil.Count > 0);
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true };
+            var o = TestGame.Options(so => so.FireCannotGoOut = true);
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             sim.World.Rules = World.RulesGroups - 1;   // 15 Nov: the gathering by day, before level 12
             G.Run(sim, 20 * 100);                                                                 // well into day 1 (a 2 minute day since content 169880c)
@@ -129,7 +129,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_forced_dusk_or_night_on_the_valley_picks_one_rift_and_says_so(string phase, int ticksFirst)
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true };
+            var o = TestGame.Options(so => so.FireCannotGoOut = true);
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             G.Run(sim, ticksFirst);
             sim.Apply(new DebugSetPhase("Day"));

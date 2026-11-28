@@ -23,7 +23,7 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (int rules in new[] { World.RulesBeltSteps - 1, World.RulesNow })
             {
                 var content = G.RealContent(); content.Buildings.Remove("belt_elevator");   // rules 147: with the elevator row a straight line over the cliff lays one (BeltElevatorTests); here the steps alone
-                var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json")), content, 1, new SimOptions { IgnoreFog = true, Rules = rules, FireCannotGoOut = true });
+                var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json")), content, 1, TestGame.Options(so => { so.Rules = rules; so.FireCannotGoOut = true; }));
                 Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
                 Assert.True(sim.Apply(new DebugGive("wood", 2000)).Ok);
                 var g = sim.World.Grid;
@@ -89,7 +89,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_abbeys_ramps_are_listed_with_their_rise()
         {
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json")), G.RealContent(), 1, new SimOptions());
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json")), G.RealContent(), 1, TestGame.Options());
             var list = new List<(Vec2 at, int level, float rise)>();
             sim.World.RampCells(list);
             output.WriteLine($"{list.Count} ramp tiles");

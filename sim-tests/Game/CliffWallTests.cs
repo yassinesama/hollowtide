@@ -19,7 +19,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Box(float sideTop, out HashSet<int> box)
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "test-cliff-ramp.json"));
-            var o = new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true };
+            var o = TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; });
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             sim.Apply(new DebugSetPhase("night"));
             foreach (var item in new[] { "block", "plank", "stone", "wood" }) sim.Apply(new DebugGive(item, 2000));

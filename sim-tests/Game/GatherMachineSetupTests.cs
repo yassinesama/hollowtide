@@ -21,7 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Make()
         {
             string dir = Fixtures.LiveContentDir;
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 3 };
+            var o = TestGame.Options(so => so.StartLevel = 3);
             var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(dir, "maps", "abbey.json")), GameContent.Build(ContentSet.FromDirectory(dir), o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "plank", "stone", "block" }) sim.Apply(new DebugGive(item, 2000));
             return sim;

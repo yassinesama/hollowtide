@@ -24,7 +24,7 @@ namespace Hollowtide.Sim.Tests.Game
             string content = Fixtures.FrozenContentDir;
             var map = MapData.FromFile(Path.Combine(content, "maps", "guided-wood.json"));
             string log = File.ReadAllText(Path.Combine(Fixtures.RepoRoot, "sim-tests", "fixtures", "guided-wood-junction-beside-the-tower.jsonl"));
-            var sim = Hollowtide.Game.Sim.Resume(map, ContentSet.FromDirectory(content), log, new SimOptions { CrowdSpacingScale = 1f });
+            var sim = Hollowtide.Game.Sim.Resume(map, ContentSet.FromDirectory(content), log, TestGame.Options(so => so.CrowdSpacingScale = 1f));
             Assert.True(sim.State.Tutorial.Active, "the guided game is on");
             Assert.Equal("junction", sim.State.Tutorial.Id);   // his orders end on the junction and the belt to the ballista
             // 20 Nov (Yassine via design): the step passes when what it asks is built and connected, not when goods have flowed. (The wood

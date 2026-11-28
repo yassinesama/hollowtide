@@ -44,7 +44,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// </summary>
         (List<float> means, float shieldsNearer) ShovedPack(int rules)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(DrumContent(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugFireImmortal(true)).Ok);
             Assert.True(sim.Apply(new DebugHeroGodMode(true)).Ok);

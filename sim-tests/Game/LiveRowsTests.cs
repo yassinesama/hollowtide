@@ -94,7 +94,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Null(refused);
             Assert.Equal(("0a1b2c3d", "0123456789ab", "2026-11-27T16:00:00Z"), stamp);
             var own = ContentSet.FileNames.Where(files.ContainsKey).ToDictionary(n => n, n => files[n]);
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(files["maps/abbey"], "maps/abbey"), ContentSet.FromJson(own), 1, new SimOptions());
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(files["maps/abbey"], "maps/abbey"), ContentSet.FromJson(own), 1, TestGame.Options());
             var t = sim.Content.Tables;
             Assert.Equal(777f, t.Enemies[t.FindEnemy("runner")].Hp);
             foreach (var kv in b) if (kv.Key != "enemies") Assert.Equal(kv.Value, files[kv.Key]);   // nothing else moved

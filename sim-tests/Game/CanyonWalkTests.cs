@@ -38,7 +38,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Steered_hard_at_every_cliff_of_the_valley_the_hero_never_changes_level_off_a_ramp()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, new SimOptions { IgnoreFog = true, MaxRing = 3, FireCannotGoOut = true });
+            var sim = Hollowtide.Game.Sim.Create(map, G.Content(), 1, TestGame.Options(so => { so.MaxRing = 3; so.FireCannotGoOut = true; }));
             G.Run(sim, 2);
             var grid = sim.World.Grid;
             var u = sim.World.Units;

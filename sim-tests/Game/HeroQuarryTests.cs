@@ -30,7 +30,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void With_wood_on_his_back_he_mines_the_quarry_he_was_sent_to()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, new SimOptions { Profile = "desktop", CrowdSpacingScale = 1f, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, TestGame.Options(so => { so.Profile = "desktop"; so.CrowdSpacingScale = 1f; }));
             sim.Apply(new DebugHeroGodMode(true));
             sim.Apply(new DebugSetCoreLevel(5));
             var h = sim.State.Hero;
@@ -58,7 +58,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Valley()
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "valley.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, new SimOptions { Profile = "desktop", CrowdSpacingScale = 1f, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.ContentDir), 1, TestGame.Options(so => { so.Profile = "desktop"; so.CrowdSpacingScale = 1f; }));
             sim.Apply(new DebugHeroGodMode(true));
             sim.Apply(new DebugSetCoreLevel(5));
             return sim;

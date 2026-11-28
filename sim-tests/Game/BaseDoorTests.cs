@@ -15,7 +15,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = G.Content();
             foreach (var row in c.Buildings.Properties())
                 if (row.Value is JObject r && (string)r["kind"] == "hearthfire") r["doorTiles"] = new JArray(0, 2, 4);
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 3 };
+            var o = TestGame.Options(so => so.StartLevel = 3);
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("wood", 900)).Ok);

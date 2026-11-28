@@ -20,7 +20,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         (List<SimEvent> ev, Hollowtide.Game.Sim sim, int bossNight, int boss) RunToBossNight(int rules)
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true, FireCannotGoOut = true, Rules = rules },
+            var sim = G.New(o: TestGame.Options(so => { so.FireCannotGoOut = true; so.Rules = rules; }),
                 tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 2; c.Calendar.DuskSeconds = 2; c.Calendar.NightSeconds = 60; c.NightCapSeconds = 60; });
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);   // the boss stays one
             int bossNight = -1, boss = -1;
@@ -73,7 +73,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void No_boss_no_alert_and_dawn_clears_it()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true, FireCannotGoOut = true },
+            var sim = G.New(o: TestGame.Options(so => so.FireCannotGoOut = true),
                 tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 2; c.Calendar.DuskSeconds = 2; c.Calendar.NightSeconds = 4; c.NightCapSeconds = 4; });
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             sim.ComingWave(1, out int b1);
@@ -88,7 +88,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_boss_in_the_nights_rows_is_told_at_a_debug_dusk()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true, FireCannotGoOut = true });
+            var sim = G.New(o: TestGame.Options(so => so.FireCannotGoOut = true));
             Assert.True(sim.Apply(new DebugSetNextNight("bone_hound", 1)).Ok);
             var ev = new List<SimEvent>();
             ev.AddRange(G.Run(sim, 2));

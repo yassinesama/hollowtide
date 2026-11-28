@@ -19,7 +19,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         static (Hollowtide.Game.Sim sim, Vec2 at, int treeA, int treeB) Scene()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true, StartLevel = 5 }, map: G.Treeless());
+            var sim = G.New(o: TestGame.Options(so => so.StartLevel = 5), map: G.Treeless());
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block", "iron" }) sim.Apply(new DebugGive(item, 9000));
             var w = sim.World; var t = sim.Content.Tables;

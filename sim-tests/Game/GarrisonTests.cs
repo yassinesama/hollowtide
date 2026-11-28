@@ -45,7 +45,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         internal static Hollowtide.Game.Sim Game(int level, ContentSet? c = null)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = level };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = level; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c ?? Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);   // no waves: a long test passes a real night, whose monsters would wreck the barracks

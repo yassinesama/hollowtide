@@ -25,7 +25,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 var map = G.Map();
                 map.FullMoons = new[] { 1 };
-                var sim = G.New(o: new SimOptions { Rules = rules, IgnoreFog = true, FireCannotGoOut = true }, map: map, tweak: gc => { gc.Tables.FullMoonSpeed = 1.5f; gc.Tables.FullMoonDamage = 2f; });
+                var sim = G.New(o: TestGame.Options(so => { so.Rules = rules; so.FireCannotGoOut = true; }), map: map, tweak: gc => { gc.Tables.FullMoonSpeed = 1.5f; gc.Tables.FullMoonDamage = 2f; });
                 int rose = 0; byte moonAtDusk = 0;
                 var snap = new RenderSnapshot(Caps.Default(false));
                 var fill = new SnapshotFiller(sim);

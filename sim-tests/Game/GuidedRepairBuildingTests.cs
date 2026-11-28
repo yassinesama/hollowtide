@@ -27,7 +27,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             c.Tutorial = JObject.Parse(Json);
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f });
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json")), c, 3, TestGame.Options(so => { so.Tutorial = true; so.CrowdSpacingScale = 1f; }));
             var v = sim.State.Tutorial;
             for (int t = 0; t < 3; t++) sim.Tick();
             var h = sim.World.Grid.CellCentre(sim.World.Grid.CellOf(sim.Map.Hearthfire));

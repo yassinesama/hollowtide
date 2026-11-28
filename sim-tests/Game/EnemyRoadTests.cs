@@ -40,7 +40,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_road_is_worked_out_again_only_when_the_field_changes()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true });
+            var sim = G.New(o: TestGame.Options());
             sim.Tick();
             int version = sim.State.EnemyRoadVersion;
             G.Run(sim, 20);
@@ -61,7 +61,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var gc = GameContent.Build(G.Content());
             gc.Calendar.DaySecondsByNight.Clear(); gc.Calendar.DaySeconds = 1; gc.Calendar.DuskSeconds = 1; gc.Calendar.NightSeconds = 200; gc.NightCapSeconds = 200;
-            return Hollowtide.Game.Sim.Create(map, gc, 1, new SimOptions { FireCannotGoOut = true });
+            return Hollowtide.Game.Sim.Create(map, gc, 1, TestGame.Options(so => so.FireCannotGoOut = true));
         }
 
         [Fact]
@@ -92,7 +92,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_tutorial_has_no_next_night()
         {
-            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.ContentWithFirstNight(), 1, new SimOptions { Tutorial = true, GuidedId = "first-night" });
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.ContentWithFirstNight(), 1, TestGame.Options(so => { so.Tutorial = true; so.GuidedId = "first-night"; }));
             Assert.Equal(0, sim.State.NextNightNumber);
             Assert.Empty(sim.State.NextNight);
         }

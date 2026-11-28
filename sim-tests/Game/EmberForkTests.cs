@@ -18,7 +18,7 @@ namespace Hollowtide.Sim.Tests.Game
                 {""id"": ""rocks"", ""branch"": ""towers"", ""requires"": [""root""], ""fork"": ""fam"", ""side"": ""siege"", ""family"": ""siege"", ""effect"": ""towerDamagePct"", ""amount"": 25},
                 {""id"": ""fin"", ""branch"": ""towers"", ""cost"": 2, ""requiresSideOf"": ""fam"", ""effect"": ""arrowsIgnite"", ""amount"": 1}" + extraRows + @"]}");
             c.Buildings["arrow_tower"]["family"] = "arrows";
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 1 };
+            var o = TestGame.Options(so => so.StartLevel = 1);
             return Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
         }
 

@@ -15,7 +15,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>The real content's build range (G.Content takes it away), the treeless first map, waves off.</summary>
         static Hollowtide.Game.Sim Sim(int rules)
         {
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.StartLevel = 5; so.Rules = rules; });
             var c = G.RealContent();
             foreach (var row in c.Buildings.Properties()) (row.Value as Newtonsoft.Json.Linq.JObject)?.Remove("buildSeconds");
             if (c.Buildings["walls"] is Newtonsoft.Json.Linq.JObject walls) foreach (var row in walls.Properties()) (row.Value as Newtonsoft.Json.Linq.JObject)?.Remove("buildSeconds");

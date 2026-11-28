@@ -21,7 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>The hero stands 10 m out from the fire; one monster beside him on the far side, one farther from him but nearer the fire, both held in his reach. Which one he hits first: 'b' (by him), 'f' (by the fire) or '-'.</summary>
         char FirstHit(int rules, string monster)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = 5; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             var w = sim.World; var t = sim.Content.Tables;

@@ -24,7 +24,7 @@ namespace Hollowtide.Sim.Tests.Game
             var row = (JObject)c.Buildings["storehouse"];
             if (caps != null) row["maxByLevel"] = caps; else row.Remove("maxByLevel");
             row["buildSeconds"] = 4;   // frames count too: the test lays them faster than they rise
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = startLevel, Rules = rules };
+            var o = TestGame.Options(so => { so.FireCannotGoOut = true; so.StartLevel = startLevel; so.Rules = rules; });
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block", "iron" }) sim.Apply(new DebugGive(item, 90000));

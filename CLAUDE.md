@@ -56,6 +56,7 @@ docs/tools/architecture/things.schema.json lists what a monster, building, unit 
 - The safety net (`--filter "Suite=Regression"`) compares with golden files in sim-tests/fixtures/refactor-net. A golden file that changes is a behaviour change: a mistake, or meant, and then it is written again on purpose (HT_NET_WRITE=1) and its diff is read.
 - Screen logic: `make ui-check`. Screen compile: `make ui-compile`. Whole game compile without Unity: `make compile-check`, or `make compile-light` beside a running proof scene or his game (his yes, 20 Nov; it still waits while a Unity build or a rules test run is going).
 - A rules test starts its game from the one shared test starter (the settings every test needs, fog off among them, written once); it passes only what makes it different. It never writes its own copy of the shared settings.
+- Every new test is proven to catch the bug it is written for (his rule 28 Nov): break the behaviour on purpose (change the line it checks, or remove the call), run the test and see it red, put the code back and see it green; write both results in the card note. The test must run in the normal suite (make sim-test, make ui-check or the bot tests): never skipped, never only behind a filter or a hand flag.
 - A test never writes into a tracked folder.
 
 ## Unity: one heavy thing at a time

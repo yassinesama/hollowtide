@@ -104,6 +104,7 @@ namespace Hollowtide.World
             }
             WarmUp();
             FeelHooks.BeltItemArrived += Arrived;
+            FeelHooks.BeltItemPassed += Passed;
             FeelHooks.BuildingProduced += Produced;
             FeelHooks.NodePulled += Pulled;
             FeelHooks.BuildingItemOut += Out;
@@ -115,6 +116,7 @@ namespace Hollowtide.World
         public void Dispose()
         {
             FeelHooks.BeltItemArrived -= Arrived;
+            FeelHooks.BeltItemPassed -= Passed;
             FeelHooks.BuildingProduced -= Produced;
             FeelHooks.NodePulled -= Pulled;
             FeelHooks.BuildingItemOut -= Out;
@@ -524,6 +526,19 @@ namespace Hollowtide.World
             // The two kind makers; which item waits left is its "waitsLeft" in Looks.json items (21 Nov: names were typed here).
             if (how != "smith" && how != "kiln" && how != "joiner") return 0f;
             return LookTable.ItemWaitsLeft(item, how) ? -Lane : Lane;
+        }
+
+        // FTT-372 (rules 154): a thing the refiner cannot take rides straight through. It is a made thing from the start: held at the back edge, it rides to the exit tile the rules name over the
+        // row's handoverSeconds (HandAt) and goes with its ItemOut. It never sits at the working part and never goes into the store.
+        void Passed(int building, string item, Vector3 at)
+        {
+            if (!makers.TryGetValue(building, out var m) || !m.InView || m.Fl != null || m.How == "rod" || m.How == "gather") return;
+            int held = 0;
+            foreach (var q in m.Pieces) if (q.Made && q.Held) held++;
+            if (held >= MostHeld) return;
+            var a = Make(item, 1f);
+            if (a == null) return;
+            m.Pieces.Add(new Piece { A = a, Item = item, Made = true, Held = true, Along = 0f, MadeAt = 0f, Born = Time.time });
         }
 
         void Arrived(int building, string item, Vector3 at)

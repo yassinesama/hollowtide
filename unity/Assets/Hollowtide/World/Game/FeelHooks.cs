@@ -22,6 +22,7 @@ namespace Hollowtide.World
         public static event Action<int, string, Vector3> BuildingPlaced;
         // An item came in by belt to a building. (building id, item, building position)
         public static event Action<int, string, Vector3> BeltItemArrived;
+        public static event Action<int, string, Vector3> BeltItemPassed;   // FTT-372, rules 154: a refiner let a thing it cannot take ride straight through to its exit (ItemArrived with Other 1): not an arrival, never a hop into a store
         // 17 Nov: an item leaving a belt tile into a building beside it (item kind index, the tile, the building's middle).
         public static event Action<int, Vector3, Vector3> ItemHop;
         // 17 Nov, sim 73303ef (Yassine's ballista bolt): each enemy a piercing bolt goes through, in order (enemy id, its place in the
@@ -601,6 +602,7 @@ namespace Hollowtide.World
                 BuildingPlaced?.Invoke(e.Id, Name(sim.BuildingNames, e.Kind), lastPlacedAt);
                 break;
             case EventTypes.ItemArrived:
+                if (e.Other == 1) { BeltItemPassed?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), buildingAt.TryGetValue(e.Id, out var pa) ? pa : at); break; }
                 BeltItemArrived?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), buildingAt.TryGetValue(e.Id, out var ba) ? ba : at);
                 // Sim 017ee9e: a tower's store feed (a belt end or a belt running past its side) gives the belt tile the item left as
                 // Pos; when that is off the building's middle, the item is drawn hopping in from there (BeltRenderer.Hop).

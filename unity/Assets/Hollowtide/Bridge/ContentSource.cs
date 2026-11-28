@@ -77,6 +77,19 @@ namespace Hollowtide.Bridge
         }
         static bool capLogged;
 
+        static int trialKey;
+        static string trialVerdict;
+        static string TrialRefused(Dictionary<string, string> baked, Dictionary<string, string> withRepo)
+        {
+            int key = 17;
+            foreach (var kv in withRepo) key = unchecked(key * 31 + kv.Key.GetHashCode() * 7 + kv.Value.Length * 13 + kv.Value.GetHashCode());
+            if (key == trialKey && trialKey != 0) return trialVerdict;
+            Pick(baked, withRepo, out trialVerdict);
+            trialKey = key;
+            if (trialVerdict != null) Debug.LogWarning($"content: the rules of this build could not load the content in your folder, the whole built content is kept: {trialVerdict}");
+            return trialVerdict;
+        }
+
         /// <summary>The repo's content/maps folder when this start read his maps from it (16 Nov), else null.</summary>
         public static string RepoMaps { get; private set; }
         /// <summary>16 Nov: the other content files came from his folder too (prices, levels, enemies...).</summary>
@@ -107,6 +120,7 @@ namespace Hollowtide.Bridge
             }
             if (dir == null) return;
             BadFiles.Clear();
+            var baked = new Dictionary<string, string>(all);
             // Read whole and parsed before it replaces the baked copy: a half saved or broken file keeps the built one, said in the log and
             // in the corner (BadFiles), never a game that stops at start.
             bool Take(string key, string file)
@@ -138,6 +152,16 @@ namespace Hollowtide.Bridge
                 if (f.EndsWith("-design.json")) continue;
                 var key = System.IO.Path.GetFileNameWithoutExtension(f);
                 if (Take(key, f)) m++;
+            }
+            // FTT-426 (28 Nov, his blue screen at start): each file parsed, yet the rules of this build could not load the set. Pick
+            // (ContentSource.Trial.cs) loads it through the rules once; when they refuse it the whole baked set is kept, said in the
+            // corner and the log. The verdict is kept while his files stay the same, since the content is read many times a start.
+            if (TrialRefused(baked, all) is string refused)
+            {
+                all.Clear();
+                foreach (var kv in baked) all[kv.Key] = kv.Value;
+                BadFiles.Add("your content folder, this build's rules refuse it: " + (refused.Length > 140 ? refused.Substring(0, 140) + "..." : refused));
+                return;
             }
             RepoMaps = dir;
             RepoContent = m > 0;

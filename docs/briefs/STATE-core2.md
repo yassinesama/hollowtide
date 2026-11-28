@@ -72,5 +72,11 @@ A second rules worker (sim/, sim-tests/) beside feed-the-towers-core. Same rules
 - The report: docs/design/test-speed.md. The lock was held 6.9 of 20.6 hours; rules tests took 3.7 h of it, Unity side builds 2.1 h. Saved outputs show about 19 h of waiting for the lock from 22 to 28 Nov.
 - One rules run is 174 s of tests for 124 s of work on 12 cores: the last 57 s wait on FilmTests' 112 s test. A trx file's startTime is the report time: a test starts at its end minus its duration.
 - Proof scenes play in real seconds: SimRunner reads Time.unscaledDeltaTime, which Unity's fixed frame step (captureDeltaTime) does not change.
-- The reading scripts (lock_runs.py, lock_waits.py, trx_classes.py) are in /private/tmp/claude-501/-Users-yassineboujida-workspace-game-jams-game-off-2026-hollowtide/0eeb246b-a7f0-4410-ae18-09977d365dab/scratchpad until FTT-433 makes them make test-times.
 - Cards made from it: FTT-433 to FTT-439 (test-times, rules-tail, heavy-tests, scene-clock, belt-step-test, beltwatch-short, live-content-reuse).
+
+## Landed 28 Nov: FTT-433, make test-times (no rules change)
+- make test-times FROM=2026-11-27T15:51 TO=2026-11-28T12:27 TRX=tmp/test-times/ftt429.trx gives the report's numbers (sim-test median 213 s, lock 6.9 h, test run 174 s, tail 57 s). Code in tools/test_times/ (shared.py holds the one family table both the runs and the waits use).
+- The test run length is the trx Times start to finish (174 s); first test start to last end is 173 s.
+- FilmTests' 112 s test runs from 33 s to 145 s of that run, not to the end; the class ends at 167 s with its other tests. FTT-434 should look at the whole class, not only that test.
+- Bot tests show one 5 s run alone in the machine log; their stamp logs (44 s) stay the ruler for them.
+- A commit of tools/ (sim area) and Makefile, docs/, retired/, CHANGELOG.md (design area) must be two commits.

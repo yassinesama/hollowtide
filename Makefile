@@ -343,21 +343,28 @@ sim-check:
 
 # Never beside his game (26 Nov): waits while it is open, and stops the tests if it opens during the run (exit 75, run again).
 sim-test:
-	$(LOCK_ONLY) $(GUARD) caffeinate -i $(DOTNET) test sim-tests -c Release $(ARGS)
+	@$(call tested_trx,rules tests (make sim-test),$(LOCK_ONLY) $(GUARD) caffeinate -i $(DOTNET) test sim-tests -c Release $(TRX_TO) $(ARGS))
+
+# FTT-449: every test run adds one row per test to tmp/test-history.sqlite (docs/tools/test_history/; make test-history asks it).
+# tested_trx <family>,<command holding $(TRX_TO)>: the command writes its results file into a fresh folder, the recorder reads it,
+# and the command's own exit code is kept. Family names carry no comma (make's call splits on it).
+RECORD_TESTS := python3 -I docs/tools/test_history/record.py
+TRX_TO = --logger trx --results-directory "$$d"
+tested_trx = d=$$($(RECORD_TESTS) dir); $(2); rc=$$?; $(RECORD_TESTS) trx "$$d" --family "$(1)"; [ $$rc = 0 ]
 
 # The fast set, before every sim commit (about 1 min 20 s): everything but the tests marked speed=slow.
 sim-fast:
-	$(LOCK_ONLY) $(GUARD) caffeinate -i $(DOTNET) test sim-tests --filter "speed!=slow"
+	@$(call tested_trx,rules tests fast (make sim-fast),$(LOCK_ONLY) $(GUARD) caffeinate -i $(DOTNET) test sim-tests $(TRX_TO) --filter "speed!=slow")
 
 # The content gate (19 Nov, shift-audit): the rules tests read a frozen copy of the content, so this runs the same tests on the LIVE
 # content folder. Content runs it before landing a change to rows or maps; a red here is the content's, not the code's.
 # After a content change that is meant: python3 -I docs/tools/architecture/freeze_content.py, then the golden files (see that script).
 sim-on-live-content:
-	$(LOCK_ONLY) $(GUARD) bash docs/tools/architecture/live_content_test.sh HEAD --filter "Suite!=Regression"   # 23 Nov: the last commit's rules code, the tree's content
+	@$(call tested_trx,rules tests on the live content,$(LOCK_ONLY) $(GUARD) bash docs/tools/architecture/live_content_test.sh HEAD $(TRX_TO) --filter "Suite!=Regression")   # 23 Nov: the last commit's rules code, the tree's content
 
 # shift-ui's plain dotnet checks (no Unity, no build): every building's ghost arrows against the sim's sockets.
 ui-check:
-	$(DOTNET) test "unity/Assets/Hollowtide/UI/Check~/Hollowtide.UI.Check.csproj"
+	@$(call tested_trx,screen tests (make ui-check),$(DOTNET) test "unity/Assets/Hollowtide/UI/Check~/Hollowtide.UI.Check.csproj" $(TRX_TO))
 
 # shift-ui's compile of UI/Scripts and UI/Test against Unity's dlls (no Unity run, about 30 s): run before every "ready for a cycle".
 ui-compile:
@@ -491,7 +498,9 @@ BOTS_STAMP := bash docs/tools/architecture/bots_stamp.sh
 bots-test:
 	@h=$$($(BOTS_STAMP) tree-hash); \
 	$(MAKE) --no-print-directory bots-build || exit 1; \
-	$(LOCK_ONLY) --light $(DOTNET) run -c Release --no-build --project tools/headless -- bot-tests $(if $(ONLY),--only $(ONLY),) || exit 1; \
+	set -o pipefail; o=$$($(RECORD_TESTS) dir)/bots.txt; \
+	$(LOCK_ONLY) --light $(DOTNET) run -c Release --no-build --project tools/headless -- bot-tests $(if $(ONLY),--only $(ONLY),) | tee "$$o"; rc=$$?; \
+	$(RECORD_TESTS) bots "$$o" --family "bot tests (make bots-test)"; [ $$rc = 0 ] || exit 1; \
 	if [ -n "$(ONLY)" ]; then echo "bots stamp: none for a part of the tests (ONLY)"; \
 	elif [ "$$($(BOTS_STAMP) tree-hash)" = "$$h" ]; then $(BOTS_STAMP) write $$h "make bots-test on the folder" && echo "bots stamp: $$h written; a commit of exactly these files (tools/headless, sim, content as in the folder now) passes the gate with no run"; \
 	else echo "bots stamp: not written, a file under tools/headless, sim or content changed during the run"; fi
@@ -535,6 +544,15 @@ tidy:
 # Window: the last 24 h, or FROM=2026-11-27T15:51 TO=2026-11-28T12:27; TRX=<file.trx> adds one rules run's tail and longest tests.
 test-times:
 	@python3 -I tools/test_times/main.py $(if $(FROM),--from $(FROM),) $(if $(TO),--to $(TO),) $(if $(TRX),--trx $(TRX),)
+
+# FTT-449: which tests fail, when, on what commit and run by whom; which never fail and what they cost. Reads tmp/test-history.sqlite
+# (filled by every make test run, and by a sweep of the proof scene and commit gate logs). ARGS='--failed [--since D] [--until D]',
+# '--never-failed --since 2026-11-20', '--test <part of a name>'; no ARGS: what is recorded and the last 7 days' failures.
+test-history:
+	@python3 -I docs/tools/test_history/report.py $(ARGS)
+# Its tests: a scratch red test reaches --failed with its commit and first line, the readers, no double count (plain python).
+test-history-test:
+	@python3 -I docs/tools/test_history/test_history_test.py
 
 # The details behind a short health report: every count with its top files.
 health-why:

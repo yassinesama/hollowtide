@@ -1,4 +1,12 @@
-# STATE-art2 (feed-the-towers-art2), 27 Nov 2026
+# STATE-art2 (feed-the-towers-art2), 28 Nov 2026
+
+## Card FTT-449 test-history (28 Nov, in review)
+- tmp/test-history.sqlite, two tables: runs (family, source unique, at, seconds, commit, dirty, who) and results (one row per test). Only docs/tools/test_history/store.py opens it. The same source read twice adds nothing.
+- Readers (docs/tools/test_history/readers.py): trx through tools/test_times/trx_run.py results() (the one trx reader), bot ok/FAIL lines, parade check lines, dotnet console "Failed" lines (gate logs).
+- Hooks: Makefile tested_trx <family>,<command with $(TRX_TO)> wraps sim-test, sim-fast, sim-on-live-content, ui-check; bots-test tees into a run folder and records it. Family names must not contain a comma.
+- Not hooked: proof scenes and the commit gate; their logs (unity/Logs/parade, tmp/*-test-stamps) are swept by make test-history. The gate's sim and ui logs give failures only; --logger trx in tests_stamp.sh would fix that (shift-audit's file).
+- Who: TEST_WHO, else the board card whose convo is this CLAUDE_CODE_SESSION_ID, else the login name.
+
 
 ## Card FTT-402 refiner-rich-look (27 Nov, in review, look)
 - His rule (through the lead): a refiner is ONE belt wide; only one entry tile and one exit tile connect, straight across; everything else is decoration and must not read as belt. Ballista quality (oak kit, many details, moving parts that show the work), his sawmill pictures as the reference (docs/art/reference/his-sawmill-reference-a and -b).

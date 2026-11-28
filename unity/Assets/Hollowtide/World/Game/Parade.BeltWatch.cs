@@ -162,6 +162,16 @@ namespace Hollowtide.World
                     Check($"stretch {windows + 1}: a machine piece moved {plant:0.0} m once is caught at the speed of the game", MakerPass.JerkJumps > before, $"{MakerPass.JerkJumps - before} caught, {MakerPass.JerkSeen} machine pieces tracked");
                 }
                 if (MakerPass.JerkSeen == 0) Debug.Log($"parade {scene}: stretch {windows + 1} has no machine piece to plant on");
+                // FTT-405 (sawmill-double-plank): no frame shows a made thing and its belt item together. Red first: one arrow is kept past its belt item and the count must see it; then the watch runs with the count at zero.
+                if (windows == 0)
+                {
+                    MakerPass.BothFrames = 0; MakerPass.PlantStay = 0.5f;
+                    yield return WaitFor(() => MakerPass.BothFrames > 0, 20f);
+                    int planted = MakerPass.BothFrames; MakerPass.PlantStay = 0f;
+                    Check("a made thing kept past its belt item is counted (red first)", planted > 0 || MakerPass.JerkSeen == 0, $"{planted} frames counted with one arrow kept for 0.5 s");
+                    yield return new WaitForSecondsRealtime(1f);
+                    MakerPass.BothFrames = 0;
+                }
                 MakerPass.StepWatch(new Vector2(focus.x, focus.z), 60f);
                     int jumpsSeen = 0; windows++;
                 for (float t = 0f; t < 45f; t += Time.unscaledDeltaTime)
@@ -193,6 +203,7 @@ namespace Hollowtide.World
                 }
                 MakerPass.StepStop();
                 Check($"stretch {windows} watched drawn pieces", MakerPass.StepSeen >= 100, $"{MakerPass.StepSeen} piece sightings in 45 s");
+                Check($"no frame shows a made thing with its belt item in stretch {windows}", MakerPass.BothFrames == 0, $"{MakerPass.BothFrames} frames");
                 Check($"no machine piece is off its own track by 0.25 m or more in stretch {windows}", MakerPass.JerkJumps == 0, $"{MakerPass.JerkJumps} off track of {MakerPass.JerkSeen} machine pieces followed; last: {MakerPass.JerkWhere}");
                 Check($"no drawn thing jumps in stretch {windows}", jumpsSeen == 0, $"{jumpsSeen} jumps, largest step {MakerPass.StepMax:0.00} m; last: {MakerPass.StepWhere}");
             }

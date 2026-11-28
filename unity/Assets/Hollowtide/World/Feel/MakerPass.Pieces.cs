@@ -224,6 +224,7 @@ namespace Hollowtide.World
         // bug": it used to ride out on Produced even with the out belt full). The first made item waiting at the working
         // part, of that kind if one is, rides out of the front now. From the first ItemOut on, every made item waits
         // for its own (outSeen); a sim that never sends it keeps the old ride out on Produced.
+        public static float PlantStay; public static int BothFrames;   // checks: PlantStay keeps the next choreographed arrow a moment past its belt item (red), BothFrames counts the frames a piece was drawn with its belt item already on the belt
         static int handLogged;   // diagnostic: the first twelve hand-overs of a run say where the piece was when the belt item appeared
         static bool outSeen = true;   // FTT-405: every sim since the handover sends ItemOut: a made thing always waits for its own (no ride out on Produced)
 
@@ -243,7 +244,8 @@ namespace Hollowtide.World
             if (go == null) return;
             if (handLogged++ < 12) Debug.Log($"handover out: {m.Kind} share {m.HandShare:0.00}, seconds {m.HandSeconds:0.00}, tile ({m.HandTile.x:0.0}, {m.HandTile.y:0.0}), piece at {(go.A != null ? go.A.position.ToString("0.0") : "none")}, item at ({at.x:0.0}, {at.z:0.0}), oldest held {(OldestHeld(m) == go)}, keep {m.HasKeep}, wrapped {m.HandWrapped}, pieces {m.Pieces.Count}, last share {m.HandLast:0.00}, frame {Time.frameCount}");
             if (m.How == "rod" || m.How == "gather") { RodOut(m, go, at); return; }
-            if (m.Fl != null) { go.LeaveAt = Time.time + LeaveSeconds; return; }   // a choreographed maker's arrow waits at the out edge, where the belt item appears: it goes a moment after, no ride and no hiding
+            // FTT-405 (his play: at the sawmill exit 2 planks showed, then 1): the arrow went a moment AFTER its belt item appeared, so for those frames the belt item and its arrow were both drawn. It goes at once now, like every maker's piece (the belt item is drawn in the same frame as the event).
+            if (m.Fl != null) { if (PlantStay > 0f) { go.LeaveAt = Time.time + PlantStay; PlantStay = 0f; } else { if (go == watched) watched = null; Drop(go); m.Pieces.Remove(go); } return; }
             // The belt item is on its tile now, where the drawn thing has just arrived: the drawn thing goes at once, nothing is hidden.
             if (go == watched) watched = null;
             Drop(go); m.Pieces.Remove(go);

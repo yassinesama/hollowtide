@@ -187,7 +187,8 @@ namespace Hollowtide.World
             for (int n = m.Pieces.Count - 1; n >= 0; n--)
             {
                 var q = m.Pieces[n];
-                if (q.LeaveAt <= 0f || Time.time < q.LeaveAt) continue;
+                if (q.LeaveAt <= 0f) continue;
+                if (Time.time < q.LeaveAt) { BothFrames++; continue; }
                 if (q == watched) watched = null;
                 Drop(q); m.Pieces.RemoveAt(n);
             }

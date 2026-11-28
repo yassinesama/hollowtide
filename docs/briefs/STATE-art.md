@@ -223,3 +223,8 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 - unity/Assets/Hollowtide/Bridge/ContentSource.Trial.cs (no Unity): Pick(baked, withRepo) loads the set through the rules once (GameContent.Build desktop ring 3, Catalog.From, every maps/ key through MapData.FromJson); on any error the whole baked set and the reason. ContentSource.MapsFromRepo calls it after reading his files; a refusal puts "your content folder, this build's rules refuse it: ..." in BadFiles (the corner) and one warning in the log. The verdict is cached by a hash of the texts, since the content is read many times a start. Commit 6f83d00e.
 - Test: unity/Assets/Hollowtide/UI/Check~/ContentTrialTests.cs in make ui-check (4 tests; 2 red with the trial off, green back). It reads content/, not sim-tests/fixtures: the commit gate's ui copy has no sim-tests/.
 - Not proven in a built game: no Unity run was asked for.
+
+## Card FTT-413 split-world-files (28 Nov): MakerPass.cs split by what the code does (in review, proof build to come)
+- MakerPass.cs (252 lines: Piece, Maker, start, Show, Clear, Axis, Step) plus MakerPass.Tools.cs, StepWatch.cs, Pieces.cs (306), Logs.cs (the saw), Shots.cs (proof pictures). Whole members moved; a sorted line compare shows only the new file headers. World facts unchanged, compile-light green.
+- Looks.json stays whole until after the jam (the lead, 28 Nov, after the scheme's "last or not at all": 33 KB, one writer, eight Python tools read it by path).
+- Left: a proof build showing the same pictures (shift-audit builds).

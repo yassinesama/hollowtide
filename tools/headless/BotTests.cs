@@ -185,9 +185,14 @@ namespace Hollowtide.Headless
         /// The tests, by concept: each named "&lt;concept&gt; &lt;what&gt;", only that concept on. The combined ones (two concepts that make no
         /// sense alone) are named with both. Each returns null when right, else what went wrong.
         /// </summary>
-        static IEnumerable<(string Name, Func<ContentSet, string?> Run)> Tests => SharedTests.Concat(EconomyTests).Concat(FightTests).Concat(HeroTests).Concat(LayoutTests).Concat(ReplayTests).Concat(GarrisonTests).Concat(ReplayNightsTests).Concat(LiveFetchTests);
+        // Every list of this class whose name ends in Tests, in name order: a new file of tests (BotTests.<Family>.cs) needs no line here.
+        static IEnumerable<(string Name, Func<ContentSet, string?> Run)> Tests =>
+            typeof(BotTests).GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
+                .Where(f => f.Name.EndsWith("Tests", StringComparison.Ordinal) && f.FieldType == typeof((string, Func<ContentSet, string?>)[]))
+                .OrderBy(f => f.Name, StringComparer.Ordinal)
+                .SelectMany(f => ((string Name, Func<ContentSet, string?> Run)[])f.GetValue(null)!);
 
-        /// <summary>The tests of what both areas share; the rest are in BotTests.Economy.cs and BotTests.Fight.cs.</summary>
+        /// <summary>The tests of what both areas share; the rest are in BotTests.&lt;Family&gt;.cs, one file per family of names.</summary>
         static readonly (string Name, Func<ContentSet, string?> Run)[] SharedTests =
         {
             // The learner's weights are by name: Facts() is exactly FactNames, in order, from the first second.

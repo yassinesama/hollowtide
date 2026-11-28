@@ -34,6 +34,14 @@ fi
 # The folders a build writes into, which git does not hold (28 Nov: the first build of a new copy failed in 7 s, the save guard's start
 # mark and Unity's log had no folder).
 mkdir -p "$REL/unity/build" "$REL/unity/Logs"
+# RELEASE_WEB=1 (28 Nov, FTT-446): the web build of the commit instead of the Mac one, in the copy (final_build.sh WEB_ONLY), then
+# web_deploy.py: the laptop check (LAPTOP_MAP) and, when it passes, the upload. NO_UPLOAD=1 stops before the upload.
+if [ "${RELEASE_WEB:-0}" = 1 ]; then
+  say "web build of $COMMIT in $REL"
+  WEB_ONLY=1 bash "$REL/unity/tools/final_build.sh" "$COMMIT" || { say "the web build failed"; exit 1; }
+  if [ "${NO_UPLOAD:-0}" = 1 ]; then say "web ready in $REL/unity/build/web, not uploaded (NO_UPLOAD=1)"; exit 0; fi
+  python3 -I "$REL/game/tools/web_deploy.py"; exit $?
+fi
 say "building $COMMIT in $REL (exactly the commit, nothing from the shared tree)"
 # This repository's pass_side.sh, pointed at the copy (PASS_ROOT): an older commit's own pass_side typed this repository's path and
 # built the shared tree (28 Nov, the first release build). The tools it calls inside the copy are the commit's own.

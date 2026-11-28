@@ -378,6 +378,45 @@ def vs(kind, tid, row, spec, ctx):
     return (not wrong, "its damage numbers name real monster classes" if not wrong else "its \"vs\" names classes no monster has: " + ", ".join(wrong))
 
 
+OPPOSITE = {"north": "south", "south": "north", "east": "west", "west": "east"}
+
+
+@need("belt_ports")
+def belt_ports(kind, tid, row, spec, ctx):
+    """28 Nov, FTT-373 (his rule 27 Nov, docs/DESIGN.md: buildings and belts are one system; one entry tile and one exit tile, one belt
+    wide, straight across): a row that names its belt sides ("in", "out") has each port on a tile edge where a straight belt meets it.
+    Its footprint is whole tiles ("tiles" across, "depth" along, so its edges lie on the grid), "in" names one side and "out" the side
+    straight across, and "port" (which tile of the entry side, from 0) is a tile of that side; the rules quietly move a port past the
+    end, so the row would not say where it is. A row with "doorTiles" places its doors itself."""
+    if "in" not in row and "out" not in row:
+        if row.get("kind") == "refiner":   # shift-audit's question: a refiner that names no sides would take a belt anywhere
+            return False, 'a refiner names no belt sides: give it "in" and "out" (one entry, the exit straight across)'
+        return None
+    wrong = []
+    tiles = row.get("tiles", 1)
+    depth = row.get("depth") or tiles
+    for word, size in (("tiles", tiles), ("depth", depth)):
+        if not isinstance(size, (int, float)) or size < 1 or size != int(size):
+            wrong.append(f'"{word}" {size} is not a whole number of tiles, so its belt edges fall between tiles')
+    ins, outs = ([v] if isinstance(v, str) else list(v or []) for v in (row.get("in"), row.get("out")))
+    unknown = [s for s in ins + outs if s not in OPPOSITE]
+    if unknown:
+        wrong.append("unknown side " + ", ".join(map(str, unknown)))
+    elif "doorTiles" not in row:
+        if len(ins) != 1:
+            wrong.append(f'"in" names {len(ins)} sides, one entry side is the rule')
+        elif outs and outs != [OPPOSITE[ins[0]]]:
+            wrong.append(f'"out" {"/".join(outs)} is not straight across from its entry ({OPPOSITE[ins[0]]})')
+        port = row.get("port")
+        span = tiles if ins and ins[0] in ("north", "south") else depth
+        if port is not None and (not isinstance(port, int) or not 0 <= port < span):
+            wrong.append(f'"port" {port} is not a tile of its {ins[0] if ins else "entry"} side (0 to {int(span) - 1})')
+    if wrong:
+        return False, "belt ports off the grid: " + "; ".join(wrong)
+    where = f'entry {"/".join(ins)}' + (f', exit {"/".join(outs)} straight across' if outs else "")
+    return True, f"belt ports line up ({where}, {tiles} by {depth} tiles)"
+
+
 @need("cost")
 def cost(kind, tid, row, spec, ctx):
     priced = {}

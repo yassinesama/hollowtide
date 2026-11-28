@@ -277,6 +277,14 @@ def recipe(quiet=False):
             say(f"  {'yes' if ok else 'NO '}  {need}: {detail}")
             if not ok:
                 problems.append(f"building: {need}: {detail}")
+        # 3. FTT-373 (his rule 27 Nov: buildings and belts are one system): a throwaway refiner whose belt ports are off the tile grid
+        # (a footprint one and a half tiles deep, so its entry and exit edges fall between tiles) must be refused by the checklist
+        bad = dict(rows[model], depth=1.5)
+        insert_row(os.path.join(root, "content/buildings.json"), None, "throwaway_refiner", bad)
+        caught = [detail for need, ok, detail in lines(root, "throwaway_refiner") if need == "belt_ports" and not ok]
+        say(f"a throwaway refiner with its belt ports off the tile grid (depth 1.5): {'refused, ' + caught[0] if caught else 'NOT refused'}")
+        if not caught:
+            problems.append("building: throwaway_refiner has its belt ports off the tile grid (depth 1.5) and the checklist let it through")
     return problems
 
 

@@ -1,5 +1,8 @@
 # STATE-art2 (feed-the-towers-art2), 28 Nov 2026
 
+## Card FTT-373 belt-port-check (28 Nov, in review)
+- things_check.py belt_ports (need word in things.schema.json for buildings); pack.py recipe step 3, a throwaway_refiner with depth 1.5, must be refused. shift-audit agreed; its untracked content_problems.py and content_gate.sh are not mine.
+
 ## Card FTT-460 trap-pay-dead (28 Nov, in review)
 - PayTrap (sim/Game/Sim.Traps.cs) is the one Pay for traps; DoPlaceTrap keeps its pre rules 37 path for old games. Sim.Traps.cs has #nullable enable; B16 ceiling 22309.
 

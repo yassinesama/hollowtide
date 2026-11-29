@@ -454,6 +454,7 @@ def check_reasons(fail, note):
     words = read(os.path.join(UI, "ReasonWords.cs"))
     lights = read(os.path.join(UI, "LightWords.cs"))
     has_words = set(re.findall(r'\["([a-z_]+)"\] = "', words)) | set(re.findall(r'reason == "([a-z_]+)"', words))
+    has_words |= set(load("words.json").get("reasons", {}))   # 28 Nov, FTT-480: a sentence content writes (words.json "reasons", read by ReasonWords.HandContent)
     handled_prefix = set(re.findall(r'StartsWith\("([a-z_]+)"\)', words))
     light_codes = set(re.findall(r'\{ "([A-Za-z_]+)", "', lights))
     tests = ""

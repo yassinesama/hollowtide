@@ -10,6 +10,7 @@
     "ClosestToHearthfire": {"displayName": "Furthest along", "what": "Shoots the enemy closest to your fire."},
     "Weakest":             {"displayName": "Weakest", "what": "Shoots the enemy with the least health."}
   },
+  "reasons": {"not_a_node": "Nothing to work here: put it on a green tile, by trees or rocks", "on_node": "Next to the trees or rocks, not on them: put it on a green tile"},
   "alerts": {"air": "Aerial attack spotted", "boss_coming": "{boss} is coming. Get ready", "boss_here": "{boss} is here. Defend your fire", "blood_moon": "Blood moon tonight"},
   "checklist": {"title": "First day", "camps": "Build 4 lumber camps and a sawmill", "towers": "When you have the wood: build arrow towers by the road", "link": "Link them by belt and place them so they cover your wall or the road", "tonight": "Tonight: baby runners and blue archers", "repair": "Morning: repair the night's damage (select it, or box several, and press R)", "level_up": "Your main base can level up to unlock new materials: stone at level 2, iron at level 3"},
   "arrows": {"displayName": "Arrows", "what": "On every building and belt piece: red goes in, blue comes out, yellow is the lane served first."},

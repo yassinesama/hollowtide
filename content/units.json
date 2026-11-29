@@ -2,7 +2,7 @@
   "warrior": {
     "displayName": "Warrior", "plural": "warriors", "vs": {"swarm": 1, "sapper": 1},
     "ring": 0, "hp": 120, "speed": 6, "size": 0.9, "range": 1.5, "damage": 40, "damageKind": "physical",
-    "attacksPerSecond": 1.0, "hitsAir": false, "projectile": null, "blocks": false
+    "attacksPerSecond": 1.0, "hitsAir": false, "projectile": null, "blocks": true
   },
   "archer": {"projectileSpeed": 24, 
     "displayName": "Archer", "plural": "archers", "vs": {"flyer": 1.5, "swarm": 1, "sapper": 1},
@@ -12,7 +12,7 @@
   "knight": {
     "displayName": "Knight", "plural": "knights", "vs": {"armoured": 1.5, "swarm": 1, "sapper": 1},
     "ring": 2, "hp": 200, "speed": 6, "size": 0.9, "range": 1.5, "damage": 40, "damageKind": "physical",
-    "attacksPerSecond": 1.0, "hitsAir": false, "projectile": null, "blocks": false,
+    "attacksPerSecond": 1.0, "hitsAir": false, "projectile": null, "blocks": true,
     "resist": {"pierce": 0.7, "physical": 0.5}, "weakTo": {}
   },
   "pyromancer": {"projectileSpeed": 0, 

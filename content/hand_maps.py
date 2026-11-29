@@ -852,7 +852,7 @@ def abbey_cliffs():
 # 27 Nov (FTT-313, his words: "have the fishing ponds added to the map, just 1 is ok"): one pond north east of the fire (20 walking tiles), in the open field off both
 # roads, 15 to 30 walking tiles from the fire, room round it for 4 fishing machines (2 by 2) and their belts. Old tiles like the rest of this
 # table: radius 0.75 is a pond 3 m across (the art's pond.glb is 3 m), 3 tiles of the finished map.
-ABBEY_PONDS = [("pond_north", 5, 6.5)]
+ABBEY_PONDS = []   # 29 Nov (his words: "Remove the ponds also"): no pond on the abbey
 
 
 def abbey():

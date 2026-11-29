@@ -1937,7 +1937,9 @@ def check_view(folder, label, walk_maps):
             worked.add(k)
             if k not in nodes:
                 errors.append(f"{bname}: nodeKinds names {k}, which is not in nodes.json")
-            if k not in on_maps:
+            # 29 Nov (his words: "Remove the ponds also"): a hidden building (group "hidden", never in the build bar, the fishing
+            # machine) may work a kind no map has; one the player can build still needs a map with its kind.
+            if k not in on_maps and b.get("group") != "hidden":
                 errors.append(f"{bname}: nodeKinds names {k}, which no map has")
     for k in sorted(on_maps):
         if k not in nodes:

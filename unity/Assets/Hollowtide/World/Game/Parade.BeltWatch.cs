@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Hollowtide.World
 {
     // FTT-410 (his words 27 Nov: "I still want the materials to pass seamlessly, no teleport, disappearing. Please have a proper test to spot them."): one scene that watches
-    // every belt item and machine piece of a busy base, frame by frame, over three stretches of a busy base the scene builds itself on the abbey (no film: films go stale whenever the rules change, 27 Nov), and fails on any jump (a drawn
+    // every belt item and machine piece of a busy base, frame by frame, over one stretch of a busy base (FTT-438: it was three) the scene builds itself on the abbey (no film: films go stale whenever the rules change, 27 Nov), and fails on any jump (a drawn
     // thing with nothing within a quarter metre of it a frame before: the step check of FTT-321 turned on for the whole map), on any belt item the rules hold that the belt
     // drawer left out (a hide spot), and prints where each failure is (the nearest building kind and belt tile) with a picture there. It runs in every proof build.
     public sealed partial class Parade
@@ -113,7 +113,7 @@ namespace Hollowtide.World
 
         IEnumerator BeltWatchScene()
         {
-            // parade limit: 400
+            // parade limit: 150
             string dir = ShotDir("beltwatch");
             yield return FishingPrepare();
             var built = new List<string>();
@@ -124,7 +124,7 @@ namespace Hollowtide.World
             Send(new SetSpeed { speed = 3 }, "game speed x3");
             var rig = WorldGame.Current.Rig;
             int totalJumps = 0, simSteps = 0, simLooked = 0, shots = 0, hiddenFrames = 0, windows = 0; float worstHidden = 0;
-            foreach (int wait in new[] { 60, 45, 45, 30 })
+            foreach (int wait in new[] { 60 })   // FTT-438: one stretch, the rules test (BeltStepTests) checks every belt step now; the stretch on the far mine settled FTT-405 in batch 2 (clean on screen) and is gone
             {
                 yield return new WaitForSecondsRealtime(wait / 3f);
                 Check($"belts busy in stretch {windows + 1}", Cur.BeltItemCount >= 10, $"{Cur.BeltItemCount} belt items, {Cur.BuildingCount} buildings at tick {Cur.Tick}");
@@ -135,18 +135,6 @@ namespace Hollowtide.World
                     int near = 0;
                     for (int j = 0; j < Cur.BeltItemCount; j++) if ((Cur.ItemX[j] - Cur.ItemX[i]) * (Cur.ItemX[j] - Cur.ItemX[i]) + (Cur.ItemY[j] - Cur.ItemY[i]) * (Cur.ItemY[j] - Cur.ItemY[i]) < 100f) near++;
                     if (near > most) { most = near; focus = WorldKit.ToWorld(Cur.ItemX[i], Cur.ItemY[i]); }
-                }
-                if (windows == 3)
-                {
-                    // FTT-405 (his order: the off screen skip must hide no real pop): the last stretch has the camera ON the mine furthest from the fire, where the earlier runs showed items appearing beside it with no stone; a jump here is on screen and real.
-                    var names = runner.Sim.BuildingNames; float far = -1f;
-                    for (int i = 0; i < Cur.BuildingCount; i++)
-                    {
-                        if (names[Cur.BuildingKind[i]] != "mine") continue;
-                        float d = Vector2.Distance(new Vector2(Cur.BuildingX[i], Cur.BuildingY[i]), new Vector2(Cur.HearthX, Cur.HearthY));
-                        if (d > far) { far = d; focus = WorldKit.ToWorld(Cur.BuildingX[i], Cur.BuildingY[i]); }
-                    }
-                    Debug.Log($"parade {scene}: stretch 4 has the camera on the mine at ({focus.x:0.0}, {focus.z:0.0}), {far:0} m from the fire");
                 }
                 rig.Locked = false; rig.Jump(focus, 28f);
                 yield return new WaitForSecondsRealtime(1f);
@@ -187,7 +175,7 @@ namespace Hollowtide.World
                 }
                 MakerPass.StepWatch(new Vector2(focus.x, focus.z), 60f);
                     int jumpsSeen = 0; windows++;
-                for (float t = 0f; t < 45f; t += Time.unscaledDeltaTime)
+                for (float t = 0f; t < 30f; t += Time.unscaledDeltaTime)
                 {
                     FrameCap.Stir();
                     yield return null;

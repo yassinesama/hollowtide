@@ -668,6 +668,15 @@ def t_copied_code():
     return len(dups), [f"{f}: {n}" for f, n in per.most_common(5)]
 
 
+def lizard_csv(args):
+    """The one run of lizard: its csv rows (one per function) for these arguments, none when lizard is missing."""
+    try:
+        text = subprocess.run(["lizard", "-l", "csharp", "--csv"] + args, capture_output=True, text=True, check=False).stdout
+    except FileNotFoundError:
+        text = ""
+    return [r for r in csv.reader(io.StringIO(text)) if len(r) > 10]
+
+
 _lizard = None
 
 
@@ -678,12 +687,7 @@ def lizard_rows():
         # Proof scripts are left out, all of them as Parade was from the start (20 Nov: the others were counted by oversight): a proof
         # script is one flat list of steps and checks, long on purpose, and no game code calls into it.
         proof = [x for f in PROOF_FILES for x in ("-x", f"*/{f}*")]
-        cmd = ["lizard", "-l", "csharp", "--csv", "-x", "*/Bridge/Sim/*", "-x", "*/bin/*", "-x", "*/obj/*"] + proof + [os.path.join(ROOT, d) for d in CODE_DIRS]
-        try:
-            text = subprocess.run(cmd, capture_output=True, text=True, check=False).stdout
-        except FileNotFoundError:
-            text = ""
-        found = [r for r in csv.reader(io.StringIO(text)) if len(r) > 10]
+        found = lizard_csv(["-x", "*/Bridge/Sim/*", "-x", "*/bin/*", "-x", "*/obj/*"] + proof + [os.path.join(ROOT, d) for d in CODE_DIRS])
         _lizard = [(int(r[1]), int(r[0]), short(r[6]), r[7]) for r in found]
         for r in found:   # where each function starts and ends, for the flat reach count (T5)
             _lizard_spans.setdefault(short(r[6]), []).append((int(r[9]), int(r[10])))
@@ -695,14 +699,9 @@ _lizard_spans = {}
 
 def lizard_spans(paths):
     """(first line, last line) of every function of these files, by lizard; for a sample outside the repo (the self checks)."""
-    try:
-        text = subprocess.run(["lizard", "-l", "csharp", "--csv"] + list(paths), capture_output=True, text=True, check=False).stdout
-    except FileNotFoundError:
-        text = ""
     spans = {}
-    for r in csv.reader(io.StringIO(text)):
-        if len(r) > 10:
-            spans.setdefault(r[6], []).append((int(r[9]), int(r[10])))
+    for r in lizard_csv(list(paths)):
+        spans.setdefault(r[6], []).append((int(r[9]), int(r[10])))
     return spans
 
 

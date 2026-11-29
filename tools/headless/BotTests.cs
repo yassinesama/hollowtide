@@ -252,6 +252,30 @@ namespace Hollowtide.Headless
             }),
         };
 
+        /// <summary>
+        /// Bot tests turned off, their code kept (the bots' twin of sim-tests/Off.cs): name and why. Every run skips them and prints
+        /// "off  name: why"; HT_TESTS_OFF=1 runs them too. This is the one place the switch lives.
+        /// </summary>
+        static readonly Dictionary<string, string> Off = new Dictionary<string, string>
+        {
+            // FTT-441: fishing is off since FTT-431 (d848d8d7, his call 28 Nov: the fishery is hidden, the barracks need no fish).
+            ["need:fish machine-and-belt"] = "fishing off, his call 28 Nov (FTT-431)",
+            ["hero:fish brings-fish-to-the-barracks"] = "fishing off, his call 28 Nov (FTT-431)",
+            ["garrison raiders-killed-before-the-stock"] = "fishing off, his call 28 Nov (FTT-431): its stock is fish",
+        };
+        static bool OffRuns => Environment.GetEnvironmentVariable("HT_TESTS_OFF") == "1";
+
+        /// <summary>
+        /// FTT-441 (the lead, 28 Nov: no new red, as FTT-448 for the rules): the bot tests red at the last commit, written in
+        /// docs/tools/architecture/known-red/bots.txt (one name per line, "#" lines are notes, the list only shrinks). They still run; a red one
+        /// prints "red" and does not fail the run, a green one prints "now green, take it off the list". Any other red test fails the run.
+        /// </summary>
+        static HashSet<string> KnownRed(string contentDir)
+        {
+            var path = System.IO.Path.Combine(contentDir, "..", "docs", "tools", "architecture", "known-red", "bots.txt");
+            return System.IO.File.Exists(path) ? System.IO.File.ReadAllLines(path).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("#")).ToHashSet() : new HashSet<string>();
+        }
+
         static string contentDir = "";
         static string FindContentDir() => contentDir;
 
@@ -262,12 +286,15 @@ namespace Hollowtide.Headless
             for (int i = 1; i < args.Length; i++) if (args[i] == "--only" && i + 1 < args.Length) only = args[++i];
             BotTests.contentDir = contentDir;
             var set = ContentSet.FromDirectory(contentDir);
-            int failed = 0;
+            int failed = 0; var known = KnownRed(contentDir);
+            foreach (var stale in Off.Keys.Except(Tests.Select(t => t.Name))) { Console.WriteLine($"FAIL off list: no test named \"{stale}\""); failed++; }
             foreach (var (name, run) in Tests)
             {
-                if (only != null && !name.Contains(only)) continue;
+                if (only != null && !only.Split(',').Any(part => name.Contains(part))) continue;   // FTT-441: ONLY=a,b runs the tests named with a or b
+                if (!OffRuns && Off.TryGetValue(name, out var off)) { Console.WriteLine($"off  {name}: {off}"); continue; }
                 string? why;
                 try { why = run(set); } catch (Exception e) { why = "threw " + e.GetType().Name + ": " + e.Message; }
+                if (known.Contains(name)) { Console.WriteLine(why == null ? $"ok   {name} (now green, take it off known-red/bots.txt)" : $"red  {name} (known red): {why}"); continue; }
                 Console.WriteLine(why == null ? $"ok   {name}" : $"FAIL {name}: {why}");
                 if (why != null) failed++;
             }

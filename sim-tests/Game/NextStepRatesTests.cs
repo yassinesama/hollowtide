@@ -18,7 +18,13 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>A mason whose one step makes it half again as fast (the frozen row's step has no rateScale), standing; its id.</summary>
         static Hollowtide.Game.Sim Mason(out int id)
         {
-            var sim = G.Rich(5, map: G.Treeless(), edit: c => c.Buildings["mason"]!["tiers"]![0]!["rateScale"] = 1.5);
+            var sim = G.Rich(5, map: G.Treeless(), edit: c =>
+            {
+                // a ladder of one step of its own, whatever the content gives the mason (the live one has three)
+                var step = (JObject)c.Buildings["mason"]!["tiers"]![0]!.DeepClone();
+                step["rateScale"] = 1.5;
+                c.Buildings["mason"]!["tiers"] = new JArray(step);
+            });
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var it in sim.World.Tables.Items.Names) sim.Apply(new DebugGive(it, 900));
             var r = sim.Apply(new PlaceBuilding("mason", G.Foot(8, 8, 3), 0));

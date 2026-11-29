@@ -100,9 +100,7 @@ def calculator_roles():
     spec = importlib.util.spec_from_file_location("economy_of_this_root", path)
     E = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(E)
-    rows = {n: table(n + ".json") for n in ("buildings", "items", "units", "nodes")}
-    rows["given"] = E.given_items(CONTENT)
-    return E.coverage(rows)
+    return E.coverage(E.table_rows(CONTENT, ("buildings", "items", "units", "nodes")))
 
 
 def projectiles_in(v):

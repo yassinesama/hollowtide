@@ -65,6 +65,7 @@ LEFT_OUT = [
 # Every other field is needed (need()). --self-check refuses a row read here whose default is not listed (a number that would hide a
 # missing row). A field with two defaults has two readers in the rules (a wave row's count 0, a death's kin count 1).
 RULE_DEFAULTS = {
+    "strength": ((0,), "night row, 0 none (times 1): sim/Game/Content.Waves.cs line 78"),
     "damageScale": ((1,), "tower tier: sim/Game/Content.cs line 687"),
     "rateScale": ((1,), "tower tier: sim/Game/Content.cs line 687"),
     "stockScale": ((0,), "tower tier, 0 the plain store: sim/Game/Content.cs line 688"),
@@ -240,13 +241,20 @@ def gather_cap(b, fire_level):
     return caps[min(max(1, fire_level), len(caps)) - 1]
 
 
-def load_rows(folder, map_name):
+def table_rows(folder, names):
+    """The content tables of these names from folder, no map: {name: rows}, and "given" (the one table loader; things_check uses it)."""
     def j(name):
         with open(os.path.join(folder, name)) as f:
             return json.load(f)
-    rows = {n: j(n + ".json") for n in ("buildings", "enemies", "items", "nodes", "seasons", "limits", "tech", "waves", "units", "hero")}
-    rows["map"] = j(os.path.join("maps", map_name + ".json"))
+    rows = {n: j(n + ".json") for n in names}
     rows["given"] = given_items(folder)
+    return rows
+
+
+def load_rows(folder, map_name):
+    rows = table_rows(folder, ("buildings", "enemies", "items", "nodes", "seasons", "limits", "tech", "waves", "units", "hero"))
+    with open(os.path.join(folder, "maps", map_name + ".json")) as f:
+        rows["map"] = json.load(f)
     return rows
 
 

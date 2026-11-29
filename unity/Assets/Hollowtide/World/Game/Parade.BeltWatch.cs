@@ -124,7 +124,7 @@ namespace Hollowtide.World
             Send(new SetSpeed { speed = 3 }, "game speed x3");
             var rig = WorldGame.Current.Rig;
             int totalJumps = 0, simSteps = 0, simLooked = 0, shots = 0, hiddenFrames = 0, windows = 0; float worstHidden = 0;
-            foreach (int wait in new[] { 60, 45, 45 })
+            foreach (int wait in new[] { 60, 45, 45, 30 })
             {
                 yield return new WaitForSecondsRealtime(wait / 3f);
                 Check($"belts busy in stretch {windows + 1}", Cur.BeltItemCount >= 10, $"{Cur.BeltItemCount} belt items, {Cur.BuildingCount} buildings at tick {Cur.Tick}");
@@ -135,6 +135,18 @@ namespace Hollowtide.World
                     int near = 0;
                     for (int j = 0; j < Cur.BeltItemCount; j++) if ((Cur.ItemX[j] - Cur.ItemX[i]) * (Cur.ItemX[j] - Cur.ItemX[i]) + (Cur.ItemY[j] - Cur.ItemY[i]) * (Cur.ItemY[j] - Cur.ItemY[i]) < 100f) near++;
                     if (near > most) { most = near; focus = WorldKit.ToWorld(Cur.ItemX[i], Cur.ItemY[i]); }
+                }
+                if (windows == 3)
+                {
+                    // FTT-405 (his order: the off screen skip must hide no real pop): the last stretch has the camera ON the mine furthest from the fire, where the earlier runs showed items appearing beside it with no stone; a jump here is on screen and real.
+                    var names = runner.Sim.BuildingNames; float far = -1f;
+                    for (int i = 0; i < Cur.BuildingCount; i++)
+                    {
+                        if (names[Cur.BuildingKind[i]] != "mine") continue;
+                        float d = Vector2.Distance(new Vector2(Cur.BuildingX[i], Cur.BuildingY[i]), new Vector2(Cur.HearthX, Cur.HearthY));
+                        if (d > far) { far = d; focus = WorldKit.ToWorld(Cur.BuildingX[i], Cur.BuildingY[i]); }
+                    }
+                    Debug.Log($"parade {scene}: stretch 4 has the camera on the mine at ({focus.x:0.0}, {focus.z:0.0}), {far:0} m from the fire");
                 }
                 rig.Locked = false; rig.Jump(focus, 28f);
                 yield return new WaitForSecondsRealtime(1f);

@@ -516,9 +516,10 @@ def moon_hp(rows, n):
 
 
 def strength_of(rows, n):
-    """The night's growth of life: the map's nightlyStrength, else waves.json's, else 1 (sim/Game/Content.cs line 243 and 924)."""
+    """The night's growth of life: the map's nightlyStrength, else waves.json's, else 1, times the night row's own "strength" when it has one."""
     s = rows["map"]["waves"].get("nightlyStrength", rows["waves"].get("nightlyStrength", 1.0))
-    return s ** (n - 1)
+    own = next((x.get("strength", 0) for x in rows["map"]["waves"].get("nights", []) if x.get("night") == n), 0)   # 29 Nov: a night's own "strength" (sim/Game/Parts/Sim.Waves.cs NightStrength)
+    return s ** (n - 1) * (own if own > 0 else 1.0)
 
 
 def hp_of(e):

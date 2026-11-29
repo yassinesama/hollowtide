@@ -1,51 +1,48 @@
-# shift-audit: state for the next session (written 29 Nov 00:10, after the final proof of 63315b71)
+# shift-audit: state for the next session (written 29 Nov 02:35, audit stops; the lead runs the final build)
 
-shift-audit owns the engine's shape and its checks (docs/tools/architecture), CLAUDE.md, every Unity build, proof run and swap into his game, the web build and its deploy, and the pushes when asked. Board project: hollowtide. Read CLAUDE.md first; this file says what is live and how to redo each step. Its boss is feed-the-towers-lead.
+shift-audit owns the engine's shape and its checks (docs/tools/architecture), CLAUDE.md, the Unity builds, proof runs, swaps into his game and the pushes. Since 29 Nov 02:30 (his call) the workers stop after what they hold and the lead does the rest, the final build included. This file says exactly how to run it.
 
-## What is live
+## What is live now
 
-- His Mac game (unity/build/mac-mono): rules 00a291dc, content b78cc391, swapped 28 Nov 19:45. unity/build/last-good: rules 317a1d12, content 9c4a79fd (28 Nov 14:06). unity/build/mac-side still holds 00a291dc / b78cc391 (28 Nov 17:16): the 29 Nov run copied nothing back.
-- The web game: https://hollowtide-4n8.pages.dev, last deployed 24 Nov 20:35 on rules f1291b89, content 71c5b356, records only (five rows, see "The web version" below). Not rebuilt since.
+- His game (unity/build/mac-mono): rules c1d93d07, content a36186a8, swapped 29 Nov 00:58 after the quick smoke only (his "run the game now"). Not pushed.
+- unity/build/last-good: rules 00a291dc, content b78cc391 (28 Nov 19:45).
+- Batch 1 on 3804b159 was cancelled on his order (no swap, no push).
+- The web game: https://hollowtide-4n8.pages.dev, last deployed 24 Nov, not rebuilt since.
 
-## The final proof of 29 Nov (63315b71): NOT GREEN, no swap, no push
+## The single final build: exactly how
 
-Command (the lead's order, rank 0): bash unity/tools/with-lock.sh env HIS_GAME=1 bash unity/tools/final_proof.sh 63315b71 gallery sinking beltwatch minemachine lumbermachine beltlab elevator sawmillcut garrisonday showplace openingshot gatherspots newmonsters edges-valley stepcard refinersteps herospot fletcherline. It builds exactly the commit in /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide-release, runs the smoke and the scenes, then the guided games on a git archive of the commit. 23:38 to 00:04.
+1. His game must be closed. Check: `ps -Ao comm= | grep -E "Hollowtide(UI)?\.app/Contents/MacOS"` prints nothing (a proof app under unity/build/mac-side does not count). with-lock.sh waits by itself for his game to close before any Unity run.
+2. Pick the commit: `git -C /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide log --oneline -1` once all open work has landed. Below it is written <commit>.
+3. Run it (one command; the release build of exactly that commit in ../hollowtide-release, then the smoke and the scenes; the guided games are skipped because docs/tools/architecture/guided-off.txt exists, FTT-506):
 
-- Smoke green. Green scenes: gallery sinking beltlab sawmillcut garrisonday showplace openingshot gatherspots newmonsters edges-valley stepcard refinersteps herospot.
-- Red, inside the lead's allowed list: beltwatch (2 belt jumps, largest 1.16 m), minemachine (1 jump, 1.36 m), elevator (11 of 1741 frames hid a rider, "no elevator near"), fletcherline (never finished; one door, FTT-503).
-- Red, NOT allowed: lumbermachine. "its belt to the storehouse is laid: FAIL storehouse -1" (the scene got no storehouse), then "0 trees emptied, camp moved on: False" and a smash count check red. A setup failure in the scene or the rules refusing the storehouse spot; owner world or map, not looked into.
-- Guided games: FAIL. guided-wood stuck at step 6 of 16 on seeds 7 and 9. FTT-484 made the project compile; the chapter itself stalls. The script passes --seed 7 and the run reported seeds 7 and 9.
-- Logs: /private/tmp/claude-501/-Users-yassineboujida/93fe50b2-ba93-4a0e-988a-f734a967e3a4/scratchpad/final-63315b71.log (the run) and /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide-release/unity/Logs/parade (one log per scene). The run before: tmp/final-a36186a8/.
+```
+bash unity/tools/with-lock.sh env HIS_GAME=1 "ALLOWED_REDS=beltwatch=belt jumps, FTT-499;minemachine=a mine's first item jump, FTT-499;lumbermachine=a camp's first item jump, FTT-499;elevator=hidden frames;fletcherline=one door, FTT-503" bash unity/tools/final_proof.sh <commit> gallery sinking beltwatch minemachine lumbermachine beltlab elevator sawmillcut garrisonday showplace openingshot gatherspots newmonsters edges-valley stepcard refinersteps herospot fletcherline minesigns > tmp/final-<commit>.log 2>&1
+```
 
-## Gotcha found on 29 Nov: allowed reds still block the swap
+   Run it from the repository root. About 25 minutes.
+4. Read the result: `grep -E "final:|release:|allowed red|FAIL|never finished|pass side|smoke exit" tmp/final-<commit>.log`.
+   - Last line "final: ALL GREEN: ready for the swap": go on to 5.
+   - "red and NOT on the allowed list: <scenes>", "smoke was red", a compile error or any other failure: no swap. The scene logs are in /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide-release/unity/Logs/parade
+   - sawmillcut is not on the list. If it is the only red: `PARADE_APP=/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide-release/unity/build/mac-side/Hollowtide.app bash unity/tools/with-lock.sh bash unity/tools/parade.sh sawmillcut` once; green there is accepted (his rule), then rerun step 3 with "sawmillcut=a timing flip that passed on one rerun" added to ALLOWED_REDS, or copy only after the lead decides.
+   - The allowed list accepts a whole scene, not one line. For each allowed red, check its log has no FAIL line other than its known one (beltwatch, minemachine, lumbermachine: only the "jumps" lines; elevator: only "no thing riding is ever hidden"; fletcherline: "never finished"). A setup line red (for example "belt to the storehouse: FAIL storehouse -1") blocks the swap.
+5. Swap, with his game closed: `bash unity/tools/with-lock.sh bash unity/tools/swap_side.sh`. It checks twice that his game is closed, keeps the current game in unity/build/last-good, copies unity/build/mac-side into unity/build/mac-mono and prints "swap: done, ... sources rules <c>, content <c>".
+6. Push: `git -C /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide push origin main` (never force). The pre-push hook runs the whole health check and the safety net tests, then the Codex reviewer; the guided games are off. A refusal names its reason; fix that, do not push around it.
 
-unity/tools/release_build.sh copied the app back into unity/build/mac-side only when the build and every scene passed, so with any red, even an accepted one, swap_side.sh would have put the OLD side build into his game. Fixed the same night (the lead's order): the caller passes ALLOWED_REDS="scene=reason;scene=reason". When pass_side's only failure is red scenes and every one is on that list, the log says "allowed red: <scene>, <reason>" per scene and the run counts as passed (exit 0, copied); a red not on the list, a red smoke or any other failure still blocks. pass_side's output is kept in hollowtide-release/unity/Logs/pass-side.out. Proven on fake outputs (all allowed: exit 0; lumbermachine not on the list: exit 1; smoke red: exit 1). Never copy an app by hand around it.
+Jump counts per scene to watch (the lead's question): the 29 Nov 01:49 run on 14b54064 had beltwatch 11 (largest 5.00 m), minemachine 9 (0.67 m), lumbermachine 4 (0.69 m), sawmillcut 1 (1.09 m), all in the drawing (the rules moved no item over 0.6 m a tick). World had them.
 
-The lead's allowed list for his final build: beltwatch (belt jumps at junctions, overflows), minemachine (a mine's first item, FTT-499), elevator (hidden frames), fletcherline (one door, FTT-503), and sawmillcut only when one rerun passes.
+## What changed in the tools on 29 Nov
 
-## How to redo each step
+- release_build.sh ALLOWED_REDS (fa9ed5c9): "scene=reason;..."; when every red is on it the run counts as passed and the app is copied to mac-side for the swap. Before, any red copied nothing and a swap would have put the old build in his game.
+- things_check belt_ports (3459f6b3, FTT-503): a maker may name one entry side per input good its recipes take, never its exit side. make belt-ports-test.
+- Guided games off (FTT-506, his call: the tutorial is killed): docs/tools/architecture/guided-off.txt holds the reason; push_heavy.sh (31201071), final_proof.sh (14b54064) and make content-check (1ac0f989) skip them while it exists. Delete the file to turn them back on.
+- The lock (bb576ba4, b50b7a60): only Unity runs (builds, smoke, proof scenes, make sim-sync) take turns; every other with-lock call starts at once. A Unity run waits for his game to close whatever the beside-his-game switch says (the Mac froze and restarted at about 01:55 with a proof run beside his open game). A ticket, run file, owner or mutex written before the Mac booted, or naming a process that started after it was written, counts as dead (make lock-check, case 11).
+- The commit gate (3804b159): no per commit test suites; owner, drawing and health checks stay. HOLLOWTIDE_TESTS_PER_COMMIT=1 brings them back. The full suites (make sim-test, ui-check, sim-on-live-content, bots-test) run once per batch when the lead calls it; they read the shared tree, so a red may be another session's unfinished file.
 
-- Final build for his game: the command above, through with-lock.sh with HIS_GAME=1. Then, only when green by the lead's rule and his game is closed: bash unity/tools/swap_side.sh (it checks twice that his game is closed and keeps the old one in last-good), then push main (never force), then tell the lead.
-- Side build for a worker's proof: bash unity/tools/with-lock.sh bash unity/tools/pass_side.sh <sim commit> <scenes> into unity/build/mac-side. Smoke runs by itself; never name "smoke" as a scene.
-- A red scene: run it on the last good build first (PARADE_APP=unity/build/last-good/Hollowtide.app bash unity/tools/parade.sh <scene>); the same failure there means it is not the new commit's, but it is still someone's card.
-- Grants: unity/.build-grant (one use, the lead writes it) or the standing grant unity/.build-grant-standing (side folder only, never a swap while his game is open, muted, no focus).
-- The lock (unity/tools/with-lock.sh): arrival order; --pair for the two learners; --light for bot builds and short tests; re-entrant for its holder (HT_LOCK_HOLDER). make lock-check proves it.
-- Heavy runs never go beside his game: GUARD in the Makefile (tools/while_game_closed.sh) waits for it to close and stops a run with exit 75 when he opens it.
-- A running script is never edited in place: write a new file and mv it over.
+## Open
 
-## The web version with records: how to build, prove and deploy
-
-1. Records come from the concept learner (tools/concept-learner) into ~/Library/Application Support/hollowtide/Hollowtide/records; which rows go online is RECORDS_SHIPPED in game/tools/web_deploy.py.
-2. Web build, one lock turn, on the records' rules: export the content commit (git archive <c> content) to unity/build/content-export/content-<c>, then make sim-sync SIM_REF=<sim commit> and Unity -batchmode -executeMethod Hollowtide.World.Editor.MainScene.Web with HOLLOWTIDE_CONTENT_DIR set to the export. Output unity/build/web-main.
-3. Deploy folder without upload: python3 -I game/tools/web_deploy.py --no-upload --upright.
-4. Prove before upload (docs/tools/architecture): web_record_check.py, web_speed_check.py, web_clean_view_check.py, web_touch_check.py, webkit_probe.py (no INVALID_OPERATION in its console files), sim_safari_watch.sh; a record that parts from headless: tick_hash_hunt.sh.
-5. Deploy: bash unity/tools/with-lock.sh --no-grant python3 -I game/tools/web_deploy.py --upright (it runs phone_memory_check.py first and uploads nothing when it fails).
-- A record plays only when its rules_tree and content_tree equal the build's (SimBuild.RulesTree, ContentTree). Rules changes since 24 Nov change the rules tree, so the five records need a headless replay proof and a re-stamp before the next web build (same-play.json, approved, not built).
-
-## Open, owed or watched
-
-- The lumbermachine setup failure and the guided-wood step 6 stall block the final build. The lead decides who takes them.
-- The allowed-red path through release_build.sh (above).
-- The b8d27588 re-stamp and same-play.json for the web records.
-- The speed label "10x (6x)" beside the replay speed button needs a UiReplay field from screens.
-- Parked by him: the archer's crossbow under the ground (the sinking scene reports it).
+- CLAUDE.md and BRIEF-lead 4d still describe the old routine (stamps per commit, guided games in the push, the lock for tests). Changing CLAUDE.md needs his yes.
+- The smoke failure of 01:26 (booted False at 10 s beside his open game, before the restart): not seen with his game closed; the quick build of 00:58 booted. If it comes back with his game closed, mac_smoke.py's 10 s hidden boot is the place to look.
+- Screens asked for pictures from the final build: the start menu (Abbey (beginner), The two rifts (advanced), What is this game?, Exit), the What is this game? page, and in the abbey game the top bar plus the hearthfire's card; for cards menu-two-maps and top-bar-materials (commits ab2f4580, e502a808).
+- Art's FTT-467 asks for sawmillcut 5 runs out of 5 on a build at or after 6845d5cc, logs to art.
+- Four runs from before the lock change wait in unity/.build-queue on the old script (two while_game_closed caffeinate runs, a ui Check test, a live content test); restarting them makes them start at once.
+- The web version: the five records need a headless replay proof and a re-stamp of their rules tree before the next web build (same-play.json, approved, not built).

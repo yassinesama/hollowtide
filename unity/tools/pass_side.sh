@@ -21,7 +21,9 @@ games() { ps -Ao pid=,comm= | awk '$2 ~ /Hollowtide\.app\/Contents\/MacOS\/Hollo
 # 28 Nov evening (his order: "Unblock by letting doing things in parallel to my game"): the switch in tools/beside_his_game.sh on,
 # the build, the smoke and the scenes all run beside his open game (muted, behind, a data folder of their own: parade.sh). Only a
 # swap into his game still waits for it to close (swap_side.sh never reads the switch).
-if bash "$ROOT/tools/beside_his_game.sh" 2> /dev/null; then BESIDE=1; ALLOW_BESIDE_GAME=1; else BESIDE=""; fi
+# 29 Nov (the Mac froze and restarted with a proof run beside his open game; the lead's rule): Unity never runs beside his game again.
+# The switch and ALLOW_BESIDE_GAME no longer reach this script; with-lock.sh waits for his game to close before a Unity run starts.
+BESIDE=""; ALLOW_BESIDE_GAME=""
 if [ -z "${ALLOW_BESIDE_GAME:-}" ] && [ -n "$(games)" ]; then
   echo "pass side: a Hollowtide game is running (his or a test): no build beside it"; games; exit 75
 fi

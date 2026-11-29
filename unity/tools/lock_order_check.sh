@@ -149,5 +149,21 @@ if ! grep -q inner "$dir/six/order.txt" 2>/dev/null || [ "$took" -ge 10 ]; then
   echo "lock order: FAIL, a locked command called under the lock did not finish in the same turn (${took}s); it waits for its own parent's lock"
   exit 1
 fi
-echo "lock order: ok, served in arrival order ($got), the two learners shared a turn and the build went before the next chunk, their builds took turns, a light run joined beside a learner and one too long was stopped, every run ended with its recorder, a locked command called under the lock finished in the same turn, two light runs shared a learner's turn and never three, his game's build then a test then a proof build went before a waiting learner chunk, a proof build under a stream of tests stepped up, a free lock nobody ahead took was taken"
+# 11. A number the Mac gave again is not the run (29 Nov: after a restart a ticket of 01:21 and the mutex named process numbers the
+#     Mac had handed to unrelated programs, and every run hung). A ticket and a mutex, written 60 s before their live process started,
+#     sit in front of X; right: X runs at once (within LOCK_MAX_WAIT 8 s, the free lock fallback far later).
+mkdir -p "$dir/eleven/.build-queue"
+sleep 45 & stranger=$!
+old="$(date -r $(( $(date +%s) - 60 )) +%Y%m%d%H%M.%S)"
+t="$dir/eleven/.build-queue/$(printf '%012d-%08d' $(( $(date +%s) - 60 )) "$stranger")"
+printf 'solo nobody %s 00:00:00 a run from before the restart\n' "$stranger" > "$t"; touch -t "$old" "$t"
+mkdir "$dir/eleven/.build-lock-mutex"; echo "$stranger" > "$dir/eleven/.build-lock-mutex/pid"; touch -t "$old" "$dir/eleven/.build-lock-mutex/pid"
+t0=$(date +%s); LOCK_FREE_FALLBACK=60 LOCK_MAX_WAIT=8 run "$dir/eleven" X 1; took=$(( $(date +%s) - t0 ))
+kill "$stranger" 2>/dev/null; wait "$stranger" 2>/dev/null
+eleven="$(starts "$dir/eleven/order.txt" 2>/dev/null)"
+if [ "$eleven" != "X" ] || [ "$took" -ge 10 ]; then
+  echo "lock order: FAIL, behind a ticket and a mutex naming a reused process number, X went '$eleven' after ${took}s (it waited for the stranger to end); right is X at once"
+  exit 1
+fi
+echo "lock order: ok, a ticket and a mutex naming a reused process number were cleared; served in arrival order ($got), the two learners shared a turn and the build went before the next chunk, their builds took turns, a light run joined beside a learner and one too long was stopped, every run ended with its recorder, a locked command called under the lock finished in the same turn, two light runs shared a learner's turn and never three, his game's build then a test then a proof build went before a waiting learner chunk, a proof build under a stream of tests stepped up, a free lock nobody ahead took was taken"
 exit 0

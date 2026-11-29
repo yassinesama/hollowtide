@@ -77,6 +77,30 @@ tag="${pair:+pair:$pair}"; tag="${tag:-solo}"
 LIGHT_MAX="${LIGHT_MAX:-300}"
 LIGHT_SLOTS="${LIGHT_SLOTS:-2}"
 if [ "$need_grant" -eq 1 ] && [ ! -f "$GRANT" ] && [ ! -f "$STANDING" ]; then refuse "$*"; fi
+# 29 Nov (the Mac froze and restarted: a Unity proof run beside his open game plus tests; the lead's rule): a Unity run (a build, a
+# smoke, a proof scene) never goes beside his game, whatever the beside-his-game switch says; only dotnet tests and bots may. It waits
+# here, before taking a ticket, until no copy of the game but our own proof apps is running. pass_side.sh refuses one that opens later.
+UNITY_RUN='pass_side\.sh|release_build\.sh|final_proof\.sh|final_build\.sh|parade\.sh|mac_smoke\.py|icons\.sh|swap_side\.sh|Unity\.app|-batchmode|make[^|;]* (mac|parade|play|icons|exact|unity-[a-z-]+)( |$)'
+his_game_open() { ps -Ao comm= | awk '$0 ~ /Hollowtide(UI)?\.app\/Contents\/MacOS\/Hollowtide(UI)?$/ && $0 !~ /\/unity\/build\/mac-side\//' | grep -q .; }
+if printf '%s' "$*" | grep -qE "$UNITY_RUN" && his_game_open; then
+  say "waiting: his game is open, and a Unity run never goes beside it (29 Nov freeze): $*"
+  while his_game_open; do sleep 10; done
+  say "his game is closed: going on with: $*"
+fi
+
+# owner_alive <pid> <file>: the run that wrote <file> is still alive. 29 Nov (after the Mac restarted, a ticket of 01:21 and the
+# mutex named process numbers the Mac had given to unrelated programs at 02:00, and every run hung): a file written before the machine
+# booted, or a process that started after its file was written, is a stranger with a reused number, so the file counts as dead.
+BOOTED="$(sysctl -n kern.boottime 2>/dev/null | sed -E 's/.*sec = ([0-9]+).*/\1/')"
+owner_alive() {
+  local p="$1" f="$2" written started
+  kill -0 "$p" 2>/dev/null || return 1
+  written="$(stat -f %m "$f" 2>/dev/null)" || return 0
+  [ -n "$BOOTED" ] && [ "$written" -lt "$BOOTED" ] && return 1
+  started="$(LC_ALL=C date -j -f "%a %b %d %T %Y" "$(LC_ALL=C ps -o lstart= -p "$p" | sed 's/^ *//; s/ *$//')" +%s 2>/dev/null)" || return 0
+  [ -n "$started" ] && [ "$started" -gt $((written + 1)) ] && return 1
+  return 0
+}
 
 # The small mutex: taking, joining and leaving the turn happen one at a time, so a run never joins a lock that is being made or
 # emptied. Held for a few milliseconds; a mutex whose process is gone is cleared.
@@ -84,7 +108,7 @@ mutex_on() {
   local p
   until mkdir "$MUTEX" 2>/dev/null; do
     p="$(cat "$MUTEX/pid" 2>/dev/null)"
-    if [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; then find "$MUTEX" -delete 2>/dev/null; continue; fi
+    if [ -n "$p" ] && ! owner_alive "$p" "$MUTEX/pid"; then find "$MUTEX" -delete 2>/dev/null; continue; fi
     if [ -z "$p" ] && [ -n "$(find "$MUTEX" -maxdepth 0 -mmin +1 2>/dev/null)" ]; then find "$MUTEX" -delete 2>/dev/null; continue; fi
     sleep 0.1
   done
@@ -98,7 +122,7 @@ inside() {
   for f in "$LOCK"/run-*; do
     [ -e "$f" ] || continue
     p="${f##*/run-}"
-    if kill -0 "$p" 2>/dev/null; then echo "$p $(awk '{print $1}' "$f")"; else rm -f "$f"; fi
+    if owner_alive "$p" "$f"; then echo "$p $(awk '{print $1}' "$f")"; else rm -f "$f"; fi
   done
 }
 
@@ -139,7 +163,7 @@ ahead_of_me() {
     [ -e "$t" ] || continue
     if [ "$t" = "$ticket" ]; then older=0; continue; fi
     pid="${t##*-}"; pid=$((10#$pid))
-    if ! kill -0 "$pid" 2>/dev/null; then rm -f "$t"; continue; fi
+    if ! owner_alive "$pid" "$t"; then rm -f "$t"; continue; fi
     r="$(rank_of "$t")"
     if [ "$r" -lt "$my_rank" ] || { [ "$older" = 1 ] && [ "$r" -eq "$my_rank" ]; }; then awk '{print $1; exit}' "$t"; fi
   done
@@ -201,7 +225,7 @@ while true; do
     break
   fi
   owner_pid="$(awk '{print $2}' "$LOCK/owner" 2>/dev/null)"
-  if [ -d "$LOCK" ] && [ -z "$(inside)" ] && [ -n "$owner_pid" ] && ! kill -0 "$owner_pid" 2>/dev/null; then
+  if [ -d "$LOCK" ] && [ -z "$(inside)" ] && [ -n "$owner_pid" ] && ! owner_alive "$owner_pid" "$LOCK/owner"; then
     say "the run holding the lock is gone (process $owner_pid), taking it over"
     find "$LOCK" -delete
     mutex_off

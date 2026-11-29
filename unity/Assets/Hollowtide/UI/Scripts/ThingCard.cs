@@ -89,12 +89,11 @@ namespace Hollowtide.UI
         // While the pointer is on Make gate: the pieces the game says would become the gate, for the ground (null otherwise).
         public List<UiWallPiece> GatePreview { get; private set; }
         public void HoverGate(bool on) => gateHover = on;   // shots: as if the pointer were on Make gate
-        // The hero (19 Nov): a press of one of his buttons (bow, sword, call, letgo, recall), sent through HeroControls.
+        // The hero (19 Nov): a press of one of his buttons (bow, sword, call, letgo), sent through HeroControls.
         public System.Action<string> OnHero;
         RectTransform heroBox;
         readonly (UiLook.Tile tile, Text words)[] carry = new (UiLook.Tile, Text)[2];
         readonly Dictionary<string, UiLook.Tile> heroTiles = new Dictionary<string, UiLook.Tile>();
-        Text recallCount;
         // The bow tile's middle in screen pixels while the hero shows on the card (the tutorial's Tab arrow), else null.
         public Vector2? HeroWeaponOnScreen => heroBox != null && heroBox.gameObject.activeInHierarchy ? Spotlight.ScreenRect(heroTiles["bow"].rect).center : (Vector2?)null;
         // An enemy on the card (19 Nov): the hero goes for it, or the card closes.
@@ -442,7 +441,7 @@ namespace Hollowtide.UI
         // The hero, compact (19 Nov, Yassine: "a little too big. Have the name 'hero' way smaller, no need to see what's on his back or
         // at least not that size"): a small name, a thin health bar with his ring, one line of what he does or why he stopped, one thin
         // line of what he carries only while he carries something, then his orders as small tiles with their keys: bow and axe (the
-        // one in hand lit, Tab swaps), Call (C), Let go (V), Recall (H, its countdown over it). About half the old card, and narrower.
+        // one in hand lit, Tab swaps), Call (C), Let go (V). About half the old card, and narrower.
         const float HeroW = 250f, OrderS = 34f;
         public void ShowHero(UiHero h, string status, Color statusColor, string col0, string col1, float ringRadius)
         {
@@ -483,8 +482,6 @@ namespace Hollowtide.UI
             heroTiles["sword"].ring.enabled = h.weapon == UiWeapon.Sword;
             heroTiles["bow"].pic.color = h.weapon == UiWeapon.Bow ? Color.white : new Color(0.5f, 0.5f, 0.5f, 0.8f);
             heroTiles["sword"].pic.color = h.weapon == UiWeapon.Sword ? Color.white : new Color(0.5f, 0.5f, 0.5f, 0.8f);
-            recallCount.text = h.recallIn > 0f ? Mathf.CeilToInt(h.recallIn).ToString() : "";
-            heroTiles["recall"].pic.color = h.recallIn > 0f ? new Color(1f, 1f, 1f, 0.35f) : Color.white;
             HideButtons();
             root.sizeDelta = new Vector2(HeroW, y + OrderS + 12f);
         }
@@ -545,7 +542,6 @@ namespace Hollowtide.UI
                 ("sword", UiIcons.Group.Units, "hero_sword", CardKeyPlan.Weapon, "Axe: hits hard up close. Tab swaps"),
                 ("call", UiIcons.Group.Controls, "call", CardKeyPlan.Call, "Call units: the units near the hero follow him (C)"),
                 ("letgo", UiIcons.Group.Controls, "letgo", CardKeyPlan.LetGo, "Let go: the units that follow him stay where they are (V)"),
-                ("recall", UiIcons.Group.Controls, "recall", CardKeyPlan.Recall, "Recall: the hero walks home to the fire (Shift+H)"),
             };
             float step = OrderS + 10f, x0 = -(orders.Length - 1) * step / 2f;
             for (int i = 0; i < orders.Length; i++)
@@ -565,9 +561,6 @@ namespace Hollowtide.UI
                 UiKit.AddTip(t.rect.gameObject, () => tip);
                 heroTiles[id] = t;
             }
-            recallCount = UiLook.Label("count", heroTiles["recall"].rect, "", 16, UiKit.Text, TextAnchor.MiddleCenter, true);
-            recallCount.rectTransform.Fill();
-            recallCount.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.95f);
         }
 
         // The selection's buttons belong to a selected thing: none of them on an enemy's or the hero's card.

@@ -221,9 +221,7 @@ namespace Hollowtide.UI
             // A bar key picks its button when the bar is there (always with a mouse, the drawer open on a phone).
             if (escapeToMenu) { if (ended) menu.Ask(); else OpenPause(); }
             if (!ended && input.undo) UndoLast();
-            // Shift+H recalls the hero; H with nowhere to show him says what to do (11 Nov).
-            if (!ended && input.recall) Send(new RecallHero(), s.hero.pos);
-            // H selects the hero, H twice quickly centres the camera on him and follows (14 Nov, Yassine); Shift+H stays Recall.
+            // H selects the hero, H twice quickly centres the camera on him and follows (14 Nov, Yassine).
             if (!ended && input.findHero && !input.overUi)
             {
                 bool twice = Time.unscaledTime - lastHeroKey <= HeroPortrait.DoubleClick;

@@ -27,7 +27,6 @@ namespace Hollowtide.UI
         public bool groupRecall;     // Alt held with the number: take that saved group back (16 Nov: a plain number is the bar's)
         public bool home;            // Home: the camera jumps to the last alert (10 Nov)
         public bool findHero;        // H: the camera finds the hero (the camera reads H itself; the UI only speaks when he is lost)
-        public bool recall;          // Shift+H: recall the hero to the fire (11 Nov)
 
         // Cmd or Ctrl held: the letters belong to the shortcut then, not to the bar.
         public static bool CommandHeld => Input.GetKey(KeyCode.LeftCommand) || Input.GetKey(KeyCode.RightCommand) || Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
@@ -62,7 +61,6 @@ namespace Hollowtide.UI
                 groupRecall = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt),
                 home = Input.GetKeyDown(KeyCode.Home),
                 findHero = Input.GetKeyDown(KeyCode.H) && !(Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)),
-                recall = Input.GetKeyDown(KeyCode.H) && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)),
             };
         }
 

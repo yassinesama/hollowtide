@@ -46,5 +46,14 @@ namespace Hollowtide.UI.Check
             Assert.Equal("R", CardKeyPlan.Rebuild);
             Assert.Equal(new[] { "X", "X" }.Length, CardKeyPlan.Twice(new[] { "X", "E", "X", "X" }).Count + 1);
         }
+
+        // FTT-477 (his call 28 Nov: no teleport to the base): no card shows a Shift+H key, and the plan has no Recall key left.
+        [Fact]
+        public void No_card_carries_the_recall_key_shift_h()
+        {
+            foreach (var card in CardKeyPlan.Cards)
+                foreach (var key in card.Value) Assert.NotEqual("Shift+H", key);
+            Assert.Null(typeof(CardKeyPlan).GetField("Recall"));
+        }
     }
 }

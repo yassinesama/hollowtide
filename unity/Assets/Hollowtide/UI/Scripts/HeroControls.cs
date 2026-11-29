@@ -22,7 +22,7 @@ namespace Hollowtide.UI
         public RectTransform Panel => panel;
         Text panelHint;
         Button weaponButton, callButton, releaseButton, swordButton;
-        Image bowPic, swordPic, recallPic;
+        Image bowPic, swordPic;
         UiWeapon shownWeapon;
         // The weapon button's middle in screen pixels while it shows (the tutorial's key arrow), else null.
         public Vector2? WeaponOnScreen => weaponButton != null && weaponButton.gameObject.activeInHierarchy ? Spotlight.ScreenRect(weaponButton.GetComponent<RectTransform>()).center : (Vector2?)null;
@@ -180,16 +180,6 @@ namespace Hollowtide.UI
             UiKit.Picture(rel, UiIcons.Group.Controls, "letgo", 4f);
             CardKeys.Keycap(rel.transform, CardKeyPlan.LetGo);
             UiKit.AddTip(rel.gameObject, () => "Let go: the units that follow him stay where they are (V)");
-            // Recall to the fire, top right of the panel (11 Nov): the house picture, its countdown over it while it counts.
-            var rc = UiKit.Button("recall", t, "", 18, () => send(new RecallHero(), null));
-            recallButton = rc;
-            rc.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -8), new Vector2(34, 34));
-            recallPic = UiKit.Picture(rc, UiIcons.Group.Controls, "recall", 4f);
-            CardKeys.Keycap(rc.transform, CardKeyPlan.Recall);
-            recallText = UiKit.Label("count", rc.transform, "", 18, UiKit.Text, TextAnchor.MiddleCenter, true);
-            recallText.rectTransform.Fill();
-            recallText.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.95f);
-            UiKit.AddTip(rc.gameObject, () => "Recall: the hero walks home to the fire (Shift+H)");
             var hint = UiKit.Label("hint", t, "Right click to walk, gather, load or unload", 12, UiKit.TextDim, TextAnchor.MiddleLeft);
             panelHint = hint;
             hint.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(12, 44), new Vector2(-24, 16));
@@ -200,16 +190,13 @@ namespace Hollowtide.UI
         // The item a node gives, by name, from its content row (21 Nov, check B1f: no node kind typed here).
         string Gives(UiNode n) => catalog.ItemName(NodePlan.Gives(n.kind) ?? n.kind);
 
-        Text recallText;
-        Button recallButton;
-
         // On a computer the one card shows him (19 Nov): the old panel stays for the phone's compact line.
         public bool OnCard;
 
         // A press of one of his buttons from the one card: the same click as on the old panel.
         public void Press(string id)
         {
-            var b = id == "bow" ? weaponButton : id == "sword" ? swordButton : id == "call" ? callButton : id == "letgo" ? releaseButton : id == "recall" ? recallButton : null;
+            var b = id == "bow" ? weaponButton : id == "sword" ? swordButton : id == "call" ? callButton : id == "letgo" ? releaseButton : null;
             b?.onClick.Invoke();
         }
 
@@ -386,8 +373,6 @@ namespace Hollowtide.UI
             panel.gameObject.SetActive(panelVisible && !OnCard);
             if (panelVisible && !OnCard)
             {
-                recallText.text = hero.recallIn > 0f ? Mathf.CeilToInt(hero.recallIn).ToString() : "";
-                recallPic.color = hero.recallIn > 0f ? new Color(1f, 1f, 1f, 0.35f) : Color.white;
                 float f = hero.maxHp > 0 ? Mathf.Clamp01(hero.hp / hero.maxHp) : 0f;
                 hpFill.rectTransform.sizeDelta = new Vector2(118 * f, -2);
                 hpFill.color = f > 0.5f ? UiKit.Good : f > 0.25f ? new Color(1f, 0.8f, 0.2f) : UiKit.Bad;

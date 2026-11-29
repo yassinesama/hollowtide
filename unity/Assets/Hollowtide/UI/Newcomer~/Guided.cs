@@ -579,9 +579,6 @@ namespace Hollowtide.UI.Newcomer
                         if ((want == null || !now.Contains(want.ToLowerInvariant())) && Once("weapon")) { Do(new HeroToggleWeapon(), "press Tab", refusals); return true; }
                         return false;
                     }
-                case "heroRecalled":
-                    if (Once("recall")) { Do(new RecallHero(), "press Shift+H", refusals); return true; }
-                    return false;
                 case "unitsCalled":
                     if (Once("call")) { Do(new HeroCallUnits(12f), "press C", refusals); return true; }
                     return false;

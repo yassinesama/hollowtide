@@ -181,7 +181,7 @@ namespace Hollowtide.UI.Test
             {
                 yield return null;
                 // A click lasts one frame, like a real one; the button stays held.
-                if (ui.ScriptedInput.HasValue) { var inp = ui.ScriptedInput.Value; inp.leftDown = false; inp.rightDown = false; inp.leftUp = false; inp.attackKey = false; inp.numberKey = 0; inp.cancel = false; inp.home = false; inp.recall = false; inp.findHero = false; ui.ScriptedInput = inp; }
+                if (ui.ScriptedInput.HasValue) { var inp = ui.ScriptedInput.Value; inp.leftDown = false; inp.rightDown = false; inp.leftUp = false; inp.attackKey = false; inp.numberKey = 0; inp.cancel = false; inp.home = false; inp.findHero = false; ui.ScriptedInput = inp; }
             }
         }
 
@@ -303,14 +303,8 @@ namespace Hollowtide.UI.Test
             yield return new WaitForSeconds(0.3f);
             Debug.Log("ui shot: dismissed, units " + before20l + " to " + s.unitCount);
 
-            // 20m. Recall: Shift+H counts down on the hero panel; H with the hero off the map says to recall him.
+            // 20m. The hero lost: H with the hero off the map says he cannot be shown (FTT-477: Shift+H and its button are gone).
             ui.Select(0);
-            ui.ScriptedInput = new UiInput { mouse = ToScreen(heroStart), recall = true };
-            yield return Frames(1);
-            yield return new WaitForSeconds(0.3f);
-            Debug.Log("ui shot: recall in " + s.hero.recallIn);
-            yield return Shot(dir, "ui-20m-recall.png");
-            s.hero.recallIn = 0f;
             s.hero.lost = true;
             ui.ScriptedInput = new UiInput { mouse = ToScreen(heroStart), findHero = true };
             yield return Frames(3);

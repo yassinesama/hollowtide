@@ -172,7 +172,7 @@ namespace Hollowtide.UI
             return LightWords.RouterStuck(item, exits);
         }
 
-        public void FindHero() { if (Game != null && HeroLost(Game.State)) Say("Hero lost: press Recall (Shift+H)"); else OnFindHero?.Invoke(); }
+        public void FindHero() { if (Game != null && HeroLost(Game.State)) Say("Hero lost: he cannot be shown here"); else OnFindHero?.Invoke(); }
 
         // The game says it cannot show him, or his spot is not a real place on the map.
         static bool HeroLost(UiState s)

@@ -81,6 +81,13 @@ if [ "$need_grant" -eq 1 ] && [ ! -f "$GRANT" ] && [ ! -f "$STANDING" ]; then re
 # smoke, a proof scene) never goes beside his game, whatever the beside-his-game switch says; only dotnet tests and bots may. It waits
 # here, before taking a ticket, until no copy of the game but our own proof apps is running. pass_side.sh refuses one that opens later.
 UNITY_RUN='pass_side\.sh|release_build\.sh|final_proof\.sh|final_build\.sh|parade\.sh|mac_smoke\.py|icons\.sh|swap_side\.sh|Unity\.app|-batchmode|make[^|;]* (mac|parade|play|icons|exact|unity-[a-z-]+)( |$)'
+# 29 Nov (his rule: "The lock is about building and playing together"): only Unity runs, and what writes into the Unity project
+# (make sim-sync), take turns here. Every other run (rules tests, ui-check, live content, bots) starts at once, side by side, never
+# behind a build. BUILD_LOCK_DIR (the lock's own test, lock_order_check.sh) keeps every run on its test lock.
+if [ -z "${BUILD_LOCK_DIR:-}" ] && ! printf '%s' "$*" | grep -qE "$UNITY_RUN|sim-sync|sim_stamp\.sh"; then
+  say "not a Unity run: starts at once, no lock: $*"
+  exec "$@"
+fi
 his_game_open() { ps -Ao comm= | awk '$0 ~ /Hollowtide(UI)?\.app\/Contents\/MacOS\/Hollowtide(UI)?$/ && $0 !~ /\/unity\/build\/mac-side\//' | grep -q .; }
 if printf '%s' "$*" | grep -qE "$UNITY_RUN" && his_game_open; then
   say "waiting: his game is open, and a Unity run never goes beside it (29 Nov freeze): $*"

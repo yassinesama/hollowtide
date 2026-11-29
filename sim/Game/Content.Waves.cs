@@ -75,7 +75,7 @@ namespace Hollowtide.Game
             if (wv["nights"] is JArray nights)
                 foreach (JObject n in nights)
                 {
-                    var nw = new NightWaves { Night = J.I(n, "night", into.Nights.Count + 1), BossRift = J.I(n, "bossRift", 0), MaxSeconds = J.F(n, "maxSeconds", 0f), EndsWhenClear = J.B(n, "endsWhenClear", false) };
+                    var nw = new NightWaves { Night = J.I(n, "night", into.Nights.Count + 1), BossRift = J.I(n, "bossRift", 0), MaxSeconds = J.F(n, "maxSeconds", 0f), EndsWhenClear = J.B(n, "endsWhenClear", false), Strength = J.F(n, "strength", 0f) };
                     if (n["perRift"] != null && n["total"] != null) throw new ContentException($"{where} night {nw.Night}: perRift or total, not both");
                     if (n["byRift"] is JObject br)
                     {

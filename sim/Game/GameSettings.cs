@@ -95,6 +95,8 @@ namespace Hollowtide.Game
         [SaveAdded(4)] public List<(int enemy, string rift, float hpScale)> Bosses;
         /// <summary>16 Nov (Yassine: "waves of monsters don't stop coming from the rift, during the day and the night"): the day before this night, each rift's rows ("day": {"byRift": ...}), whole day counts, groups spread over the day. Null: none.</summary>
         [SaveAdded(8)] public List<(string rift, WaveEntry row)> Day;
+        /// <summary>29 Nov (his year 2 hard mode): this night's own strength ("strength"), times the nightlyStrength product: a monster's life and hits. 0: none.</summary>
+        [SaveAdded(54)] public float Strength;
     }
 
     public sealed class WavesConfig

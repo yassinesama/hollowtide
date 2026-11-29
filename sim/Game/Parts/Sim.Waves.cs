@@ -17,6 +17,7 @@ namespace Hollowtide.Game
             if (Endless(night, lastListed)) return NightStrength(lastListed.Night) * DetMath.Pow(Waves.AfterLast.StrengthGrowth, night - lastListed.Night);   // 16 Nov: grown nights
             float f = 1f, s = Waves.NightlyStrength;
             for (int i = 1; i < night; i++) f *= s;
+            foreach (var n in Waves.Nights) if (n.Night == night && n.Strength > 0f) f *= n.Strength;   // 29 Nov: a night's own "strength" (year 2)
             return f;
         }
 

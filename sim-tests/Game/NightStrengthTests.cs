@@ -42,6 +42,21 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_night_with_its_own_strength_multiplies_the_nightly_product()
+        {
+            // 29 Nov (his year 2 hard mode): a night row's "strength" makes that night alone stronger, life and hits, on top of nightlyStrength.
+            var sim = Hold();
+            var six = sim.Waves.Nights.First(n => n.Night == 6);
+            six.Strength = 2f;
+            for (int i = 0; i < 5; i++) { Assert.True(sim.Apply(new DebugSkipNight()).Ok); G.Run(sim, 2); }
+            sim.Apply(new DebugSetPhase("night"));
+            G.Run(sim, 2);
+            float strength = 2f;
+            for (int i = 0; i < 5; i++) strength *= 1.06f;
+            Assert.Equal(strength, sim.World.SpawnStrength, 5);
+        }
+
+        [Fact]
         public void Night_one_and_a_map_without_the_key_keep_the_plain_numbers()
         {
             var sim = G.New();

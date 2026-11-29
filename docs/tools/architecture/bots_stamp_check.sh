@@ -16,12 +16,13 @@ fail() { echo "bots stamp check: FAIL, $*"; exit 1; }
 r="$d/repo"
 mkdir -p "$r/tools/headless" "$r/sim" "$r/content" "$r/unity/tools" "$r/docs/tools/architecture"
 cp "$REAL/unity/tools/with-lock.sh" "$REAL/unity/tools/machine-recorder.sh" "$r/unity/tools/"
-cp "$HERE/bots_stamp.sh" "$r/docs/tools/architecture/"
+cp "$HERE/bots_stamp.sh" "$HERE/tests_stamp.sh" "$r/docs/tools/architecture/"   # bots_stamp.sh is a wrapper of tests_stamp.sh since FTT-448
 S="$r/docs/tools/architecture/bots_stamp.sh"
 g() { git -C "$r" "$@"; }
 g init -q; g config user.email check@local; g config user.name check
 echo 'tmp/' > "$r/.gitignore"; echo 'bin/' >> "$r/.gitignore"
 echo a > "$r/tools/headless/A.cs"; echo s > "$r/sim/S.cs"; echo c > "$r/content/c.json"
+mkdir -p "$r/docs/tools/architecture/known-red"; : > "$r/docs/tools/architecture/known-red/bots.txt"   # the bots area copies it (FTT-497)
 g add -A; g commit -qm one
 export BOTS_STAMP_ROOT="$r"
 export BUILD_LOCK_DIR="$d/lock"   # the lock, its queue and the machine records of these runs stay in the throwaway folder

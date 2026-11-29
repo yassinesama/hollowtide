@@ -10,10 +10,26 @@ namespace Hollowtide.UI
         // The pause menu's buttons, top to bottom (Exit game asks once before it saves and quits).
         public static readonly string[] Pause = { "Resume", "Restart", "Back to menu", "Exit game" };
 
+        // FTT-505 (his call 29 Nov: kill the tutorial, advice in the abbey game only): one switch for the Tutorial button, the first-run ask and key 3. The chapters and their files stay.
+        public const bool TutorialOffered = false;
+
         public const string GuidedStart = "guided:", Exit = "exit", Replays = "replays", Board = "board";
         public const string Abbey = "map:abbey";   // the jam map (content maps/abbey.json)
         public const string Range = "map:range";   // 19 Nov, his test map: lanes of one monster kind each (content maps/range.json)
         public const string GuidedWood = "guided-wood", GuidedStone = "guided-stone";
+        // FTT-515 (his ask 29 Nov): two maps only, the second one the advanced (content maps/two-gates.json); the other maps stay as files.
+        public const string TwoRifts = "map:two-gates", About = "about";
+        public const string AboutTitle = "What is this game?";
+        // The page behind the small link at the bottom (FTT-515): what the game is, a bit of story, how a run goes. Plain words; the credits follow.
+        public static readonly string[] AboutLines =
+        {
+            "Feed the Towers is a factory game and a tower defense in one.",
+            "Rifts have torn open around the old abbey. Every night the undead pour out of them in waves, and each night the waves grow.",
+            "By day, gather: your hero chops wood and digs stone by hand, your camps and mines bring more, and belts carry it all home to the hearthfire.",
+            "Feed the towers: belts bring wood and arrows to your towers, and a tower only shoots what it is fed.",
+            "By night, survive: hold the waves until dawn. Keep the hearthfire burning and the abbey stands.",
+            "Abbey is the place to start. The two rifts is harder: two roads to hold at once.",
+        };
 
         public struct Entry
         {
@@ -27,11 +43,11 @@ namespace Hollowtide.UI
         {
             var list = new List<Entry>();
             // 19 Nov, Yassine: the tutorial is separate from the game, two clear entries; content keeps one tutorial flow.
-            list.Add(new Entry("Play", Abbey, true));
-            list.Add(new Entry("Tutorial", GuidedStart, false));
-            list.Add(new Entry("Range", Range, false));
-            list.Add(new Entry("Leaderboard", Board, false));   // 21 Nov, card leaderboard: the top 20 runs
-            list.Add(new Entry("Replays", Replays, false));   // 13 Nov, Yassine: watch the bots' games
+            // FTT-515 (his ask 29 Nov): only the two maps, then the small "What is this game?" link and Exit. Range, Leaderboard and Replays are hidden, their code kept.
+            list.Add(new Entry("Abbey (beginner)", Abbey, true));
+            if (TutorialOffered) list.Add(new Entry("Tutorial", GuidedStart, false));
+            list.Add(new Entry("The two rifts (advanced)", TwoRifts, false));
+            list.Add(new Entry(AboutTitle, About, false));
             list.Add(new Entry("Exit game", Exit, false));   // 12 Nov, Yassine: "there should be an exit button"
             return list;
         }

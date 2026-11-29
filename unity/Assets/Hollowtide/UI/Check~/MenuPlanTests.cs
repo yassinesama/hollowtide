@@ -15,7 +15,7 @@ namespace Hollowtide.UI.Check
             var e = MenuPlan.Entries(done);
             Assert.True(e[0].big);
             Assert.Equal("map:abbey", e[0].mode);
-            Assert.Equal("Play", e[0].label);
+            Assert.Equal("Abbey (beginner)", e[0].label);
             Assert.Equal("map:abbey", MenuPlan.BigMode(done));
             Assert.Single(e.FindAll(x => x.big));
         }
@@ -23,14 +23,28 @@ namespace Hollowtide.UI.Check
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
-        public void Play_and_the_tutorial_and_the_normal_games_are_always_there(bool done)
+        public void Play_and_the_normal_games_are_always_there_and_no_tutorial_is_offered(bool done)
         {
             var e = MenuPlan.Entries(done);
-            Assert.Contains(e, x => x.mode == "guided:" && x.label == "Tutorial");
-            Assert.DoesNotContain(e, x => x.mode.StartsWith("guided:") && x.mode != "guided:");   // one tutorial flow, no guided replays
+            Assert.DoesNotContain(e, x => x.mode.StartsWith("guided:"));   // FTT-505 (his call 29 Nov): no tutorial entry and no guided replays; the abbey is the way in
             Assert.Contains(e, x => x.mode == "exit" && x.label == "Exit game");
-            Assert.Contains(e, x => x.mode == "replays" && x.label == "Replays");
         }
+
+        // FTT-515 (his ask 29 Nov): the menu offers exactly two maps, the abbey then the two rifts, and a "What is this game?" page.
+        [Fact]
+        public void The_menu_lists_exactly_the_two_maps_and_what_is_this_game()
+        {
+            var e = MenuPlan.Entries(false);
+            var maps = e.FindAll(x => x.mode.StartsWith("map:")).ConvertAll(x => x.mode + " " + x.label);
+            Assert.Equal(new System.Collections.Generic.List<string> { "map:abbey Abbey (beginner)", "map:two-gates The two rifts (advanced)" }, maps);
+            Assert.Contains(e, x => x.mode == MenuPlan.About && x.label == "What is this game?");
+            Assert.DoesNotContain(e, x => x.mode == MenuPlan.Range || x.mode == MenuPlan.Board || x.mode == MenuPlan.Replays);
+            string page = string.Join(" ", MenuPlan.AboutLines);
+            foreach (var w in new[] { "factory", "tower defense", "rifts", "night", "undead", "gather", "Feed the towers", "survive" }) Assert.Contains(w, page);
+        }
+
+        [Fact]
+        public void The_tutorial_is_switched_off_for_the_menu_the_first_ask_and_the_key() => Assert.False(MenuPlan.TutorialOffered);
 
         [Fact]
         public void The_pause_menu_ends_with_exit_game() =>

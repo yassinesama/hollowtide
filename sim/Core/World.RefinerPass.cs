@@ -10,9 +10,13 @@ namespace Hollowtide.Core
     // still backs the belt up. A belt's end at the entry passes things on, and so does a junction (a fork, or a plain belt junction) standing on the entry tile (the guided game
     // puts one there where two lines meet), but only when none of its other ways takes the thing now, so a junction still splits as before.
     // A building giving into it and a carried hand-in are refused as before; gates, filters and switches keep their own way. Lane two of a laned refiner keeps its own rule.
+    // 28 Nov evening, rules 157, FTT-486 (his play: a mason full of stone sent stone out of its exit with its blocks). He overruled the
+    // pass-through: "It blocks and that's it. We have filters to avoid clogging." From rules 157 nothing rides through a refiner: a thing it
+    // cannot take now (its own input while full, or a kind it never takes) stays on the entry belt and the belt waits, as before rules 154.
+    // The junction part of 154 (World.NoDeadEnd.cs) and rules 155 stay.
     public sealed partial class World
     {
-        public const int RulesRefinerPass = 154;
+        public const int RulesRefinerPass = 154, RulesRefinerWaits = 157;
 
         /// <summary>
         /// From rules 154: the refiner at the end of this belt refused the item; it rides through to its exit when the building has a way out and
@@ -32,7 +36,7 @@ namespace Hollowtide.Core
         /// <summary>From rules 154: would this refiner let the item ride through from there (a belt tile or a junction at its entry) now.</summary>
         bool CanPass(in Building b, int item, Vec2 from)
         {
-            if (Rules < RulesRefinerPass || b.Wrecked || b.Rising || b.Paused || b.OutWayCount == 0) return false;
+            if (Rules < RulesRefinerPass || Rules >= RulesRefinerWaits || b.Wrecked || b.Rising || b.Paused || b.OutWayCount == 0) return false;
             var k = Tables.Buildings[b.Kind];
             if (k.Role != BuildingRole.Refiner || k.Garrison || Hooks.NothingTakes(this, item) || LaneOf(b, Grid.CellOf(from)) != 0) return false;
             return CountedOut(b) < k.OutputCap;

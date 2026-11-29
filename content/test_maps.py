@@ -105,11 +105,11 @@ def belt_lab():
     return m
 
 
-def grove(name, x, y, amount):
+def grove(name, x, y, amount):   # FTT-490: x, y is where the grove stands, always beside its camp, never under it
     """A grove for check_groves: ids start with woods_, the head is `name` and its three trees are name_1 to name_3 (a grove is the ids that
     differ only by the last number), each within two metres of the head, so it is one connected piece."""
     return [{"id": name, "kind": "woods", "pos": [x, y], "radius": 1.0, "amount": amount, "purity": 1.0}] + \
-        [{"id": f"{name}_{n + 1}", "kind": "woods", "pos": [x + dx, y + dy], "radius": 1.0, "amount": 400, "purity": 1.0} for n, (dx, dy) in enumerate([(0, 2), (2, 0), (2, 2)])]
+        [{"id": f"{name}_{n + 1}", "kind": "woods", "pos": [x + dx, y + dy], "radius": 1.0, "amount": 400, "purity": 1.0} for n, (dx, dy) in enumerate([(0, 2), (-2, 0), (-2, 2)])]
 
 
 GROUND = ("stake_trap", "belt_bridge", "belt_elevator", "belt_water")
@@ -126,7 +126,7 @@ def ground(m, kind, x, y, i, entry):
         entry["ground"] = "trap row"
         return
     sy = y + 9
-    m["nodes"] += grove(f"woods_gal{i}", x, sy, 5000)
+    m["nodes"] += grove(f"woods_gal{i}", x - 3, sy, 5000)   # rules 156 (FTT-490): a camp stands beside its trees, 3 m east of the grove, within its 8 tiles
     pre["buildings"] += [{"kind": "lumber_camp", "pos": [x, sy], "rotation": 0}, {"kind": "storehouse", "pos": [x, y - 6], "rotation": 0}]
     if kind == "belt_water":
         # land belt to the shore, a water belt over the pond (its shore tiles at both ends), land belt on to the store
@@ -182,21 +182,21 @@ def gallery():
         if kind in ("lumber_camp", "mine", "fishery"):
             src = None
             if kind == "lumber_camp":
-                nodes += grove("woods_gal_lumber_camp", x, y, 5000)
+                nodes += grove("woods_gal_lumber_camp", x - 3, y, 5000)   # beside the camp under test, never under it (rules 156)
             else:
-                nodes.append({"id": f"gal_{kind}", "kind": {"mine": "quarry", "fishery": "pond"}[kind], "pos": [x, y], "radius": 2.5, "amount": 5000, "purity": 1.0})
+                nodes.append({"id": f"gal_{kind}", "kind": {"mine": "quarry", "fishery": "pond"}[kind], "pos": [x - 5, y], "radius": 2.5, "amount": 5000, "purity": 1.0})   # rock 5 m west: the mine beside it, within its 8 tiles (rules 156)
             if kind == "mine":
                 # a mine on a quarry head has 3 more boulders inside its work circle (check_flat: a rock group), numbered so they are not heads
-                nodes += [{"id": f"gal_mine_{n + 1}", "kind": "quarry", "pos": [x + dx, y + dy], "radius": 1.0, "amount": 400, "purity": 1.0} for n, (dx, dy) in enumerate([(3, 0), (-3, 0), (0, 3)])]
+                nodes += [{"id": f"gal_mine_{n + 1}", "kind": "quarry", "pos": [x + dx, y + dy], "radius": 1.0, "amount": 400, "purity": 1.0} for n, (dx, dy) in enumerate([(-8, 0), (-5, 3), (-5, -3)])]
             buildings.append({"kind": kind, "pos": [x, y], "rotation": 0})
             belts.append([[x + 0.5, y - 0.5], [x + 0.5, y - 4.5]])
             buildings.append({"kind": "storehouse", "pos": [x, y - 6], "rotation": 0})
             continue
         if src:
             if feed == "woods":
-                nodes += grove(f"woods_gal{i}", x, sy, 5000)
+                nodes += grove(f"woods_gal{i}", x - 3, sy, 5000)
             else:
-                nodes.append({"id": f"gal_src_{i}", "kind": feed, "pos": [x, sy], "radius": 2.5, "amount": 5000, "purity": 1.0})
+                nodes.append({"id": f"gal_src_{i}", "kind": feed, "pos": [x - 5, sy], "radius": 2.5, "amount": 5000, "purity": 1.0})
             buildings.append({"kind": src, "pos": [x, sy], "rotation": 0})
         if row.get("kind") == "refiner":
             buildings.append({"kind": kind, "pos": [x + 0.5, y], "rotation": 0})

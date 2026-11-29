@@ -40,7 +40,6 @@
     {"id": "woods_north_7", "kind": "woods", "pos": [15.0, 17.0], "radius": 1.0, "amount": 40, "purity": 1.0, "tree": "leafy"},
     {"id": "woods_north_8", "kind": "woods", "pos": [19.0, 15.0], "radius": 1.0, "amount": 40, "purity": 1.0, "tree": "leafy"},
     {"id": "woods_north_9", "kind": "woods", "pos": [21.0, 19.0], "radius": 1.0, "amount": 40, "purity": 1.0, "tree": "pine"},
-    {"id": "woods_hold_1", "kind": "woods", "pos": [17.0, -15.0], "radius": 1.0, "amount": 40, "purity": 1.0, "tree": "leafy"},
     {"id": "woods_hold_2", "kind": "woods", "pos": [19.0, -15.0], "radius": 1.0, "amount": 40, "purity": 1.0, "tree": "leafy"},
     {"id": "woods_hold_3", "kind": "woods", "pos": [19.0, -13.0], "radius": 1.0, "amount": 40, "purity": 1.0, "tree": "leafy"},
     {"id": "woods_hold_4", "kind": "woods", "pos": [21.0, -13.0], "radius": 1.0, "amount": 40, "purity": 1.0, "tree": "leafy"},

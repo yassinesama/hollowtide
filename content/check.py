@@ -133,23 +133,27 @@ def multiplier(enemy, tower, feed):
 RIFT_EARTH_TILES = 3
 DESIGN_SUFFIX = "-design.json"   # 16 Nov: the wave page's save file sits in maps/ but is not a map (hand_maps.py builds the map from it)
 
-def snaps(pos, side):
+def snaps(pos, side, depth=None, rotation=0):
     """A building's middle as the sim snaps it: an odd side on a tile centre (a number and a half), an even side on a
-    tile corner (whole numbers)."""
-    want = 0.5 if side % 2 else 0.0
-    return all(abs((v - math.floor(v)) - want) < 1e-6 for v in pos)
+    tile corner (whole numbers). A kind with a "depth" is side wide (east to west at rotation 0) and depth long (north to south);
+    a quarter turn swaps them (the rules' World.FootHalf), so each axis has its own side."""
+    across, along = side, depth or side
+    sx, sy = (along, across) if rotation % 180 == 90 else (across, along)
+    wants = (0.5 if round(sx) % 2 else 0.0, 0.5 if round(sy) % 2 else 0.0)
+    return all(abs((v - math.floor(v)) - w) < 1e-6 for v, w in zip(pos, wants))
 
 
-def check_footprint(what, kind, pos, buildings, errors):
-    side = buildings.get(kind, {}).get("tiles", 1)
-    if not snaps(pos, side):
-        errors.append(f"{what} {kind} at {pos}: a {side} by {side} building stands on a tile "
-                      f"{'centre' if side % 2 else 'corner'}")
+def check_footprint(what, kind, pos, buildings, errors, rotation=0):
+    row = buildings.get(kind, {})
+    side, depth = row.get("tiles", 1), row.get("depth")
+    if not snaps(pos, side, depth, rotation):
+        errors.append(f"{what} {kind} at {pos}: a {side} by {depth or side} building (turned {rotation}) must have its middle on a tile centre "
+                      f"where its side is odd and on a tile corner where it is even, in each direction")
 
 
 def check_tutorial_footprints(tut, buildings, errors):
     for b in tut.get("prebuilt", {}).get("buildings", []):
-        check_footprint("tutorial prebuilt", b["kind"], b["pos"], buildings, errors)
+        check_footprint("tutorial prebuilt", b["kind"], b["pos"], buildings, errors, b.get("rotation", 0))
     for belt in belt_lines(tut.get("prebuilt")):
         for p in belt:
             if not snaps(p, 1):
@@ -355,7 +359,7 @@ def check_on_tiles(m, mname, errors, buildings):
     things = [(f"node {n['id']}", n["pos"]) for n in m["nodes"]] + [(f"rift {r['id']}", r["pos"]) for r in m["rifts"]]
     things += [(f"ruin {r['id']}", r["pos"]) for r in m.get("ruins", [])]
     for b in pre.get("buildings", []):
-        check_footprint(f"{mname}: prebuilt", b["kind"], b["pos"], buildings, errors)
+        check_footprint(f"{mname}: prebuilt", b["kind"], b["pos"], buildings, errors, b.get("rotation", 0))
     things += [("prebuilt fork", s["pos"]) for s in pre.get("splitters", [])]
     for what, p in things:
         if what.startswith("prebuilt fork") and off(p) or not what.startswith("prebuilt fork") and off_place(p):
@@ -641,14 +645,27 @@ def check_flat_start(m, mname, pre, places, buildings, errors):
         one_level({tile((b["pos"][0] - h + i, b["pos"][1] - h + j)) for i in range(s) for j in range(s)}, f"prebuilt {b['kind']} at {b['pos']}")
     for s in pre.get("splitters", []):
         one_level({tile(s["pos"])}, f"prebuilt fork at {s['pos']}")
+    # FTT-382 (the belt elevator): the rules lay an elevator where a belt meets a cliff no taller than the row's maxRiseTiles, so such a step is
+    # allowed. Both heights must be written on their plateaus ("height", 0 for the ground), so a plateau with no height written is still refused.
+    rise_max = ((buildings or {}).get("belt_elevator") or {}).get("maxRiseTiles")
+    plateaus = m.get("plateaus", [])
+
+    def height_at(c):
+        i = T.plateau_of.get(c, -1)
+        return 0 if i < 0 else plateaus[i].get("height")
+
+    def elevator_climbs(c, n):
+        ha, hb = height_at(c), height_at(n)
+        return rise_max is not None and ha is not None and hb is not None and abs(ha - hb) / m.get("tileMetres", 1) <= rise_max
+
     for line in belt_lines(pre):
         cells = []
         for a, b in zip(line, line[1:]):
             steps = max(1, int(max(abs(a[0] - b[0]), abs(a[1] - b[1]))))
             cells += [tile((a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps)) for k in range(steps + 1)]
-        over = [(c, n) for c, n in zip(cells, cells[1:]) if c != n and not T.step_ok(c, n) and c not in slope and n not in slope]
+        over = [(c, n) for c, n in zip(cells, cells[1:]) if c != n and not T.step_ok(c, n) and c not in slope and n not in slope and not elevator_climbs(c, n)]
         if over:
-            errors.append(f"{mname}: prebuilt belt from {line[0]} to {line[-1]} goes over a cliff between {list(over[0][0])} and {list(over[0][1])}: run it up a ramp")
+            errors.append(f"{mname}: prebuilt belt from {line[0]} to {line[-1]} goes over a cliff between {list(over[0][0])} and {list(over[0][1])}: run it up a ramp, or keep the step within the belt elevator's maxRiseTiles")
     for name, p in (places or {}).items():
         if "pos" in p and not name.startswith("spawn") and not any(w in name.lower() for w in ("volley", "ballista", "tower")):   # a tower spot may stand high
             flat({tile(p["pos"])}, f"guided place {name}")
@@ -1686,7 +1703,7 @@ def check_view(folder, label, walk_maps):
 
     # Every item carries what the UI writes and shows ("needs 1 wood and 2 iron, makes iron arrows"): a name, a plural
     # and an icon, the icon being a picture shift-world rendered into UI/Resources/Icons/<icon>.png.
-    icons = os.path.join(os.path.dirname(os.path.abspath(folder)), "unity", "Assets", "Hollowtide", "UI", "Resources", "Icons")
+    icons = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "unity", "Assets", "Hollowtide", "UI", "Resources", "Icons")
     for iname, it in items.items():
         for field in ("name", "plural", "icon"):
             if not it.get(field):

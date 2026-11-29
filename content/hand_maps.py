@@ -1437,6 +1437,25 @@ def trim_thin_raised(m):
     return gone
 
 
+def beside_nodes(m):
+    """28 Nov (rules 156, FTT-481, card maps-beside-nodes): a camp or mine stands BESIDE its trees or rocks and works those within its
+    workRadius, never on one (the rules refuse "on_node"). A prebuilt gatherer (a row with onNode) whose footprint covers a tile of a node
+    of a kind it works has that node left out: the grove or rock group stands beside it. One place for every map this file writes
+    (the rows say which buildings and which kinds, nothing is named here). Returns how many nodes it left out."""
+    rows = json.load(open(os.path.join(HERE, "buildings.json")))
+    gone = []
+    for b in m.get("prebuilt", {}).get("buildings", []):
+        row = rows.get(b["kind"])
+        if not isinstance(row, dict) or not row.get("onNode"):
+            continue
+        side, x, y = row.get("tiles", 1), b["pos"][0], b["pos"][1]
+        foot = {(x - side / 2 + 0.5 + i, y - side / 2 + 0.5 + j) for i in range(side) for j in range(side)}
+        works = set(row.get("nodeKinds", []))
+        gone += [n["id"] for n in m["nodes"] if n["kind"] in works and terrain.tree_cells(n) & foot]
+    m["nodes"] = [n for n in m["nodes"] if n["id"] not in gone]
+    return len(gone)
+
+
 def write(stem, m, say):
     """Grows the map to one metre tiles (halve_grid.py, 8 Nov), then writes it and its picture."""
     final = stem == "abbey" or designed(stem)
@@ -1457,6 +1476,9 @@ def write(stem, m, say):
             game = json.load(f)
         if "nodes" in KEEP_FROM_GAME[stem]:
             m["nodes"] = game["nodes"]   # before the detail, so each road's track is laid round the trees that stand in the game
+    left_out = beside_nodes(m)
+    if left_out:
+        say += f"; {left_out} trees or rocks left out under a camp or mine (rules 156: it stands beside its nodes)"
     if m.get("mountains"):   # 26 Nov (no-grey-floor): rock opened along the map's border leaves strips with no wood in sight
         say += f"; {fill_shut_pockets(m)} filler trees where no tree was in sight"
     say += "; " + detail.add(m)   # map detail: props, tracks and ground zones (10 Nov)

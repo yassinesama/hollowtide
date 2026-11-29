@@ -28,10 +28,10 @@
   "riftsAlwaysVisible": true,
   "nodes": [
     {
-      "id": "gal_lumber_camp",
+      "id": "woods_gal_lumber_camp",
       "kind": "woods",
       "pos": [
-        -44,
+        -47,
         32
       ],
       "radius": 1.0,
@@ -39,10 +39,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_lumber_camp_0",
+      "id": "woods_gal_lumber_camp_1",
       "kind": "woods",
       "pos": [
-        -44,
+        -47,
         34
       ],
       "radius": 1.0,
@@ -50,10 +50,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_lumber_camp_1",
+      "id": "woods_gal_lumber_camp_2",
       "kind": "woods",
       "pos": [
-        -42,
+        -49,
         32
       ],
       "radius": 1.0,
@@ -61,10 +61,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_lumber_camp_2",
+      "id": "woods_gal_lumber_camp_3",
       "kind": "woods",
       "pos": [
-        -42,
+        -49,
         34
       ],
       "radius": 1.0,
@@ -75,7 +75,7 @@
       "id": "gal_mine",
       "kind": "quarry",
       "pos": [
-        -32,
+        -37,
         32
       ],
       "radius": 2.5,
@@ -83,10 +83,43 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_2",
+      "id": "gal_mine_1",
+      "kind": "quarry",
+      "pos": [
+        -40,
+        32
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_mine_2",
+      "kind": "quarry",
+      "pos": [
+        -37,
+        35
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "gal_mine_3",
+      "kind": "quarry",
+      "pos": [
+        -37,
+        29
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal2",
       "kind": "woods",
       "pos": [
-        -20,
+        -23,
         41
       ],
       "radius": 1.0,
@@ -94,10 +127,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_2_0",
+      "id": "woods_gal2_1",
       "kind": "woods",
       "pos": [
-        -20,
+        -23,
         43
       ],
       "radius": 1.0,
@@ -105,10 +138,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_2_1",
+      "id": "woods_gal2_2",
       "kind": "woods",
       "pos": [
-        -18,
+        -25,
         41
       ],
       "radius": 1.0,
@@ -116,10 +149,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_2_2",
+      "id": "woods_gal2_3",
       "kind": "woods",
       "pos": [
-        -18,
+        -25,
         43
       ],
       "radius": 1.0,
@@ -130,7 +163,7 @@
       "id": "gal_src_3",
       "kind": "quarry",
       "pos": [
-        -8,
+        -13,
         41
       ],
       "radius": 2.5,
@@ -141,7 +174,7 @@
       "id": "gal_src_4",
       "kind": "iron",
       "pos": [
-        4,
+        -1,
         41
       ],
       "radius": 2.5,
@@ -152,7 +185,7 @@
       "id": "gal_src_5",
       "kind": "coal",
       "pos": [
-        16,
+        11,
         41
       ],
       "radius": 2.5,
@@ -160,10 +193,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_6",
+      "id": "woods_gal6",
       "kind": "woods",
       "pos": [
-        28,
+        25,
         41
       ],
       "radius": 1.0,
@@ -171,10 +204,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_6_0",
+      "id": "woods_gal6_1",
       "kind": "woods",
       "pos": [
-        28,
+        25,
         43
       ],
       "radius": 1.0,
@@ -182,10 +215,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_6_1",
+      "id": "woods_gal6_2",
       "kind": "woods",
       "pos": [
-        30,
+        23,
         41
       ],
       "radius": 1.0,
@@ -193,10 +226,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_6_2",
+      "id": "woods_gal6_3",
       "kind": "woods",
       "pos": [
-        30,
+        23,
         43
       ],
       "radius": 1.0,
@@ -204,10 +237,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_7",
+      "id": "woods_gal7",
       "kind": "woods",
       "pos": [
-        40,
+        37,
         41
       ],
       "radius": 1.0,
@@ -215,10 +248,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_7_0",
+      "id": "woods_gal7_1",
       "kind": "woods",
       "pos": [
-        40,
+        37,
         43
       ],
       "radius": 1.0,
@@ -226,10 +259,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_7_1",
+      "id": "woods_gal7_2",
       "kind": "woods",
       "pos": [
-        42,
+        35,
         41
       ],
       "radius": 1.0,
@@ -237,10 +270,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_7_2",
+      "id": "woods_gal7_3",
       "kind": "woods",
       "pos": [
-        42,
+        35,
         43
       ],
       "radius": 1.0,
@@ -248,10 +281,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_8",
+      "id": "woods_gal8",
       "kind": "woods",
       "pos": [
-        -44,
+        -47,
         17
       ],
       "radius": 1.0,
@@ -259,10 +292,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_8_0",
+      "id": "woods_gal8_1",
       "kind": "woods",
       "pos": [
-        -44,
+        -47,
         19
       ],
       "radius": 1.0,
@@ -270,10 +303,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_8_1",
+      "id": "woods_gal8_2",
       "kind": "woods",
       "pos": [
-        -42,
+        -49,
         17
       ],
       "radius": 1.0,
@@ -281,10 +314,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_8_2",
+      "id": "woods_gal8_3",
       "kind": "woods",
       "pos": [
-        -42,
+        -49,
         19
       ],
       "radius": 1.0,
@@ -292,54 +325,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_9",
+      "id": "woods_gal9",
       "kind": "woods",
       "pos": [
-        -32,
-        17
-      ],
-      "radius": 1.0,
-      "amount": 5000,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_9_0",
-      "kind": "woods",
-      "pos": [
-        -32,
-        19
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_9_1",
-      "kind": "woods",
-      "pos": [
-        -30,
-        17
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_9_2",
-      "kind": "woods",
-      "pos": [
-        -30,
-        19
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_10",
-      "kind": "woods",
-      "pos": [
-        -20,
+        -35,
         17
       ],
       "radius": 1.0,
@@ -347,10 +336,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_10_0",
+      "id": "woods_gal9_1",
       "kind": "woods",
       "pos": [
-        -20,
+        -35,
         19
       ],
       "radius": 1.0,
@@ -358,10 +347,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_10_1",
+      "id": "woods_gal9_2",
       "kind": "woods",
       "pos": [
-        -18,
+        -37,
         17
       ],
       "radius": 1.0,
@@ -369,10 +358,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_10_2",
+      "id": "woods_gal9_3",
       "kind": "woods",
       "pos": [
-        -18,
+        -37,
         19
       ],
       "radius": 1.0,
@@ -380,54 +369,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_11",
+      "id": "woods_gal10",
       "kind": "woods",
       "pos": [
-        -8,
-        17
-      ],
-      "radius": 1.0,
-      "amount": 5000,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_11_0",
-      "kind": "woods",
-      "pos": [
-        -8,
-        19
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_11_1",
-      "kind": "woods",
-      "pos": [
-        -6,
-        17
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_11_2",
-      "kind": "woods",
-      "pos": [
-        -6,
-        19
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_12",
-      "kind": "woods",
-      "pos": [
-        4,
+        -23,
         17
       ],
       "radius": 1.0,
@@ -435,10 +380,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_12_0",
+      "id": "woods_gal10_1",
       "kind": "woods",
       "pos": [
-        4,
+        -23,
         19
       ],
       "radius": 1.0,
@@ -446,10 +391,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_12_1",
+      "id": "woods_gal10_2",
       "kind": "woods",
       "pos": [
-        6,
+        -25,
         17
       ],
       "radius": 1.0,
@@ -457,10 +402,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_12_2",
+      "id": "woods_gal10_3",
       "kind": "woods",
       "pos": [
-        6,
+        -25,
         19
       ],
       "radius": 1.0,
@@ -468,54 +413,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_13",
+      "id": "woods_gal11",
       "kind": "woods",
       "pos": [
-        16,
-        17
-      ],
-      "radius": 1.0,
-      "amount": 5000,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_13_0",
-      "kind": "woods",
-      "pos": [
-        16,
-        19
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_13_1",
-      "kind": "woods",
-      "pos": [
-        18,
-        17
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_13_2",
-      "kind": "woods",
-      "pos": [
-        18,
-        19
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_14",
-      "kind": "woods",
-      "pos": [
-        28,
+        -11,
         17
       ],
       "radius": 1.0,
@@ -523,10 +424,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_14_0",
+      "id": "woods_gal11_1",
       "kind": "woods",
       "pos": [
-        28,
+        -11,
         19
       ],
       "radius": 1.0,
@@ -534,10 +435,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_14_1",
+      "id": "woods_gal11_2",
       "kind": "woods",
       "pos": [
-        30,
+        -13,
         17
       ],
       "radius": 1.0,
@@ -545,10 +446,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_14_2",
+      "id": "woods_gal11_3",
       "kind": "woods",
       "pos": [
-        30,
+        -13,
         19
       ],
       "radius": 1.0,
@@ -556,10 +457,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_15",
+      "id": "woods_gal12",
       "kind": "woods",
       "pos": [
-        40,
+        1,
         17
       ],
       "radius": 1.0,
@@ -567,10 +468,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_15_0",
+      "id": "woods_gal12_1",
       "kind": "woods",
       "pos": [
-        40,
+        1,
         19
       ],
       "radius": 1.0,
@@ -578,10 +479,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_15_1",
+      "id": "woods_gal12_2",
       "kind": "woods",
       "pos": [
-        42,
+        -1,
         17
       ],
       "radius": 1.0,
@@ -589,10 +490,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_15_2",
+      "id": "woods_gal12_3",
       "kind": "woods",
       "pos": [
-        42,
+        -1,
         19
       ],
       "radius": 1.0,
@@ -600,10 +501,142 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_16",
+      "id": "woods_gal13",
       "kind": "woods",
       "pos": [
-        -44,
+        13,
+        17
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal13_1",
+      "kind": "woods",
+      "pos": [
+        13,
+        19
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal13_2",
+      "kind": "woods",
+      "pos": [
+        11,
+        17
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal13_3",
+      "kind": "woods",
+      "pos": [
+        11,
+        19
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal14",
+      "kind": "woods",
+      "pos": [
+        25,
+        17
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal14_1",
+      "kind": "woods",
+      "pos": [
+        25,
+        19
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal14_2",
+      "kind": "woods",
+      "pos": [
+        23,
+        17
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal14_3",
+      "kind": "woods",
+      "pos": [
+        23,
+        19
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal15",
+      "kind": "woods",
+      "pos": [
+        37,
+        17
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal15_1",
+      "kind": "woods",
+      "pos": [
+        37,
+        19
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal15_2",
+      "kind": "woods",
+      "pos": [
+        35,
+        17
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal15_3",
+      "kind": "woods",
+      "pos": [
+        35,
+        19
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal16",
+      "kind": "woods",
+      "pos": [
+        -47,
         -7
       ],
       "radius": 1.0,
@@ -611,10 +644,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_16_0",
+      "id": "woods_gal16_1",
       "kind": "woods",
       "pos": [
-        -44,
+        -47,
         -5
       ],
       "radius": 1.0,
@@ -622,10 +655,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_16_1",
+      "id": "woods_gal16_2",
       "kind": "woods",
       "pos": [
-        -42,
+        -49,
         -7
       ],
       "radius": 1.0,
@@ -633,10 +666,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_16_2",
+      "id": "woods_gal16_3",
       "kind": "woods",
       "pos": [
-        -42,
+        -49,
         -5
       ],
       "radius": 1.0,
@@ -644,10 +677,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_17",
+      "id": "woods_gal17",
       "kind": "woods",
       "pos": [
-        -32,
+        -35,
         -7
       ],
       "radius": 1.0,
@@ -655,10 +688,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_17_0",
+      "id": "woods_gal17_1",
       "kind": "woods",
       "pos": [
-        -32,
+        -35,
         -5
       ],
       "radius": 1.0,
@@ -666,10 +699,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_17_1",
+      "id": "woods_gal17_2",
       "kind": "woods",
       "pos": [
-        -30,
+        -37,
         -7
       ],
       "radius": 1.0,
@@ -677,10 +710,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_17_2",
+      "id": "woods_gal17_3",
       "kind": "woods",
       "pos": [
-        -30,
+        -37,
         -5
       ],
       "radius": 1.0,
@@ -688,54 +721,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_18",
+      "id": "woods_gal18",
       "kind": "woods",
       "pos": [
-        -20,
-        -7
-      ],
-      "radius": 1.0,
-      "amount": 5000,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_18_0",
-      "kind": "woods",
-      "pos": [
-        -20,
-        -5
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_18_1",
-      "kind": "woods",
-      "pos": [
-        -18,
-        -7
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_18_2",
-      "kind": "woods",
-      "pos": [
-        -18,
-        -5
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_19",
-      "kind": "woods",
-      "pos": [
-        -8,
+        -23,
         -7
       ],
       "radius": 1.0,
@@ -743,10 +732,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_19_0",
+      "id": "woods_gal18_1",
       "kind": "woods",
       "pos": [
-        -8,
+        -23,
         -5
       ],
       "radius": 1.0,
@@ -754,10 +743,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_19_1",
+      "id": "woods_gal18_2",
       "kind": "woods",
       "pos": [
-        -6,
+        -25,
         -7
       ],
       "radius": 1.0,
@@ -765,10 +754,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_19_2",
+      "id": "woods_gal18_3",
       "kind": "woods",
       "pos": [
-        -6,
+        -25,
         -5
       ],
       "radius": 1.0,
@@ -776,54 +765,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_21",
+      "id": "woods_gal19",
       "kind": "woods",
       "pos": [
-        16,
-        -7
-      ],
-      "radius": 1.0,
-      "amount": 5000,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_21_0",
-      "kind": "woods",
-      "pos": [
-        16,
-        -5
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_21_1",
-      "kind": "woods",
-      "pos": [
-        18,
-        -7
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_21_2",
-      "kind": "woods",
-      "pos": [
-        18,
-        -5
-      ],
-      "radius": 1.0,
-      "amount": 400,
-      "purity": 1.0
-    },
-    {
-      "id": "gal_src_22",
-      "kind": "woods",
-      "pos": [
-        28,
+        -11,
         -7
       ],
       "radius": 1.0,
@@ -831,10 +776,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_22_0",
+      "id": "woods_gal19_1",
       "kind": "woods",
       "pos": [
-        28,
+        -11,
         -5
       ],
       "radius": 1.0,
@@ -842,10 +787,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_22_1",
+      "id": "woods_gal19_2",
       "kind": "woods",
       "pos": [
-        30,
+        -13,
         -7
       ],
       "radius": 1.0,
@@ -853,10 +798,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_22_2",
+      "id": "woods_gal19_3",
       "kind": "woods",
       "pos": [
-        30,
+        -13,
         -5
       ],
       "radius": 1.0,
@@ -864,10 +809,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_23",
+      "id": "woods_gal21",
       "kind": "woods",
       "pos": [
-        40,
+        13,
         -7
       ],
       "radius": 1.0,
@@ -875,10 +820,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_23_0",
+      "id": "woods_gal21_1",
       "kind": "woods",
       "pos": [
-        40,
+        13,
         -5
       ],
       "radius": 1.0,
@@ -886,10 +831,10 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_23_1",
+      "id": "woods_gal21_2",
       "kind": "woods",
       "pos": [
-        42,
+        11,
         -7
       ],
       "radius": 1.0,
@@ -897,10 +842,98 @@
       "purity": 1.0
     },
     {
-      "id": "gal_src_23_2",
+      "id": "woods_gal21_3",
       "kind": "woods",
       "pos": [
-        42,
+        11,
+        -5
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal22",
+      "kind": "woods",
+      "pos": [
+        25,
+        -7
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal22_1",
+      "kind": "woods",
+      "pos": [
+        25,
+        -5
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal22_2",
+      "kind": "woods",
+      "pos": [
+        23,
+        -7
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal22_3",
+      "kind": "woods",
+      "pos": [
+        23,
+        -5
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal23",
+      "kind": "woods",
+      "pos": [
+        37,
+        -7
+      ],
+      "radius": 1.0,
+      "amount": 5000,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal23_1",
+      "kind": "woods",
+      "pos": [
+        37,
+        -5
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal23_2",
+      "kind": "woods",
+      "pos": [
+        35,
+        -7
+      ],
+      "radius": 1.0,
+      "amount": 400,
+      "purity": 1.0
+    },
+    {
+      "id": "woods_gal23_3",
+      "kind": "woods",
+      "pos": [
+        35,
         -5
       ],
       "radius": 1.0,
@@ -953,6 +986,18 @@
         [
           24,
           -24
+        ]
+      ],
+      "ramps": [
+        [
+          [
+            33,
+            -21
+          ],
+          [
+            33,
+            -17
+          ]
         ]
       ]
     }
@@ -1256,8 +1301,8 @@
       {
         "kind": "catapult",
         "pos": [
-          16,
-          8
+          16.5,
+          8.5
         ],
         "rotation": 0,
         "fill": 1.0
@@ -1307,8 +1352,8 @@
       {
         "kind": "barracks",
         "pos": [
-          -44,
-          -16
+          -43.5,
+          -15.5
         ],
         "rotation": 0
       },

@@ -415,6 +415,7 @@ namespace Hollowtide.Game
             int best = 0;
             foreach (int nk in k.NodeKinds)
             {
+                if (World.Unlimited(nk)) continue;   // 29 Nov (his play, "4/30 rocks"): rock that never runs out needs nothing to grow back
                 string name = Content.Tables.NodeKinds[nk];
                 if (!Content.NodeRegrow.TryGetValue(name, out var rg) || rg.perSecond <= 0) continue;
                 float grow = rg.perSecond * World.RegrowMultiplier;

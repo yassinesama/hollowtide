@@ -695,7 +695,7 @@ namespace Hollowtide.UI
             foreach (var (item, go, count) in pile)
             {
                 int n = s.Pile(item);
-                bool on = Known != null ? stripRow.Contains(item) : n > 0;
+                bool on = (Known != null ? stripRow.Contains(item) : n > 0) && PileList.OnStrip(item, catalog.itemGroups);   // FTT-511: materials only
                 if (go.activeSelf != on) go.SetActive(on);
                 count.text = gains.TryGetValue(item, out var gn) && gn.total > 0 && Time.unscaledTime - gn.last < 2f ? n + " <color=#7fe07a>+" + gn.total + "</color>" : n.ToString();
                 count.color = n > 0 ? UiKit.Text : UiKit.TextDim;

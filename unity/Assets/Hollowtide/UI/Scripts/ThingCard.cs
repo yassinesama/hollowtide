@@ -307,9 +307,9 @@ namespace Hollowtide.UI
             healthBack.SetActive(true);
             SetHealth(hf.hp, hf.maxHp);
             levelText.text = "Level " + hf.level;
-            note.text = words ?? "";
-            note.rectTransform.sizeDelta = new Vector2(-44, 74);
-            Layout(false, false, 80f, false, "grow");
+            note.text = PileList.StockNote(words, catalog.pileOrder, pile, catalog.ItemName);   // FTT-511: the whole stock, under the note
+            note.rectTransform.sizeDelta = new Vector2(-44, 74 + 20f * PileList.StockLines(catalog.pileOrder.FindAll(k => pile != null && pile(k) > 0).Count));
+            Layout(false, false, note.rectTransform.sizeDelta.y + 6f, false, "grow");
         }
 
         // A ruined building (19 Nov, the last kind off the old card): what it was, Rebuild (R) with its price as pictures with have

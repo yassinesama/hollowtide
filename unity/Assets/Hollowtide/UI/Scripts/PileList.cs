@@ -89,5 +89,27 @@ namespace Hollowtide.UI
             extra.Sort(System.StringComparer.Ordinal);
             return extra;
         }
+
+        // FTT-511 (his ask 29 Nov: "the top bar shows only the materials"): raw and refined items stand on the strip; ammo and other
+        // things (arrows, skulls) do not, and an item content does not list is other. The groups come from the item rows.
+        public static bool OnStrip(string item, IDictionary<string, Group> groups)
+        {
+            var g = GroupOf(item, groups);
+            return g == Group.Raw || g == Group.Refined;
+        }
+
+        // FTT-511: the hearthfire's card lists the whole stock under its note, every item held, in catalog order.
+        public const int StockPerLine = 3;
+        public static string StockNote(string words, IList<string> order, System.Func<string, int> pile, System.Func<string, string> name)
+        {
+            var parts = new List<string>();
+            if (order != null && pile != null)
+                foreach (var k in order) { int n = pile(k); if (n > 0) parts.Add(name(k) + " " + n); }
+            string stock = "In stock: " + (parts.Count == 0 ? "nothing yet" : string.Join(", ", parts));
+            return string.IsNullOrEmpty(words) ? stock : words + "\n" + stock;
+        }
+
+        // About how many lines the stock takes on the card, for its height.
+        public static int StockLines(int items) => System.Math.Max(1, (items + StockPerLine - 1) / StockPerLine);
     }
 }

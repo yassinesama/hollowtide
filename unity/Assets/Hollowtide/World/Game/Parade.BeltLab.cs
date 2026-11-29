@@ -27,9 +27,11 @@ namespace Hollowtide.World
             Check("hearthfire", store > 0, "the lab's Hearthfire at (14, 4)");
             if (store <= 0) yield break;
             // 1. coal, start to end
-            Send(new PlaceBuilding { kind = "mine", pos = new Vector2(-20f, 0f), byPlayer = true }, "coal mine");
-            int coalMine = 0;
-            yield return WaitFor(() => (coalMine = BuildingNear(new Vector2(-20f, 0f), 3f)) > 0, 5f);
+            // 29 Nov (FTT-499, rules 156: a mine stands BESIDE its node, never on it): PlaceBeside asks at eight spots round the rock.
+            int coalMine = -1;
+            yield return PlaceBeside("mine", new Vector2(-20f, 0f), (i, p) => coalMine = i);
+            Check("coal mine beside its rock", coalMine > 0, $"id {coalMine}");
+            if (coalMine <= 0) yield break;
             var line = new List<Vector2>(); string why = null;
             yield return WaitFor(() => ui.TryRouteBelt(coalMine, store, line, out why) || (why != null && why != "unchecked"), 5f);
             Check("route mine to the fire", line.Count >= 2, $"{line.Count} points, {why ?? "ok"}");
@@ -39,9 +41,10 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(25f);
             Check("coal arrives", Pile("coal") > coal0, $"coal {coal0} then {Pile("coal")}");
             // 2. iron onto the flank of the coal belt
-            Send(new PlaceBuilding { kind = "mine", pos = new Vector2(-20f, -6f), byPlayer = true }, "iron mine");
-            int ironMine = 0;
-            yield return WaitFor(() => (ironMine = BuildingNear(new Vector2(-20f, -6f), 3f)) > 0, 5f);
+            int ironMine = -1;
+            yield return PlaceBeside("mine", new Vector2(-20f, -6f), (i, p) => ironMine = i);
+            Check("iron mine beside its rock", ironMine > 0, $"id {ironMine}");
+            if (ironMine <= 0) yield break;
             // A flank spot: a tile in the middle of the coal line's longest leg (not a corner: a corner is the end of a leg).
             int leg = 0; for (int i = 1; i + 1 < line.Count; i++) if ((line[i + 1] - line[i]).magnitude > (line[leg + 1] - line[leg]).magnitude) leg = i;
             var legDir = (line[leg + 1] - line[leg]).normalized; float legLen = (line[leg + 1] - line[leg]).magnitude;

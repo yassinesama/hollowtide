@@ -26,6 +26,26 @@ namespace Hollowtide.Core
         /// <summary>The ladder step a belt tile stands on, or null for a plain tile.</summary>
         public TowerTier? BeltTier(in BeltPiece p) => p.Tier > 0 && Tables.Belt.Tiers != null && p.Tier <= Tables.Belt.Tiers.Length ? Tables.Belt.Tiers[p.Tier - 1] : null;
 
+        /// <summary>A tile's own speed at this step of the belt's ladder (0 plain), metres a second, before the cold's BeltSpeedScale; 0 past the top.</summary>
+        float BeltTierSpeed(int tier)
+        {
+            var tiers = Tables.Belt.Tiers;
+            if (tier <= 0) return Tables.Belt.Speed;
+            return tiers != null && tier <= tiers.Length ? Tables.Belt.Speed * tiers[tier - 1].RateScale : 0f;
+        }
+
+        /// <summary>
+        /// 28 Nov, FTT-501 (the belt card): the most a tile at this step (0 plain) carries, items a minute (its speed over the spacing), and how
+        /// fast an item travels, tiles a second. The cold's slow (BeltSpeedScale) is left out: the step's own figures. False, both 0, past the top.
+        /// </summary>
+        public bool BeltTopRate(int tier, out float itemsPerMinute, out float tilesPerSecond)
+        {
+            float speed = BeltTierSpeed(tier);
+            itemsPerMinute = 60f * speed / Math.Max(0.01f, Tables.Belt.Spacing);
+            tilesPerSecond = speed / Math.Max(0.01f, Grid.CellSize);
+            return speed > 0f;
+        }
+
         /// <summary>How fast fire eats this tile against a plain one (1): its step's BurnScale; 0 it does not catch fire.</summary>
         float BeltBurnScale(in BeltPiece p) => BeltTier(p)?.BurnScale ?? 1f;
 
@@ -66,7 +86,7 @@ namespace Hollowtide.Core
                 if (t.Hp > 0) p.MaxHp = IsElevator(p.Id) ? t.Hp * Tables.Belt.ElevatorHp / Tables.Belt.PieceHp : t.Hp;   // rules 147: an elevator by the same share of its own life
                 else if (t.HpScale > 0) p.MaxHp = BeltBaseHp(s) * t.HpScale;   // rules 147: an elevator scales its own life
                 p.Hp = Math.Max(1f, share * p.MaxHp);
-                p.Speed = Tables.Belt.Speed * t.RateScale;
+                p.Speed = BeltTierSpeed(to);
                 p.Tier = (byte)to;
                 if (t.BurnScale <= 0f) { p.BurnLeft = 0f; p.BurnDps = 0f; }   // it does not burn: a fire on it goes out
             }

@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using Hollowtide.Core;
@@ -46,7 +47,12 @@ namespace Hollowtide.Game
     /// Per item, made and used per minute: live over the last minute, and (16 Nov, Yassine: "the theoretical one when it is at full speed") rated,
     /// what it makes or eats a minute working without pause in its state now (kind, level, node, techs, its recipe's cycle).
     /// </summary>
-    public struct ItemRate { public int Item; public float MadePerMinute, NeededPerMinute, RatedMadePerMinute, RatedNeededPerMinute; }
+    public struct ItemRate
+    {
+        public int Item; public float MadePerMinute, NeededPerMinute, RatedMadePerMinute, RatedNeededPerMinute;
+        /// <summary>28 Nov, FTT-501: the rated figures after its next upgrade step (World.NextStepPaceRatio); 0 at the top of its ladder, and for a tower.</summary>
+        public float NextRatedMadePerMinute, NextRatedNeededPerMinute;
+    }
 
     public sealed partial class State
     {
@@ -72,12 +78,20 @@ namespace Hollowtide.Game
         {
             var w = sim.World;
             var k = t.Buildings[b.Kind];
+            // what the next step multiplies this building's pace by (FTT-501); a tower's figures are its shots, not on this ladder of pace
+            float next = k.Role == BuildingRole.Tower ? 0f : w.NextStepPaceRatio(b, giving: k.Role == BuildingRole.Unloader);
             void Add(int item, float made, float needed)
             {
                 if (item < 0) return;
                 for (int i = 0; i < into.Count; i++)
-                    if (into[i].Item == item) { var r = into[i]; r.RatedMadePerMinute = Math.Max(r.RatedMadePerMinute, made); r.RatedNeededPerMinute = Math.Max(r.RatedNeededPerMinute, needed); into[i] = r; return; }
-                into.Add(new ItemRate { Item = item, RatedMadePerMinute = made, RatedNeededPerMinute = needed });
+                    if (into[i].Item == item)
+                    {
+                        var r = into[i];
+                        r.RatedMadePerMinute = Math.Max(r.RatedMadePerMinute, made); r.RatedNeededPerMinute = Math.Max(r.RatedNeededPerMinute, needed);
+                        r.NextRatedMadePerMinute = Math.Max(r.NextRatedMadePerMinute, made * next); r.NextRatedNeededPerMinute = Math.Max(r.NextRatedNeededPerMinute, needed * next);
+                        into[i] = r; return;
+                    }
+                into.Add(new ItemRate { Item = item, RatedMadePerMinute = made, RatedNeededPerMinute = needed, NextRatedMadePerMinute = made * next, NextRatedNeededPerMinute = needed * next });
             }
             switch (k.Role)
             {
@@ -224,7 +238,7 @@ namespace Hollowtide.Game
                     break;
                 case BuildingRole.Tower:
                     {
-                        ShotKind shot = null;
+                        ShotKind? shot = null;
                         if (b.Ammo >= 0 && b.Ammo < k.FeedByItem.Length) shot = k.FeedByItem[b.Ammo];
                         if (shot == null && k.FeedByItem != null) foreach (var f in k.FeedByItem) if (f != null) { shot = f; break; }
                         r.PlainRange = k.Range;

@@ -27,7 +27,7 @@ namespace Hollowtide.Sim.Tests.Game
             {""name"": ""Iron"", ""material"": ""iron"", ""price"": {""iron"": 0.25}, ""hp"": 100, ""burnScale"": 0, ""rateScale"": 1.4}]");
 
         /// <summary>A treeless game with the belt's ladder, a pile of everything, and a 4 tile belt north of the fire, risen; its tile ids in order.</summary>
-        static Hollowtide.Game.Sim WithBelt(out List<int> ids, int rules = World.RulesNow)
+        internal static Hollowtide.Game.Sim WithBelt(out List<int> ids, int rules = World.RulesNow)
         {
             var c = G.Content();
             ((JObject)c.Buildings["belt"]!)["tiers"] = Tiers();

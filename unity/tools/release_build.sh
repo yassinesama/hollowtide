@@ -4,6 +4,7 @@
 # a build of his game and hung the sinking scene.
 #
 #   bash unity/tools/with-lock.sh bash unity/tools/release_build.sh <commit> [scene ...]     then, his game closed: swap_side.sh
+#   ALLOWED_REDS="beltwatch=belt jumps at junctions;elevator=hidden frames" ... : red scenes accepted, see below
 #
 # A private copy of the repository (RELEASE_DIR, default ../hollowtide-release, a "git clone --shared": its own folder and .git,
 # the objects read from this one) is moved to exactly <commit> and cleaned of anything not in it, and pass_side.sh runs THERE:
@@ -45,8 +46,24 @@ fi
 say "building $COMMIT in $REL (exactly the commit, nothing from the shared tree)"
 # This repository's pass_side.sh, pointed at the copy (PASS_ROOT): an older commit's own pass_side typed this repository's path and
 # built the shared tree (28 Nov, the first release build). The tools it calls inside the copy are the commit's own.
-PASS_ROOT="$REL" bash "$ROOT/unity/tools/pass_side.sh" "$COMMIT" "$@"; rc=$?
+PASS_ROOT="$REL" bash "$ROOT/unity/tools/pass_side.sh" "$COMMIT" "$@" 2>&1 | tee "$REL/unity/Logs/pass-side.out"; rc=${PIPESTATUS[0]}
 [ -d "$REL/unity/build/mac-side/Hollowtide.app" ] || { say "no app was built in $REL, nothing copied"; exit 1; }
+# ALLOWED_REDS (29 Nov, the lead's rule for his final build): "scene=reason;scene=reason", the red scenes the caller accepts. A run
+# whose ONLY failure is red scenes (pass_side's last line names them, so the build and the smoke were green), all of them on the
+# list, counts as passed; one red not on the list, or any other failure, still blocks the copy.
+if [ "$rc" = 1 ] && [ -n "${ALLOWED_REDS:-}" ]; then
+  last="$(tail -1 "$REL/unity/Logs/pass-side.out")"
+  case "$last" in
+    "pass side: FAILED, red scenes:"*)
+      reds="${last#pass side: FAILED, red scenes:}"; reds="${reds%% (*}"; blocked=""
+      for scene in $reds; do
+        reason="$(printf '%s' ";$ALLOWED_REDS" | tr ';' '\n' | sed -n "s/^ *$scene *= *//p" | head -1)"
+        if [ -n "$reason" ]; then say "allowed red: $scene, $reason"; else blocked="$blocked $scene"; fi
+      done
+      if [ -z "$blocked" ]; then say "every red scene is on the allowed list: counted as passed"; rc=0
+      else say "red and NOT on the allowed list:$blocked"; fi ;;
+  esac
+fi
 # 0 passed, 76 built beside his open game (not proven); anything else: nothing is copied, his game folder is untouched.
 if [ "$rc" != 0 ] && [ "$rc" != 76 ]; then say "the build or a scene failed (exit $rc), nothing copied; logs in $REL/unity/Logs"; exit "$rc"; fi
 [ "${RELEASE_COPY:-1}" = 0 ] && { say "proof only (RELEASE_COPY=0): the app stays in $REL/unity/build/mac-side, nothing copied for his game"; exit "$rc"; }

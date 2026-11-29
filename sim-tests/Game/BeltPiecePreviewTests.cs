@@ -30,7 +30,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 if (!sim.World.Nodes.IsAlive(s) || sim.State.NodeKindName(sim.World.Nodes.items[s].Kind) != "woods") continue;
                 var p = sim.World.Nodes.items[s].Pos;
-                var at = new Vec2((float)System.Math.Round(p.x), (float)System.Math.Round(p.y));
+                if (G.SpotAt(sim, "lumber_camp", new Vec2((float)System.Math.Round(p.x), (float)System.Math.Round(p.y))) is not Vec2 at) continue;   // from rules 156 beside the tree
                 if (camps.Any(c => Vec2.Dist(c, at) < 6f)) continue;
                 if (sim.Apply(new PlaceBuilding("lumber_camp", at, 0)).Ok) camps.Add(at);
             }

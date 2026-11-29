@@ -122,7 +122,7 @@ namespace Hollowtide.Game
                 int k = t.FindBuilding(kind);
                 if (k < 0) throw new ContentException($"prebuilt buildings[{i}] {kind}: unknown kind at this ring");
                 if (!LevelReached(t.Buildings[k].Level)) throw new ContentException($"prebuilt buildings[{i}] {kind}: needs core level {t.Buildings[k].Level}, this map starts at {hearthfireLevel}");
-                var pos = SnapBuilding(pos0, t.Buildings[k].Size);
+                var pos = SnapBuilding(pos0, t.Buildings[k].Size); World.LeaveOutNodesBeneath(t.Buildings[k], pos);   // rules 156: a map authored a camp or mine on its node: the node is left out, it stands beside
                 string why = World.CheckBuilding(k, pos, out int node);
                 if (why != null) throw new ContentException($"prebuilt buildings[{i}] {kind} at {pos}: {why}");
                 int made = World.AddBuilding(k, pos, Rotation(rot), node);

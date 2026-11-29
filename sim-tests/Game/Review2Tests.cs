@@ -491,6 +491,7 @@ namespace Hollowtide.Sim.Tests.Game
             ev = G.Run(sim, 1);
             Assert.Contains(ev, e => e.Type == (int)EventType.PileAdded && e.Id == store.Id && e.Kind == sim.State.ItemIndex("wood") && e.Other == G.Price(sim, "storehouse", "wood"));   // its price back
             // Wood that arrives by belt into the fire (a storehouse too) comes from the fire.
+            G.ClearBeneath(sim, "lumber_camp", new Vec2(-8, 11));   // rules 156: beside the trees, never on one
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 4), new Vec2(-1, 4), new Vec2(-1, 2) })).Ok);
             ev = G.Run(sim, 20 * 30);
@@ -844,6 +845,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = G.New(tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 300; c.NightCapSeconds = 300; }, o: TestGame.Options(so => so.FireCannotGoOut = true));
             foreach (var item in new[] { "wood", "stone", "iron", "arrow" }) sim.Apply(new DebugGive(item, 500));
+            G.ClearBeneath(sim, "lumber_camp", new Vec2(-8, 11)); G.ClearBeneath(sim, "lumber_camp", new Vec2(9, 13));   // rules 156: beside the trees, never on one
             sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0));
             sim.Apply(new PlaceBuilding("storehouse", new Vec2(-8, -5.5f), 0));
             sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, -4) }));

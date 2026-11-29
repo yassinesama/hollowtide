@@ -95,8 +95,9 @@ namespace Hollowtide.Sim.Tests.View
                 foreach (var p in spots.OrderBy(p => Vec2.Dist(p, sat)).Take(12))
                 {
                     if (Vec2.Dist(p, hearth) < 7f) continue;
-                    var r = sim.Apply(new PlaceBuilding(step.gatherer, p, 0));
-                    if (r.Ok) { g = r.Id; gat = p; break; }
+                    if (Hollowtide.Sim.Tests.Game.G.SpotAt(sim, step.gatherer, p) is not Vec2 spot) continue;   // from rules 156 a camp or mine stands beside its node
+                    var r = sim.Apply(new PlaceBuilding(step.gatherer, spot, 0));
+                    if (r.Ok) { g = r.Id; gat = spot; break; }
                 }
                 log.Add($"{step.gatherer} on {spots.Count} candidate nodes: id {g}");
                 if (g < 0) continue;

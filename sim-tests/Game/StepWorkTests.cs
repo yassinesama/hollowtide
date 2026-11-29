@@ -38,7 +38,8 @@ namespace Hollowtide.Sim.Tests.Game
                 {
                     if (!sim.World.Nodes.IsAlive(s) || sim.State.NodeKindName(sim.World.Nodes.items[s].Kind) != "woods") continue;
                     var p = sim.World.Nodes.items[s].Pos;
-                    var r = sim.Apply(new PlaceBuilding(kind, new Vec2((float)System.Math.Round(p.x), (float)System.Math.Round(p.y)), 0));
+                    if (G.SpotAt(sim, kind, new Vec2((float)System.Math.Round(p.x), (float)System.Math.Round(p.y))) is not Vec2 spot) continue;   // from rules 156 beside the tree
+                    var r = sim.Apply(new PlaceBuilding(kind, spot, 0));
                     if (r.Ok) id = r.Id;
                 }
             }

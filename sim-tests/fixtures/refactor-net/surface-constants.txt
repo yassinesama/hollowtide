@@ -396,6 +396,7 @@ Hollowtide.Core.World.RulesBeltRuins = 142
 Hollowtide.Core.World.RulesBeltSteps = 83
 Hollowtide.Core.World.RulesBeltTiers = 131
 Hollowtide.Core.World.RulesBeltWalk = 27
+Hollowtide.Core.World.RulesBeside = 156
 Hollowtide.Core.World.RulesBlastHurts = 59
 Hollowtide.Core.World.RulesBloodAdvice = 77
 Hollowtide.Core.World.RulesBuildCap = 109

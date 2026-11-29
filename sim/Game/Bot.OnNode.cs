@@ -14,7 +14,7 @@ namespace Hollowtide.Game
             foreach (var node in new[] { "woods", "quarry" })
             {
                 int k = t.FindBuilding(ExtractorFor(node));
-                if (k >= 0 && sim.World.OnNodeNow(t.Buildings[k])) return true;
+                if (k >= 0 && sim.World.OnNodeNow(t.Buildings[k]) && !sim.World.BesideNow(t.Buildings[k])) return true;   // rules 156: beside them, the hand layout fits again
             }
             return false;
         }

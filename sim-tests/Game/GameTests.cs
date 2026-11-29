@@ -203,6 +203,22 @@ namespace Hollowtide.Sim.Tests.Game
             throw new Exception("node not found " + name);
         }
 
+        /// <summary>The nearest spot to p where this building is accepted now: p itself, else (from rules 156 a camp or mine stands BESIDE its node) round it. Null: none.</summary>
+        public static Vec2? SpotAt(Hollowtide.Game.Sim sim, string building, Vec2 p, int rotation = 0)
+        {
+            if (sim.Check(new PlaceBuilding(building, p, rotation)).Ok) return p;
+            for (float r = 1.5f; r <= 6f; r += 0.5f)
+                foreach (var d in Beside(r))
+                    if (sim.Check(new PlaceBuilding(building, p + d, rotation)).Ok) return p + d;
+            return null;
+        }
+
+        /// <summary>From rules 156 a camp or mine stands beside its nodes: the trees or rocks under a typed spot are left out, as the map makers do for a prebuilt one.</summary>
+        public static void ClearBeneath(Hollowtide.Game.Sim sim, string building, Vec2 pos) => sim.World.LeaveOutNodesBeneath(sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding(building)], pos);
+
+        /// <summary>The eight steps of length r round a point: the four sides, then the four corners.</summary>
+        static IEnumerable<Vec2> Beside(float r) => new[] { new Vec2(r, 0), new Vec2(-r, 0), new Vec2(0, r), new Vec2(0, -r), new Vec2(r, r), new Vec2(-r, r), new Vec2(r, -r), new Vec2(-r, -r) };
+
         public static Vec2 NodePos(Hollowtide.Game.Sim sim, string name) => sim.Map.Nodes.First(n => n.Name == name).Pos;
 
         /// <summary>
@@ -216,7 +232,7 @@ namespace Hollowtide.Sim.Tests.Game
             for (int s = 0; s < nodes.High; s++)
                 if (nodes.IsAlive(s) && nodes.Items[s].Kind >= 0 && nodes.Items[s].Remaining >= 1f && st.NodeKindName(nodes.Items[s].Kind) == nodeKind) spots.Add(nodes.Items[s].Pos);
             foreach (var p in spots.OrderBy(p => Vec2.Dist(p, near)))
-                if (sim.Check(new PlaceBuilding(building, p, rotation)).Ok) return p;
+                if (SpotAt(sim, building, p, rotation) is Vec2 at) return at;
             throw new Exception($"no {nodeKind} node takes a {building} near {near}");
         }
     }

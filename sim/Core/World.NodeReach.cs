@@ -13,8 +13,9 @@ namespace Hollowtide.Core
         public const int RulesNodeReach = 151;
 
         /// <summary>A node at nodePos is one this gatherer at pos (footprint half size foot) may work: inside its footprint, or within its reach beside a side.</summary>
-        bool Reaches(BuildingKind k, Vec2 pos, Vec2 foot, Vec2 nodePos)
+        bool Reaches(BuildingKind k, Vec2 pos, Vec2 foot, Vec2 nodePos, float nodeRadius = 0f)
         {
+            if (BesideNow(k)) { float ring = k.WorkRadius + nodeRadius; return Vec2.DistSq(nodePos, pos) <= ring * ring; }   // rules 156: beside it, anywhere in the work ring
             if (Math.Abs(nodePos.x - pos.x) <= foot.x && Math.Abs(nodePos.y - pos.y) <= foot.y) return true;   // on top, as rules 146
             int reach = Rules >= RulesNodeReach ? k.NodeReach : 0;
             if (reach <= 0) return false;
@@ -32,7 +33,7 @@ namespace Hollowtide.Core
         /// </summary>
         bool NextInReach(ref Building b, BuildingKind k)
         {
-            if (Rules < RulesNodeReach || k.NodeReach <= 0) return false;
+            if (Rules < RulesNodeReach || (k.NodeReach <= 0 && !BesideNow(k))) return false;
             ref Node old = ref Nodes.items[b.NodeSlot];
             if (old.Remaining >= 1f || Unlimited(old.Kind)) return false;
             var foot = FootHalf(b);
@@ -42,7 +43,7 @@ namespace Hollowtide.Core
             {
                 if (s == b.NodeSlot) continue;
                 ref readonly Node n = ref Nodes.items[s];
-                if (n.Kind < 0 || !k.Works(n.Kind) || n.OccupiedBy != 0 || n.Remaining < 1f || !Reaches(k, b.Pos, foot, n.Pos)) continue;
+                if (n.Kind < 0 || !k.Works(n.Kind) || n.OccupiedBy != 0 || n.Remaining < 1f || !Reaches(k, b.Pos, foot, n.Pos, n.Radius)) continue;
                 float d = Vec2.DistSq(n.Pos, b.Pos);
                 if (d < bestD) { bestD = d; best = s; }
             }

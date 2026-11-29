@@ -33,7 +33,7 @@ namespace Hollowtide.Core
             foreach (int s in LiveNodes())
             {
                 ref readonly Node n = ref Nodes.items[s];
-                if (n.Kind < 0 || !k.Works(n.Kind) || !Reaches(k, pos, foot, n.Pos)) continue;   // FTT-408: on top, or within its reach beside it
+                if (n.Kind < 0 || !k.Works(n.Kind) || !Reaches(k, pos, foot, n.Pos, n.Radius)) continue;   // FTT-408: on top, or within its reach beside it
                 if (n.OccupiedBy != 0 && !Lifted(n.OccupiedBy)) { held = true; BlockedAt = n.Pos; continue; }
                 float d = Vec2.DistSq(n.Pos, pos);
                 if (d < best) { best = d; nodeSlot = s; }
@@ -41,7 +41,7 @@ namespace Hollowtide.Core
             if (nodeSlot < 0) return held ? "blocked" : "not_a_node";
             int item = Nodes.items[nodeSlot].Item;   // an ore the fire has not opened yet says its level, as a circle mine does
             if (!ItemOpen(item) && item < Tables.ItemLevel.Length) { LockedItem = Tables.Items[item]; return "locked_" + Tables.ItemLevel[item]; }
-            return null;
+            return BesideNow(k) && StandsOnNode(k, pos, foot) ? "on_node" : null;   // rules 156: beside its nodes, never on them (a locked ore says its level first)
         }
 
         /// <summary>AddBuilding, an onNode gatherer: it holds its node; the other trees of that kind under its footprint are cleared away.</summary>
@@ -61,7 +61,7 @@ namespace Hollowtide.Core
         void PullNode(ref Building b, BuildingKind k, EventBuffer events)
         {
             if (OnNodeNow(k) && b.NodeSlot >= 0 && Nodes.IsAlive(b.NodeSlot) && NextInReach(ref b, k)) return;   // FTT-408: a bare node, another full one within reach
-            if (!OnNodeNow(k) || k.PullRadius <= 0 || b.NodeSlot < 0 || !Nodes.IsAlive(b.NodeSlot)) return;
+            if (BesideNow(k) || !OnNodeNow(k) || k.PullRadius <= 0 || b.NodeSlot < 0 || !Nodes.IsAlive(b.NodeSlot)) return;
             ref readonly Node old = ref Nodes.items[b.NodeSlot];
             if (old.Remaining >= 1f || Unlimited(old.Kind)) return;
             int kind = old.Kind, best = -1;

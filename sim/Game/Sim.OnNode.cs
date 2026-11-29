@@ -13,7 +13,7 @@ namespace Hollowtide.Game
         void NodeSpots(string kind, int k, float size, Vec2 fire, List<(Vec2 at, float d)> cands)
         {
             var bk = Content.Tables.Buildings[k];
-            if (!World.OnNodeNow(bk)) return;
+            if (!World.OnNodeNow(bk) || World.BesideNow(bk)) return;   // rules 156: beside its nodes, the ring search finds its spots as before
             var nodes = World.Nodes;
             for (int s = 0; s < nodes.High; s++)
             {

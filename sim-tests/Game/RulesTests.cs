@@ -309,8 +309,8 @@ namespace Hollowtide.Sim.Tests.Game
             sim.Apply(new DebugGive("wood", 500));   // content tunes the prices (1af2463: a camp is 45 wood)
             Assert.Equal("unknown_kind", sim.Check(new PlaceBuilding("flame_tower", new Vec2(6, -6), 0)).Reason);
             Assert.Equal("unknown_kind", sim.Apply(new PlaceBuilding("forge", new Vec2(6, -6), 0)).Reason);
-            Assert.Equal("resource_locked_iron_ore", sim.Apply(new PlaceBuilding("mine", new Vec2(-3, -17), 0)).Reason); // iron seam: iron ore is above ring 0, named for the screen
-            Assert.True(sim.Check(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);                     // woods are fine
+            Assert.Equal("resource_locked_iron_ore", sim.Apply(new PlaceBuilding("mine", new Vec2(-3, -13), 0)).Reason); // iron seam, a mine beside it (rules 156): iron ore is above ring 0, named for the screen
+            Assert.True(sim.Check(new PlaceBuilding("lumber_camp", G.OnNode(sim, "lumber_camp", "woods", new Vec2(-8, 11)), 0)).Ok);   // woods are fine (a spot beside a tree, rules 156)
             Assert.True(sim.Check(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0)).Ok);
         }
     }

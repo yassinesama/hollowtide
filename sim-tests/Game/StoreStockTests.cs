@@ -313,8 +313,6 @@ namespace Hollowtide.Sim.Tests.Game
             float radius = G.Map().Nodes.First(n => n.Kind == "woods").Radius;
             var at = G.T(6, 6);
             for (int i = 0; i < 4; i++) map.Nodes.Add(new MapNode { Name = "tree" + i, Kind = "woods", Pos = at + new Vec2(-3 + 2 * i, 4), Amount = 2000, Radius = radius });
-            // FTT-371: from rules 146 a camp stands on top of its tree: one at the centre of the camp's square (tiles 5 and 6), clear of the belt tiles
-            map.Nodes.Add(new MapNode { Name = "tree_under", Kind = "woods", Pos = G.Foot(5, 5, 2), Amount = 2000, Radius = radius });
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(Content(), Keep.MaxRing, Keep.Profile), 1, Keep);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             int wood = Item(sim, "wood");

@@ -54,16 +54,12 @@ SECTIONS = ("walls",)
 
 def cs_files(rel, proof=False):
     """Every C# file under a folder of the repo, the sim copy, stubs and test scenes left out."""
-    base = os.path.join(ROOT, rel)
-    for d, _, fs in os.walk(base):
-        if any(s in d + "/" for s in SKIP_DIRS):
+    from cs_walk import cs_paths
+    for p in cs_paths(os.path.join(ROOT, rel), SKIP_DIRS):
+        f = os.path.basename(p)
+        if not proof and (f.startswith(PROOF_FILES) or f in VOCABULARY_FILES):
             continue
-        for f in sorted(fs):
-            if not f.endswith(".cs"):
-                continue
-            if not proof and (f.startswith(PROOF_FILES) or f in VOCABULARY_FILES):
-                continue
-            yield os.path.join(d, f)
+        yield p
 
 
 def code_lines(path):

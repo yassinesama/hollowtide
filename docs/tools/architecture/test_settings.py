@@ -18,12 +18,8 @@ SKIP = ("/bin/", "/obj/", "/.build/")
 
 
 def files(root, rel):
-    for d, _, fs in os.walk(os.path.join(root, rel)):
-        if any(s in d + "/" for s in SKIP):
-            continue
-        for f in sorted(fs):
-            if f.endswith(".cs"):
-                yield os.path.join(d, f)
+    from cs_walk import cs_paths
+    return cs_paths(os.path.join(root, rel), SKIP)
 
 
 def count(root):

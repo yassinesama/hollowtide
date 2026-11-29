@@ -11,8 +11,7 @@ for area in ${2:-ui sim live}; do
     # The content check's known problems (content_problems.py): check.py on a copy of the commit's content, under the lock (it builds
     # tools/headless), its problem lines written to known-red/content.txt.
     src="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/ht-content-known-XXXXXX")" && pwd -P)"
-    git -C "$ROOT" archive "$tree" sim content tools/headless | tar -x -C "$src"
-    ln -s "$ROOT/unity" "$src/unity"
+    git -C "$ROOT" archive "$tree" sim content tools/headless unity/Assets | tar -x -C "$src"   # the commit's own unity files, as the gate's copy
     echo "$(date +%H:%M:%S) known red: content check on tree $tree"
     bash "$ROOT/unity/tools/with-lock.sh" --no-grant python3 -I "$src/content/check.py" "$src/content" > "$ROOT/tmp/known-red-content.log" 2>&1
     list="$ROOT/docs/tools/architecture/known-red/content.txt"

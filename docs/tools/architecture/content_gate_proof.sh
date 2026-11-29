@@ -9,7 +9,7 @@ ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 tree="$(git -C "$ROOT" rev-parse "${1:-HEAD}^{tree}")" || exit 1
 src="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/ht-content-proof-XXXXXX")" && pwd -P)"
 trap 'find "$src" -delete 2>/dev/null' EXIT
-git -C "$ROOT" archive "$tree" sim content tools/headless | tar -x -C "$src"
+git -C "$ROOT" archive "$tree" sim content tools/headless unity/Assets | tar -x -C "$src"   # the commit's own unity files, as the gate's copy
 # The known list as it is in the working tree (the list being proven, before it is committed).
 LIST="$src/docs/tools/architecture/known-red/content.txt"
 mkdir -p "$(dirname "$LIST")"

@@ -45,7 +45,10 @@ case "$AREA" in
   # 28 Nov (the lead: content/check.py crashed for 15 h and nobody saw it): first the content's own checks on the commit's content,
   # check.py held to its known problems (known-red/content.txt) and audit.py (content_gate.sh, proven by content_gate_proof.sh), then
   # the rules tests. The guided games of make content-check stay in the push gate (heavy).
-  live) DIRS=(sim sim-tests content tools/headless docs/tools/architecture/known-red/live.txt docs/tools/architecture/known-red/content.txt); LOCK=(); STAMPS="$ROOT/tmp/live-test-stamps"
+  # 28 Nov night (the lead: 33 false audit failures refused every content commit for an hour): audit.py reads the whole of
+  # unity/Assets (the .meta index, Resources, models, Clips.cs, SkinnedMotion.cs, ArtTable.asset), so the copy holds the commit's own
+  # unity/Assets (about 340 MB, seconds to copy). A link to the shared tree compared the commit's rules with another version's files.
+  live) DIRS=(sim sim-tests content tools/headless unity/Assets docs/tools/architecture/known-red/live.txt docs/tools/architecture/known-red/content.txt); LOCK=(); STAMPS="$ROOT/tmp/live-test-stamps"
         TESTS="bash '$ROOT/docs/tools/architecture/content_gate.sh' 'SRC' && HOLLOWTIDE_CONTENT='SRC/content' bash '$ROOT/tools/while_game_closed.sh' '$DOTNET' test 'SRC/sim-tests' -c Release --filter 'Suite!=Regression' -nologo -v q --results-directory 'SRC/results' --logger 'trx;LogFileName=results.trx'" ;;
   *) sed -n '2,30p' "$0"; exit 2 ;;
 esac

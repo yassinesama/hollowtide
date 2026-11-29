@@ -374,12 +374,12 @@ namespace Hollowtide.Core
         [SaveAdded] long[] beltKeys;
 
         /// <summary>One item from a building down one of its ways. False when that way cannot take it now.</summary>
-        bool GiveOut(OutWay way, int item, float spacing, Vec2 giver, EventBuffer events, float startAt = 0f)
+        bool GiveOut(OutWay way, int item, float spacing, Vec2 giver, EventBuffer events, float startAt = 0f, bool carried = false)
         {
             switch (way.Kind)
             {
                 case OutWayKind.BeltStart:
-                    return CanAppend(way.Slot, spacing) && AppendItem(way.Slot, item, startAt);
+                    return CanAppend(way.Slot, CarriedSpacing(way.Slot, carried, startAt, spacing)) && AppendItem(way.Slot, item, startAt - CarriedStep(way.Slot, carried), -CarriedStep(way.Slot, carried));   // rules 158: a carried item is not stepped twice
                 case OutWayKind.Fork:
                     if (!ForkRoom(way.Slot, spacing)) return false;
                     EnterFork(way.Slot, item, SideNearest(Splitters.items[way.Slot].Pos, Grid.CellSize * 0.5f, giver));
@@ -406,7 +406,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Adds an item at the back (start) of a piece. False when the belt item store is full: the sender keeps it.</summary>
-        internal bool AppendItem(int pieceSlot, int item, float dist)
+        internal bool AppendItem(int pieceSlot, int item, float dist, float floor = 0f)
         {
             if (!BeltItems.slots.TryAlloc(out int s, out _)) return false;
             ref BeltPiece p = ref BeltPieces.items[pieceSlot];
@@ -414,7 +414,7 @@ namespace Hollowtide.Core
             BeltItems.piece[s] = pieceSlot;
             BeltItems.next[s] = -1;
             float maxDist = p.ItemCount == 0 ? p.Length : BeltItems.dist[p.Tail] - Tables.Belt.Spacing;
-            BeltItems.dist[s] = Math.Max(0f, Math.Min(dist, maxDist));
+            BeltItems.dist[s] = Math.Max(floor, Math.Min(dist, maxDist));
             if (p.ItemCount == 0) { p.Head = s; p.Tail = s; }
             else { BeltItems.next[p.Tail] = s; p.Tail = s; }
             p.ItemCount++;

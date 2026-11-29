@@ -220,7 +220,7 @@ namespace Hollowtide.Core
                     }
                     // Into a touching junction (8 Nov): that one pulls it in its own turn (MergePeek, MergeTake); this one only waits for it to.
                     bool toJunction = lead.Way >= 0 && IntoJunction(m.OutWays[lead.Way]);
-                    bool gone = !toJunction && lead.Way >= 0 && GiveOut(m.OutWays[lead.Way], lead.Item, spacing, m.Pos, events, leadOver);
+                    bool gone = !toJunction && lead.Way >= 0 && GiveOut(m.OutWays[lead.Way], lead.Item, spacing, m.Pos, events, leadOver, true);
                     if (!gone && !toJunction && !level9)   // level 9 (review B2): it waits for its own way, it is never handed to another at the edge
                     {
                         // Its way filled while it crossed: another way with room now takes it, so one full belt never stops the others.

@@ -23,6 +23,9 @@ namespace Hollowtide.Core
     {
         public const int RulesHandover = 149;
 
+        /// <summary>29 Nov, rules 158 (FTT-499): a machine with no way out keeps what it made fresh, so the handover wait starts when a belt is laid and not before (the mine's first item popped onto the new belt's edge).</summary>
+        public const int RulesHandoverWait = 158;
+
         /// <summary>The things one building made that may not leave yet: item and the tick it may, oldest first.</summary>
         public struct HandoverQueue
         {
@@ -45,6 +48,23 @@ namespace Hollowtide.Core
                 if (secs <= 0f) continue;
                 int ready = Tick + (int)Math.Ceiling(secs * SimTime.TicksPerSecond - 1e-4f);
                 for (int n = 0; n < (int)e.Amount; n++) Hold(e.Id, e.Kind, ready);
+            }
+            KeepWaiting();
+        }
+
+        /// <summary>
+        /// Rules 158 (FTT-499), every tick after HoldMade: a machine with no way out keeps what it made as fresh as when it was made, so the wait
+        /// starts when a belt is laid and not before (the mine's first item popped onto the new belt's edge, 1.69 m). The arrays are shared, so
+        /// the queue is changed in place.
+        /// </summary>
+        void KeepWaiting()
+        {
+            if (Rules < RulesHandoverWait || handover == null) return;
+            foreach (var kv in handover)
+            {
+                if (!Buildings.TryResolve(kv.Key, out int s) || Buildings.items[s].OutWayCount != 0) continue;
+                int ready = Tick + (int)Math.Ceiling(Tables.Buildings[Buildings.items[s].Kind].HandoverSeconds * SimTime.TicksPerSecond - 1e-4f);
+                for (int i = 0; i < kv.Value.Count; i++) kv.Value.Ready[i] = ready;
             }
         }
 

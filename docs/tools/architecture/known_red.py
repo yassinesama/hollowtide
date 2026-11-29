@@ -5,17 +5,16 @@ docs/tools/architecture/known-red/<area>.txt, one per line. The list only shrink
     python3 -I known_red.py check <results.trx> <known list file>   exit 0 when every failed test is on the list; else prints the new reds
     python3 -I known_red.py list <results.trx>                      every failed test, sorted (to write a list once, from a run on a commit)
 """
+import os
 import sys
-import xml.etree.ElementTree as ET
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "test_times"))
+import trx_run  # noqa: E402  the one reader of a results file (FTT-449)
 
 
 def failed(trx):
     """The names of the failed tests in a dotnet test results file (.trx)."""
-    names = set()
-    for el in ET.parse(trx).getroot().iter():
-        if el.tag.endswith("UnitTestResult") and el.get("outcome") == "Failed":
-            names.add(el.get("testName"))
-    return sorted(names)
+    return sorted({r["name"] for r in trx_run.results(trx)[1] if r["outcome"] == "Failed"})
 
 
 def known(path):

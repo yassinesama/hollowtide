@@ -114,6 +114,7 @@ namespace Hollowtide.UI
             }
             SpotWords(p, check, sure, linking, game);
             if (Row.workRadius > 0f) WorkCircle(game, game.State, p, check, sure);   // its circle and the count replace the hint
+            MarkWorksNode(p, check, sure);   // FTT-509: the line to the node it will work
             if (check.ok && sure && MovingId == 0 && Row.Traits.digsDeposits) CursorText += ". " + NodePlan.MinesShare;   // 13 Nov, deposits and mines
             ReachRings(p, game);
             SpliceAndWarningWords(check, sure);

@@ -699,7 +699,7 @@ namespace Hollowtide.UI
         public List<UiTile> tiles;                // for PlaceBeltPiece: the tiles it adds and the old ones whose look changes, may be null
         public List<UiPieceLink> links;           // for a fork or merge: the links the placement will make, may be null
         public int? inReach;                      // for a lumber camp or mine: trees or rocks of its kind inside its circle (the sim's count)
-        public int? inReachNeeded;                // how many it needs so they grow back before all are cut (sim, 12 Nov); null: not sent
+        public int? inReachNeeded; public Vector2? worksAt; public string worksItem;   // how many it needs so they grow back (sim, 12 Nov); FTT-509: the node it will work and its item (Result.WorksAt, WorksItem); null: not sent
         public List<Vector2> points;              // for PlaceBelt and PlaceBeltPiece: the belt as it will be laid, first to last the way items flow; kept on a refusal since sim d264560
         public bool reversed;                     // the same: true when the drag was turned round to follow the flow
         public bool endsBesideBelt;               // for PlaceBelt: it ends against a belt's side, items wait there for a merge

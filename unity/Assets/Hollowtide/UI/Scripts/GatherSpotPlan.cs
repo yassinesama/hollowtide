@@ -33,5 +33,14 @@ namespace Hollowtide.UI
             foreach (var c in candidates) if (check(c.x, c.y) == true) yes.Add(c);
             return yes;
         }
+
+        // Card FTT-509 (29 Nov, his play: a mine he thought would dig copper dug silver): the line from the ghost to the node it will
+        // work, and that node's item for the icon at its end. Both come from the rules' answer for the ghost's spot (Result.WorksAt,
+        // WorksItem); the screen never picks a node itself. Nothing while the answer is not in yet or the spot is refused.
+        public static ((float x, float y) to, string item)? WorksLine(bool sure, bool ok, (float x, float y)? worksAt, string worksItem)
+        {
+            if (!sure || !ok || worksAt == null || string.IsNullOrEmpty(worksItem)) return null;
+            return (worksAt.Value, worksItem);
+        }
     }
 }

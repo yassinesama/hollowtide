@@ -309,7 +309,7 @@ namespace Hollowtide.UI
         public void IdleFrame(IUiGame game)
         {
             lastState = game.State;
-            ghost.Begin(); WallLooks.Begin();
+            ghost.Begin(); WallLooks.Begin(); WorksAt = null;   // FTT-509: the line to the node is drawn again each frame
             DrawPending();
             WatchReach(game.State);
             if (ReachShowing && game.State.buildCircles.Count > 0) Ring(game.State.buildCircles[0].pos, ShownReach, ReachChangeColor);
@@ -319,7 +319,7 @@ namespace Hollowtide.UI
         public void Update(UiInput input, Vector2? ground, IUiGame game)
         {
             lastState = game.State;
-            ghost.Begin(); WallLooks.Begin();
+            ghost.Begin(); WallLooks.Begin(); WorksAt = null;   // FTT-509: the line to the node is drawn again each frame
             DrawPending();
             CursorText = null;
             CursorBill.Clear();

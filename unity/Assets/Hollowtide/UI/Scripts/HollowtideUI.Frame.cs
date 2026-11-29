@@ -445,6 +445,7 @@ namespace Hollowtide.UI
             AlertsFrame(s, input);
             EdgeAlertsFrame(s);
             HolderFrame(s);
+            WorksIconFrame();   // FTT-509: the item of the node a mine or camp ghost will work
         }
 
         // The words beside the pointer: a refusal first, then what the pointer is over, then the tool's own line.

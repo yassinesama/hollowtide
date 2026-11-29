@@ -30,5 +30,21 @@ namespace Hollowtide.UI
             float side = Tile * 0.7f;
             foreach (var s in litSpots) ghost.Tile(new Vector2(s.x, s.y), 0f, new Vector3(side, 0.03f, side), 0.02f, SpotGhost);
         }
+
+        // Card FTT-509: a line from the ghost to the node the rules say it will work; HollowtideUI puts that node's item icon at its end.
+        static readonly Color WorksGhost = new Color(SpotGhost.r, SpotGhost.g, SpotGhost.b, 0.75f);
+        public Vector2? WorksAt { get; private set; }   // the node at the line's end, null when none is shown
+        public string WorksItem { get; private set; }
+
+        void MarkWorksNode(Vector2 p, UiResult check, bool sure)
+        {
+            WorksAt = null; WorksItem = null;
+            if (MovingId != 0 || !Row.Traits.worksNodes) return;
+            var line = GatherSpotPlan.WorksLine(sure, check.ok, check.worksAt is Vector2 w ? (w.x, w.y) : ((float, float)?)null, check.worksItem);
+            if (line == null) return;
+            var to = new Vector2(line.Value.to.x, line.Value.to.y);
+            WorksAt = to; WorksItem = line.Value.item;
+            ghost.Bar(p, to, 0.12f, 0.06f, WorksGhost);
+        }
     }
 }

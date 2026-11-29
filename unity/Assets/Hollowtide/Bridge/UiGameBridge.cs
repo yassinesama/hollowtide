@@ -65,6 +65,7 @@ namespace Hollowtide.Bridge
             if (runner.Sim is RealSim real)
             {
                 var tables = real.Sim.Content.Tables;
+                Catalog.beltTop.Clear(); for (int t = 0; real.Sim.World.BeltTopRate(t, out float perMinute, out float tilesPerSecond); t++) Catalog.beltTop.Add((perMinute, tilesPerSecond));   // FTT-488: each belt step's top figures, from the rules
                 foreach (var row in Catalog.rows)
                 {
                     int k = tables.FindBuilding(row.kind);
@@ -176,7 +177,7 @@ namespace Hollowtide.Bridge
             into.progress = c.Progress; into.secondsLeft = c.SecondsLeft;
             into.missing.Clear(); foreach (var m in c.Missing) into.missing[Name(items, m.Item)] = m.Short;
             into.rates.Clear();
-            foreach (var r in c.Rates) into.rates.Add(new UiItemRate { item = Name(items, r.Item), madePerMinute = r.MadePerMinute, neededPerMinute = r.NeededPerMinute, plainMadePerMinute = r.MadePerMinute / Mathf.Max(0.01f, c.RateScale), ratedMadePerMinute = r.RatedMadePerMinute, ratedNeededPerMinute = r.RatedNeededPerMinute });   // 16 Nov, sim 4c0b10a: at full speed, shown first
+            foreach (var r in c.Rates) into.rates.Add(new UiItemRate { item = Name(items, r.Item), madePerMinute = r.MadePerMinute, neededPerMinute = r.NeededPerMinute, plainMadePerMinute = r.MadePerMinute / Mathf.Max(0.01f, c.RateScale), ratedMadePerMinute = r.RatedMadePerMinute, ratedNeededPerMinute = r.RatedNeededPerMinute, nextRatedMadePerMinute = r.NextRatedMadePerMinute });   // 16 Nov, sim 4c0b10a: at full speed, shown first
             // The maker card (sim ebdcc6b), mapped as agreed with ui: the stall is the building's, the queue stays empty.
             into.making.Clear();
             foreach (var m in c.Makes)

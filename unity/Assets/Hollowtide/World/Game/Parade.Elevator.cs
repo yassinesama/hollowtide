@@ -28,21 +28,32 @@ namespace Hollowtide.World
             foreach (var it in new[] { "wood", "plank", "stone", "block", "iron" }) Send(new DebugGive { item = it, count = 2000 }, it);
             yield return new WaitForSeconds(0.5f);
 
-            // 1. The spot: a cliff edge of rise 3, nearest the fire, with flat open ground for an up line and, six tiles beside it, a down line.
-            if (!FindLiftCliff(out var foot, out var way, out var beside)) { Check("a cliff of rise 3 with room for two lines", false, "none on this map near the fire"); yield break; }
+            // 1. The spot: a cliff edge of rise 3, nearest the fire, with flat open ground for an up line and, six tiles beside it, a down line. A cliff whose buildings do not all stand (a spot the rules refuse for
+            // a reason the grid does not show: 28 Nov, "refused, blocked") is left and the next nearest is tried.
+            var liftCliffs = LiftCliffs();
+            if (liftCliffs.Count == 0) { Check("a cliff of rise 3 with room for two lines", false, "none on this map near the fire"); yield break; }
             float tile = RenderSnapshot.TileSize;
-            var top = foot + way * tile;
-            Check("a cliff of rise 3 with room for two lines", true, $"foot ({foot.x:0.0}, {foot.y:0.0}), top ({top.x:0.0}, {top.y:0.0}), rise {(Ground.At(top.x, top.y) - Ground.At(foot.x, foot.y)) / tile:0.00} tiles");
-            int side = SideOf(way), back = (side + 2) % 4;
-            // Up: storehouse and unloader at the foot, storehouse on top. Down: the same the other way, six tiles beside.
+            Vector2 foot = default, way = default, beside = default, top = default, t2 = default, f2 = default;
+            int side = 0, back = 0;
             int s1 = -1, u1 = -1, s2 = -1, s3 = -1, u3 = -1, s4 = -1; Vector2 p1 = default, q1 = default, p2 = default, p3 = default, q3 = default, p4 = default;
-            yield return StandBuilding("storehouse", foot - way * (8f * tile), 0, (i, p) => { s1 = i; p1 = p; });
-            yield return StandBuilding("unloader", foot - way * (5f * tile), 0, (i, p) => { u1 = i; q1 = p; });
-            yield return StandBuilding("storehouse", top + way * (4f * tile), 0, (i, p) => { s2 = i; p2 = p; });
-            var t2 = top + beside * (6f * tile); var f2 = foot + beside * (6f * tile);
-            yield return StandBuilding("storehouse", t2 + way * (8f * tile), 0, (i, p) => { s3 = i; p3 = p; });
-            yield return StandBuilding("unloader", t2 + way * (5f * tile), 0, (i, p) => { u3 = i; q3 = p; });
-            yield return StandBuilding("storehouse", f2 - way * (4f * tile), 0, (i, p) => { s4 = i; p4 = p; });
+            for (int attempt = 0; attempt < Mathf.Min(6, liftCliffs.Count); attempt++)
+            {
+                (foot, way, beside) = liftCliffs[attempt];
+                top = foot + way * tile;
+                Check("a cliff of rise 3 with room for two lines", true, $"attempt {attempt + 1}: foot ({foot.x:0.0}, {foot.y:0.0}), top ({top.x:0.0}, {top.y:0.0}), rise {(Ground.At(top.x, top.y) - Ground.At(foot.x, foot.y)) / tile:0.00} tiles");
+                side = SideOf(way); back = (side + 2) % 4;
+                // Up: storehouse and unloader at the foot, storehouse on top. Down: the same the other way, six tiles beside.
+                s1 = u1 = s2 = s3 = u3 = s4 = -1;
+                yield return StandBuilding("storehouse", foot - way * (8f * tile), 0, (i, p) => { s1 = i; p1 = p; });
+                yield return StandBuilding("unloader", foot - way * (5f * tile), 0, (i, p) => { u1 = i; q1 = p; });
+                yield return StandBuilding("storehouse", top + way * (4f * tile), 0, (i, p) => { s2 = i; p2 = p; });
+                t2 = top + beside * (6f * tile); f2 = foot + beside * (6f * tile);
+                yield return StandBuilding("storehouse", t2 + way * (8f * tile), 0, (i, p) => { s3 = i; p3 = p; });
+                yield return StandBuilding("unloader", t2 + way * (5f * tile), 0, (i, p) => { u3 = i; q3 = p; });
+                yield return StandBuilding("storehouse", f2 - way * (4f * tile), 0, (i, p) => { s4 = i; p4 = p; });
+                if (s1 > 0 && u1 > 0 && s2 > 0 && s3 > 0 && u3 > 0 && s4 > 0) break;
+                Debug.Log($"parade {scene}: attempt {attempt + 1} left a building unstood (up: store {s1}, unloader {u1}, store {s2}; down: store {s3}, unloader {u3}, store {s4}), trying the next cliff");
+            }
             Check("the storehouses and unloaders stand", s1 > 0 && u1 > 0 && s2 > 0 && s3 > 0 && u3 > 0 && s4 > 0, $"up: store {s1}, unloader {u1}, store {s2}; down: store {s3}, unloader {u3}, store {s4}");
             if (s1 <= 0 || u1 <= 0 || s2 <= 0 || s3 <= 0 || u3 <= 0 || s4 <= 0) yield break;
             var upFrom = RealSim.SnapTile(OutsideEdge(q1, side)); var upTo = RealSim.SnapTile(OutsideEdge(p2, back));
@@ -167,33 +178,34 @@ namespace Hollowtide.World
 
         // The cliff edge for the scene, from the rules' heights only: a tile (foot) whose neighbour one way (way) stands 3 tiles higher, with flat
         // ground 10 tiles back from the foot and 9 on past the top, the same for a second line 6 tiles to one side (beside), nearest the fire.
-        bool FindLiftCliff(out Vector2 foot, out Vector2 way, out Vector2 beside)
+        // The cliffs that fit, nearest the fire first (the ring walk below): the scene takes the first whose buildings all stand, and the next one when a spot is refused for a reason the grid does not show.
+        List<(Vector2 foot, Vector2 way, Vector2 beside)> LiftCliffs()
         {
-            foot = way = beside = default;
+            var found = new List<(float d, Vector2 foot, Vector2 way, Vector2 beside)>();
             float tile = RenderSnapshot.TileSize;
             var hearth = RealSim.SnapTile(new Vector2(Cur.HearthX, Cur.HearthY));
             var ways = new[] { Vector2.up, Vector2.right, Vector2.down, Vector2.left };
-            float best = float.MaxValue;
-            for (int r = 0; r <= 60 && r * tile * r * tile < best; r++)   // a ring whose nearest tile is further than the best found: done
+            for (int r = 0; r <= 40; r++)
                 for (int dx = -r; dx <= r; dx++)
                     for (int dy = -r; dy <= r; dy++)
                     {
-                        if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) != r) continue;   // one ring at a time, nearest first
+                        if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) != r) continue;
                         var c = hearth + new Vector2(dx, dy) * tile;
-                        float d = (c - hearth).sqrMagnitude;
-                        if (d >= best) continue;
                         foreach (var w in ways)
                         {
                             var b = new Vector2(-w.y, w.x);
                             foreach (var bs in new[] { b, -b })
                             {
                                 if (!LiftLine(c, w) || !LiftLine(c + bs * (6f * tile), w)) continue;
-                                if (!SpotsFree(c, w, 0f) || !SpotsFree(c, w, 6f, bs)) continue;   // the storehouses and unloaders the scene stands need open ground (a run asked a blocked spot at (26.5, 6.5))
-                                best = d; foot = c; way = w; beside = bs;
+                                if (!SpotsFree(c, w, 0f) || !SpotsFree(c, w, 6f, bs)) continue;
+                                found.Add(((c - hearth).sqrMagnitude, c, w, bs));
                             }
                         }
                     }
-            return best < float.MaxValue;
+            found.Sort((x, y) => x.d.CompareTo(y.d));
+            var list = new List<(Vector2, Vector2, Vector2)>();
+            foreach (var f in found) list.Add((f.foot, f.way, f.beside));
+            return list;
         }
 
         // The six spots the scene stands buildings on (up: foot - 8 and - 5 tiles, top + 4; down the same beside): no tree, no ramp, no cliff within a tile of each.

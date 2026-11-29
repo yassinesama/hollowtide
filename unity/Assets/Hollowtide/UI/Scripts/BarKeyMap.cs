@@ -21,8 +21,14 @@ namespace Hollowtide.UI
             Keys.Clear(); Keys["dismantle"] = TakeDownKey;
             foreach (var (kind, key) in keys) if (!string.IsNullOrEmpty(kind) && !string.IsNullOrEmpty(key)) Keys[kind] = key.ToUpperInvariant();
         }
+        // The letters kept off the bar, named once (FTT-485: the Keys list reads them here): the camera's pan and turn (the camera reads its
+        // own keys; these are their names), find the hero, call units and let them go.
+        public static readonly string[] CameraPan = { "W", "A", "S", "D" }, CameraTurn = { "Q", "E" };
+        public const string FindHeroKey = "H", CallKey = "C", LetGoKey = "V";
         // The keys nothing on the bar may take: the camera's, R (turn), H (find the hero), C and V (units), M (attack-move).
-        public static readonly string[] Taken = { "W", "A", "S", "D", "Q", "E", RotateKey, "H", "C", "V", AttackMoveKey };
+        public static readonly string[] Taken = { CameraPan[0], CameraPan[1], CameraPan[2], CameraPan[3], CameraTurn[0], CameraTurn[1], RotateKey, FindHeroKey, CallKey, LetGoKey, AttackMoveKey };
+        // Every building's letter from content, by kind (FTT-485, the Keys list).
+        public static IEnumerable<KeyValuePair<string, string>> AllKeys => Keys;
 
         // What the core has not unlocked cannot be picked, so its key picks nothing.
         public static bool Shown(int rowLevel, int coreLevel) => rowLevel <= coreLevel;

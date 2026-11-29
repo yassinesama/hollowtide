@@ -8,7 +8,7 @@ namespace Hollowtide.UI
     public static class MenuPlan
     {
         // The pause menu's buttons, top to bottom (Exit game asks once before it saves and quits).
-        public static readonly string[] Pause = { "Resume", "Restart", "Back to menu", "Exit game" };
+        public static readonly string[] Pause = { "Resume", "Restart", "Keys", "Back to menu", "Exit game" };   // Keys: every shortcut (FTT-485)
 
         // FTT-505 (his call 29 Nov: kill the tutorial, advice in the abbey game only): one switch for the Tutorial button, the first-run ask and key 3. The chapters and their files stay.
         public const bool TutorialOffered = false;

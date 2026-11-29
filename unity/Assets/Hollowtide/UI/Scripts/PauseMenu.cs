@@ -18,7 +18,9 @@ namespace Hollowtide.UI
         public bool Open => root.gameObject.activeSelf;
         public System.Action OnResume, OnRestart, OnMainMenu, OnExit;
         readonly RectTransform ask;
-        public bool Asking => ask.gameObject.activeSelf;
+        readonly KeysPanel keys;   // FTT-485: every shortcut, over the menu
+        public System.Func<string, string> KindLabel;   // a building's name on the bar, for the Keys list
+        public bool Asking => ask.gameObject.activeSelf || keys.Shown;   // Escape closes the question or the Keys card first
         public System.Action<float> OnMusic, OnEffects;   // 0 to 1
 
         public PauseMenu(Transform parent)
@@ -27,7 +29,7 @@ namespace Hollowtide.UI
             shade.raycastTarget = true;
             root = shade.rectTransform.Fill();
             var panel = UiLook.Card("panel", root);   // the card look (19 Nov)
-            panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(440, 496));
+            panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(440, 562));
             var t = panel.transform;
             var title = UiKit.Label("title", t, "Paused", 36, UiKit.Gold, TextAnchor.MiddleCenter, true);
             title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -18), new Vector2(0, 46));
@@ -36,8 +38,9 @@ namespace Hollowtide.UI
             music = Row(t, "Music", -164, out musicValue, v => OnMusic?.Invoke(v));
             effects = Row(t, "Effects", -214, out effectsValue, v => OnEffects?.Invoke(v));
             Big(t, "restart", MenuPlan.Pause[1], -290, () => OnRestart?.Invoke(), true);
-            Big(t, "mainmenu", MenuPlan.Pause[2], -356, () => OnMainMenu?.Invoke(), true);   // saves first (11 Nov)
-            Big(t, "exit", MenuPlan.Pause[3], -422, AskExit, true);
+            Big(t, "keys", MenuPlan.Pause[2], -356, () => keys.Show(KindLabel), true);
+            Big(t, "mainmenu", MenuPlan.Pause[3], -422, () => OnMainMenu?.Invoke(), true);   // saves first (11 Nov)
+            Big(t, "exit", MenuPlan.Pause[4], -488, AskExit, true);
 
             // The one question before quitting, on a solid card over the menu.
             var card = UiLook.Card("exit ask", t);
@@ -51,6 +54,7 @@ namespace Hollowtide.UI
             var no = UiKit.Button("exit no", ask, "Stay", 22, () => ask.gameObject.SetActive(false));
             no.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(90, -40), new Vector2(160, 52));
             ask.gameObject.SetActive(false);
+            keys = new KeysPanel(root);
             UiLook.Fonts(panel.transform);
             root.gameObject.SetActive(false);
         }
@@ -89,9 +93,10 @@ namespace Hollowtide.UI
         }
 
         void AskExit() { ask.SetAsLastSibling(); ask.gameObject.SetActive(true); }
-        public void CancelAsk() => ask.gameObject.SetActive(false);
+        public void CancelAsk() { ask.gameObject.SetActive(false); keys.Hide(); }
 
-        public void Hide() { ask.gameObject.SetActive(false); root.gameObject.SetActive(false); }
+        public void Hide() { ask.gameObject.SetActive(false); keys.Hide(); root.gameObject.SetActive(false); }
+        public KeysPanel Keys => keys;   // proof scenes
 
         // For the screenshot run: move a slider as if dragged.
         public void SetMusicSlider(float v01) => music.value = Mathf.Round(Mathf.Clamp01(v01) * 100f);

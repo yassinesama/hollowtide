@@ -150,6 +150,7 @@ namespace Hollowtide.UI
             pause.OnRestart = () => { ClosePause(); PlayAgain(); };
             // "Back to menu": the game saves, then the start menu (11 Nov).
             pause.OnMainMenu = BackToMenu;
+            pause.KindLabel = k => Catalog.Row(k)?.label;   // FTT-485: the Keys list names each bar letter's building
             // Exit game (12 Nov, Yassine): the save first, then the app closes.
             pause.OnExit = () => { Debug.Log("ui: exit game from the pause menu, saving first"); Game.SaveAndLeave(QuitApp); };
             menu.Game = () => Game;
@@ -267,5 +268,8 @@ namespace Hollowtide.UI
             minimap.Place(new Vector2(-8, 200f), 120f);
             Placement.ConfirmMode = true;
         }
+
+        // Proof scenes (FTT-485): the pause menu with its Keys card open, and that card's rows as text.
+        public string OpenKeys() { OpenPause(); pause.Keys.Show(pause.KindLabel); return pause.Keys.Words; }
     }
 }

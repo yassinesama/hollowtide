@@ -19,7 +19,7 @@ namespace Hollowtide.UI
         // Take down has NO card key (26 Nov, FTT-257, his ask: X with a building selected took it down): X stays the bar's Take down tool and picks it, the
         // thing stays until a click lands on it, and the card's Take down button works by click. Backspace is the same.
         // The hero's keys work everywhere already; his buttons only show them.
-        public const string Weapon = "Tab", Call = "C", LetGo = "V";
+        public const string Weapon = "Tab", Call = BarKeyMap.CallKey, LetGo = BarKeyMap.LetGoKey;
 
         // Which actions each card can show at once. The check keeps every card free of two actions on one key.
         public static readonly Dictionary<string, List<string>> Cards = new Dictionary<string, List<string>>

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using Xunit;
@@ -17,15 +16,7 @@ namespace Hollowtide.UI.Check
         // one reading of words.json: a sentence that lives there is counted from there.
         public ReasonCoverageTests()
         {
-            var d = new DirectoryInfo(System.AppContext.BaseDirectory);
-            while (d != null && !File.Exists(Path.Combine(d.FullName, "content", "words.json"))) d = d.Parent;
-            var files = new Dictionary<string, string>();
-            foreach (var name in Hollowtide.Game.ContentSet.FileNames.Append("words"))
-            {
-                var path = Path.Combine(d.FullName, "content", name + ".json");
-                if (File.Exists(path)) files[name] = File.ReadAllText(path);
-            }
-            var cat = Hollowtide.Game.Catalog.From(files);
+            var cat = RepoContent.Catalog();
             ReasonWords.HandContent(cat.Words.TryGetValue(ContentWords.ReasonsSection, out var lines) ? lines : null);
         }
 

@@ -223,7 +223,7 @@ namespace Hollowtide.World
             Send(new SetSpeed { speed = 1 }, "normal speed");
             MakerPass.StepRate = 0f;
             FeelHooks.BeltItemPassed -= passed;
-            Check("a thing a refiner cannot take rode straight through it (wood into the forge, rules 154)", passedSeen > 0, $"{passedSeen} pass-through arrivals");
+            Check("a refiner blocks a thing it cannot take: nothing rides straight through it (his overrule 28 Nov, rules after 24223c24)", passedSeen == 0, $"{passedSeen} pass-through arrivals");
             Check("the rules step test is armed: it fires on a planted 1 m step, stays quiet on a 0.2 m one, and looked at items", RulesJumped(1f, 0f) && !RulesJumped(0.2f, 0f) && simLooked > 1000, $"{simLooked} item looks");
             Check("the rules themselves never move a belt item more than 0.6 m in a tick", simSteps == 0, $"{simSteps} rules steps (the jumps are then in the drawing)");
             Check("no belt item the rules hold is left out of the drawing (no hide spot ever holds one back)", hiddenFrames == 0, $"{hiddenFrames} frames with a hidden item, up to {worstHidden:0} at once");

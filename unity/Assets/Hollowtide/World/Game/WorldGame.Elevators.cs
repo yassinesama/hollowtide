@@ -275,7 +275,7 @@ namespace Hollowtide.World
         // The elevator whose lead or tail tile the item's place is on (within half a tile of either middle), or -1.
         static int ElevatorOfItem(RenderSnapshot cur, int i)
         {
-            float x = cur.ItemX[i], y = cur.ItemY[i], best = RenderSnapshot.TileSize * 0.75f;
+            float x = cur.ItemX[i], y = cur.ItemY[i], best = RenderSnapshot.TileSize * 1.6f;   // build 7f9e8376: a thing that has just come on the plate can be a little before the lead tile for a frame, it is still this elevator's
             best *= best;
             int found = -1;
             for (int n = 0; n < cur.ElevatorCount; n++)

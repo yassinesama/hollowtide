@@ -17,7 +17,9 @@
     <Compile Include="../Scripts/LightWords.cs" />
     <Compile Include="../Scripts/AlertPlan.cs" />
     <Compile Include="../Scripts/HintPlan.cs" />
-    <Compile Include="../Scripts/MissionPlan.cs" />  </ItemGroup>
+    <Compile Include="../Scripts/MissionPlan.cs" />
+    <Compile Include="../Scripts/BarKeyMap.cs" />   <!-- ReasonWords.cs reads it (FTT-484) -->
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../../../sim/Core/Hollowtide.Core.csproj" />
     <ProjectReference Include="../../../../../sim/Game/Hollowtide.Game.csproj" />

@@ -1,4 +1,24 @@
-# STATE-art2 (feed-the-towers-art2), 28 Nov 2026
+# STATE-art2 (feed-the-towers-art2), 29 Nov 2026
+
+Stopped 29 Nov on his call (workers finish their open cards, then the lead works alone). Every card below is landed and in review; pictures wait for the next batch of proof scenes (gatherspots, keyslist, worksline).
+
+## Card FTT-509 ghost-line-to-node (29 Nov, in review, look)
+- Rules: Result.WorksAt and WorksItem (sim/Game/Sim.WorksNode.cs) carry the node DoPlaceBuilding's spot check chose (spot.NodeSlot, via Sim.placingNode, read once by FillWorksNode in DoPlaceBuildingCommand). WorksNodeTests: the check's node is the node the placed building works.
+- Screens: GatherSpotPlan.WorksLine passes the rules' answer on; PlacementTool.MarkWorksNode draws the line (ghost.Bar); HollowtideUI.WorksIcon.cs puts the item picture on a disc over the node. WorksLineTests (ui-check, real rules). Bridge: RealSim.ToUi maps the two fields.
+- Same card: the mine "4 / 30 rocks" fix, Sim.NodesNeeded skips World.Unlimited kinds (UnlimitedRockNeedsTests). A camp still needs 4 trees.
+- Proof scene worksline (maps/abbey, copper and silver 7 m apart). Not run yet.
+- A new Result field reaches Unity only after `make sim-sync`: add the bridge line after the sync, else Unity stops compiling.
+
+## Card FTT-485 shortcuts-list (29 Nov, in review, look)
+- KeyList.cs builds the Keys card rows from the one key table (BarKeyMap, BarGroups, CardKeyPlan); KeysPanel.cs lays them out; pause menu entry Keys. KeyListTests checks each key section by section (L is the lumber camp on the bar and the gate on a card). RepoContent.cs is the shared live content loader for screen tests. Proof scene keyslist.
+
+## Card FTT-488 upgrade-shows-rate (29 Nov, in review, look)
+- LadderPlan.RateGains and BeltCardPlan (Top, SpeedLine, NextTail) show now and next per minute; the figures are the rules' (ItemRate.NextRatedMadePerMinute, World.BeltTopRate) handed over in UiGameBridge (StatsInto, FillLoaded fills catalog.beltTop). Test UpgradeRateTests.
+
+## Cards FTT-480 gather-place-help and FTT-484 rotate-hint (28 to 29 Nov, in review)
+- GatherSpotPlan lights the spots round the pointer the rules accept (9 by 9 window, each the rules' own check); refusal words not_a_node and on_node live in content/words.json "reasons" (ReasonWords.HandContent). Proof scene gatherspots.
+- RotateHint: "R to rotate" over the ghost of a building that turns; the key is BarKeyMap.RotateKey.
+
 
 ## Card FTT-373 belt-port-check (28 Nov, in review)
 - things_check.py belt_ports (need word in things.schema.json for buildings); pack.py recipe step 3, a throwaway_refiner with depth 1.5, must be refused. shift-audit agreed; its untracked content_problems.py and content_gate.sh are not mine.

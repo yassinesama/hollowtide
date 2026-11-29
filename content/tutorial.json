@@ -79,7 +79,7 @@
           "helper": {
             "kind": "arrowToPlace",
             "place": "stones",
-            "text": "Right click the ground to walk there.",
+            "text": "Right click the ground to walk there. Look around with W A S D, the arrow keys, or the cursor at the edge of the screen.",
             "touchText": "Tap the ground to walk there."
           },
           "allow": []
@@ -276,29 +276,6 @@
           ]
         },
         {
-          "id": "recall",
-          "icon": "Buildings/hearthfire",
-          "text": "Far from home? Press Shift and H: the hero runs back to the fire.",
-          "pass": {
-            "trigger": "heroRecalled"
-          },
-          "then": {
-            "do": "next"
-          },
-          "mission": "Lead your units",
-          "helper": {
-            "kind": "keycap",
-            "key": "Shift+H",
-            "text": "Press Shift and H."
-          },
-          "allow": [
-            "hero:gather",
-            "hero:unload",
-            "hero:weapon",
-            "hero:recall"
-          ]
-        },
-        {
           "id": "call",
           "icon": "Units/archer",
           "text": "Press C: the two archers follow the hero.",
@@ -318,7 +295,6 @@
             "hero:gather",
             "hero:unload",
             "hero:weapon",
-            "hero:recall",
             "units:call"
           ]
         },
@@ -342,7 +318,6 @@
             "hero:gather",
             "hero:unload",
             "hero:weapon",
-            "hero:recall",
             "units:call",
             "units:release"
           ]
@@ -368,7 +343,6 @@
             "hero:gather",
             "hero:unload",
             "hero:weapon",
-            "hero:recall",
             "units:call",
             "units:release",
             "focus"
@@ -401,7 +375,6 @@
             "hero:gather",
             "hero:unload",
             "hero:weapon",
-            "hero:recall",
             "units:call",
             "units:release",
             "focus"
@@ -428,7 +401,6 @@
             "hero:gather",
             "hero:unload",
             "hero:weapon",
-            "hero:recall",
             "units:call",
             "units:release",
             "focus"
@@ -450,7 +422,6 @@
             "hero:gather",
             "hero:unload",
             "hero:weapon",
-            "hero:recall",
             "units:call",
             "units:release",
             "focus"

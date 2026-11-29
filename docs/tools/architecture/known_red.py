@@ -18,8 +18,10 @@ def failed(trx):
 
 
 def known(path):
+    """The area's known red list through content_problems.known, the one reader of a known list; a missing list is empty here."""
+    import content_problems
     try:
-        return {l.strip() for l in open(path) if l.strip() and not l.startswith("#")}
+        return {l.strip() for l in content_problems.known(path)}
     except OSError:
         return set()
 

@@ -71,6 +71,7 @@
     <Compile Include="../Scripts/PathPlan.cs" />
     <Compile Include="../Scripts/NodePlan.cs" />
     <Compile Include="../Scripts/GatherSpotPlan.cs" />
+    <Compile Include="../Scripts/RotateHint.cs" />
     <Compile Include="../Scripts/LoadPlan.cs" />
     <Compile Include="../Scripts/VersionPlan.cs" />
     <Compile Include="../Scripts/RefusalSound.cs" />

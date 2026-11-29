@@ -469,7 +469,8 @@ namespace Hollowtide.UI
             var cam = Cam;
             var ghostAt = showBill && Placement.GhostTop is Vector3 gt && cam != null ? cam.WorldToScreenPoint(gt) : Vector3.zero;
             bool overGhost = ghostAt.z > 0f && Placement.CursorBill.Count > 0;
-            if (overGhost) ghostPrice.Show(slopeLine, UiKit.Text, new Vector2(ghostAt.x, ghostAt.y), Placement.CursorBill, s.Pile, true);
+            var turnLine = Placement.RotateLine; var overLine = slopeLine == null ? turnLine : turnLine == null ? slopeLine : slopeLine + "\n" + turnLine;   // card rotate-hint
+            if (overGhost) ghostPrice.Show(overLine, UiKit.Text, new Vector2(ghostAt.x, ghostAt.y), Placement.CursorBill, s.Pile, true);
             cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse, showBill && !overGhost ? Placement.CursorBill : null, s.Pile);
         }
     }

@@ -50,7 +50,7 @@ namespace Hollowtide.UI
             ["forest"] = "Trees in the way here: take them down or go around",   // "That is a wall of trees" rejected 12 Nov ("WTf is that")
             ["occupied"] = "A camp works this one already",
             ["no_stone"] = "Not enough stone",
-            ["no_fit"] = "Nothing fits here: turn it (R) or move it",
+            ["no_fit"] = "Nothing fits here: turn it (" + BarKeyMap.RotateKey + ") or move it",
             ["belt_crossing"] = "Crosses your belt, use a junction",
             ["no_cross"] = "Cannot cross here",
             ["already_stone"] = "Already stone",

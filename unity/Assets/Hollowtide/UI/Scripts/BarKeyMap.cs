@@ -11,6 +11,8 @@ namespace Hollowtide.UI
         // Attack-move, then a click (10 Nov). A stays the camera's; F (junction) and G (gate) are bar keys,
         // M is the one letter left. One place to change it.
         public const string AttackMoveKey = "M";
+        // Turns the building or trap in hand a quarter (UiInput reads it, the ghost's hint says it, card rotate-hint).
+        public const string RotateKey = "R";
 
         // A building's letter is content's "key" (17 Nov, Yassine: no handwritten list); the UI's own tools keep theirs here.
         static readonly Dictionary<string, string> Keys = new Dictionary<string, string> { { "dismantle", TakeDownKey } };   // the Repair tool has no letter since 18 Nov: R on a card is Restore
@@ -20,7 +22,7 @@ namespace Hollowtide.UI
             foreach (var (kind, key) in keys) if (!string.IsNullOrEmpty(kind) && !string.IsNullOrEmpty(key)) Keys[kind] = key.ToUpperInvariant();
         }
         // The keys nothing on the bar may take: the camera's, R (turn), H (find the hero), C and V (units), M (attack-move).
-        public static readonly string[] Taken = { "W", "A", "S", "D", "Q", "E", "R", "H", "C", "V", AttackMoveKey };
+        public static readonly string[] Taken = { "W", "A", "S", "D", "Q", "E", RotateKey, "H", "C", "V", AttackMoveKey };
 
         // What the core has not unlocked cannot be picked, so its key picks nothing.
         public static bool Shown(int rowLevel, int coreLevel) => rowLevel <= coreLevel;

@@ -11,7 +11,7 @@ namespace Hollowtide.UI
         public bool leftDown, leftHeld, leftUp;
         public bool rightDown;
         public bool cancel;          // Escape
-        public bool rotate;          // R
+        public bool rotate;          // BarKeyMap.RotateKey (R)
         public bool edit;            // E: pick the selected building up to move it
         public bool weapon, call, release, load;   // the hero keys, see HeroControls
         public bool pause;           // Space: pause, or back to the speed before
@@ -31,6 +31,9 @@ namespace Hollowtide.UI
         // Cmd or Ctrl held: the letters belong to the shortcut then, not to the bar.
         public static bool CommandHeld => Input.GetKey(KeyCode.LeftCommand) || Input.GetKey(KeyCode.RightCommand) || Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
 
+        // The key table's rotate letter as a key (BarKeyMap.RotateKey), read once.
+        static readonly KeyCode RotateCode = (KeyCode)System.Enum.Parse(typeof(KeyCode), BarKeyMap.RotateKey);
+
         public static UiInput FromMouse()
         {
             var es = EventSystem.current;
@@ -42,7 +45,7 @@ namespace Hollowtide.UI
                 leftUp = Input.GetMouseButtonUp(0),
                 rightDown = Input.GetMouseButtonDown(1),
                 cancel = Input.GetKeyDown(KeyCode.Escape),
-                rotate = Input.GetKeyDown(KeyCode.R),
+                rotate = Input.GetKeyDown(RotateCode),
                 edit = Input.GetKeyDown(KeyCode.E),
                 weapon = Input.GetKeyDown(HeroControls.WeaponKey),
                 call = !CommandHeld && Input.GetKeyDown(HeroControls.CallKey),

@@ -257,6 +257,7 @@
     "sim-tests/Game/StoreStockTests.cs",
     "sim-tests/Game/TierStockTests.cs",
     "sim-tests/RefinerPassTests.cs",
+    "sim-tests/MakerDoorsTests.cs",
     "sim-tests/View/StoreMaxSnapshotTests.cs",
     "sim/Core/World.HoldNotSlow.cs",
     "sim/Core/World.OneWood.cs",

@@ -55,35 +55,43 @@ namespace Hollowtide.World
             var hearth = new Vector2(Cur.HearthX, Cur.HearthY);
             candidates.Sort((p, q) => (p - hearth).sqrMagnitude.CompareTo((q - hearth).sqrMagnitude));
             Check("the map has a node for this machine", candidates.Count > 0, $"{candidates.Count} nodes");
-            int id = -1; Vector2 at = default;
+            int id = -1, store = -1; Vector2 at = default, side = default; string beltVerdict = null;
+            // A node is taken only when its machine stands beside it AND its storehouse stands at the end of a belt the rules accept on one of the four sides (a patch of trees or rocks refused all seven spots on one
+            // side in the 23:47 and 00:21 runs): a node that fails goes to the next nearest. (Its machine, once placed, stays standing; the scene watches only the one that has its store.)
             for (int t = 0; t < Mathf.Min(candidates.Count, 40) && id < 0; t++)
             {
                 if ((candidates[t] - hearth).magnitude < 7f) continue;   // not on the fire's own ground
                 if (FlatSide(candidates[t]) == Vector2.zero) continue;   // its belt needs a flat side
-                yield return PlaceBeside(building, candidates[t], (i, p) => { id = i; at = p; });
+                int idT = -1; Vector2 atT = default;
+                yield return PlaceBeside(building, candidates[t], (i, p) => { idT = i; atT = p; });
+                if (idT < 0) continue;
+                var sideT = FlatSide(atT);
+                if (sideT == Vector2.zero) { Debug.Log($"parade {scene}: the {building} at ({atT.x:0.0}, {atT.y:0.0}) has no flat side, next node"); continue; }
+                var acrossT = new Vector2(-sideT.y, sideT.x);
+                foreach (var dirTry in new[] { sideT, acrossT, -acrossT, -sideT })
+                {
+                    foreach (float dist in new[] { 5f, 7f })
+                    {
+                        int st = -1;
+                        yield return PlaceChecked("storehouse", atT + dirTry * dist, (i, p) => st = i);
+                        if (st < 0) continue;
+                        string bv = null;
+                        runner.Send(new PlaceBelt { points = new List<Vector2> { atT + dirTry * 1.6f, atT + dirTry * (dist - 1.6f) } }, (ok, reason) => bv = ok ? "ok" : reason);
+                        yield return WaitFor(() => bv != null, 5f);
+                        if (bv == "ok") { id = idT; at = atT; store = st; side = dirTry; beltVerdict = bv; }
+                        break;
+                    }
+                    if (id >= 0) break;
+                }
+                if (id < 0) Debug.Log($"parade {scene}: the {building} at ({atT.x:0.0}, {atT.y:0.0}) found no side for a storehouse and a belt, next node");
             }
-            Check($"the {building} stands beside a node of its kind", id >= 0, $"id {id}");
+            Check($"the {building} stands beside a node of its kind with a storehouse on a belt", id >= 0, $"id {id}, storehouse {store}, belt {beltVerdict}");
             if (id < 0) yield break;
             var machine = FeelHooks.Building(id);
             Debug.Log($"parade {scene}: the machine root {machine?.name}, scale {machine?.localScale}, children {machine?.childCount}");
             Time.timeScale = 0f;
             yield return PhotoAround(dir, "0-at-rest", WorldKit.ToWorld(at.x, at.y, 1.0f), 8f, 35f);
             Time.timeScale = 1f;
-            int store = -1;
-            var side = FlatSide(at);
-            Check("the machine has a flat side for its belt (5 tiles, no cliff)", side != Vector2.zero, $"side {side}");
-            if (side == Vector2.zero) yield break;
-            // The storehouse at the end of the belt, 5 m down the flat side; one that the rules call blocked (a tree or rock on the spot, 23:47 run: "blocked") is asked again a metre to either side,
-            // where the 2 m wide storehouse still meets the belt line, and then a little nearer or further.
-            var across = new Vector2(-side.y, side.x);
-            foreach (var spot in new[] { at + side * 5f, at + side * 5f + across, at + side * 5f - across, at + side * 5.5f, at + side * 4.5f, at + side * 5.5f + across, at + side * 5.5f - across })
-            {
-                yield return PlaceChecked("storehouse", spot, (i, p) => store = i);
-                if (store >= 0) break;
-            }
-            string beltVerdict = null;
-            runner.Send(new PlaceBelt { points = new List<Vector2> { at + side * 1.6f, at + side * 3.4f } }, (ok, reason) => beltVerdict = ok ? "ok" : reason);
-            yield return WaitFor(() => beltVerdict != null, 5f);
             Check("its belt to the storehouse is laid", store >= 0 && beltVerdict == "ok", $"storehouse {store}, belt {beltVerdict}");
             if (speed != 1) Send(new SetSpeed { speed = speed }, $"game speed x{speed}");
             var home = WorldKit.ToWorld(at.x, at.y, 1.0f);

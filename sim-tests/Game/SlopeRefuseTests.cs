@@ -28,6 +28,9 @@ namespace Hollowtide.Sim.Tests.Game
 
         static bool CoversSlope(World w, int kind, Vec2 pos) => w.FootprintOnSlope(kind, pos);
 
+        /// <summary>The test map with one plateau and one ramp up it (x -3 to 3 at y 0), for the cases that need a ramp no player builds on.</summary>
+        const string RampMap = "test-cliff-ramp.json";
+
         /// <summary>The last rules level that refused a building on a sloped tile.</summary>
         const int Refusing = World.RulesSlopePrice - 1;
 
@@ -68,13 +71,21 @@ namespace Hollowtide.Sim.Tests.Game
         /// 26 Nov, FTT junction-on-ramp, rules 128 (the lead's call: only buildings refuse a slope; he dropped junctions on his ramp belts
         /// three times on 25 Nov): a junction dropped on a belt over a sloped tile goes in; under rules 127 the same drop said "slope".
         /// </summary>
+        // 29 Nov (FTT-513): the belt is laid by the test up test-cliff-ramp's ramp, so the case no longer rests on where the abbey's start
+        // belt happens to run (his start turret moved and its belt left the slope).
         [Fact]
         public void A_junction_on_a_sloped_belt_goes_in()
         {
-            string file = Path.Combine(Fixtures.ContentDir, "maps", "abbey.json");
+            string file = Path.Combine(Fixtures.ContentDir, "maps", RampMap);
             var now = Make(file, World.RulesNow);
             var before = Make(file, World.RulesRampPieces - 1);
-            foreach (var s in new[] { now, before }) foreach (var item in s.World.Tables.Items.Names) s.Apply(new DebugGive(item, 5000));
+            foreach (var s in new[] { now, before })
+            {
+                foreach (var item in s.World.Tables.Items.Names) s.Apply(new DebugGive(item, 5000));
+                Assert.True(s.Apply(new DebugBuildRadius(0)).Ok);
+                var belt = s.Apply(new PlaceBelt(new List<Vec2> { new Vec2(0.5f, -8.5f), new Vec2(0.5f, 8.5f) }));   // straight up the ramp
+                Assert.True(belt.Ok, $"belt up the ramp: {belt}");
+            }
             var g = now.World.Grid;
             int tried = 0;
             for (int c = 0; c < g.CellCount; c++)
@@ -88,8 +99,8 @@ namespace Hollowtide.Sim.Tests.Game
                 Assert.True(p.Ok, $"junction on the sloped belt at ({at.x}, {at.y}): '{p.Reason}'");
                 Assert.True(now.World.SlopeExtra(now.World.Tables.FindBuilding("belt_junction"), at).IsFree, "a belt piece pays no slope price (rules 130)");
             }
-            output.WriteLine($"abbey: {tried} sloped belt tiles refused a junction under rules {World.RulesRampPieces - 1}, all take one now");
-            Assert.True(tried > 0, "no sloped belt tile on the abbey start");
+            output.WriteLine($"{RampMap}: {tried} sloped belt tiles refused a junction under rules {World.RulesRampPieces - 1}, all take one now");
+            Assert.True(tried > 0, "no sloped belt tile on the belt up the ramp");
         }
 
         /// <summary>
@@ -98,7 +109,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// over a leaning tile it is still refused.
         /// </summary>
         [Theory]
-        [InlineData("abbey.json")]
+        [InlineData(RampMap)]   // 29 Nov (FTT-513): was the abbey, whose ramp top his start turret now stands on
         [InlineData("valley.json")]
         public void A_level_tile_at_a_ramp_top_takes_a_building(string mapFile)
         {

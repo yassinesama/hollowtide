@@ -7,6 +7,12 @@ namespace Hollowtide.Core
     // What is worked out again when something is built or falls: the layout and link versions, the stamped obstacles, the blocking units, the ramp tiles.
     public sealed partial class World
     {
+        /// <summary>
+        /// 29 Nov, rules 159, FTT-502 (his answer FTT-491: melee soldiers block monsters, he never accepted the walk-through): a standing barracks soldier
+        /// whose unit row says it blocks blocks the road again, like any unit of that kind. From FTT-323 (rules before 159) no soldier ever blocked.
+        /// </summary>
+        public const int RulesSoldiersBlock = 159;
+
         /// <summary>Goes up by one every time a building, belt, splitter or wall is added, removed, wrecked or rebuilt.</summary>
         public int LayoutVersion { get; private set; }
 
@@ -80,7 +86,7 @@ namespace Hollowtide.Core
             bool changed = false;
             for (int s = 0; s < Units.High; s++)
             {
-                if (!Units.IsAlive(s) || Units.special[s] || !Tables.Units[Units.kind[s]].Blocks || IsSoldier(Units.IdOf(s))) continue;   // FTT-323: a soldier never blocks the road
+                if (!Units.IsAlive(s) || Units.special[s] || !Tables.Units[Units.kind[s]].Blocks || (Rules < RulesSoldiersBlock && IsSoldier(Units.IdOf(s)))) continue;   // FTT-323: no soldier blocked the road before rules 159
                 if (Units.state[s] == (byte)UnitState.Walking) continue;
                 int c = Grid.CellOf(Units.x[s], Units.y[s]);
                 if (n >= blockingCount || blockingCells[n] != c || blockingIds[n] != Units.IdOf(s)) changed = true;

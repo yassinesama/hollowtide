@@ -29,6 +29,28 @@ namespace Hollowtide.Game
         public readonly List<ItemShort> ToCome = new List<ItemShort>();
         /// <summary>FTT-324, a fed garrison: its fed item that came in during the window (the row's windowSeconds) and how many soldiers that feeds; -1 both when not fed.</summary>
         public int FedCount = -1, FedSoldiers = -1;
+
+        /// <summary>
+        /// 29 Nov (his play: "In the barracks, the progression bar goes up and down"): this card becomes a copy of another, every field, so the
+        /// pictures the screen takes in turn all show the one fill (SnapshotFiller.FillCards). A field added above is copied here too
+        /// (SnapshotCardTests checks every field by reflection).
+        /// </summary>
+        public void CopyFrom(BuildingCard o)
+        {
+            Id = o.Id;
+            Rates.Clear(); Rates.AddRange(o.Rates);
+            Tower = o.Tower; Stats = o.Stats;
+            Makes.Clear(); Makes.AddRange(o.Makes);
+            Ins.Clear(); Ins.AddRange(o.Ins);
+            Outs.Clear(); Outs.AddRange(o.Outs);
+            Boosts.Clear(); Boosts.AddRange(o.Boosts);
+            RateScale = o.RateScale; RangeAdd = o.RangeAdd; ReloadScale = o.ReloadScale;
+            CookItem = o.CookItem; CookUnit = o.CookUnit; Progress = o.Progress; SecondsLeft = o.SecondsLeft;
+            Missing.Clear(); Missing.AddRange(o.Missing);
+            Garrison.Clear(); Garrison.AddRange(o.Garrison);
+            ToCome.Clear(); ToCome.AddRange(o.ToCome);
+            FedCount = o.FedCount; FedSoldiers = o.FedSoldiers;
+        }
     }
 
     /// <summary>One line of a garrison: the unit kind, how many of it are alive (out or inside), inside now (FTT-323: by day all), wanted and at most; FTT-359: the fire level it opens at.</summary>
@@ -39,6 +61,14 @@ namespace Hollowtide.Game
     {
         public EnemyCard Card;
         public readonly List<DamageLine> Resists = new List<DamageLine>(), WeakTo = new List<DamageLine>();
+
+        /// <summary>29 Nov: this card becomes a copy of another, every field (as BuildingCard.CopyFrom).</summary>
+        public void CopyFrom(EnemyCardView o)
+        {
+            Card = o.Card;
+            Resists.Clear(); Resists.AddRange(o.Resists);
+            WeakTo.Clear(); WeakTo.AddRange(o.WeakTo);
+        }
     }
 
     public sealed partial class State

@@ -22,7 +22,7 @@ namespace Hollowtide.Sim.Tests.Game
         const float Alert = 14f, Leash = 18f, Stroll = 4f;
 
         /// <summary>A level 2 game with a barracks 30 m east of the fire holding this many warriors (no archers wanted), made by day; no waves.</summary>
-        static (Hollowtide.Game.Sim sim, int id) WithWarriors(int warriors, ContentSet? c = null)
+        internal static (Hollowtide.Game.Sim sim, int id) WithWarriors(int warriors, ContentSet? c = null)
         {
             var sim = GarrisonTests.Game(2, c);
             var (x, y) = OpenSpot(sim);
@@ -195,6 +195,7 @@ namespace Hollowtide.Sim.Tests.Game
             var c = Content();
             c.Units["warrior"]!["blocks"] = true;   // even a kind that blocks: a soldier does not
             var (sim, id) = WithWarriors(3, c);
+            sim.World.Rules = World.RulesSoldiersBlock - 1;   // FTT-323 as it was: from rules 159 a soldier of a blocking kind blocks again (KnightBlocksTests)
             Assert.True(sim.Apply(new DebugSetPhase("dusk")).Ok);
             G.Run(sim, 20 * 3);
             var soldiers = Out(sim, id);

@@ -503,6 +503,7 @@ Hollowtide.Core.World.RulesShotFlight = 112
 Hollowtide.Core.World.RulesShotNoCliff = 111
 Hollowtide.Core.World.RulesSlopePrice = 130
 Hollowtide.Core.World.RulesSoilHold = 31
+Hollowtide.Core.World.RulesSoldiersBlock = 159
 Hollowtide.Core.World.RulesSplashBurns = 103
 Hollowtide.Core.World.RulesSplitCarried = 85
 Hollowtide.Core.World.RulesSteeredGoalFirst = 110

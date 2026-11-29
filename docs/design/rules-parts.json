@@ -248,6 +248,7 @@
     "sim-tests/Game/IdleReasonTests.cs",
     "sim-tests/Game/MakerAxisTests.cs",
     "sim-tests/Game/MakerStockTests.cs",
+    "sim-tests/Game/NextStepRatesTests.cs",
     "sim-tests/Game/PlanksForWoodTests.cs",
     "sim-tests/Game/RatedRateTests.cs",
     "sim-tests/Game/RefinerLaneTests.cs",

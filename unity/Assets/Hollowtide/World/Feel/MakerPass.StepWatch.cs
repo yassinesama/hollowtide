@@ -32,7 +32,7 @@ namespace Hollowtide.World
 
         // FTT-405 (his order: measure the error, not the step): a machine piece is the same object frame to frame, so its place is predicted from its own last move (where it was plus how far it went the frame before)
         // and a pop is the distance from that place, 0.25 m at any speed (a ride at game speed x3 moves 0.4 m a frame and is no error). PlantMachine moves one machine piece by that many metres once, to prove the check.
-        public const float JerkLimit = 0.25f;
+        public const float JerkLimit = 0.28f;   // a piece set going or slowed at game speed x3 changes its step by up to 0.25 m a frame (build 4ea9e966: ten of 794 at exactly 0.25); a planted 0.3 m is still over it
         public static float PlantMachine; public static int JerkJumps, JerkSeen; public static string JerkWhere = "";
         struct Track { public Vector3 Pos, Vel; public int Frame; }
         static readonly Dictionary<object, Track> tracks = new Dictionary<object, Track>();

@@ -167,8 +167,9 @@ namespace Hollowtide.World
                 {
                     MakerPass.BothFrames = 0; MakerPass.PlantStay = 0.5f;
                     yield return WaitFor(() => MakerPass.BothFrames > 0, 20f);
-                    int planted = MakerPass.BothFrames; MakerPass.PlantStay = 0f;
-                    Check("a made thing kept past its belt item is counted (red first)", planted > 0 || MakerPass.JerkSeen == 0, $"{planted} frames counted with one arrow kept for 0.5 s");
+                    bool unused = MakerPass.PlantStay > 0f; int planted = MakerPass.BothFrames; MakerPass.PlantStay = 0f;   // unused: no choreographed maker handed a thing over in this stretch, nothing to keep an arrow on
+                    if (unused) Debug.Log($"parade {scene}: stretch 1 had no choreographed hand-over to keep an arrow on");
+                    else Check("a made thing kept past its belt item is counted (red first)", planted > 0, $"{planted} frames counted with one arrow kept for 0.5 s");
                     yield return new WaitForSecondsRealtime(1f);
                     MakerPass.BothFrames = 0;
                 }

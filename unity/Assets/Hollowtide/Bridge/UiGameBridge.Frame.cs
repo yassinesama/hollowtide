@@ -422,7 +422,7 @@ namespace Hollowtide.Bridge
             tut.game = s.TutGame; tut.games = s.TutGames; tut.nextGame = s.TutNextGame;
             tut.gameId = s.TutGameId; tut.nextGameId = s.TutNextGameId; tut.nextMap = s.TutNextMap;
             tut.beltLine.Clear(); foreach (var p in s.TutBeltLine) tut.beltLine.Add(new Vector2(p.x, p.y));
-            tut.mission = s.TutMission; tut.missionText = s.TutMissionText; tut.missionCount = s.TutMissionCount; tut.missionTotal = s.TutMissionTotal; tut.missionDone = s.TutMissionDone;
+            tut.mission = s.TutMission; tut.missionText = s.TutMissionText; tut.missionCount = s.TutMissionCount; tut.missionTotal = s.TutMissionTotal; tut.missionDone = s.TutMissionDone; tut.missionItem = s.TutMissionItem;   // FTT-475: the item the mission counts, for the step bar
             // The sim holds each step on screen for stepShowSeconds itself (sim ffb616d): the screen adds no hold of its own.
             tut.missionMinShow = 0f;
             st.hearthfire.bill.Clear();

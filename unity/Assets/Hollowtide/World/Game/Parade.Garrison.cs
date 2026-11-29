@@ -8,7 +8,7 @@ namespace Hollowtide.World
 {
     // FTT-310 (27 Nov, his "the barracks shows how many are inside by day, they come out at dusk and stroll, at night they run to a monster, at
     // dawn they go home"): the three proof scenes of the garrison. All three build the same barracks fed by belts (wood, coal and fish from
-    // storehouses), ask for 7 warriors, 4 archers and 2 mages, and wait until the rules say they are all inside. The counts are read from the
+    // storehouses), ask for 4 warriors, 4 archers and 2 mages (29 Nov: at most 5 a kind since the year 1 balance, FTT-517), and wait until the rules say they are all inside. The counts are read from the
     // rules' own picture (snapshot BuildingGarrisonInside, BuildingDoorOpen, BuildingBellRinging, UnitBarracks), never worked out here.
     public sealed partial class Parade
     {
@@ -39,7 +39,7 @@ namespace Hollowtide.World
             return list;
         }
 
-        // A barracks at the hearth's north, fed wood from the west, fish from the east and coal from the north, wanting 7 warriors, 4 archers and 2
+        // A barracks at the hearth's north, fed wood from the west, fish from the east and coal from the north, wanting 4 warriors, 4 archers and 2
         // mages; waits (refilling the storehouses) until all 13 are inside by day. id -1 when it never came to that.
         IEnumerator GarrisonSetup(System.Action<int, Vector2> done)
         {
@@ -60,7 +60,7 @@ namespace Hollowtide.World
             yield return FeedFrom("wood", b0 + new Vector2(-9f, 0f), OutsideEdge(at, 3));
             yield return FeedFrom("fish", b0 + new Vector2(9f, 0f), OutsideEdge(at, 1));
             yield return FeedFrom("coal", b0 + new Vector2(0f, 9f), OutsideEdge(at, 0));
-            foreach (var (unit, count) in new[] { ("warrior", 7), ("archer", 4), ("pyromancer", 2) })
+            foreach (var (unit, count) in new[] { ("warrior", 4), ("archer", 4), ("pyromancer", 2) })
             {
                 var want = new Hollowtide.Game.SetGarrisonWanted(id, unit, count);
                 string verdict = null;
@@ -71,7 +71,7 @@ namespace Hollowtide.World
             WatchFrom(WorldKit.ToWorld(at.x, at.y, 1.2f));
             Send(new SetSpeed { speed = 3 }, "faster, the soldiers take a while to make");
             float end = Time.time + 240f;
-            while (Time.time < end && !(InsideOf(id, "warrior") >= 7 && InsideOf(id, "archer") >= 4 && InsideOf(id, "pyromancer") >= 2))
+            while (Time.time < end && !(InsideOf(id, "warrior") >= 4 && InsideOf(id, "archer") >= 4 && InsideOf(id, "pyromancer") >= 2))
             {
                 yield return new WaitForSeconds(5f);
                 RefillStores();

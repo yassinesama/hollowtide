@@ -12,8 +12,8 @@ namespace Hollowtide.World
     {
         internal static readonly bool Scene_fletcherline = Scene("fletcherline", "maps/test-flat-arena", "proof", "-", "300", p => p.FletcherLineScene());  // 26 Nov (FTT-319): the press of the fletcher acts once per arrow, the sign shows the tip
 
-        // FTT-319 (26 Nov, his "sticks below, heads above, a press per arrow, the roof sign shows the arrow in work"): a fletcher fed wood from a
-        // storehouse on its west and stone from one on its east makes 9 stone arrows. The press must act once for each (against the rules'
+        // FTT-319 (26 Nov, his "sticks below, heads above, a press per arrow, the roof sign shows the arrow in work"): a fletcher fed wood and stone
+        // from two storehouses north of it, both on its one north entry, makes 9 stone arrows. The press must act once for each (against the rules'
         // produced events), the stick saw and feather wheel turn only while it works, the sign shows the stone tip (and the model has the
         // tip of each of the four minerals), and a stalled fletcher stands still. Four sides, press up and down.
         IEnumerator FletcherLineScene()
@@ -32,8 +32,11 @@ namespace Hollowtide.World
             System.Action<int, string, Vector3> count = (b, item, p) => { if (b == fId) made++; };
             FeelHooks.BuildingProduced += count;
             int dipsBefore = MakerPass.DipsStarted; MakerPass.DipDeepest = 0f;
-            yield return FeedFrom("wood", f + new Vector2(-9f, 0f), OutsideEdge(f, 3));
-            yield return FeedFrom("stone", f + new Vector2(9f, 0f), OutsideEdge(f, 1));
+            // FTT-498 (the fletcher takes input from the north only since FTT-396, so a belt from the west or the east is refused): the wood
+            // storehouse stands north of it with a belt straight down into its mouth, the stone storehouse north east of it with a belt west
+            // that ends on the wood belt and joins it from the side, so both ride into the one north entry.
+            yield return FeedFrom("wood", f + new Vector2(0f, 12f), OutsideEdge(f, 0));
+            yield return FeedFrom("stone", f + new Vector2(10f, 6f), new Vector2(f.x, f.y + 6f));
             Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(OutsideEdge(f, 2)), RealSim.SnapTile(OutsideEdge(f, 2, 4f)) } }, "fletcher out belt");   // so a full output never stops it (build 6)
             Send(new SetSpeed { speed = 1 }, "run");
             yield return FletcherCycleSeries(dir, f, fId);

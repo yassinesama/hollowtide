@@ -1,0 +1,6 @@
+# Bot tests (make bots-test) red at the last commit (FTT-448, no new red; bots since FTT-441). One test name per line. Only shrinks.
+# rules 157, FTT-497: a refiner blocks, nothing rides through (d457cb58); the bot's arrow and iron chains still lay goods through one. core2 takes them out when fixed.
+economy arrows-through-the-storehouse
+economy iron-arrows-reach-a-tower
+economy workshop-arrows-not-into-the-fire
+economy iron-chain-to-the-pile

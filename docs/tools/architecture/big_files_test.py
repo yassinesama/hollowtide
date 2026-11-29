@@ -48,7 +48,5 @@ def test_an_exception_needs_a_reason_and_a_day():
 
 
 if __name__ == "__main__":
-    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
-    for t in tests:
-        t()
-    print(f"big files: {len(tests)} tests passed")
+    import run_tests
+    run_tests.run(globals())

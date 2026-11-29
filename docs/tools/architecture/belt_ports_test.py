@@ -58,13 +58,5 @@ def test_the_exit_lies_straight_across_from_an_entry():
 
 
 if __name__ == "__main__":
-    tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_")]
-    failed = 0
-    for name, fn in tests:
-        try:
-            fn()
-        except AssertionError as e:
-            failed += 1
-            print(f"FAIL {name}: {e}")
-    print(f"belt ports: {len(tests) - failed} of {len(tests)} passed")
-    sys.exit(1 if failed else 0)
+    import run_tests
+    run_tests.run(globals())

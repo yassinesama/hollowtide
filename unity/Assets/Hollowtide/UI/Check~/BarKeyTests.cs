@@ -18,7 +18,7 @@ namespace Hollowtide.UI.Check
         static BarKeyTests() => BarPlanContentTests.Apply();   // the letters, group order and best first groups are content's (17 Nov)
         static int Level(string kind) => BarPlanContentTests.LevelOf(kind);
 
-        static string Repo
+        internal static string Repo
         {
             get
             {

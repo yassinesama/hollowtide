@@ -47,13 +47,5 @@ def test_new_test_data_outside_a_listed_folder_is_refused():
 
 
 if __name__ == "__main__":
-    bad = 0
-    for name, fn in sorted(globals().items()):
-        if name.startswith("test_") and callable(fn):
-            try:
-                fn()
-                print(f"ok    {name}")
-            except AssertionError as e:
-                bad += 1
-                print(f"FAIL  {name}: {e}")
-    sys.exit(1 if bad else 0)
+    import run_tests
+    run_tests.run(globals())

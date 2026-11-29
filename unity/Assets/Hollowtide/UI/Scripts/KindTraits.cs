@@ -31,6 +31,7 @@ namespace Hollowtide.UI
         // Asked when needed, since the bridge hands the node facts in after the rows are read (NodePlan.Hand).
         public bool worksTrees => nodeKinds.Exists(NodePlan.IsTrees);   // its "nodeKinds" hold trees
         public bool digsDeposits => nodeKinds.Count > 0 && !worksTrees;  // it works nodes, and they are not trees: several of it can share one deposit
+        public bool worksNodes => nodeKinds.Count > 0;                   // its "nodeKinds" name any: a gatherer (its good spots light up while placed)
 
         // A junction with free sides: R changes nothing on it, and a saved stamp's fork comes back as one.
         public bool FreeJunction => shape == ContentWords.ShapeJunction && !front;

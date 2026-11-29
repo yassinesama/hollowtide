@@ -8,6 +8,7 @@ namespace Hollowtide.UI
     {
         // Section names.
         public const string WallsSection = "walls";    // buildings.json: the key that holds the wall and gate rows
+        public const string ReasonsSection = "reasons"; // words.json: refusal sentences content writes, by the rules' code (ReasonWords)
 
         // Shape words: the values of a building row's "shape".
         public const string ShapeBelt = "belt";         // "shape": "belt", a line drawn by dragging

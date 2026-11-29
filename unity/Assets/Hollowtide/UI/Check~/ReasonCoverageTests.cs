@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using Xunit;
@@ -11,6 +12,25 @@ namespace Hollowtide.UI.Check
     {
         // Not refusals: "unchecked" means no answer yet, belt_water is a belt kind kept beside the reasons.
         static readonly HashSet<string> NotRefusals = new HashSet<string> { "unchecked", "belt_water" };
+
+        // Content's own refusal lines (words.json "reasons", card gather-place-help), handed in as the bridge does, through the rules'
+        // one reading of words.json: a sentence that lives there is counted from there.
+        public ReasonCoverageTests()
+        {
+            var d = new DirectoryInfo(System.AppContext.BaseDirectory);
+            while (d != null && !File.Exists(Path.Combine(d.FullName, "content", "words.json"))) d = d.Parent;
+            var files = new Dictionary<string, string>();
+            foreach (var name in Hollowtide.Game.ContentSet.FileNames.Append("words"))
+            {
+                var path = Path.Combine(d.FullName, "content", name + ".json");
+                if (File.Exists(path)) files[name] = File.ReadAllText(path);
+            }
+            var cat = Hollowtide.Game.Catalog.From(files);
+            ReasonWords.HandContent(cat.Words.TryGetValue(ContentWords.ReasonsSection, out var lines) ? lines : null);
+        }
+
+        [Fact]
+        public void Not_a_node_says_where_from_content() => Assert.Contains("green tile", ReasonWords.Knows("not_a_node") ? new ReasonWords(i => i).Text("not_a_node") : "");
 
         public static IEnumerable<object[]> SimReasons() =>
             typeof(Hollowtide.Game.Reasons).GetFields(BindingFlags.Public | BindingFlags.Static)

@@ -11,7 +11,6 @@ namespace Hollowtide.UI
         {
             ["under_attack"] = "Under attack",
             ["blocked"] = "Something is in the way here: pick a free tile",   // says what to do (13 Nov); the placement tool names the thing when it can
-            ["not_a_node"] = "It must sit on trees or rocks",
             ["target_full"] = "It is full",
             ["needs_gate"] = "A belt crosses here, build the gate first",
             ["night_no_build"] = "No building at night",
@@ -120,9 +119,22 @@ namespace Hollowtide.UI
             ["locked"] = "Not unlocked yet"
         };
 
-        // For the check: whether a code has a sentence of its own in the table (not the made-up fallback).
-        public static bool Knows(string reason) => Table.ContainsKey(reason);
-        public static IEnumerable<KeyValuePair<string, string>> All => Table;
+        // 28 Nov (card gather-place-help): a refusal whose sentence content writes, words.json "reasons" (not_a_node first), handed
+        // in with the rest of the words (ContentData.HandWords). Content's line is the only home of that sentence: the table above has
+        // none for it.
+        static readonly Dictionary<string, string> fromContent = new Dictionary<string, string>();
+        public static void HandContent(IDictionary<string, string> lines)
+        {
+            fromContent.Clear();
+            if (lines != null) foreach (var kv in lines) if (!string.IsNullOrEmpty(kv.Key) && !string.IsNullOrEmpty(kv.Value)) fromContent[kv.Key] = kv.Value;
+        }
+
+        // For the check: whether a code has a sentence of its own, in content or the table (not the made-up fallback).
+        public static bool Knows(string reason) => fromContent.ContainsKey(reason) || Table.ContainsKey(reason);
+        public static IEnumerable<KeyValuePair<string, string>> All
+        {
+            get { foreach (var kv in fromContent) yield return kv; foreach (var kv in Table) if (!fromContent.ContainsKey(kv.Key)) yield return kv; }
+        }
 
         readonly Func<string, string> itemName;
 
@@ -138,7 +150,7 @@ namespace Hollowtide.UI
         public string Text(string reason)
         {
             if (string.IsNullOrEmpty(reason)) return "";
-            if (Table.TryGetValue(reason, out var t)) return t;
+            if (fromContent.TryGetValue(reason, out var t) || Table.TryGetValue(reason, out t)) return t;
             // resource_locked_iron_ore: a rock whose item the map has not opened yet (sim, 8 Nov).
             if (reason.StartsWith("resource_locked"))
             {

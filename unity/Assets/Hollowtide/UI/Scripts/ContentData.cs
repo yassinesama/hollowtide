@@ -31,6 +31,7 @@ namespace Hollowtide.UI
             words.Clear(); wordSections.Clear();
             if (all != null) foreach (var kv in all) if (kv.Key != null && kv.Value != null) words[kv.Key] = kv.Value;
             if (order != null) foreach (var s in order) if (words.ContainsKey(s)) wordSections.Add(s);
+            ReasonWords.HandContent(words.TryGetValue(ContentWords.ReasonsSection, out var reasons) ? reasons : null);
         }
         public static string Word(string section, string key) => section != null && key != null && words.TryGetValue(section, out var s) && s.TryGetValue(key, out var line) ? line : null;
         public static IReadOnlyList<string> WordSections => wordSections;

@@ -372,7 +372,7 @@ namespace Hollowtide.UI
             bool place = ConfirmMode ? confirmRequested : input.leftDown && !input.overUi;
             confirmRequested = false;
             if (CapFrame(p, place, game)) return;
-            ShowSpot(p, cmd, game);
+            ShowSpot(p, cmd, game); MarkGatherSpots(p, game);
             if (!place) return;
             if (cmd is PlaceWall gw) { var w = new Pending { line = true, size = 0.6f, height = 1.6f }; w.pts.Add(gw.from); w.pts.Add(gw.to); SendNow(game, cmd, p, w); }
             else SendNow(game, cmd, p, new Pending { a = p, size = Row.size, height = Row.height * 0.6f });

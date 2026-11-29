@@ -32,6 +32,8 @@ namespace Hollowtide.UI
         public static readonly (float r, float g, float b, float a) Bridge = (0.8f, 0.5f, 0.1f, 0.9f);
         // FTT-384 (elevator-ghost): the tile of an elevator across a cliff, steel blue: not a belt's green, not a refusal's red, not a bridge's amber.
         public static readonly (float r, float g, float b, float a) Elevator = (0.35f, 0.6f, 0.95f, 0.8f);
+        // Card gather-place-help: a spot where the gatherer being placed may stand, a soft green under the ghost's brighter one.
+        public static readonly (float r, float g, float b, float a) Spot = (0.35f, 0.95f, 0.45f, 0.22f);
     }
 
     public static class GhostArrows

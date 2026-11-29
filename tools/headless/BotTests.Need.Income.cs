@@ -111,7 +111,10 @@ namespace Hollowtide.Headless
                 if (!(next5 < now5) || now5 <= 0) return "the scene is wrong: " + got;
                 // FTT-397: the first five camps are the opening (the scorer allows them any day); on their trees (rules 146) the safe spots lie further
                 // out and the opening runs into day 2 or 3, so only the acts after it (Acts, as the scorer counts) count: none on days 2 to 4 or 7 to 8, some on days 5 and 6
-                int On(int from, int to) => bot.Log.Where(l => l.StartsWith("[need:income]")).Skip(5).Count(l => Enumerable.Range(from, to - from + 1).Any(d => l.Contains($"day {d} ")));
+                // FTT-504: beside its trees (rules 156) one camp may cover the wood until the winter nears, so the opening is only those of the first five acts made before day 5
+                var acts = bot.Log.Where(l => l.StartsWith("[need:income]")).ToList();
+                int opening = acts.Take(5).Count(l => Enumerable.Range(1, 4).Any(d => l.Contains($"day {d} ")));
+                int On(int from, int to) => acts.Skip(opening).Count(l => Enumerable.Range(from, to - from + 1).Any(d => l.Contains($"day {d} ")));
                 // the winter's wood is made up to what day 5's camps make, then it stops
                 return On(5, 6) > 0 && On(2, 4) == 0 && On(7, 8) == 0 && Standing(sim, "lumber_camp").Count() > 2 ? null : got;
             }),

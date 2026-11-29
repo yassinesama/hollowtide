@@ -48,11 +48,11 @@ namespace Hollowtide.Headless
             return "not done: " + why;
         }
 
-        /// <summary>The lane's scene: a quarry to the west, open ground, the road north along x 2; wood, planks and blocks in the pile.</summary>
+        /// <summary>The lane's scene: a quarry to the west (3 west of the mine's spot: beside it, rules 156), open ground, the road north along x 2; wood, planks and blocks in the pile.</summary>
         static readonly Vec2 LaneMine = new Vec2(-30, -20), LaneFrom = new Vec2(-29.5f, -19.5f), LaneAlong = new Vec2(1, 0);
         static (Sim sim, PlanBot bot) LaneGround(ContentSet set)
         {
-            var s = new Scene(); s.Pile["wood"] = 2000; s.Pile["plank"] = 400; s.Pile["block"] = 400; s.Quarries.Add(LaneMine);
+            var s = new Scene(); s.Pile["wood"] = 2000; s.Pile["plank"] = 400; s.Pile["block"] = 400; s.Quarries.Add(LaneMine + new Vec2(-3, 0));
             var sim = s.Make(set); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
             for (int i = 0; i < 60; i++) { bot.Step(); sim.Tick(); }
             return (sim, bot);
@@ -155,7 +155,10 @@ namespace Hollowtide.Headless
                     if (c.Buildings["lumber_camp"] is not JObject row) return "no lumber camp row";
                     row["onNode"] = true; row["nodeReachTiles"] = reach;
                     var tree = new Vec2(-20, 20);
-                    var (sim, bot) = Ground(c, 600, 20, new[] { tree });
+                    // FTT-504: on-node spots are the rules of games begun before rules 156 (replays, old saves); from 156 a camp stands beside
+                    var s = new Scene { Options = new SimOptions { Rules = World.RulesBeside - 1 } }; s.Pile["wood"] = 600; s.Pile["plank"] = 20; s.Trees.Add(tree);
+                    var sim = s.Make(c); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+                    for (int i = 0; i < 40; i++) { bot.Step(); sim.Tick(); }
                     int k = sim.Content.Tables.FindBuilding("lumber_camp"); var h = sim.World.FootHalf(k, 0);
                     var spots = bot.OnNodeSpots(k, tree, 0).ToList();
                     int beside = spots.Count(p => Math.Abs(tree.x - p.x) > h.x || Math.Abs(tree.y - p.y) > h.y);
@@ -172,7 +175,7 @@ namespace Hollowtide.Headless
                 var (sim, bot) = Ground(set, 600, 20, near);
                 var t = bot.TryLayout(MillLane(sim), new Vec2(-19.5f, 10.5f), 0, false);
                 if (!t.Ok || t.Trees.Count != 1) return $"ok {t.Ok}, {t.Trees.Count} trees before the camp: " + string.Join("; ", t.Refused.Select(r => r.why));
-                var put = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-15, 16), 0));   // FTT-397: on the tree at (-15.5,15.5) (rules 146), the lane's tree in its reach
+                var put = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-15, 18), 0));   // FTT-504: beside the tree at (-15.5,15.5) (rules 156), the lane's tree in its work radius
                 if (!put.Ok) return "the camp: " + put.Reason;
                 for (int i = 0; i < 400; i++) { bot.Step(); sim.Tick(); }
                 var step = bot.LayNext(t, "belts", out string why);
@@ -193,7 +196,7 @@ namespace Hollowtide.Headless
             // Bots, 24 Nov: the rules lay a belt from what gives to what takes, so a leg whose last tile lies beside another maker came out backwards with Ok.
             ("layout refuses-a-leg-laid-backwards", set =>
             {
-                var (sim, bot) = Ground(set, 600, 20, new[] { new Vec2(-11.5f, 6.5f), new Vec2(-13.5f, 6.5f), new Vec2(-9.5f, 6.5f), new Vec2(-11.5f, 4.5f), new Vec2(-10.5f, 9.5f) });   // FTT-397: the last under the camp (rules 146)
+                var (sim, bot) = Ground(set, 600, 20, new[] { new Vec2(-11.5f, 6.5f), new Vec2(-13.5f, 6.5f), new Vec2(-9.5f, 6.5f), new Vec2(-11.5f, 4.5f) });   // FTT-504: rules 156, the camp stands beside its trees, none under it
                 var put = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-10, 10), 0));
                 if (!put.Ok) return "the camp: " + put.Reason;
                 for (int i = 0; i < 400; i++) { bot.Step(); sim.Tick(); }

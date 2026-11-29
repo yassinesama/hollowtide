@@ -14,7 +14,9 @@ namespace Hollowtide.Headless
     public sealed partial class PlanBot
     {
         /// <summary>A mine's place and turn; the tile on its edge its stone leaves by and the way (one tile long); stone a minute by the node; what the mine costs.</summary>
-        public sealed class StoneSource { public Vec2 Mine, From, Along; public int Rotation; public float Rate; public readonly Dictionary<int, float> Price = new Dictionary<int, float>(); }
+        public sealed class StoneSource { public Vec2 Mine, From, Along; public int Rotation; public float Rate; public readonly Dictionary<int, float> Price = new Dictionary<int, float>();
+            /// <summary>FTT-504: the tiles beside the mine other than its way out: a belt along them would take the mine's goods the wrong way (the mine stands beside its rock now, on open ground).</summary>
+            public readonly HashSet<int> Touch = new HashSet<int>(); }
         string stoneWhy = "";
         public string LastStoneWhy => stoneWhy;
 
@@ -32,13 +34,16 @@ namespace Hollowtide.Headless
             {
                 var at = St.Nodes.Items[node].Pos;
                 if (!safe.Contains(((int)Math.Round(at.x), (int)Math.Round(at.y)))) continue;
+                foreach (var head in MineHeads(node, row))   // FTT-504: where the chain would stand its mine (beside the rock from rules 156)
                 for (int turn = 0; turn < 8; turn++)
                 {
-                    var t = TryLayout(new List<LayoutPiece> { LayoutPiece.Building(row.Name, new Vec2(0, 0)), LayoutPiece.Belt(new Vec2(h + 0.5f, lane), new Vec2(h + 1.5f, lane)) }, at, turn & 3, turn >= 4, "stone-source");
+                    var t = TryLayout(new List<LayoutPiece> { LayoutPiece.Building(row.Name, new Vec2(0, 0)), LayoutPiece.Belt(new Vec2(h + 0.5f, lane), new Vec2(h + 1.5f, lane)) }, head, turn & 3, turn >= 4, "stone-source");
                     if (!t.Ok) { refusal = $"{t.Refused[0].piece}: {t.Refused[0].why}"; continue; }
                     var first = t.Pieces[1]; var d = first.To - first.At; float l = Vec2.Dist(first.At, first.To); var along = new Vec2(d.x / l, d.y / l);
                     var s = new StoneSource { Mine = t.Pieces[0].At, Rotation = t.Pieces[0].Rotation, From = first.At - along, Along = along, Rate = MineGives(row, St.Nodes.Items[node]) };
                     for (int i = 0; i < row.Cost.Items.Length; i++) s.Price[row.Cost.Items[i]] = s.Price.GetValueOrDefault(row.Cost.Items[i]) + row.Cost.Counts[i];
+                    var cells = CellsOf(t.Pieces[0]); int exit = sim.World.Grid.CellOf(first.At);
+                    foreach (int c in cells) for (int side = 0; side < 4; side++) if (sim.World.Neighbour(c, side) is int m && m >= 0 && m != exit && !cells.Contains(m)) s.Touch.Add(m);
                     if (list.Any(o => Vec2.Dist(o.Mine, s.Mine) < 0.1f && Vec2.Dist(o.From, s.From) < 0.1f)) continue;
                     list.Add(s); if (list.Count >= most) return list;
                 }

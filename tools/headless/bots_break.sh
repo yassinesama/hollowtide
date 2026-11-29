@@ -39,4 +39,4 @@ rm -f "$copy/bin/Release/net8.0/Hollowtide.Headless.dll"
 "$lock" --no-grant --light bash "$root/unity/tools/build-step.sh" "$dotnet" build -c Release "$copy" -v q -nologo 2>&1 | grep -E ' error |Error\(s\)' || true
 dll="$copy/bin/Release/net8.0/Hollowtide.Headless.dll"
 [ -f "$dll" ] || { echo "no build of the copy"; exit 1; }
-"$lock" --no-grant --light "$dotnet" "$dll" bot-tests --only "$only" 2>&1 | grep -E '^(ok|FAIL|off) |bot tests:'
+"$lock" --no-grant --light "$dotnet" "$dll" bot-tests --only "$only" 2>&1 | grep -E '^(ok|FAIL|off|red) |bot tests:'

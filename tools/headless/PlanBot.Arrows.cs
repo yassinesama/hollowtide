@@ -138,7 +138,8 @@ namespace Hollowtide.Headless
             var joins = LineJoins(root.Item, ref refusal);
             if (joins.Count == 0) { arrowsWhy = refusal == "no place by safe ground" ? "no straight tile of a tower line to join" : refusal; return null; }
             var safe = SafeGrid();
-            var grounds = Enumerable.Range(0, St.Nodes.High).Where(i => St.Nodes.IsAlive(i) && St.Nodes.Items[i].Item == leaf.Item && mk.Works(St.Nodes.Items[i].Kind)).Select(i => St.Nodes.Items[i].Pos).Where(q => safe.Contains(((int)Math.Round(q.x), (int)Math.Round(q.y)))).ToList();
+            // FTT-504: where the extractor may stand to work the ground, as the chains ask it (MineHeads: on it before rules 156, beside it since)
+            var grounds = Enumerable.Range(0, St.Nodes.High).Where(i => St.Nodes.IsAlive(i) && St.Nodes.Items[i].Item == leaf.Item && mk.Works(St.Nodes.Items[i].Kind)).SelectMany(i => MineHeads(i, mk)).Where(q => safe.Contains(((int)Math.Round(q.x), (int)Math.Round(q.y)))).ToList();
             if (grounds.Count == 0) { arrowsWhy = $"no safe ground with {T.Items[leaf.Item]}"; return null; }
             // FTT-397 (rules 150, 154): the maker takes at one entry tile, its back, and passes on what it cannot take. Drawn running east: the ground's
             // belt runs InBelt tiles into the maker; the maker's out belt runs three tiles east with a belt filter on its middle tile (laid after the

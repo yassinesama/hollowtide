@@ -44,16 +44,16 @@ namespace Hollowtide.Headless
         /// the places to reach, a tower place is good when one of them is in its reach and sight and not nearer than its row's minRange; secondsLeft: to the night (no
         /// limit when negative); keep: what must stay in the pile.
         /// </summary>
-        public TowerLanePlan PlanTowerLane(int kind, int count, Vec2 from, Vec2 along, int item, float perMinute, IReadOnlyList<Vec2> points, float secondsLeft = -1, IReadOnlyDictionary<int, int>? keep = null, string owner = "lane")
+        public TowerLanePlan PlanTowerLane(int kind, int count, Vec2 from, Vec2 along, int item, float perMinute, IReadOnlyList<Vec2> points, float secondsLeft = -1, IReadOnlyDictionary<int, int>? keep = null, string owner = "lane", IReadOnlyCollection<int>? touch = null)
         {
-            string ask = $"{kind}|{count}|{from.x},{from.y}|{along.x},{along.y}|{item}|{perMinute}|{secondsLeft}|{owner}|" + string.Join(";", points.Select(p => $"{p.x},{p.y}")) + "|" + (keep == null ? "" : string.Join(";", keep.OrderBy(x => x.Key).Select(x => $"{x.Key}:{x.Value}")));
+            string ask = $"{kind}|{count}|{from.x},{from.y}|{along.x},{along.y}|{item}|{perMinute}|{secondsLeft}|{owner}|{(touch == null ? "" : string.Join(",", touch))}|" + string.Join(";", points.Select(p => $"{p.x},{p.y}")) + "|" + (keep == null ? "" : string.Join(";", keep.OrderBy(x => x.Key).Select(x => $"{x.Key}:{x.Value}")));
             if (laneKept is var (at, was, plan) && at == sim.TickCount && was == ask) return plan;
-            var made = MakeLane(kind, count, from, along, item, perMinute, points, secondsLeft, keep, owner);
+            var made = MakeLane(kind, count, from, along, item, perMinute, points, secondsLeft, keep, owner, touch);
             laneKept = (sim.TickCount, ask, made);
             return made;
         }
 
-        TowerLanePlan MakeLane(int kind, int count, Vec2 from, Vec2 along, int item, float perMinute, IReadOnlyList<Vec2> points, float secondsLeft, IReadOnlyDictionary<int, int>? keep, string owner)
+        TowerLanePlan MakeLane(int kind, int count, Vec2 from, Vec2 along, int item, float perMinute, IReadOnlyList<Vec2> points, float secondsLeft, IReadOnlyDictionary<int, int>? keep, string owner, IReadOnlyCollection<int>? touch)
         {
             var p = new TowerLanePlan { Gives = perMinute }; var k = T.Buildings[kind]; float use = UsesOf(k, item);
             if (use <= 0) { p.Why = "gives_too_little"; p.Has = 0; p.Needs = 1; return p; }   // it does not shoot this
@@ -73,7 +73,7 @@ namespace Hollowtide.Headless
             string why = "no_ground"; float has = 0, needs = 1; var scan = new LaneScan();
             for (int n = want; n >= 1; n--)
             {
-                var t = BestLane(kind, n, from, along, points, owner, scan, out bool ground);
+                var t = BestLane(kind, n, from, along, points, owner, scan, out bool ground, touch);
                 if (t == null) { if (ground) { why = "no_way"; has = 0; needs = n; } else if (n == want) { has = 0; needs = n; } continue; }
                 float time = LaneSeconds(t, k);
                 string? lack = null; float there = 0, takes = 0;
@@ -107,7 +107,7 @@ namespace Hollowtide.Headless
             public Dictionary<int, int>? Steps;
         }
         /// <summary>The lane of exactly n towers with the shortest belt, every place good; ground: some ground was found, only no way to it.</summary>
-        LayoutTry? BestLane(int kind, int n, Vec2 from, Vec2 along, IReadOnlyList<Vec2> points, string owner, LaneScan scan, out bool ground)
+        LayoutTry? BestLane(int kind, int n, Vec2 from, Vec2 along, IReadOnlyList<Vec2> points, string owner, LaneScan scan, out bool ground, IReadOnlyCollection<int>? touch = null)
         {
             ground = false;
             var w = sim.World; var grid = w.Grid; var k = T.Buildings[kind]; int size = (int)Math.Round(k.Size), rows = (n + 1) / 2, tiles = rows * size + 1;
@@ -191,6 +191,7 @@ namespace Hollowtide.Headless
                 for (int i = 1; i < tiles + OutletTiles; i++) avoid.Add(grid.CellOf(Put(new Vec2(i, 0))));
                 // the way goes on to the lane's second tile, so its last run goes straight into the lane and is one leg with it
                 for (int i = 0; i < 2; i++) avoid.Remove(grid.CellOf(Put(new Vec2(i, 0))));
+                if (touch != null) avoid.UnionWith(touch);   // FTT-504: never along the source mine's sides, only out of its way out
                 var way = BeltWay(from, Put(new Vec2(1, 0)), avoid, MaxLaneWay, owner, along, 2, known, 3); if (way == null || way.Count < 2) continue;
                 if (Vec2.Dist((way[^1] - way[^2]) * (1 / Vec2.Dist(way[^1], way[^2])), dir) > 0.1f) continue;
                 var corners = way.Take(way.Count - 1).ToList();

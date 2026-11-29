@@ -264,7 +264,7 @@ namespace Hollowtide.Headless
                 var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true, FireCannotGoOut = true });
                 var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "volley_tower", "ballista_mast" }, Scorer = (b, c) => c == "need:damage" ? 2 : c == "need:income" || c == "need:supply" ? 1 : 0 });
                 bot.Live = SenseRules.LiveRifts(sim, System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json"));
-                var campAt = OnTree(sim, new Vec2(24, -20));   // FTT-397: on the tree nearest (24,-20) (rules 146)
+                var campAt = CampBy(sim, new Vec2(24, -20));   // by the tree nearest (24,-20): on it (rules 146), beside it (rules 156)
                 if (!sim.Apply(new PlaceBuilding("lumber_camp", campAt, 0)).Ok) return $"the scene is wrong: no camp at ({campAt.x},{campAt.y})";
                 int camp = Standing(sim, "lumber_camp").OrderBy(x => Vec2.Dist(x.at, campAt)).First().id;
                 var way = sim.RouteBelt(camp, sim.State.Hearthfire.Id);

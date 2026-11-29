@@ -46,7 +46,7 @@ namespace Hollowtide.Headless
             {
                 // the mine's own price beside the lane's
                 var also = keep.ToDictionary(x => x.Key, x => x.Value + (int)Math.Ceiling(s.Price.GetValueOrDefault(x.Key)));
-                var plan = PlanTowerLane(kind, count, s.From, s.Along, item, s.Rate, points, SecondsToNight(), also, LaneOwner);
+                var plan = PlanTowerLane(kind, count, s.From, s.Along, item, s.Rate, points, SecondsToNight(), also, LaneOwner, s.Touch);
                 if (plan.Try == null || plan.Count == 0) { if (laneWhy == "") laneWhy = $"{plan.Why} ({plan.Has:0} of {plan.Needs:0})"; continue; }
                 if (best == null || plan.Count > best.Value.Item2.Count) best = (s, plan, plan.Count);
             }

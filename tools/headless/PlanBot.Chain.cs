@@ -475,8 +475,8 @@ namespace Hollowtide.Headless
             var n = St.Nodes.Items[node];
             bool Goes(Vec2 at) { var r = sim.Check(new PlaceBuilding(mk.Name, at, 0)); return r.Ok || r.Reason == Reasons.WalkToBuild || (r.Reason ?? "").StartsWith("not_enough"); }
             // a rock no wider than the extractor and a tile: on it (its belt starts off the rock); a wider one: beside it
-            if (n.Radius <= mk.Size / 2 + 1) { if (Goes(n.Pos)) yield return n.Pos; yield break; }
             int k = T.FindBuilding(mk.Name);
+            if (n.Radius <= mk.Size / 2 + 1 && !Beside(k)) { if (Goes(n.Pos)) yield return n.Pos; yield break; }   // FTT-504: from rules 156 never on it
             if (OnNode(k)) { foreach (var q in OnNodeSpots(k, n.Pos, 0)) if (Goes(q)) yield return q; yield break; }   // FTT-397: rules 146, a wide rock too: on it, not beside it
             float near = (float)Math.Ceiling(n.Radius + mk.Size / 2 + 0.5f);
             for (float d = near; d <= near + 1 && d <= mk.WorkRadius; d++)
@@ -628,8 +628,7 @@ namespace Hollowtide.Headless
                 {
                     var row = T.Buildings[k];
                     if (row.Retired || row.Role != BuildingRole.Extractor || Barred(row.Name) || !row.Works(St.Nodes.Items[i].Kind)) continue;
-                    var c = sim.Check(new PlaceBuilding(row.Name, p, 0));
-                    if (c.Ok || c.Reason == Reasons.WalkToBuild || (c.Reason ?? "").StartsWith("not_enough")) { n++; break; }
+                    if (MineHeads(i, row).Any()) { n++; break; }   // FTT-504: the spots the chain would take (beside the rock from rules 156)
                 }
             }
             return n;

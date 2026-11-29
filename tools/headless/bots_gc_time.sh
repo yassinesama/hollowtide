@@ -3,7 +3,8 @@
 # with ServerGarbageCollection). Runs the BUILT tool (make bots-build first), once each way, under one hold of the build lock.
 #   bash tools/headless/bots_gc_time.sh [part of the test names, as make bots-test ONLY=; empty for all]
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-dll="$root/tools/headless/bin/Release/net8.0/Hollowtide.Headless.dll"
+# BOTS_BIN: another built tool folder (a private copy of HEAD from bots_break.sh) when the shared folder holds other sessions' half done rules.
+dll="${BOTS_BIN:-$root/tools/headless/bin/Release/net8.0}/Hollowtide.Headless.dll"
 dotnet="${DOTNET:-/Users/yassineboujida/.dotnet/dotnet}"
 only="${1:-}"
 inner='

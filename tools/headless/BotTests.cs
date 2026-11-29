@@ -51,12 +51,38 @@ namespace Hollowtide.Headless
                 foreach (var b in Buildings)
                 {
                     if (set.Buildings[b.kind] is not JObject row || row["onNode"]?.Value<bool>() != true || row["nodeKinds"] is not JArray kinds || kinds.Count == 0) continue;
-                    string kind = (string)kinds[0]!; float h = (row["tiles"]?.Value<float>() ?? 2) / 2;
+                    string kind = (string)kinds[0]!; float h = (row["tiles"]?.Value<float>() ?? 2) / 2, work = row["workRadius"]?.Value<float>() ?? 0;
                     bool Under(Vec2 n) => Math.Abs(n.x - b.at.x) <= h && Math.Abs(n.y - b.at.y) <= h;
                     var mine = kinds.Select(k => (string)k!).ToHashSet();
-                    if ((mine.Contains("woods") && Trees.Any(Under)) || (mine.Contains("quarry") && Quarries.Any(Under)) || Ground.Any(g => mine.Contains(g.kind) && Under(g.at))) continue;
+                    var nodes = (mine.Contains("woods") ? Trees : Enumerable.Empty<Vec2>()).Concat(mine.Contains("quarry") ? Quarries : Enumerable.Empty<Vec2>()).Concat(Ground.Where(g => mine.Contains(g.kind)).Select(g => g.at)).ToList();
+                    // FTT-504: from rules 156 (a row with a workRadius) the gatherer stands BESIDE its nodes: the rules leave out a node under its
+                    // footprint (World.LeaveOutNodesBeneath), so it needs one within its work radius that is not under it; else one goes beside it
+                    int rules = Options?.Rules ?? 0;
+                    if (work > 0 && (rules == 0 || rules >= World.RulesBeside))
+                    {
+                        if (nodes.Any(n => !Under(n) && Vec2.Dist(n, b.at) <= work)) continue;
+                        var at = BesideFree(b.at, h);
+                        if (kind == "woods") Trees.Add(at); else if (kind == "quarry") Quarries.Add(at); else Ground.Add((kind, at));
+                        continue;
+                    }
+                    if (nodes.Any(Under)) continue;
                     if (kind == "woods") Trees.Add(b.at); else if (kind == "quarry") Quarries.Add(b.at); else Ground.Add((kind, b.at));
                 }
+            }
+
+            /// <summary>FTT-504: a spot just off a gatherer's side (its half size h) that no other prebuilt building or belt of the scene is near: north, east, south, west.</summary>
+            Vec2 BesideFree(Vec2 at, float h)
+            {
+                static float ToSegment(Vec2 p, Vec2 a, Vec2 c) { var d = c - a; float l = d.x * d.x + d.y * d.y; float t = l == 0 ? 0 : Math.Clamp(((p.x - a.x) * d.x + (p.y - a.y) * d.y) / l, 0, 1); return Vec2.Dist(p, a + d * t); }
+                foreach (var u in new[] { new Vec2(0, 1), new Vec2(1, 0), new Vec2(0, -1), new Vec2(-1, 0) })
+                {
+                    var q = at + u * (h + 1.5f);
+                    bool clear = Buildings.All(o => Vec2.Dist(o.at, at) < 0.1f || Vec2.Dist(o.at, q) > 3f)
+                        && Belts.All(l => l.Zip(l.Skip(1), (a, c) => ToSegment(q, a, c)).All(d => d > 1.6f))
+                        && Walls.All(w => ToSegment(q, w.a, w.b) > 1.6f);
+                    if (clear) return q;
+                }
+                return at + new Vec2(0, h + 1.5f);
             }
 
             /// <summary>A grove of trees, a square of side n with 2 m between trees, its corner at c.</summary>
@@ -156,12 +182,20 @@ namespace Hollowtide.Headless
             var row = set.Buildings[kind] as JObject; float tiles = row?["tiles"]?.Value<float>() ?? 1, depth = row?["depth"]?.Value<float>() ?? tiles;
             return new Vec2(beltEnd.x, beltEnd.y - 1 - depth);
         }
-        /// <summary>FTT-397: where a camp stands on the tree nearest this point (rules 146: a camp stands on its tree), for scenes on a real map.</summary>
-        static Vec2 OnTree(Sim sim, Vec2 near)
+        /// <summary>
+        /// Where a camp stands by the tree nearest this point, for scenes on a real map. FTT-397: on it (rules 146 to 155). FTT-504: from rules 156
+        /// beside it, the nearest spot the rules take (no tree under it, the tree in its work radius).
+        /// </summary>
+        static Vec2 CampBy(Sim sim, Vec2 near)
         {
             var st = sim.State; int k = sim.Content.Tables.FindBuilding("lumber_camp"); Vec2 best = near; float d = float.MaxValue;
             for (int s = 0; s < st.Nodes.High; s++)
                 if (st.Nodes.IsAlive(s) && st.NodeKindName(st.Nodes.Items[s].Kind) == "woods" && st.Nodes.Items[s].OccupiedBy == 0 && Vec2.Dist(st.Nodes.Items[s].Pos, near) < d) { d = Vec2.Dist(st.Nodes.Items[s].Pos, near); best = st.Nodes.Items[s].Pos; }
+            if (!sim.World.BesideNow(sim.Content.Tables.Buildings[k])) return sim.SnapBuilding(best, k, 0);
+            var tries = new List<Vec2>();
+            for (int dx = -5; dx <= 5; dx++) for (int dy = -5; dy <= 5; dy++) tries.Add(sim.SnapBuilding(best + new Vec2(dx, dy), k, 0));
+            foreach (var q in tries.Distinct().OrderBy(q => Vec2.DistSq(q, best)))
+                if (sim.World.CheckBuilding(k, q, out _) == null) return q;
             return sim.SnapBuilding(best, k, 0);
         }
         static List<(int id, Vec2 at)> New(Sim sim, string kind, Vec2 old) => Standing(sim, kind).Where(t => Vec2.Dist(t.at, old) > 0.5f).ToList();

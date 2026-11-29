@@ -260,8 +260,9 @@ namespace Hollowtide.Headless
             {
                 var scene = new Scene(); scene.Pile["wood"] = 200;
                 var entry = new Vec2(-10.5f, 6.5f); var junction = new Vec2(-10.5f, 9.5f);
-                scene.Ground.Add(("iron", new Vec2(-11, 16))); scene.Buildings.Add(("mine", new Vec2(-11, 16), 0));
-                scene.Ground.Add(("coal", new Vec2(-4, 10))); scene.Buildings.Add(("mine", new Vec2(-4, 10), 0));
+                // FTT-504: each rock beside its mine (rules 156), over 8 tiles from the other mine, so neither mine works both and the forge is not filled with one kind
+                scene.Ground.Add(("iron", new Vec2(-11, 19))); scene.Buildings.Add(("mine", new Vec2(-11, 16), 0));
+                scene.Ground.Add(("coal", new Vec2(-1, 10))); scene.Buildings.Add(("mine", new Vec2(-4, 10), 0));
                 scene.Buildings.Add(("belt_junction", junction, 0));
                 scene.Buildings.Add(("forge", RefinerUnder(set, "forge", entry), 0));
                 scene.Belts.Add(new List<Vec2> { new Vec2(-10.5f, 14.5f), junction });

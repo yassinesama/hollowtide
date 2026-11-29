@@ -121,7 +121,7 @@ namespace Hollowtide.Headless
                 for (int i = 0; i < cost.Items.Length; i++) t.Price[cost.Items[i]] = t.Price.GetValueOrDefault(cost.Items[i]) + cost.Counts[i] * times;
                 if (p.What == PieceWhat.Belt) t.BeltTiles += cells.Count;
             }
-            if (t.Ok && PlanTurnsLeg(t) is (LayoutPiece leg, LayoutPiece by)) t.Refused.Add((leg, $"{Backwards} once the {Words(by.Kind)} at ({by.At.x:0.#},{by.At.y:0.#}) stands beside its start"));
+            if (t.Ok && PlanTurnsLeg(t) is (LayoutPiece leg, LayoutPiece by)) t.Refused.Add((leg, $"{Backwards} once the {Words(by.Kind)} at ({by.At.x:0.#},{by.At.y:0.#}) stands beside it"));
             return t;
         }
         /// <summary>
@@ -129,23 +129,29 @@ namespace Hollowtide.Headless
         /// but the rules read the buildings beside a belt's two end tiles when it is laid (World.EndSays). The iron chain's coal belt began beside its own
         /// forge's side and was laid the other way round once the forge stood. A leg whose first tile touches one of the layout's makers (a refiner,
         /// which takes on its sides and gives only out of one) not yet standing, other than the one straight behind it, is refused. Only makers: a
-        /// tower beside a leg's first tile is how tower lines start and the rules keep those as drawn (the layout tests).
+        /// tower beside a leg's first tile is how tower lines start and the rules keep those as drawn (the layout tests). A gatherer (a mine, a camp)
+        /// not yet standing counts too, and beside a leg's last tile as well (FTT-504).
         /// </summary>
         (LayoutPiece leg, LayoutPiece by)? PlanTurnsLeg(LayoutTry t)
         {
             var grid = sim.World.Grid;
-            var planned = t.Pieces.Where(p => p.What == PieceWhat.Building && T.FindBuilding(p.Kind) is int k && k >= 0 && T.Buildings[k].Role == BuildingRole.Refiner && !StandsAt(p))
-                .Select(p => (p, cells: new HashSet<int>(CellsOf(p)))).ToList();
+            var planned = t.Pieces.Where(p => p.What == PieceWhat.Building && T.FindBuilding(p.Kind) is int k && k >= 0 && T.Buildings[k].Role is BuildingRole.Refiner or BuildingRole.Extractor && !StandsAt(p))
+                .Select(p => (p, cells: new HashSet<int>(CellsOf(p)), gives: T.Buildings[T.FindBuilding(p.Kind)].Role == BuildingRole.Extractor)).ToList();
             if (planned.Count == 0) return null;
             foreach (var leg in t.Pieces.Where(p => p.What == PieceWhat.Belt))
             {
                 float len = Vec2.Dist(leg.At, leg.To); if (len < 0.5f) continue;
                 var behind = leg.At - (leg.To - leg.At) * (1 / len);
-                int own = grid.CellOf(leg.At), line = grid.InMap(behind) ? grid.CellOf(behind) : -1;
+                int own = grid.CellOf(leg.At), line = grid.InMap(behind) ? grid.CellOf(behind) : -1, end = grid.CellOf(leg.To);
                 for (int s = 0; s < 4; s++)
                 {
-                    int n = sim.World.Neighbour(own, s); if (n < 0) continue;
-                    foreach (var (b, cells) in planned) if (cells.Contains(n) && !cells.Contains(line)) return (leg, b);
+                    int n = sim.World.Neighbour(own, s), m = sim.World.Neighbour(end, s);
+                    foreach (var (b, cells, gives) in planned)
+                    {
+                        if (n >= 0 && cells.Contains(n) && !cells.Contains(line)) return (leg, b);
+                        // FTT-504: a mine gives into a leg whose END touches it too, and the rules lay that leg from the mine (a catapult lane folded back under its mine beside its rock)
+                        if (gives && m >= 0 && cells.Contains(m)) return (leg, b);
+                    }
                 }
             }
             return null;

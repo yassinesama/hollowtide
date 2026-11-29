@@ -81,8 +81,13 @@ namespace Hollowtide.Headless
             return index == (entry ? at : span - 1 - at);
         }
 
-        /// <summary>FTT-397: from rules 146 a camp or mine of this kind stands on top of a node it works (World.OnNodeNow), not beside it.</summary>
-        bool OnNode(int kind) => kind >= 0 && sim.World.OnNodeNow(T.Buildings[kind]);
+        /// <summary>
+        /// FTT-397: from rules 146 a camp or mine of this kind stands on top of a node it works (World.OnNodeNow), not beside it. FTT-504: from
+        /// rules 156 (World.BesideNow) it stands beside again, never on one, so the spots are found the older way, beside, each asked of the rules.
+        /// </summary>
+        bool OnNode(int kind) => kind >= 0 && sim.World.OnNodeNow(T.Buildings[kind]) && !sim.World.BesideNow(T.Buildings[kind]);
+        /// <summary>FTT-504: from rules 156 this kind may not stand on any node it works (World.BesideNow): a small rock is worked from beside it too.</summary>
+        bool Beside(int kind) => kind >= 0 && sim.World.BesideNow(T.Buildings[kind]);
 
         /// <summary>
         /// FTT-397: the middles a kind turned so may stand at with this node under its footprint: centred on it first, then moved by a tile

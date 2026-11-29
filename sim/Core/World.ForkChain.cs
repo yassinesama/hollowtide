@@ -284,10 +284,10 @@ namespace Hollowtide.Core
         /// A junction's next way out in turn that can take this item (a belt with room or still moving, a fork with room, a building that
         /// wants it), or -1. Now: only a belt with room at its start this tick counts.
         /// </summary>
-        int OpenWay(ref Building m, int item, float spacing, bool now = false)
+        internal int OpenWay(ref Building m, int item, float spacing, bool now = false)
         {
             int w = OwnOpenWay(ref m, item, spacing, now);
-            return w >= 0 ? (!now && WayRoomTaken(ref m, w, item) ? -1 : w) : PassWay(ref m, item);   // rules 155: a refiner's room already on its way in   // rules 154: nothing takes it, a refiner at its exit lets it ride through
+            return w >= 0 ? (!now && WayRoomTaken(ref m, w, item) ? OtherWayWithRoom(ref m, w, item, spacing) : w) : PassWay(ref m, item);   // rules 155: a refiner's room already on its way in   // rules 154: nothing takes it, a refiner at its exit lets it ride through
         }
 
         int OwnOpenWay(ref Building m, int item, float spacing, bool now)

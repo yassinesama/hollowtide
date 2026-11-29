@@ -31,6 +31,24 @@ namespace Hollowtide.Core
         }
 
         /// <summary>
+        /// From rules 155 (Codex finding, FTT-466): the way OwnOpenWay chose is a refiner whose room for the item is taken (WayRoomTaken). A plain
+        /// junction offers the item to its other open ways in turn, never down a dead end while another way takes it; -1 when none can (the
+        /// feeder then loses its turn, PassOverFeeder). Gates, filters and switches choose their way by their own rule: -1 as before.
+        /// </summary>
+        int OtherWayWithRoom(ref Building m, int taken, int item, float spacing)
+        {
+            if (!PlainJunction(m)) return -1;
+            bool avoid = AvoidsDeadEnds(ref m, item);
+            for (int tries = 0; tries < m.OutWayCount; tries++)
+            {
+                int w = (m.OutRoundRobin + tries) % m.OutWayCount;
+                if (w == taken || (avoid && DeadEndFor(m.OutWays[w], item))) continue;
+                if (WayOpen(ref m, m.OutWays[w], item, spacing, false) && !WayRoomTaken(ref m, w, item)) return w;
+            }
+            return -1;
+        }
+
+        /// <summary>
         /// From rules 155: the item waiting at this feeder found no way, and the reason is a refiner of the junction: its room for the item is taken
         /// (WayRoomTaken) or it takes none now. The turn moves on to the next feeder, so the other input is asked (the refiner needs it).
         /// </summary>

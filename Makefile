@@ -96,6 +96,8 @@ unity-open:
 # Checks the numbers and flags in content/ (one line per failure). To be made a step of mac once it passes.
 content-check:
 	python3 -I content/audit.py
+	python3 -I content/tests/test_night5_advice.py
+	python3 -I content/tests/test_night_strength.py
 	@if [ -f docs/tools/architecture/guided-off.txt ]; then echo "guided games off: $$(head -1 docs/tools/architecture/guided-off.txt)"; else $(MAKE) --no-print-directory ui-newcomer-guided; fi   # 16 Nov: both guided games played to the end; off while guided-off.txt exists (FTT-506)
 
 # Map shots (20 Nov, his ask): the whole map large enough to zoom to a tile, plus labelled close-ups, into tmp/map-shots/<map>/ (throwaway, ignored).

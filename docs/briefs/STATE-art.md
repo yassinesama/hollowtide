@@ -239,3 +239,14 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 - In: rules 5da65d86 (TutMissionItem, the step's goal item), bridge 1ff36434, screens 936c8f00 (InlineWords NameBeside, StepCard bar row: icon, bar, "0 / 5 wood"; title is the mission alone), proof scene stepcard 7f9e8376, parts map c0226f33. ui-check StepGoalTests: 3 of 4 red with the change off, 4 green back.
 - Not in: the {wood} {stone} {hearthfire} marks in content/tutorial.json (shared with screens' FTT-473 titles) were still waiting on the content gate when he killed the tutorial. If it lands, it is one commit naming FTT-475 and FTT-473.
 - Lesson: commit the screen side before the bridge line that reads it. The content gate's live test key covers sim/ too, so fast rules commits keep restarting it.
+
+## Card FTT-467 sawmillcut-flaky (29 Nov): the sawmill proof scene decides the same every run (landed, in review)
+
+- Fix 6845d5cc, Parade.SawmillCut.cs only (the game unchanged). The two reds were the scene's: "the wheels turned" read the wheel's angle, which wraps at 360 (a red read 6.8), now the turn is added up frame by frame; "a stalled sawmill stands still" waited for 60 wood to run out (a red: still turning at 10 planks), now the wood storehouse is taken down at 10 planks and the scene waits until no plank came for 4 s. New check: "the input stopped and the sawmill ran dry".
+- Proof: shift-audit's 5 runs on a build holding 6845d5cc, queued before the 29 Nov restart; not seen yet.
+
+## FTT-409 junction-look redo (29 Nov, on the lead's ask after his play)
+
+- Script df1f4486, models fec835b4: small thin muted arrows round the lid's middle (rust in, teal out, no new palette colour: the palette picture is shared), small ochre plates on the overflow and the filter, dark passage (dark floor boards under the box, a soot ceiling and skirt clear of an item's top). Part names and joints unchanged. Pictures: docs/playtest/2026-11-29-junction-thin. Card in review.
+- FTT-475's word marks landed late in a98d2613 (with screens' FTT-473 titles).
+- After the restart: with-lock.sh hung on a mutex whose pid the Mac had given to another program; the lead cleared it, shift-audit fixes the script.

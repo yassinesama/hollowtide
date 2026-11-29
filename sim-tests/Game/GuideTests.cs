@@ -45,6 +45,20 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void The_guide_waits_for_the_day()
+        {
+            // 29 Nov: building advice belongs to the day, and a night tick allocates nothing (GameTests.A_night_tick_allocates_nothing).
+            var (sim, _) = Guide(World.RulesNow);
+            Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
+            var phases = new List<string>();
+            for (int t = 0; t < 20 * 30; t++)
+                foreach (var ev in sim.Tick().ToArray())
+                    if (ev.Type == (int)EventType.AdviceFired && sim.AdviceIdList[ev.Id].StartsWith("g_")) phases.Add(sim.State.Clock.Phase.ToString());
+            Assert.NotEmpty(phases);                                  // it does show, once the day is back
+            Assert.All(phases, p => Assert.Equal("Day", p));
+        }
+
+        [Fact]
         public void A_game_before_rules_163_shows_no_guide()
         {
             var (sim, fired) = Guide(World.RulesGuide - 1);

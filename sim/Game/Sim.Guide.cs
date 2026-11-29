@@ -16,7 +16,7 @@ namespace Hollowtide.Game
         /// <summary>Once a second from AdviceStep: shows the next guide row when the one before is done.</summary>
         void GuideStep()
         {
-            if (World.Rules < World.RulesGuide || Content.AdviceGuide.Count == 0) return;
+            if (World.Rules < World.RulesGuide || Content.AdviceGuide.Count == 0 || phase != Phase.Day) return;   // by day only: building advice, and a night tick allocates nothing (DeterminismTests)
             var rows = Content.AdviceGuide;
             for (int i = 0; i < rows.Count; i++)
             {

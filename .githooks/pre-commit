@@ -68,7 +68,10 @@ fi
 # gate waits 5 s (git holds its index lock meanwhile), then says "commit again", and the next try finds the stamp or the same run.
 # Run the area's make target first (make ui-check, sim-fast, bots-test) and the commit passes in one go. It never skips a test.
 # Override, only when the owner said so for this commit: HOLLOWTIDE_TESTS_OVERRIDE=1 git commit ... (HOLLOWTIDE_BOTS_OVERRIDE: bots only)
-if [ -z "${HOLLOWTIDE_TESTS_OVERRIDE:-}" ]; then
+# 29 Nov (his call, through the lead): this third gate is off. The commit keeps the fast checks (owner, drawing, health counts); the
+# full suites (rules, ui-check, live content, bots) plus the Unity build and the proof scenes run once per batch on HEAD, when the lead
+# calls it, and a red goes to the commit that touched the failing test's files. HOLLOWTIDE_TESTS_PER_COMMIT=1 turns it back on.
+if [ -z "${HOLLOWTIDE_TESTS_OVERRIDE:-}" ] && [ -n "${HOLLOWTIDE_TESTS_PER_COMMIT:-}" ]; then
   root=$(git rev-parse --show-toplevel)
   staged=$(git diff --cached --name-only)
   for area in bots ui sim live; do

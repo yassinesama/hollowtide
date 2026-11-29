@@ -233,3 +233,9 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 - His game refused all his content: the FTT-426 trial read maps/abbey-waves-design (the waves page's sheet, baked in the build) as a map. Now ContentSource.Refused is one call to the rules' new game loader, Catalog.LoadsLikeANewGame(content, mustStart) (53b177c6, the live rows file's own loader, never throws). It starts only maps Catalog.Offered(row) says the menu offers (the rules read it, "menu" not false); mustStart is the build's own menu maps, so a map his folder broke is refused, never dropped. Bridge dc8e221a, screen checks 8a47aeb6.
 - Tests: LiveRowsTests (a menu map naming a missing building is refused; red with the entry off, green back); ContentTrialTests (design file taken, missing building refused, unreadable menu map refused; red on the old trial, green now); 818 screen and 1720 rules tests green.
 - world will switch its menu test (UiGameBridge.Runs.cs:631) to Catalog.Offered. Reaches him with the final build.
+
+## Card FTT-475 tutorial-icons-progress (28 to 29 Nov): icon beside a game word, goal bar under the step text (landed, stopped on his call: tutorial killed)
+
+- In: rules 5da65d86 (TutMissionItem, the step's goal item), bridge 1ff36434, screens 936c8f00 (InlineWords NameBeside, StepCard bar row: icon, bar, "0 / 5 wood"; title is the mission alone), proof scene stepcard 7f9e8376, parts map c0226f33. ui-check StepGoalTests: 3 of 4 red with the change off, 4 green back.
+- Not in: the {wood} {stone} {hearthfire} marks in content/tutorial.json (shared with screens' FTT-473 titles) were still waiting on the content gate when he killed the tutorial. If it lands, it is one commit naming FTT-475 and FTT-473.
+- Lesson: commit the screen side before the bridge line that reads it. The content gate's live test key covers sim/ too, so fast rules commits keep restarting it.

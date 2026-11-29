@@ -579,6 +579,9 @@ rename-test:
 # The small files rule (FTT-415): the tests of big_files.py, and the commit gate red on a new big file then green once it is split.
 big-files-test:
 	@python3 -I docs/tools/architecture/big_files_test.py
+# The belt door rule (FTT-503, his "one door per good"): one entry side per input good, never the exit side. Plain python.
+belt-ports-test:
+	@python3 -I docs/tools/architecture/belt_ports_test.py
 big-files-proof:
 	@bash docs/tools/architecture/big_files_gate_proof.sh
 

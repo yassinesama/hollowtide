@@ -387,7 +387,10 @@ def belt_ports(kind, tid, row, spec, ctx):
     wide, straight across): a row that names its belt sides ("in", "out") has each port on a tile edge where a straight belt meets it.
     Its footprint is whole tiles ("tiles" across, "depth" along, so its edges lie on the grid), "in" names one side and "out" the side
     straight across, and "port" (which tile of the entry side, from 0) is a tile of that side; the rules quietly move a port past the
-    end, so the row would not say where it is. A row with "doorTiles" places its doors itself."""
+    end, so the row would not say where it is. A row with "doorTiles" places its doors itself.
+    29 Nov, FTT-503 (his answer to FTT-500, "one door per good": a refiner always blocked its input, and with one door a full belt of
+    one good starves the other): a maker may name up to one entry side per input good its recipes take (the forge: ore and coal, two),
+    never its exit side; the exit lies straight across from one of its entries."""
     if "in" not in row and "out" not in row:
         if row.get("kind") == "refiner":   # shift-audit's question: a refiner that names no sides would take a belt anywhere
             return False, 'a refiner names no belt sides: give it "in" and "out" (one entry, the exit straight across)'
@@ -403,14 +406,18 @@ def belt_ports(kind, tid, row, spec, ctx):
     if unknown:
         wrong.append("unknown side " + ", ".join(map(str, unknown)))
     elif "doorTiles" not in row:
-        if len(ins) != 1:
-            wrong.append(f'"in" names {len(ins)} sides, one entry side is the rule')
-        elif outs and outs != [OPPOSITE[ins[0]]]:
-            wrong.append(f'"out" {"/".join(outs)} is not straight across from its entry ({OPPOSITE[ins[0]]})')
+        goods = len({g for r in row.get("recipes") or [] for g in (r.get("in") or {})}) or 1
+        if not 1 <= len(ins) <= goods or len(set(ins)) != len(ins):
+            wrong.append(f'"in" names {len(ins)} sides, one entry side per input good is the rule ({goods} goods)')
+        elif set(outs) & set(ins):
+            wrong.append(f'"out" {"/".join(outs)} is also an entry side')
+        elif outs and (len(outs) != 1 or outs[0] not in {OPPOSITE[s] for s in ins}):
+            wrong.append(f'"out" {"/".join(outs)} is not straight across from an entry ({"/".join(OPPOSITE[s] for s in ins)})')
         port = row.get("port")
-        span = tiles if ins and ins[0] in ("north", "south") else depth
-        if port is not None and (not isinstance(port, int) or not 0 <= port < span):
-            wrong.append(f'"port" {port} is not a tile of its {ins[0] if ins else "entry"} side (0 to {int(span) - 1})')
+        for side in ins:
+            span = tiles if side in ("north", "south") else depth
+            if port is not None and (not isinstance(port, int) or not 0 <= port < span):
+                wrong.append(f'"port" {port} is not a tile of its {side} side (0 to {int(span) - 1})')
     if wrong:
         return False, "belt ports off the grid: " + "; ".join(wrong)
     where = f'entry {"/".join(ins)}' + (f', exit {"/".join(outs)} straight across' if outs else "")

@@ -17,19 +17,32 @@ namespace Hollowtide.Core
         /// <summary>From rules 156: this gatherer stands beside its nodes and works them within its workRadius.</summary>
         public bool BesideNow(BuildingKind k) => OnNodeNow(k) && Rules >= RulesBeside && k.WorkRadius > 0;
 
+        /// <summary>The tiles a footprint at pos (half size foot) covers, a hair inside its edges.</summary>
+        void FootCells(Vec2 pos, Vec2 foot, out int fx0, out int fy0, out int fx1, out int fy1)
+        {
+            float e = Grid.CellSize * 0.01f;
+            fx0 = Grid.CellX(pos.x - foot.x + e); fx1 = Grid.CellX(pos.x + foot.x - e); fy0 = Grid.CellY(pos.y - foot.y + e); fy1 = Grid.CellY(pos.y + foot.y - e);
+        }
+
+        /// <summary>The node holds a tile (NodeHolds) inside the box of tiles fx0..fx1, fy0..fy1.</summary>
+        bool NodeHoldsIn(in Node n, int fx0, int fy0, int fx1, int fy1)
+        {
+            NodeBox(n.Pos, n.Radius, out int nx0, out int ny0, out int nx1, out int ny1);
+            for (int y = Math.Max(ny0, fy0); y <= Math.Min(ny1, fy1); y++)
+                for (int x = Math.Max(nx0, fx0); x <= Math.Min(nx1, fx1); x++)
+                    if (NodeHolds(n.Pos, n.Radius, y * Grid.Width + x)) return true;
+            return false;
+        }
+
         /// <summary>From rules 156: a node of a kind this gatherer works holds a tile of its footprint at pos (half size foot): it may not stand there.</summary>
         bool StandsOnNode(BuildingKind k, Vec2 pos, Vec2 foot)
         {
-            float e = Grid.CellSize * 0.01f;
-            int fx0 = Grid.CellX(pos.x - foot.x + e), fx1 = Grid.CellX(pos.x + foot.x - e), fy0 = Grid.CellY(pos.y - foot.y + e), fy1 = Grid.CellY(pos.y + foot.y - e);
+            FootCells(pos, foot, out int fx0, out int fy0, out int fx1, out int fy1);
             foreach (int s in LiveNodes())
             {
                 ref readonly Node n = ref Nodes.items[s];
                 if (n.Kind < 0 || !k.Works(n.Kind)) continue;
-                NodeBox(n.Pos, n.Radius, out int nx0, out int ny0, out int nx1, out int ny1);
-                for (int y = Math.Max(ny0, fy0); y <= Math.Min(ny1, fy1); y++)
-                    for (int x = Math.Max(nx0, fx0); x <= Math.Min(nx1, fx1); x++)
-                        if (NodeHolds(n.Pos, n.Radius, y * Grid.Width + x)) return true;
+                if (NodeHoldsIn(n, fx0, fy0, fx1, fy1)) return true;
             }
             return false;
         }
@@ -42,19 +55,13 @@ namespace Hollowtide.Core
         {
             if (!BesideNow(k)) return 0;
             var foot = new Vec2(k.Size * 0.5f, (k.Depth > 0 ? k.Depth : k.Size) * 0.5f);
-            float e = Grid.CellSize * 0.01f;
-            int fx0 = Grid.CellX(pos.x - foot.x + e), fx1 = Grid.CellX(pos.x + foot.x - e), fy0 = Grid.CellY(pos.y - foot.y + e), fy1 = Grid.CellY(pos.y + foot.y - e);
+            FootCells(pos, foot, out int fx0, out int fy0, out int fx1, out int fy1);
             int gone = 0;
             foreach (int s in LiveNodes())
             {
                 ref readonly Node n = ref Nodes.items[s];
                 if (n.Kind < 0 || !k.Works(n.Kind)) continue;
-                NodeBox(n.Pos, n.Radius, out int nx0, out int ny0, out int nx1, out int ny1);
-                bool hit = false;
-                for (int y = Math.Max(ny0, fy0); y <= Math.Min(ny1, fy1) && !hit; y++)
-                    for (int x = Math.Max(nx0, fx0); x <= Math.Min(nx1, fx1) && !hit; x++)
-                        hit = NodeHolds(n.Pos, n.Radius, y * Grid.Width + x);
-                if (!hit) continue;
+                if (!NodeHoldsIn(n, fx0, fy0, fx1, fy1)) continue;
                 clearedNodes.Add((n.Id, n.Item, n.Pos));
                 Nodes.slots.Free(s);
                 gone++;

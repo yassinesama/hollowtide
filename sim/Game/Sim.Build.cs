@@ -52,12 +52,7 @@ namespace Hollowtide.Game
             if (buildRadius <= 0 || ignoreBuildRange) return true;
             float r = HeroBuildRadius;
             if (Vec2.DistSq(BuildCentre, p) <= r * r) return true;
-            if (Content.OutpostKind < 0) return false;
-            float r2 = Content.OutpostReveal * Content.OutpostReveal;
-            var b = World.Buildings;
-            for (int s = 0; s < b.High; s++)
-                if (b.IsAlive(s) && !b.items[s].Wrecked && !b.items[s].Rising && b.items[s].Kind == Content.OutpostKind && Vec2.DistSq(b.items[s].Pos, p) <= r2) return true;
-            return false;
+            return OutpostWithin(p, Content.OutpostReveal);
         }
 
         /// <summary>

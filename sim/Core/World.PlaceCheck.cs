@@ -105,12 +105,7 @@ namespace Hollowtide.Core
                 if (nodeSlot >= 0 && n.Kind == Nodes.items[nodeSlot].Kind) continue;
                 if (Blocks(n.Kind) && n.Remaining < 1f) continue; // a bare tree is free ground; it waits while something stands on it
                 // A tree, rock or ore holds the tiles under it (NodeHolds) and no other: the tile beside them is free.
-                NodeBox(n.Pos, n.Radius, out int nx0, out int ny0, out int nx1, out int ny1);
-                bool hit = false;
-                for (int y = Math.Max(ny0, fy0); y <= Math.Min(ny1, fy1) && !hit; y++)
-                    for (int x = Math.Max(nx0, fx0); x <= Math.Min(nx1, fx1) && !hit; x++)
-                        hit = NodeHolds(n.Pos, n.Radius, y * Grid.Width + x);
-                if (hit) { BlockedAt = n.Pos; return true; }
+                if (NodeHoldsIn(n, fx0, fy0, fx1, fy1)) { BlockedAt = n.Pos; return true; }
             }
             return false;
         }

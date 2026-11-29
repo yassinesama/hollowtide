@@ -84,11 +84,14 @@ namespace Hollowtide.Game
             events.Add((int)EventType.RiftChosen, activeRift, 0, day, 0, activeRift >= 0 ? rifts[activeRift].Pos : Map.Hearthfire);
         }
 
-        internal bool OutpostSees(Vec2 p)
+        internal bool OutpostSees(Vec2 p) => OutpostWithin(p, Content.OutpostSeesRiftWithin);
+
+        /// <summary>A standing, finished outpost within r of p.</summary>
+        internal bool OutpostWithin(Vec2 p, float r)
         {
             if (Content.OutpostKind < 0) return false;
             var b = World.Buildings;
-            float r2 = Content.OutpostSeesRiftWithin * Content.OutpostSeesRiftWithin;
+            float r2 = r * r;
             for (int s = 0; s < b.High; s++)
                 if (b.IsAlive(s) && !b.items[s].Wrecked && !b.items[s].Rising && b.items[s].Kind == Content.OutpostKind && Vec2.DistSq(b.items[s].Pos, p) <= r2) return true;
             return false;

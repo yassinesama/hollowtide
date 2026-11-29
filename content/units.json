@@ -1,12 +1,12 @@
 {
   "warrior": {
     "displayName": "Warrior", "plural": "warriors", "vs": {"swarm": 1, "sapper": 1},
-    "ring": 0, "hp": 120, "speed": 6, "size": 0.9, "range": 1.5, "damage": 40, "damageKind": "physical",
+    "ring": 0, "hp": 120, "speed": 6, "size": 0.9, "range": 1.5, "damage": 30, "damageKind": "physical",
     "attacksPerSecond": 1.0, "hitsAir": false, "projectile": null, "blocks": true
   },
   "archer": {"projectileSpeed": 24, 
     "displayName": "Archer", "plural": "archers", "vs": {"flyer": 1.5, "swarm": 1, "sapper": 1},
-    "ring": 0, "hp": 80, "speed": 6, "size": 0.8, "range": 8, "damage": 40, "damageKind": "pierce",
+    "ring": 0, "hp": 80, "speed": 6, "size": 0.8, "range": 8, "damage": 25, "damageKind": "pierce",
     "attacksPerSecond": 0.8, "hitsAir": true, "projectile": "arrow", "blocks": false
   },
   "knight": {

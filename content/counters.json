@@ -119,19 +119,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 1.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 40.0
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -177,19 +164,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 1.9,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 32.0
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -217,6 +191,19 @@
      "ammoPerKill": 0.5,
      "ammoPerKillInSwarm": 0.08,
      "fireLevel": 3
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2,
+     "secondsToKillOne": 2.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 30.0
     },
     {
      "id": "ballista_mast+stun_arrow",
@@ -262,6 +249,19 @@
       "note": null
      },
      "measuredLine": "measured: 10 of 10 in 23.6 s, 4 shots"
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 3,
+     "secondsToKillOne": 3.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 20.0
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -486,13 +486,13 @@
     "kind": "unit",
     "works": true,
     "ring": 0,
-    "damagePerHit": 60.0,
+    "damagePerHit": 37.5,
     "multiplier": 1.5,
-    "hitsToKill": 1,
-    "secondsToKillOne": 0.8,
+    "hitsToKill": 2,
+    "secondsToKillOne": 1.3,
     "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 72.0,
-    "reason": "Archer: 60 a hit against 40 hp, 1 hit, 0.8 s each"
+    "crowdKillsPerMinute": 45.0,
+    "reason": "Archer: 37.5 a hit against 40 hp, 2 hits, 1.3 s each"
    },
    "bestHero": {
     "id": "hero:bow",
@@ -602,19 +602,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 60.0,
-     "multiplier": 1.5,
-     "hitsToKill": 1,
-     "secondsToKillOne": 0.8,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 72.0
-    },
-    {
      "id": "tesla_tower+copper",
      "label": "Lightning tower with copper",
      "kind": "tower",
@@ -706,6 +693,19 @@
      "ammoPerKill": 0.5,
      "ammoPerKillInSwarm": 0.08,
      "fireLevel": 3
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 37.5,
+     "multiplier": 1.5,
+     "hitsToKill": 2,
+     "secondsToKillOne": 1.3,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 45.0
     },
     {
      "id": "arrow_tower+stun_arrow",
@@ -1005,32 +1005,6 @@
      "crowdKillsPerMinute": 36.5
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 8,
-     "secondsToKillOne": 7.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 8.0
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 8,
-     "secondsToKillOne": 9.4,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 6.4
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -1042,6 +1016,32 @@
      "secondsToKillOne": 9.4,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 6.4
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 10,
+     "secondsToKillOne": 10.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 6.0
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 12,
+     "secondsToKillOne": 15.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 4.0
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -1444,32 +1444,6 @@
      "crowdKillsPerMinute": 9.1
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 30,
-     "secondsToKillOne": 30.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 2.0
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 30,
-     "secondsToKillOne": 37.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 1.6
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -1481,6 +1455,32 @@
      "secondsToKillOne": 37.5,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 1.6
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 40,
+     "secondsToKillOne": 40.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 1.5
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 48,
+     "secondsToKillOne": 60.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 1.0
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -1731,18 +1731,18 @@
     "reason": "Ballista mast with iron arrow: 570 a hit against 10500 hp, 19 hits, 55.3 s each, 19 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:warrior",
-    "label": "Warrior",
+    "id": "unit:knight",
+    "label": "Knight",
     "kind": "unit",
     "works": true,
-    "ring": 0,
+    "ring": 2,
     "damagePerHit": 40.0,
     "multiplier": 1.0,
     "hitsToKill": 263,
     "secondsToKillOne": 262.5,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 0.2,
-    "reason": "Warrior: 40 a hit against 10500 hp, 263 hits, 262.5 s each"
+    "reason": "Knight: 40 a hit against 10500 hp, 263 hits, 262.5 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -1838,19 +1838,6 @@
      "crowdKillsPerMinute": 1.0
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 263,
-     "secondsToKillOne": 262.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.2
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -1896,19 +1883,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 263,
-     "secondsToKillOne": 328.1,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.2
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -1920,6 +1894,32 @@
      "secondsToKillOne": 328.1,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.2
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 350,
+     "secondsToKillOne": 350.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.2
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 420,
+     "secondsToKillOne": 525.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.1
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -2171,18 +2171,18 @@
     "reason": "Ballista mast with iron arrow: 570 a hit against 2400 hp, 5 hits, 12.6 s each, 5 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:warrior",
-    "label": "Warrior",
+    "id": "unit:knight",
+    "label": "Knight",
     "kind": "unit",
     "works": true,
-    "ring": 0,
+    "ring": 2,
     "damagePerHit": 40.0,
     "multiplier": 1.0,
     "hitsToKill": 60,
     "secondsToKillOne": 60.0,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 1.0,
-    "reason": "Warrior: 40 a hit against 2400 hp, 60 hits, 60 s each"
+    "reason": "Knight: 40 a hit against 2400 hp, 60 hits, 60 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -2282,19 +2282,6 @@
      "crowdKillsPerMinute": 4.6
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 60,
-     "secondsToKillOne": 60.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 1.0
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -2323,19 +2310,6 @@
      "ammoPerKillInSwarm": 11.5,
      "fireLevel": 1,
      "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 60,
-     "secondsToKillOne": 75.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.8
     },
     {
      "id": "hero:bow",
@@ -2378,6 +2352,19 @@
       "note": null
      },
      "measuredLine": "measured: killed it in 75.6 s, 75 shots"
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 80,
+     "secondsToKillOne": 80.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.8
     },
     {
      "id": "arrow_tower+iron_arrow",
@@ -2436,6 +2423,19 @@
       "note": null
      },
      "measuredLine": "measured: killed it in 100.3 s, 100 shots"
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 96,
+     "secondsToKillOne": 120.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.5
     },
     {
      "id": "arrow_tower+fire_arrow",
@@ -2736,14 +2736,14 @@
     "kind": "unit",
     "works": true,
     "ring": 0,
-    "damagePerHit": 40.0,
+    "damagePerHit": 30.0,
     "multiplier": 1.0,
-    "hitsToKill": 263,
-    "secondsToKillOne": 262.5,
+    "hitsToKill": 350,
+    "secondsToKillOne": 350.0,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 0.2,
     "unmeasured": "ask sim: its charge does 960 to what stands in front",
-    "reason": "Warrior: 40 a hit against 10500 hp, 263 hits, 262.5 s each"
+    "reason": "Warrior: 30 a hit against 10500 hp, 350 hits, 350 s each"
    },
    "bestHero": {
     "id": "hero:bow",
@@ -2852,20 +2852,6 @@
      "measuredLine": "measured: did not kill it in 120 s, the defender fell"
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 263,
-     "secondsToKillOne": 262.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.2,
-     "unmeasured": "ask sim: its charge does 960 to what stands in front"
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -2924,19 +2910,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 263,
-     "secondsToKillOne": 328.1,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.2
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -2948,6 +2921,33 @@
      "secondsToKillOne": 328.1,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.2
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 350,
+     "secondsToKillOne": 350.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.2,
+     "unmeasured": "ask sim: its charge does 960 to what stands in front"
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 420,
+     "secondsToKillOne": 525.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.1
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -3206,14 +3206,14 @@
     "kind": "unit",
     "works": true,
     "ring": 0,
-    "damagePerHit": 40.0,
+    "damagePerHit": 30.0,
     "multiplier": 1.0,
-    "hitsToKill": 263,
-    "secondsToKillOne": 262.5,
+    "hitsToKill": 350,
+    "secondsToKillOne": 350.0,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 0.2,
     "unmeasured": "ask sim: its breath reaches 8 m, further than this one stands",
-    "reason": "Warrior: 40 a hit against 10500 hp, 263 hits, 262.5 s each"
+    "reason": "Warrior: 30 a hit against 10500 hp, 350 hits, 350 s each"
    },
    "bestHero": {
     "id": "hero:bow",
@@ -3322,20 +3322,6 @@
      "measuredLine": "measured: did not kill it in 120 s, the defender fell"
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 263,
-     "secondsToKillOne": 262.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.2,
-     "unmeasured": "ask sim: its breath reaches 8 m, further than this one stands"
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -3394,19 +3380,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 263,
-     "secondsToKillOne": 328.1,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.2
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -3418,6 +3391,33 @@
      "secondsToKillOne": 328.1,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.2
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 350,
+     "secondsToKillOne": 350.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.2,
+     "unmeasured": "ask sim: its breath reaches 8 m, further than this one stands"
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 420,
+     "secondsToKillOne": 525.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.1
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -3704,14 +3704,14 @@
     "kind": "unit",
     "works": true,
     "ring": 0,
-    "damagePerHit": 40.0,
+    "damagePerHit": 30.0,
     "multiplier": 1.0,
-    "hitsToKill": 25,
-    "secondsToKillOne": 25.0,
+    "hitsToKill": 34,
+    "secondsToKillOne": 33.3,
     "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 2.4,
+    "crowdKillsPerMinute": 1.8,
     "unmeasured": "ask sim: its breath reaches 6 m, further than this one stands",
-    "reason": "Warrior: 40 a hit against 1000 hp, 25 hits, 25 s each"
+    "reason": "Warrior: 30 a hit against 1000 hp, 34 hits, 33.3 s each"
    },
    "bestHero": {
     "id": "hero:bow",
@@ -3820,20 +3820,6 @@
      "measuredLine": "measured: did not kill it in 120 s"
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 25,
-     "secondsToKillOne": 25.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 2.4,
-     "unmeasured": "ask sim: its breath reaches 6 m, further than this one stands"
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -3892,19 +3878,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 25,
-     "secondsToKillOne": 31.2,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 1.9
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -3916,6 +3889,33 @@
      "secondsToKillOne": 31.2,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 1.9
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 34,
+     "secondsToKillOne": 33.3,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 1.8,
+     "unmeasured": "ask sim: its breath reaches 6 m, further than this one stands"
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 40,
+     "secondsToKillOne": 50.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 1.2
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -4567,18 +4567,18 @@
     "reason": "Ballista mast with iron arrow: 570 a hit against 30000 hp, 53 hits, 158.1 s each, 53 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:warrior",
-    "label": "Warrior",
+    "id": "unit:knight",
+    "label": "Knight",
     "kind": "unit",
     "works": true,
-    "ring": 0,
+    "ring": 2,
     "damagePerHit": 40.0,
     "multiplier": 1.0,
     "hitsToKill": 750,
     "secondsToKillOne": 750.0,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 0.1,
-    "reason": "Warrior: 40 a hit against 30000 hp, 750 hits, 750 s each"
+    "reason": "Knight: 40 a hit against 30000 hp, 750 hits, 750 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -4674,19 +4674,6 @@
      "crowdKillsPerMinute": 0.4
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 750,
-     "secondsToKillOne": 750.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.1
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -4732,19 +4719,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 750,
-     "secondsToKillOne": 937.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.1
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -4756,6 +4730,32 @@
      "secondsToKillOne": 937.5,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 0.1
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 1000,
+     "secondsToKillOne": 1000.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.1
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 1200,
+     "secondsToKillOne": 1500.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.0
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -5011,13 +5011,13 @@
     "kind": "unit",
     "works": true,
     "ring": 0,
-    "damagePerHit": 60.0,
+    "damagePerHit": 37.5,
     "multiplier": 1.5,
-    "hitsToKill": 2,
-    "secondsToKillOne": 1.9,
+    "hitsToKill": 3,
+    "secondsToKillOne": 3.0,
     "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 32.0,
-    "reason": "Archer: 60 a hit against 90 hp, 2 hits, 1.9 s each"
+    "crowdKillsPerMinute": 20.0,
+    "reason": "Archer: 37.5 a hit against 90 hp, 3 hits, 3 s each"
    },
    "bestHero": {
     "id": "hero:bow",
@@ -5127,19 +5127,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 60.0,
-     "multiplier": 1.5,
-     "hitsToKill": 2,
-     "secondsToKillOne": 1.9,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 32.0
-    },
-    {
      "id": "tesla_tower+copper",
      "label": "Lightning tower with copper",
      "kind": "tower",
@@ -5231,6 +5218,19 @@
      "ammoPerKill": 1.0,
      "ammoPerKillInSwarm": 0.17,
      "fireLevel": 3
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 37.5,
+     "multiplier": 1.5,
+     "hitsToKill": 3,
+     "secondsToKillOne": 3.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 20.0
     },
     {
      "id": "arrow_tower+stun_arrow",
@@ -5383,13 +5383,13 @@
     "kind": "unit",
     "works": true,
     "ring": 0,
-    "damagePerHit": 60.0,
+    "damagePerHit": 37.5,
     "multiplier": 1.5,
-    "hitsToKill": 3,
-    "secondsToKillOne": 3.8,
+    "hitsToKill": 5,
+    "secondsToKillOne": 6.0,
     "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 16.0,
-    "reason": "Archer: 60 a hit against 180 hp, 3 hits, 3.8 s each"
+    "crowdKillsPerMinute": 10.0,
+    "reason": "Archer: 37.5 a hit against 180 hp, 5 hits, 6 s each"
    },
    "bestHero": {
     "id": "hero:bow",
@@ -5499,19 +5499,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 60.0,
-     "multiplier": 1.5,
-     "hitsToKill": 3,
-     "secondsToKillOne": 3.8,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 16.0
-    },
-    {
      "id": "tesla_tower+copper",
      "label": "Lightning tower with copper",
      "kind": "tower",
@@ -5603,6 +5590,19 @@
      "ammoPerKill": 1.5,
      "ammoPerKillInSwarm": 0.25,
      "fireLevel": 3
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 37.5,
+     "multiplier": 1.5,
+     "hitsToKill": 5,
+     "secondsToKillOne": 6.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 10.0
     },
     {
      "id": "arrow_tower+stun_arrow",
@@ -5750,18 +5750,18 @@
     "reason": "Ballista mast with iron arrow: 228 a hit against 120 hp, 1 hit, 1.6 s each, 1 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:warrior",
-    "label": "Warrior",
+    "id": "unit:knight",
+    "label": "Knight",
     "kind": "unit",
     "works": true,
-    "ring": 0,
+    "ring": 2,
     "damagePerHit": 40.0,
     "multiplier": 1.0,
     "hitsToKill": 3,
     "secondsToKillOne": 3.0,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 20.0,
-    "reason": "Warrior: 40 a hit against 120 hp, 3 hits, 3 s each"
+    "reason": "Knight: 40 a hit against 120 hp, 3 hits, 3 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -5841,19 +5841,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 3,
-     "secondsToKillOne": 3.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 20.0
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -5899,19 +5886,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 3,
-     "secondsToKillOne": 3.8,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 16.0
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -5941,6 +5915,19 @@
      "fireLevel": 3
     },
     {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 4,
+     "secondsToKillOne": 4.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 15.0
+    },
+    {
      "id": "ballista_mast+stun_arrow",
      "label": "Ballista mast with stun arrow",
      "kind": "tower",
@@ -5955,6 +5942,19 @@
      "ammoPerKill": 2.0,
      "ammoPerKillInSwarm": 2.0,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 5,
+     "secondsToKillOne": 6.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 10.0
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -6190,18 +6190,18 @@
     "reason": "Ballista mast with iron arrow: 228 a hit against 280 hp, 2 hits, 3.7 s each, 2 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:warrior",
-    "label": "Warrior",
+    "id": "unit:knight",
+    "label": "Knight",
     "kind": "unit",
     "works": true,
-    "ring": 0,
+    "ring": 2,
     "damagePerHit": 40.0,
     "multiplier": 1.0,
     "hitsToKill": 7,
     "secondsToKillOne": 7.0,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 8.6,
-    "reason": "Warrior: 40 a hit against 280 hp, 7 hits, 7 s each"
+    "reason": "Knight: 40 a hit against 280 hp, 7 hits, 7 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -6281,19 +6281,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 7,
-     "secondsToKillOne": 7.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 8.6
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -6321,19 +6308,6 @@
      "ammoPerKill": 4.0,
      "ammoPerKillInSwarm": 2.0,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 7,
-     "secondsToKillOne": 8.8,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 6.9
     },
     {
      "id": "hero:bow",
@@ -6381,6 +6355,19 @@
      "fireLevel": 3
     },
     {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 10,
+     "secondsToKillOne": 9.3,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 6.4
+    },
+    {
      "id": "ballista_mast+stun_arrow",
      "label": "Ballista mast with stun arrow",
      "kind": "tower",
@@ -6395,6 +6382,19 @@
      "ammoPerKill": 4.0,
      "ammoPerKillInSwarm": 4.0,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 12,
+     "secondsToKillOne": 14.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 4.3
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -6629,18 +6629,18 @@
     "reason": "Arrow tower with iron arrow: 48 a hit against 70 hp, 2 hits, 1 s each, 0.67 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:warrior",
-    "label": "Warrior",
+    "id": "unit:knight",
+    "label": "Knight",
     "kind": "unit",
     "works": true,
-    "ring": 0,
+    "ring": 2,
     "damagePerHit": 40.0,
     "multiplier": 1.0,
     "hitsToKill": 2,
     "secondsToKillOne": 1.8,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 34.3,
-    "reason": "Warrior: 40 a hit against 70 hp, 2 hits, 1.8 s each"
+    "reason": "Knight: 40 a hit against 70 hp, 2 hits, 1.8 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -6702,19 +6702,6 @@
      "ammoPerKill": 1.0,
      "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 1.8,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 34.3
     },
     {
      "id": "unit:knight",
@@ -6791,19 +6778,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 2.2,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 27.4
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -6831,6 +6805,19 @@
      "ammoPerKill": 1.0,
      "ammoPerKillInSwarm": 0.33,
      "fireLevel": 3
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 3,
+     "secondsToKillOne": 2.3,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 25.7
     },
     {
      "id": "arrow_tower+stun_arrow",
@@ -6863,6 +6850,19 @@
      "ammoPerKill": 1.0,
      "ammoPerKillInSwarm": 0.17,
      "fireLevel": 3
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 3,
+     "secondsToKillOne": 3.5,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 17.1
     },
     {
      "id": "ballista_mast+stone_arrow",
@@ -7087,14 +7087,14 @@
     "kind": "unit",
     "works": true,
     "ring": 0,
-    "damagePerHit": 40.0,
+    "damagePerHit": 30.0,
     "multiplier": 1.0,
-    "hitsToKill": 45,
-    "secondsToKillOne": 45.0,
+    "hitsToKill": 60,
+    "secondsToKillOne": 60.0,
     "hurtsAtOnce": 1,
-    "crowdKillsPerMinute": 1.3,
+    "crowdKillsPerMinute": 1.0,
     "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5",
-    "reason": "Warrior: 40 a hit against 1800 hp, 45 hits, 45 s each"
+    "reason": "Warrior: 30 a hit against 1800 hp, 60 hits, 60 s each"
    },
    "bestHero": null,
    "useless": [],
@@ -7226,20 +7226,6 @@
      "fireLevel": 3
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 45,
-     "secondsToKillOne": 45.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 1.3,
-     "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5"
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -7264,32 +7250,6 @@
       "note": null
      },
      "measuredLine": "measured: 0 of 10 in 120 s, 14 shots, the defender fell"
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 45,
-     "secondsToKillOne": 56.2,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 1.1,
-     "measured": {
-      "count": 10,
-      "killed": 0,
-      "allDead": false,
-      "seconds": 120.0,
-      "shots": 20,
-      "hits": 20,
-      "ammoUsed": 0.0,
-      "reachedCore": 0,
-      "defenderFell": true,
-      "note": null
-     },
-     "measuredLine": "measured: 0 of 10 in 120 s, 20 shots, the defender fell"
     },
     {
      "id": "hero:bow",
@@ -7332,6 +7292,46 @@
      "ammoPerKill": 15.0,
      "ammoPerKillInSwarm": 2.5,
      "fireLevel": 3
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 60,
+     "secondsToKillOne": 60.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 1.0,
+     "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5"
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 72,
+     "secondsToKillOne": 90.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 0.7,
+     "measured": {
+      "count": 10,
+      "killed": 0,
+      "allDead": false,
+      "seconds": 120.0,
+      "shots": 20,
+      "hits": 20,
+      "ammoUsed": 0.0,
+      "reachedCore": 0,
+      "defenderFell": true,
+      "note": null
+     },
+     "measuredLine": "measured: 0 of 10 in 120 s, 20 shots, the defender fell"
     },
     {
      "id": "arrow_tower+iron_arrow",
@@ -7797,32 +7797,6 @@
      "crowdKillsPerMinute": 27.4
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 10,
-     "secondsToKillOne": 10.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 6.0
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 10,
-     "secondsToKillOne": 12.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 4.8
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -7834,6 +7808,32 @@
      "secondsToKillOne": 12.5,
      "hurtsAtOnce": 1,
      "crowdKillsPerMinute": 4.8
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 14,
+     "secondsToKillOne": 13.3,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 4.5
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 16,
+     "secondsToKillOne": 20.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 3.0
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -8084,18 +8084,18 @@
     "reason": "Arrow tower with iron arrow: 48 a hit against 140 hp, 3 hits, 1.9 s each, 1 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:warrior",
-    "label": "Warrior",
+    "id": "unit:knight",
+    "label": "Knight",
     "kind": "unit",
     "works": true,
-    "ring": 0,
+    "ring": 2,
     "damagePerHit": 40.0,
     "multiplier": 1.0,
     "hitsToKill": 4,
     "secondsToKillOne": 3.5,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 17.1,
-    "reason": "Warrior: 40 a hit against 140 hp, 4 hits, 3.5 s each"
+    "reason": "Knight: 40 a hit against 140 hp, 4 hits, 3.5 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -8159,19 +8159,6 @@
      "crowdKillsPerMinute": 78.2
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 4,
-     "secondsToKillOne": 3.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 17.1
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -8233,19 +8220,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 4,
-     "secondsToKillOne": 4.4,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 13.7
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -8275,6 +8249,19 @@
      "fireLevel": 3
     },
     {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 5,
+     "secondsToKillOne": 4.7,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 12.9
+    },
+    {
      "id": "arrow_tower+stun_arrow",
      "label": "Arrow tower with stun arrow",
      "kind": "tower",
@@ -8289,6 +8276,19 @@
      "ammoPerKill": 3.0,
      "ammoPerKillInSwarm": 3.0,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 6,
+     "secondsToKillOne": 7.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 8.6
     },
     {
      "id": "ballista_mast+stone_arrow",
@@ -8523,18 +8523,18 @@
     "reason": "Arrow tower with iron arrow: 48 a hit against 80 hp, 2 hits, 1.1 s each, 0.67 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:warrior",
-    "label": "Warrior",
+    "id": "unit:knight",
+    "label": "Knight",
     "kind": "unit",
     "works": true,
-    "ring": 0,
+    "ring": 2,
     "damagePerHit": 40.0,
     "multiplier": 1.0,
     "hitsToKill": 2,
     "secondsToKillOne": 2.0,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 30.0,
-    "reason": "Warrior: 40 a hit against 80 hp, 2 hits, 2 s each"
+    "reason": "Knight: 40 a hit against 80 hp, 2 hits, 2 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -8598,19 +8598,6 @@
      "crowdKillsPerMinute": 136.8
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 2.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 30.0
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -8672,19 +8659,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 2.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 24.0
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -8714,6 +8688,19 @@
      "fireLevel": 3
     },
     {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 3,
+     "secondsToKillOne": 2.7,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 22.5
+    },
+    {
      "id": "arrow_tower+stun_arrow",
      "label": "Arrow tower with stun arrow",
      "kind": "tower",
@@ -8728,6 +8715,19 @@
      "ammoPerKill": 1.67,
      "ammoPerKillInSwarm": 1.67,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 4,
+     "secondsToKillOne": 4.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 15.0
     },
     {
      "id": "ballista_mast+stone_arrow",
@@ -8963,18 +8963,18 @@
     "reason": "Ballista mast with iron arrow: 760 a hit against 600 hp, 1 hit, 2.4 s each, 1 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:warrior",
-    "label": "Warrior",
+    "id": "unit:knight",
+    "label": "Knight",
     "kind": "unit",
     "works": true,
-    "ring": 0,
+    "ring": 2,
     "damagePerHit": 40.0,
     "multiplier": 1.0,
     "hitsToKill": 15,
     "secondsToKillOne": 15.0,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 4.0,
-    "reason": "Warrior: 40 a hit against 600 hp, 15 hits, 15 s each"
+    "reason": "Knight: 40 a hit against 600 hp, 15 hits, 15 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -9099,19 +9099,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 15,
-     "secondsToKillOne": 15.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 4.0
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -9141,19 +9128,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 15,
-     "secondsToKillOne": 18.8,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 3.2
-    },
-    {
      "id": "tesla_tower+copper",
      "label": "Lightning tower with copper",
      "kind": "tower",
@@ -9170,6 +9144,19 @@
      "fireLevel": 3
     },
     {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 20,
+     "secondsToKillOne": 20.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 3.0
+    },
+    {
      "id": "tesla_tower+silver",
      "label": "Lightning tower with silver",
      "kind": "tower",
@@ -9184,6 +9171,19 @@
      "ammoPerKill": 7.5,
      "ammoPerKillInSwarm": 1.25,
      "fireLevel": 3
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 24,
+     "secondsToKillOne": 30.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 2.0
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -9493,19 +9493,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1,
-     "secondsToKillOne": 0.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 120.0
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -9551,19 +9538,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1,
-     "secondsToKillOne": 0.6,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 96.0
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -9607,6 +9581,32 @@
      "ammoPerKill": 1.0,
      "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 1,
+     "secondsToKillOne": 0.7,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 90.0
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 1,
+     "secondsToKillOne": 1.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 60.0
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -9842,18 +9842,18 @@
     "reason": "Ballista mast with iron arrow: 228 a hit against 80 hp, 1 hit, 1.1 s each, 1 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:warrior",
-    "label": "Warrior",
+    "id": "unit:knight",
+    "label": "Knight",
     "kind": "unit",
     "works": true,
-    "ring": 0,
+    "ring": 2,
     "damagePerHit": 40.0,
     "multiplier": 1.0,
     "hitsToKill": 2,
     "secondsToKillOne": 2.0,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 30.0,
-    "reason": "Warrior: 40 a hit against 80 hp, 2 hits, 2 s each"
+    "reason": "Knight: 40 a hit against 80 hp, 2 hits, 2 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -9933,19 +9933,6 @@
      "crowdKillsPerMinute": 136.8
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 2.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 30.0
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -9991,19 +9978,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 2.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 24.0
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -10033,6 +10007,19 @@
      "fireLevel": 3
     },
     {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 3,
+     "secondsToKillOne": 2.7,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 22.5
+    },
+    {
      "id": "ballista_mast+stun_arrow",
      "label": "Ballista mast with stun arrow",
      "kind": "tower",
@@ -10047,6 +10034,19 @@
      "ammoPerKill": 1.0,
      "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 4,
+     "secondsToKillOne": 4.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 15.0
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -10373,19 +10373,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1,
-     "secondsToKillOne": 0.6,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 104.3
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -10415,19 +10402,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1,
-     "secondsToKillOne": 0.7,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 83.5
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -10455,6 +10429,19 @@
      "ammoPerKill": 0.33,
      "ammoPerKillInSwarm": 0.11,
      "fireLevel": 3
+    },
+    {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 1,
+     "secondsToKillOne": 0.8,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 78.3
     },
     {
      "id": "arrow_tower+stun_arrow",
@@ -10487,6 +10474,19 @@
      "ammoPerKill": 0.5,
      "ammoPerKillInSwarm": 0.08,
      "fireLevel": 3
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 1,
+     "secondsToKillOne": 1.1,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 52.2
     },
     {
      "id": "ballista_mast+stone_arrow",
@@ -10722,18 +10722,18 @@
     "reason": "Ballista mast with iron arrow: 228 a hit against 120 hp, 1 hit, 1.6 s each, 1 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:warrior",
-    "label": "Warrior",
+    "id": "unit:knight",
+    "label": "Knight",
     "kind": "unit",
     "works": true,
-    "ring": 0,
+    "ring": 2,
     "damagePerHit": 40.0,
     "multiplier": 1.0,
     "hitsToKill": 3,
     "secondsToKillOne": 3.0,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 20.0,
-    "reason": "Warrior: 40 a hit against 120 hp, 3 hits, 3 s each"
+    "reason": "Knight: 40 a hit against 120 hp, 3 hits, 3 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -10813,19 +10813,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 3,
-     "secondsToKillOne": 3.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 20.0
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -10871,19 +10858,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 3,
-     "secondsToKillOne": 3.8,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 16.0
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -10913,6 +10887,19 @@
      "fireLevel": 3
     },
     {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 4,
+     "secondsToKillOne": 4.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 15.0
+    },
+    {
      "id": "ballista_mast+stun_arrow",
      "label": "Ballista mast with stun arrow",
      "kind": "tower",
@@ -10927,6 +10914,19 @@
      "ammoPerKill": 2.0,
      "ammoPerKillInSwarm": 2.0,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 5,
+     "secondsToKillOne": 6.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 10.0
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -11257,19 +11257,6 @@
      "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1,
-     "secondsToKillOne": 0.6,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 96.0
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -11334,17 +11321,17 @@
      "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
+     "id": "unit:warrior",
+     "label": "Warrior",
      "kind": "unit",
      "works": true,
      "ring": 0,
-     "damagePerHit": 40.0,
+     "damagePerHit": 30.0,
      "multiplier": 1.0,
      "hitsToKill": 1,
      "secondsToKillOne": 0.8,
      "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 76.8
+     "crowdKillsPerMinute": 72.0
     },
     {
      "id": "hero:bow",
@@ -11375,6 +11362,19 @@
      "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1,
      "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 1,
+     "secondsToKillOne": 1.2,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 48.0
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -11621,18 +11621,18 @@
     "reason": "Ballista mast with iron arrow: 228 a hit against 150 hp, 1 hit, 2 s each, 1 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:warrior",
-    "label": "Warrior",
+    "id": "unit:knight",
+    "label": "Knight",
     "kind": "unit",
     "works": true,
-    "ring": 0,
+    "ring": 2,
     "damagePerHit": 40.0,
     "multiplier": 1.0,
     "hitsToKill": 4,
     "secondsToKillOne": 3.8,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 16.0,
-    "reason": "Warrior: 40 a hit against 150 hp, 4 hits, 3.8 s each"
+    "reason": "Knight: 40 a hit against 150 hp, 4 hits, 3.8 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -11712,19 +11712,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 4,
-     "secondsToKillOne": 3.8,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 16.0
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -11752,19 +11739,6 @@
      "ammoPerKill": 2.33,
      "ammoPerKillInSwarm": 1.17,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 4,
-     "secondsToKillOne": 4.7,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 12.8
     },
     {
      "id": "hero:bow",
@@ -11812,6 +11786,19 @@
      "fireLevel": 3
     },
     {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 5,
+     "secondsToKillOne": 5.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 12.0
+    },
+    {
      "id": "ballista_mast+stun_arrow",
      "label": "Ballista mast with stun arrow",
      "kind": "tower",
@@ -11826,6 +11813,19 @@
      "ammoPerKill": 2.0,
      "ammoPerKillInSwarm": 2.0,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 6,
+     "secondsToKillOne": 7.5,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 8.0
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -12151,19 +12151,6 @@
      "crowdKillsPerMinute": 273.6
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1,
-     "secondsToKillOne": 1.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 60.0
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -12191,19 +12178,6 @@
      "ammoPerKill": 0.67,
      "ammoPerKillInSwarm": 0.33,
      "fireLevel": 1
-    },
-    {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 1,
-     "secondsToKillOne": 1.2,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 48.0
     },
     {
      "id": "hero:bow",
@@ -12251,6 +12225,19 @@
      "fireLevel": 1
     },
     {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2,
+     "secondsToKillOne": 1.3,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 45.0
+    },
+    {
      "id": "ballista_mast+stun_arrow",
      "label": "Ballista mast with stun arrow",
      "kind": "tower",
@@ -12265,6 +12252,19 @@
      "ammoPerKill": 1.0,
      "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 2,
+     "secondsToKillOne": 2.0,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 30.0
     },
     {
      "id": "arrow_tower+stone_arrow",
@@ -12500,18 +12500,18 @@
     "reason": "Ballista mast with iron arrow: 228 a hit against 70 hp, 1 hit, 0.9 s each, 1 ammo a kill"
    },
    "bestUnit": {
-    "id": "unit:warrior",
-    "label": "Warrior",
+    "id": "unit:knight",
+    "label": "Knight",
     "kind": "unit",
     "works": true,
-    "ring": 0,
+    "ring": 2,
     "damagePerHit": 40.0,
     "multiplier": 1.0,
     "hitsToKill": 2,
     "secondsToKillOne": 1.8,
     "hurtsAtOnce": 1,
     "crowdKillsPerMinute": 34.3,
-    "reason": "Warrior: 40 a hit against 70 hp, 2 hits, 1.8 s each"
+    "reason": "Knight: 40 a hit against 70 hp, 2 hits, 1.8 s each"
    },
    "bestHero": {
     "id": "hero:sword",
@@ -12591,19 +12591,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:warrior",
-     "label": "Warrior",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 1.8,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 34.3
-    },
-    {
      "id": "unit:knight",
      "label": "Knight",
      "kind": "unit",
@@ -12649,19 +12636,6 @@
      "fireLevel": 1
     },
     {
-     "id": "unit:archer",
-     "label": "Archer",
-     "kind": "unit",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 40.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 2.2,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 27.4
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -12691,6 +12665,19 @@
      "fireLevel": 3
     },
     {
+     "id": "unit:warrior",
+     "label": "Warrior",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 30.0,
+     "multiplier": 1.0,
+     "hitsToKill": 3,
+     "secondsToKillOne": 2.3,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 25.7
+    },
+    {
      "id": "ballista_mast+stun_arrow",
      "label": "Ballista mast with stun arrow",
      "kind": "tower",
@@ -12705,6 +12692,19 @@
      "ammoPerKill": 1.0,
      "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
+    },
+    {
+     "id": "unit:archer",
+     "label": "Archer",
+     "kind": "unit",
+     "works": true,
+     "ring": 0,
+     "damagePerHit": 25.0,
+     "multiplier": 1.0,
+     "hitsToKill": 3,
+     "secondsToKillOne": 3.5,
+     "hurtsAtOnce": 1,
+     "crowdKillsPerMinute": 17.1
     },
     {
      "id": "arrow_tower+stone_arrow",

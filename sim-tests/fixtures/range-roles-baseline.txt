@@ -1,5 +1,5 @@
 # Range roles baseline: damage and kills per spawn period (20 s), one tower beside the row, two periods, endless ammo.
-# rules 162, the tests' frozen content. A row is a lane: <kind>_A, and runner_B (runners held at a wall that holds).
+# rules 163, the tests' frozen content. A row is a lane: <kind>_A, and runner_B (runners held at a wall that holds).
 row	kind	count	arrow_tower dmg	arrow_tower kills	volley_tower dmg	volley_tower kills	ballista_mast dmg	ballista_mast kills
 bat_A	bat	10	374	8.5	0	0	371	1.5
 bone_archer_A	bone_archer	10	748	8	378	0	124	0.5

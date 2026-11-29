@@ -13,6 +13,7 @@ AdviceFirstSeen[2].Item2 = 5
 AdviceFirstSeen[3].Item1 = "first_runner"
 AdviceFirstSeen[3].Item2 = 0
 AdviceFullMoon = "full_moon"
+AdviceGuide.count = 0
 AdviceNightComing.count = 13
 AdviceNightComing[0].Item1 = "night_1_coming"
 AdviceNightComing[0].Item2 = 1

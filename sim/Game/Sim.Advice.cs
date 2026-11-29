@@ -50,6 +50,7 @@ namespace Hollowtide.Game
                     if (Content.AdviceBloodMoon != null) adviceIdList.Add(Content.AdviceBloodMoon);   // rules 77: last, so the others keep their index
                     foreach (var (id, _, _) in Content.AdviceNightComing) adviceIdList.Add(id);         // rules 80: after those
                     foreach (var (id, _, _) in Content.AdviceDawnHurt) adviceIdList.Add(id);            // rules 81
+                    foreach (var r in Content.AdviceGuide) adviceIdList.Add(r.Id);                       // rules 163: the guide
                 }
                 return adviceIdList;
             }
@@ -95,6 +96,7 @@ namespace Hollowtide.Game
         void AdviceStep()
         {
             if (TickCount % SimTime.TicksPerSecond != 0) return;
+            GuideStep();   // rules 163 (Sim.Guide.cs)
             var e = World.Enemies;
             var t = Content.Tables;
             // 19 Nov, rules 57: content's first_seen rows, the first time an enemy of that kind is on the map.

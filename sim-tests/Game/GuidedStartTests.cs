@@ -677,7 +677,7 @@ namespace Hollowtide.Sim.Tests.Game
             CheckMatchesApplyTests.RoutesHold(sim, new System.Random(layout), 200, output);       // every pair of his pieces: a route offered is a route laid
         }
 
-        [Theory]
+        [OffTheory]   // 29 Nov: the tutorial is killed (his call, FTT-505); its chapters no longer reach the player
         [MemberData(nameof(LayoutIndex))]
         public void Guided_stone_finishes_whatever_quarry_and_routes_the_player_picks(int layout)
         {

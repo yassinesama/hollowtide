@@ -224,7 +224,7 @@ namespace Hollowtide.UI
             // damage from content's feed, times the step it stands on.
             float dmg = known ? stats.damagePerShot : 0f;
             if (dmg <= 0f) foreach (var item in row.eats) if (row.damage.TryGetValue(item, out var d) && d > 0f) { dmg = d * (cur?.damageScale ?? 1f); break; }
-            var gains = LadderPlan.Gains(cur, next, dmg, known ? stats.maxShotsPerMinute : 0f, known && stats.range > 0 ? stats.range : row.range, b.maxHp);
+            var gains = LadderPlan.Gains(cur, next, dmg, known ? stats.maxShotsPerMinute : 0f, known && stats.range > 0 ? stats.range : row.range, b.maxHp); if (known) gains.AddRange(LadderPlan.RateGains(stats.rates.ConvertAll(r => (catalog.ItemName(r.item), r.ratedMadePerMinute, r.nextRatedMadePerMinute))));   // FTT-488: top output now and after
             var lines = new List<string> { LadderPlan.Label(next) };
             foreach (var g in gains) lines.Add(LadderPlan.Line(g, GainColour));
             upgradeTip = string.Join("\n", lines);
@@ -347,7 +347,7 @@ namespace Hollowtide.UI
                 Layout(false, false, 56f, false);
                 return;
             }
-            note.text = BeltCardPlan.Life(cur) + ". " + BeltCardPlan.Speed(cur) + ".\n" + BeltCardPlan.Burn(cur) + ".";
+            note.text = BeltCardPlan.Life(cur) + ". " + BeltCardPlan.SpeedLine(catalog.beltTop, t.tier, cur) + ".\n" + BeltCardPlan.Burn(cur) + BeltCardPlan.NextTail(catalog.beltTop, t.tier) + ".";   // FTT-488
             note.rectTransform.sizeDelta = new Vector2(-44, 50);
             Layout(false, false, 56f, false);
         }

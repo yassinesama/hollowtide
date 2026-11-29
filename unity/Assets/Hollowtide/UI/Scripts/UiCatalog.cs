@@ -137,6 +137,8 @@ namespace Hollowtide.UI
         public HashSet<string> liveEffects;   // the tech effects the game applies today (sim, 18 Nov); null: all of them
         // Rows with a higher ring than this do not appear on the bar (the sim's MaxRing, set by the bridge).
         public int maxRing = int.MaxValue;
+        // FTT-488: the belt's top speed per step from the rules (World.BeltTopRate): index 0 the plain belt, then each tier; empty until the bridge fills it.
+        public readonly List<(float perMinute, float tilesPerSecond)> beltTop = new List<(float perMinute, float tilesPerSecond)>();
         // Every building kind this run loaded (the sim's State.LoadedBuildings, filled by the bridge).
         // A building button whose kind is not here is not shown, so no button can name a kind the
         // game does not have. Empty: the game did not say (the fake test scene), every row shows.

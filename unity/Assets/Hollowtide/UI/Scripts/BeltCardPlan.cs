@@ -32,6 +32,29 @@ namespace Hollowtide.UI
             return pct > 0f ? "Carries " + Num(pct) + "% faster" : "Carries " + Num(-pct) + "% slower";
         }
 
+        // FTT-488 (his ask 28 Nov): a belt's top speed, nothing holding it back, from the rules (World.BeltTopRate, one figure per step: index 0
+        // the plain belt, then each tier), handed in by the bridge. "Up to 150 items a minute, 2.5 tiles a second"; null when not known.
+        public static string Top(IList<(float perMinute, float tilesPerSecond)> top, int tier)
+        {
+            if (top == null || tier < 0 || tier >= top.Count || top[tier].perMinute <= 0f) return null;
+            return "Up to " + Whole(top[tier].perMinute) + " items a minute, " + Num(top[tier].tilesPerSecond) + " tiles a second";
+        }
+
+        // The speed line on the card: the top figures when the rules gave them, else the step's speed against a plain belt.
+        public static string SpeedLine(IList<(float perMinute, float tilesPerSecond)> top, int tier, UiStep current) => Top(top, tier) ?? Speed(current);
+
+        // The next step's top figures beside its button: "Then up to 210 items a minute, 3.5 tiles a second"; null at the top or not known.
+        public static string NextTop(IList<(float perMinute, float tilesPerSecond)> top, int tier)
+        {
+            var t = Top(top, tier + 1);
+            return t == null ? null : "Then u" + t.Substring(1);
+        }
+
+        // The same as the end of a sentence: ". Then up to ...", or nothing.
+        public static string NextTail(IList<(float perMinute, float tilesPerSecond)> top, int tier) => NextTop(top, tier) is string t ? ". " + t : "";
+
+        static string Whole(float v) => ((int)Math.Round(v)).ToString(CultureInfo.InvariantCulture);
+
         // Fire: 1 burns as a plain belt, 0 never burns, between: burns for that share of the time.
         public static string Burn(UiStep current)
         {

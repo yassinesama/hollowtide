@@ -472,8 +472,8 @@ namespace Hollowtide.UI
                 var cur = BeltCardPlan.Current(row?.steps, bt.tier);
                 var next = BeltCardPlan.Next(row?.steps, bt.tier);
                 title.text = BeltCardPlan.Title(row != null ? row.label : "Belt", cur);
-                info.text = BeltCardPlan.Life(cur) + ". " + BeltCardPlan.Speed(cur);
-                hint.text = BeltCardPlan.Burn(cur);
+                info.text = BeltCardPlan.Life(cur) + ". " + BeltCardPlan.SpeedLine(catalog.beltTop, bt.tier, cur);   // FTT-488: the rules' top figures when known
+                hint.text = BeltCardPlan.Burn(cur) + BeltCardPlan.NextTail(catalog.beltTop, bt.tier);
                 rulesBox.SetActive(false);
                 dismantle.SetActive(true);
                 dismantle.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));

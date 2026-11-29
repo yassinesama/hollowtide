@@ -70,6 +70,19 @@ namespace Hollowtide.UI
             return l;
         }
 
+        // FTT-488 (his ask 28 Nov): a gatherer's or maker's top output a minute (nothing holding it back), now and after the next step, one
+        // line per item it makes: "Wood a minute 60 +20 = 80". Both figures are the rules' (UiItemRate.ratedMadePerMinute and
+        // nextRatedMadePerMinute), never worked out here; an item with either unknown (below 0) or none after (0, the top) has no line.
+        public static List<Gain> RateGains(IEnumerable<(string itemName, float now, float after)> made)
+        {
+            var l = new List<Gain>();
+            if (made == null) return l;
+            foreach (var (name, now, after) in made)
+                if (now > 0f && after > 0f && System.Math.Abs(after - now) > 0.01f)
+                    l.Add(new Gain { what = (string.IsNullOrEmpty(name) ? "Items" : char.ToUpperInvariant(name[0]) + name.Substring(1)) + " a minute", now = now, after = after });
+            return l;
+        }
+
         // The picture of what the step makes of it (Icons/Buildings/<this>): its own model, else <kind>_<material>; null for a tier
         // with no model (the button then shows the building's own picture).
         public static string PictureOf(string kind, UiStep step) =>

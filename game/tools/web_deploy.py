@@ -471,7 +471,11 @@ def main():
         if made.returncode != 0:
             say("create failed (it may already exist), uploading anyway")
     say("uploading")
-    up = subprocess.run(["wrangler", "pages", "deploy", OUT, "--project-name", PROJECT, "--branch", "main", "--commit-dirty=true", "--force"], capture_output=True, text=True)
+    # 29 Nov (his call: "behind a simple password ok"): wrangler takes the functions/ folder of the folder it runs in, so it runs in
+    # web_gate, whose functions/_middleware.js asks for the Pages secret GAME_PASSWORD.
+    gate = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web_gate")
+    up = subprocess.run(["wrangler", "pages", "deploy", OUT, "--project-name", PROJECT, "--branch", "main", "--commit-dirty=true", "--force"],
+                        capture_output=True, text=True, cwd=gate)
     text = up.stdout + up.stderr
     urls = re.findall(r"https://[\w.-]+\.pages\.dev", text)
     for line in text.strip().splitlines()[-4:]:

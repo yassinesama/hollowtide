@@ -33,7 +33,7 @@ namespace Hollowtide.Core
         /// A node holds the tile under its centre and every tile whose centre lies within its radius: a tree of radius 1 on a tile corner
         /// holds the four tiles round that corner.
         /// </summary>
-        public bool NodeHolds(Vec2 pos, float radius, int cell) => Grid.CellOf(pos) == cell || InNodeCircle(pos, radius, Grid.CellCentre(cell));
+        public bool NodeHolds(Vec2 pos, float radius, int cell) => Grid.CellOf(pos) == cell || InNodeCircle(pos, HeldRadius(radius), Grid.CellCentre(cell));   // rules 161: its body only (World.NodeBody.cs)
 
         /// <summary>FTT-411: the point p lies inside the circle of a node at centre (flat: a node's circle is drawn on its own floor).</summary>
         static bool InNodeCircle(Vec2 centre, float radius, Vec2 p) => Vec2.DistSq(p, centre) <= radius * radius;

@@ -35,8 +35,8 @@ namespace Hollowtide.Core
         {
             var k = Tables.Buildings[kind];
             if (k.Role != BuildingRole.Extractor || k.WorkRadius <= 0) return 0;
-            CircleNode(pos, FootRadius(kind, rotation), k.WorkRadius, -1, out _, out int inReach, k);
-            return inReach;
+            CircleNode(pos, FootRadius(kind, rotation), k.WorkRadius, -1, out int circleKind, out int inReach, k);
+            return circleKind >= 0 ? NodesStanding(pos, FootRadius(kind, rotation), k.WorkRadius, circleKind) : inReach;   // 29 Nov: advice counts every standing tree, bare and growing back too (World.TreesStanding.cs); the refusals still ask for one with wood
         }
 
         public string CheckBuilding(int kind, Vec2 pos, out int nodeSlot, int rotation = 0)

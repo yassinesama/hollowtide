@@ -270,12 +270,12 @@ namespace Hollowtide.Sim.Tests.Game
             output.WriteLine($"camp at the grove: {good.InReach} in reach, {good.Needed} needed, warning {good.Warning}");
             Assert.True(good.Ok);
             Assert.Equal(4, good.Needed);                                                       // 1 wood every 2 s over 0.125 a second a tree
-            // Leave fewer than four trees standing in its reach: still placed, with the warning.
+            // Leave fewer than four trees in its reach (taken away, not cut bare): still placed, with the warning.
             var n = sim.World.Nodes;
             int woods = sim.World.Nodes.Items.Length > 0 ? sim.Content.Tables.NodeKinds.Find("woods") : -1;
             int kept = 0;
             for (int s = 0; s < n.High; s++)
-                if (n.IsAlive(s) && n.Items[s].Kind == woods && Vec2.Dist(n.Items[s].Pos, new Vec2(-7, 9)) < 12f && kept++ >= 2) n.items[s].Remaining = 0;
+                if (n.IsAlive(s) && n.Items[s].Kind == woods && Vec2.Dist(n.Items[s].Pos, new Vec2(-7, 9)) < 12f && kept++ >= 2) n.slots.Free(s);   // 29 Nov, rules 160: cut down and gone; a bare tree still counts, it grows back
             var few = sim.Check(new PlaceBuilding("lumber_camp", new Vec2(-7, 9), 0));
             output.WriteLine($"thinned: {few.InReach} in reach, {few.Needed} needed, warning {few.Warning}, {few.Reason}");
             Assert.True(few.Ok, few.Reason);

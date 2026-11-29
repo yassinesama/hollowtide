@@ -88,7 +88,7 @@ namespace Hollowtide.Sim.Tests.Game
 
             int cut = 0;
             for (int s = 0; s < w.Nodes.High && cut < 2; s++)
-                if (w.Nodes.IsAlive(s) && w.Nodes.items[s].Kind == B(sim, id).NodeKind && s != B(sim, id).NodeSlot) { w.Nodes.items[s].Remaining = 0; cut++; }
+                if (w.Nodes.IsAlive(s) && w.Nodes.items[s].Kind == B(sim, id).NodeKind && s != B(sim, id).NodeSlot) { w.Nodes.slots.Free(s); cut++; }   // 29 Nov: two trees gone for good (a bare tree grows back and still counts: CampLightRegrowTests)
             G.Run(sim, 2 * Second);
             Look(sim, id, BuildingLight.Amber, LightReason.FewTrees);
 

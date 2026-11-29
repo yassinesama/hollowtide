@@ -75,7 +75,7 @@ namespace Hollowtide.Core
                     if (k.FewNodes > 0 && (Tick + slot) % SimTime.TicksPerSecond == 0)
                     {
                         int inReach = 0;
-                        if (b.NodeKind >= 0) CircleNode(b.Pos, FootRadius(b), k.WorkRadius, b.NodeKind, out _, out inReach);
+                        inReach = NodesStandingFor(b, k);   // 29 Nov: bare, regrowing trees count too, and a camp beside its trees has a worked kind (World.WorkedKind.cs)
                         b.NodesInReach = inReach;
                     }
                     break;

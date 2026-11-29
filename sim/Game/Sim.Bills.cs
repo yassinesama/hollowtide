@@ -94,7 +94,7 @@ namespace Hollowtide.Game
         {
             int n = 0;
             var k = Content.Tables.Buildings[kind];
-            for (int s = 0; s < World.Buildings.High; s++) if (World.Buildings.IsAlive(s) && World.Buildings.items[s].Kind == kind && CountsToCap(k, World.Buildings.items[s].NodeKind)) n++;
+            for (int s = 0; s < World.Buildings.High; s++) if (World.Buildings.IsAlive(s) && World.Buildings.items[s].Kind == kind && CountsToCap(k, World.Rules >= World.RulesWorkedKind ? World.WorkedKind(World.Buildings.items[s]) : World.Buildings.items[s].NodeKind)) n++;   // rules 160: a gatherer beside its node works that node's kind
             return n;
         }
 

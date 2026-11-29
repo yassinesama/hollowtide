@@ -306,7 +306,7 @@ def lock_order():
         # 23 Nov: with the machine recorder too; the check counts the recorders each run starts and stops, and the lock script
         # starts the one beside it (without it here: "0 started", a refused push).
         files = ["unity/tools/" + n for n in ("with-lock.sh", "lock_order_check.sh", "machine-recorder.sh", "build-step.sh")]
-        files += ["docs/tools/architecture/" + n for n in ("bots_stamp.sh", "bots_stamp_check.sh")]
+        files += ["docs/tools/architecture/" + n for n in ("bots_stamp.sh", "tests_stamp.sh", "bots_stamp_check.sh")]   # tests_stamp.sh: bots_stamp.sh wraps it (FTT-448)
         for path in files:
             got = subprocess.run(["git", "-C", ROOT, "show", "HEAD:" + path], capture_output=True)
             if got.returncode != 0:

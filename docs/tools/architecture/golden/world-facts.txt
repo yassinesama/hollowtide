@@ -1050,7 +1050,7 @@ buildings holy_tower: {"flash": "holy", "hex": "building_tower_B_yellow", "inter
 buildings kiln: {"fireGlow": true, "hex": "building_home_A_blue", "maker": "kiln", "oak": "kiln", "smoke": true}
 buildings lumber_camp: {"dipSeconds": 0.9, "gather": "wood", "hangs": "lumber_camp_slide", "made": "stump", "maker": "gather", "mostHeld": 5, "oak": "lumber_camp", "ownMotion": true, "pieceSeconds": 0.3, "tapAxis": "x", "tapUp": 110, "taps": "lumber_camp_axe"}
 buildings mason: {"dipSeconds": 0.4, "laneTools": {"scroll": "tread:0.9", "slide": "stamp:-0.3:y", "spin": "grind:240:y", "swing": "rocker:36:z"}, "made": "wheel_bench", "maker": "wheel", "oak": "mason_line", "workZ": 0.1}
-buildings mine: {"dipSeconds": 0.6, "gather": "ore", "hangs": "mine_bin", "maker": "gather", "mostHeld": 5, "oak": "mine", "oreOf": {"coal": "coal", "copper": "copper", "iron": "iron_ore", "quarry": "stone", "silver": "silver"}, "oreParts": "mine_chunk,mine_ore,mine_load,mine_heap", "ownMotion": true, "pieceSeconds": 0.3, "tapAxis": "x", "tapDown": "11,7,0", "tapUp": 110, "taps": "mine_hammer"}
+buildings mine: {"dipSeconds": 0.6, "gather": "ore", "hangs": "mine_bin", "maker": "gather", "mostHeld": 5, "oak": "mine", "oreOf": {"coal": "coal", "copper": "copper", "iron": "iron_ore", "quarry": "stone", "silver": "silver"}, "oreParts": "mine_chunk,mine_ore,mine_load,mine_heap", "ownMotion": true, "pieceSeconds": 0.3, "showsNode": true, "tapAxis": "x", "tapDown": "11,7,0", "tapUp": 110, "taps": "mine_hammer"}
 buildings outpost: {"hex": "tent", "made": "fenced_tent", "oak": "outpost"}
 buildings point_maker: {"iconBadge": "item_stone_point"}
 buildings pot_maker: {"hex": "building_tavern_blue", "oak": "pot_maker", "smoke": true}

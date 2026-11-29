@@ -459,6 +459,7 @@ namespace Hollowtide.World
                     EnemyArrows(cur);
                     Traps(cur);
                     BeltBlocks(cur);
+                    WorkSigns(cur);
                     ShowAmmoParts(cur);
                     PortraitStep();
                     BuildGrid();

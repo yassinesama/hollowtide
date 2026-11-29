@@ -25,9 +25,19 @@ namespace Hollowtide.World
         {
             if (name == look.Item) return;
             look.Item = name;
-            var tex = name != null ? Resources.Load<Texture2D>("Icons/Items/" + name) : null;
-            look.Picture.gameObject.SetActive(tex != null);
-            if (tex != null) look.Picture.GetComponent<Renderer>().sharedMaterial = WorldKit.Toon(Color.white, tex, 1f, new Color(0.6f, 0.6f, 0.6f));
+            var mat = ItemPicture(name);
+            look.Picture.gameObject.SetActive(mat != null);
+            if (mat != null) look.Picture.GetComponent<Renderer>().sharedMaterial = mat;
+        }
+
+        // An item's square icon as a material for a board in the world (the filter's item, a mine's sign), one per item; null when the item has no icon.
+        static readonly Dictionary<string, Material> itemPictures = new Dictionary<string, Material>();
+        static Material ItemPicture(string name)
+        {
+            if (name == null) return null;
+            if (itemPictures.TryGetValue(name, out var m)) return m;
+            var tex = Resources.Load<Texture2D>("Icons/Items/" + name);
+            return itemPictures[name] = tex != null ? WorldKit.Toon(Color.white, tex, 1f, new Color(0.6f, 0.6f, 0.6f)) : null;
         }
 
         int gateKind => BuildingKindWith("block", "gate"); int filterKind => BuildingKindWith("block", "filter"); int watcherKind => BuildingKindWith("block", "lamp");   // WorldGame.RunKinds

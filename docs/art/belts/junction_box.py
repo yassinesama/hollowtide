@@ -23,7 +23,12 @@ POST_AT = 0.455          # the corner posts' middles, x and z
 POST_W = 0.08
 LID_LOW = 0.8            # the lid's underside: clear of an item riding (top 0.66)
 LID_TOP = 0.9
-ARROW_IN, ARROW_OUT = "pot_red", "lapis"
+# 29 Nov (his play, FTT-409 again): the arrows were big flat red and blue plates; his picture has small thin arrows gathered round
+# the lid's middle, muted, and a dark passage under the lid. Muted colours from the shared palette (no new colour: every model
+# shares one palette picture in the game).
+ARROW_IN, ARROW_OUT = "rust", "pot_teal"
+ARROW_AT = 0.2           # an arrow's middle from the lid's middle
+ARROW_HEAD, ARROW_SHAFT = 0.095, 0.085   # head length (and width), shaft length
 
 
 def box_over(s, gate_side=None):
@@ -49,14 +54,26 @@ def box_over(s, gate_side=None):
         for cz in (-1.0, 1.0):
             s.box((cx * (h - 0.05), LID_TOP + 0.002, cz * (h - 0.05)), (0.1, 0.008, 0.1), "iron_dark", chamfer=0.0)
             s.cyl((cx * (h - 0.05), LID_TOP, cz * (h - 0.05)), (cx * (h - 0.05), LID_TOP + 0.02, cz * (h - 0.05)), 0.015, "iron", sides=6, chamfer=0.0)
-    s.cyl((0.0, LID_TOP - 0.005, 0.0), (0.0, LID_TOP + 0.018, 0.0), 0.06, "gold", sides=10, chamfer=0.006)
+    s.cyl((0.0, LID_TOP - 0.005, 0.0), (0.0, LID_TOP + 0.012, 0.0), 0.035, "iron_dark", sides=10, chamfer=0.004)
+    inner = POST_AT - POST_W / 2                   # the dark passage: a soot ceiling under the lid and a short dark skirt inside
+    s.box((0.0, LID_LOW - 0.004, 0.0), (2 * inner, 0.008, 2 * inner), "coal", chamfer=0.0)
+    for sx in (-1.0, 1.0):                         # top of the skirt 0.8, bottom 0.74: an item's top rides at 0.66
+        s.box((sx * (inner - 0.006), LID_LOW - 0.03, 0.0), (0.012, 0.06, 2 * inner), "coal", chamfer=0.0)
+        s.box((0.0, LID_LOW - 0.03, sx * (inner - 0.006)), (2 * inner, 0.06, 0.012), "coal", chamfer=0.0)
 
 
 def lid_arrow(s, side, coming_in, y=LID_TOP + 0.004):
-    """A painted arrow on the lid by a side: pointing in (red) or out (blue)."""
+    """A small thin painted arrow near the lid's middle on a side's line: pointing in (rust) or out (teal), a head on a shaft."""
     dx, dz = JUNCTION_SIDES[side]
     sgn = -1.0 if coming_in else 1.0
-    oak.arrow_mark(s, dx * 0.3, dz * 0.3, dx * sgn, dz * sgn, 0.2, 0.22, y, ARROW_IN if coming_in else ARROW_OUT)
+    fx, fz = dx * sgn, dz * sgn
+    colour = ARROW_IN if coming_in else ARROW_OUT
+    total = ARROW_HEAD + ARROW_SHAFT
+    bx, bz = dx * ARROW_AT - fx * total / 2, dz * ARROW_AT - fz * total / 2
+    sx_, sz_ = bx + fx * ARROW_SHAFT / 2, bz + fz * ARROW_SHAFT / 2
+    s.box((sx_, y + 0.004, sz_), (abs(fx) * ARROW_SHAFT + abs(fz) * 0.022, 0.008, abs(fz) * ARROW_SHAFT + abs(fx) * 0.022), colour, chamfer=0.0)
+    hx, hz = bx + fx * (ARROW_SHAFT + ARROW_HEAD / 2), bz + fz * (ARROW_SHAFT + ARROW_HEAD / 2)
+    oak.arrow_mark(s, hx, hz, fx, fz, ARROW_HEAD, ARROW_HEAD * 0.95, y, colour)
 
 
 def build_junction(name):
@@ -67,7 +84,7 @@ def build_junction(name):
     hub.box((0.0, (BEAM_LOW + TOP - 0.01) / 2, 0.0), (2 * h, TOP - 0.01 - BEAM_LOW, 2 * h), "peg", chamfer=0.01)
     for k in range(5):
         z = -h + (k + 0.5) * 2 * h / 5
-        hub.box((0.0, TOP - 0.005, z), (2 * h - 0.04, 0.03, 2 * h / 5 - 0.02), "table" if k % 2 else "cut", chamfer=0.006)
+        hub.box((0.0, TOP - 0.005, z), (2 * h - 0.04, 0.03, 2 * h / 5 - 0.02), "coal_light" if k % 2 else "coal", chamfer=0.006)   # 29 Nov: the dark passage of his picture
     box_over(hub)
     shapes = [hub]
     for side, direction in JUNCTION_SIDES.items():
@@ -92,10 +109,10 @@ def build_junction(name):
 
 def build_overflow(name):
     shapes = build_junction(name)
-    plate = Shape(name + "_plate")                  # the side it feeds first: a gold plate and arrow on the lid's south edge
+    plate = Shape(name + "_plate")                  # the side it feeds first: a small brass plate and thin arrow by the lid's south edge
     y = LID_TOP + 0.006
-    plate.box((0.0, y, -0.3), (0.3, 0.012, 0.26), "gold_rim", chamfer=0.004)
-    oak.arrow_mark(plate, 0.0, -0.3, 0.0, -1.0, 0.22, 0.24, y + 0.007, "gold")
+    plate.box((0.0, y, -0.32), (0.14, 0.01, 0.12), "gold_rim", chamfer=0.003)
+    oak.arrow_mark(plate, 0.0, -0.32, 0.0, -1.0, 0.09, 0.085, y + 0.006, "sand_ochre")
     shapes.append(plate)
     return shapes
 
@@ -161,8 +178,8 @@ def filt():
     for sx in (-1.0, 1.0):                          # a yellow funnel lip where the picked thing turns off
         frame.box((sx * 0.45, BT + 0.06, 0.0), (0.03, 0.04, 0.42), "gold", chamfer=0.0)
     arrow = Shape(F + "_arrow")                     # a yellow arrow on a small plate, pointing +z; world turns it about y
-    arrow.box((0.0, 0.0, 0.0), (0.32, 0.016, 0.32), "gold_rim", chamfer=0.004)
-    oak.arrow_mark(arrow, 0.0, 0.0, 0.0, 1.0, 0.28, 0.24, 0.009, "gold")
+    arrow.box((0.0, 0.0, 0.0), (0.16, 0.012, 0.16), "gold_rim", chamfer=0.003)     # 29 Nov: small and muted, as the lid's arrows
+    oak.arrow_mark(arrow, 0.0, 0.0, 0.0, 1.0, 0.12, 0.1, 0.007, "sand_ochre")
     shapes = [frame, tread, chute(F + "_chute_left", -1.0), chute(F + "_chute_right", 1.0), arrow]
     piv = {F + "_arrow": (0.0, LID_TOP + 0.03, -0.05), F + "_picture": (0.0, LID_TOP + 0.24, bz - 0.03),
            F + "_chute_left": (0.0, 0.0, 0.0), F + "_chute_right": (0.0, 0.0, 0.0)}

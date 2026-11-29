@@ -32,6 +32,9 @@ namespace Hollowtide.World
             foreach (var q in m.Pieces) { if (q == p) break; if (q.Made && q.Held) rank++; }
             if (rank < m.HandWrapped) share = 1f;
             else if (rank == m.HandWrapped && m.HandShare >= 0f) share = m.HandShare;
+            // FTT-499 (core 29 Nov): the rules list a thing's hold only for its handover seconds; on a full belt its time runs out while it waits for room and it then goes out
+            // with no hold listed (share -1). A gather machine's piece then keeps its own clock (game time since it was made, Work), so it is at the tile when its ItemOut comes.
+            else if ((m.How == "rod" || m.How == "gather") && m.HandSeconds > 0f) share = Mathf.Clamp01(p.Work / m.HandSeconds);
             else return false;
             var look = FeelHooks.Item(p.Item);
             at = Vector3.Lerp(waits, HandTileWorld(m, waits) + Vector3.up * (look.HasValue ? look.Value.Lift : 0f), Mathf.Clamp01(share));

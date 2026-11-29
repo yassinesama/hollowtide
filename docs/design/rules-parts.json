@@ -303,6 +303,7 @@
     "sim/Core/World.Groves.cs",
     "sim/Core/World.NodeBody.cs",
     "sim/Core/World.RockBelts.cs",
+    "sim/Core/World.GuideLevel.cs",
     "sim/Core/World.NodeReach.cs",
     "sim/Core/World.NodeWalk.cs",
     "sim/Core/World.Nodes.cs",
@@ -557,6 +558,7 @@
    "files": [
     "sim-tests/Core/DetMathTests.cs",
     "sim-tests/Game/AdviceRowsTests.cs",
+    "sim-tests/Game/GuideTests.cs",
     "sim-tests/Game/CatalogItemWordsTests.cs",
     "sim-tests/Game/ContentLoopTests.cs",
     "sim-tests/Game/ContentNeedsTests.cs",
@@ -580,6 +582,7 @@
     "sim/Game/GameKinds.cs",
     "sim/Game/GameSettings.cs",
     "sim/Game/Sim.Advice.cs",
+    "sim/Game/Sim.Guide.cs",
     "sim/Game/SourceCounter.cs"
    ]
   },

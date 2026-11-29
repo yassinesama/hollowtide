@@ -120,7 +120,6 @@
 <circle cx="413.0" cy="245.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="385.0" cy="231.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="413.0" cy="231.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
-<circle cx="315.0" cy="371.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="301.0" cy="371.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="301.0" cy="357.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="287.0" cy="385.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
@@ -136,20 +135,20 @@
 <circle cx="637.0" cy="343.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="651.0" cy="343.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="525.0" cy="147.0" r="10.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
-<text x="525.0" y="171.5" font-size="11" fill="#10220a" text-anchor="middle">4 rocks x 1200, 1.5x</text>
+<text x="525.0" y="171.5" font-size="11" fill="#10220a" text-anchor="middle">4 rocks x 1200, 1x</text>
 <circle cx="553.0" cy="147.0" r="10.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
 <circle cx="511.0" cy="119.0" r="10.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
 <circle cx="511.0" cy="175.0" r="10.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
-<circle cx="245.0" cy="427.0" r="10.5" fill="#8d8d8d" stroke="#ffd400" stroke-width="4"/>
-<text x="245.0" y="451.5" font-size="11" fill="#10220a" text-anchor="middle">4 rocks x 1200, 2x</text>
-<circle cx="273.0" cy="427.0" r="10.5" fill="#8d8d8d" stroke="#ffd400" stroke-width="4"/>
-<circle cx="231.0" cy="399.0" r="10.5" fill="#8d8d8d" stroke="#ffd400" stroke-width="4"/>
-<circle cx="231.0" cy="455.0" r="10.5" fill="#8d8d8d" stroke="#ffd400" stroke-width="4"/>
-<circle cx="539.0" cy="315.0" r="10.5" fill="#8d8d8d" stroke="#ffd400" stroke-width="4"/>
-<text x="539.0" y="339.5" font-size="11" fill="#10220a" text-anchor="middle">4 rocks x 1200, 2x</text>
-<circle cx="567.0" cy="315.0" r="10.5" fill="#8d8d8d" stroke="#ffd400" stroke-width="4"/>
-<circle cx="525.0" cy="287.0" r="10.5" fill="#8d8d8d" stroke="#ffd400" stroke-width="4"/>
-<circle cx="525.0" cy="343.0" r="10.5" fill="#8d8d8d" stroke="#ffd400" stroke-width="4"/>
+<circle cx="245.0" cy="427.0" r="10.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
+<text x="245.0" y="451.5" font-size="11" fill="#10220a" text-anchor="middle">4 rocks x 1200, 1x</text>
+<circle cx="273.0" cy="427.0" r="10.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
+<circle cx="231.0" cy="399.0" r="10.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
+<circle cx="231.0" cy="455.0" r="10.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
+<circle cx="539.0" cy="315.0" r="10.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
+<text x="539.0" y="339.5" font-size="11" fill="#10220a" text-anchor="middle">4 rocks x 1200, 1x</text>
+<circle cx="567.0" cy="315.0" r="10.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
+<circle cx="525.0" cy="287.0" r="10.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
+<circle cx="525.0" cy="343.0" r="10.5" fill="#8d8d8d" stroke="#111" stroke-width="2"/>
 <circle cx="588.0" cy="119.0" r="17.5" fill="#8a4b2a" stroke="#111" stroke-width="2"/>
 <text x="588.0" y="150.5" font-size="11" fill="#10220a" text-anchor="middle">iron 600</text>
 <circle cx="623.0" cy="168.0" r="17.5" fill="#222222" stroke="#111" stroke-width="2"/>
@@ -233,7 +232,7 @@
 <text x="489.2222222222222" y="350.0" font-size="11" fill="#10220a" text-anchor="middle">9 trees x 40, 1x</text>
 <text x="303.33333333333337" y="280.0" font-size="11" fill="#10220a" text-anchor="middle">6 trees x 40, 1x</text>
 <text x="399.0" y="280.0" font-size="11" fill="#10220a" text-anchor="middle">7 trees x 40, 1x</text>
-<text x="299.25" y="420.0" font-size="11" fill="#10220a" text-anchor="middle">8 trees x 40, 1x</text>
+<text x="297.0" y="420.0" font-size="11" fill="#10220a" text-anchor="middle">7 trees x 40, 1x</text>
 <text x="497.0" y="574.0" font-size="11" fill="#10220a" text-anchor="middle">1 trees x 40, 1x</text>
 <text x="590.3333333333333" y="280.0" font-size="11" fill="#10220a" text-anchor="middle">3 trees x 40, 1x</text>
 <text x="637.0" y="364.0" font-size="11" fill="#10220a" text-anchor="middle">3 trees x 40, 1x</text>
@@ -248,9 +247,9 @@
 <polyline points="318.5,374.5 332.5,374.5 332.5,353.5 346.5,353.5" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
 <polyline points="318.5,374.5 332.5,374.5 332.5,353.5 346.5,353.5" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
 <circle cx="346.5" cy="353.5" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
-<polyline points="346.5,353.5 346.5,465.5" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
-<polyline points="346.5,353.5 346.5,465.5" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
-<circle cx="346.5" cy="465.5" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
+<polyline points="346.5,353.5 346.5,451.5 353.5,451.5" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="346.5,353.5 346.5,451.5 353.5,451.5" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
+<circle cx="353.5" cy="451.5" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
 <polyline points="346.5,353.5 346.5,339.5 353.5,339.5" fill="none" stroke="#3b3b3b" stroke-width="5" stroke-linejoin="round"/>
 <polyline points="346.5,353.5 346.5,339.5 353.5,339.5" fill="none" stroke="#e8d27a" stroke-width="1.5" stroke-dasharray="3 5"/>
 <circle cx="353.5" cy="339.5" r="3.5" fill="#e8d27a" stroke="#3b3b3b"/>
@@ -264,8 +263,8 @@
 <text x="315.0" y="375.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">lc</text>
 <rect x="343.0" y="350.0" width="7.0" height="7.0" fill="#999999" stroke="#111" stroke-width="2"/>
 <text x="346.5" y="357.5" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">bel</text>
-<rect x="343.0" y="462.0" width="14.0" height="14.0" fill="#2f6b2f" stroke="#111" stroke-width="2"/>
-<text x="350.0" y="473.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">ARR</text>
+<rect x="350.0" y="448.0" width="14.0" height="14.0" fill="#2f6b2f" stroke="#111" stroke-width="2"/>
+<text x="357.0" y="459.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">ARR</text>
 <circle cx="42.0" cy="287.0" r="22" fill="#4b1060" stroke="#d946ef" stroke-width="5"/>
 <text x="42.0" y="329.0" font-size="14" fill="#2a0636" text-anchor="middle" font-weight="bold">rift a</text>
 <circle cx="707.0" cy="658.0" r="22" fill="#4b1060" stroke="#d946ef" stroke-width="5"/>

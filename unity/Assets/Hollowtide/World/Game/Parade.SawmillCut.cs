@@ -47,17 +47,31 @@ namespace Hollowtide.World
             yield return WaitFor(() => MakerPass.StepJumps > 0, 8f);
             Check("the step check goes red on a planted jump", MakerPass.StepJumps > 0, $"jumps {MakerPass.StepJumps}, largest step {MakerPass.StepMax:0.00} m");
             MakerPass.StepWatch(saw, 3.5f);
-            yield return WaitFor(() => made >= 10, 120f);
+            // FTT-467 (29 Nov, flaky): the wheel's angle wraps at 360, so "angle > 10" passed or failed by luck (a red read 6.8 after many
+            // turns). The turn is now added up frame by frame while it works.
+            float turned = 0f, lastAngle = MakerPass.WheelAngleNow;
+            yield return WaitFor(() => { turned += Mathf.Abs(Mathf.DeltaAngle(lastAngle, MakerPass.WheelAngleNow)); lastAngle = MakerPass.WheelAngleNow; return made >= 10; }, 120f);
             Check("no piece jumped through the sawmill (a step under a quarter tile)", MakerPass.StepJumps == 0, $"{MakerPass.StepJumps} jumps, largest step {MakerPass.StepMax:0.000} m; {MakerPass.StepWhere}");
             MakerPass.StepStop();
-            float turned = MakerPass.WheelAngleNow;
-            yield return new WaitForSeconds(2f);
+            // FTT-467: the stall came from the 60 wood running out, so at 10 planks the sawmill was sometimes still at work (a red: the wheels
+            // turned 30 degrees "stalled"). The input now stops on purpose: the wood storehouse is taken down at 10 planks, then the scene
+            // waits until no plank has come for 4 s (what was already on the belt and in the hopper is used up) before the stall checks.
+            int storeId = -1; var names = runner.Sim.BuildingNames;
+            for (int i = 0; i < Cur.BuildingCount; i++)
+                if (names[Cur.BuildingKind[i]] == "storehouse" && !Cur.BuildingWrecked[i] && Vector2.Distance(new Vector2(Cur.BuildingX[i], Cur.BuildingY[i]), b0) < 3f) storeId = Cur.BuildingId[i];
+            string cut = null;
+            if (storeId >= 0) ui.Send(new Remove { id = storeId }, r => cut = r.ok ? "ok" : r.reason);
+            yield return WaitFor(() => cut != null, 5f);
+            Debug.Log($"parade {scene}: wood storehouse {storeId} taken down at {made} planks: {cut ?? "no answer"}");
+            int seen = made; float quietSince = Time.time;
+            yield return WaitFor(() => { if (made != seen) { seen = made; quietSince = Time.time; } return Time.time - quietSince > 4f; }, 60f);
+            Check("the input stopped and the sawmill ran dry", cut == "ok" && Time.time - quietSince > 4f, $"cut {cut}, {made} planks, the last {Time.time - quietSince:0.0} s ago");
             FeelHooks.BuildingProduced -= count;
             int dips = MakerPass.DipsStarted - dipsBefore;
             Check("the arm came down once for each thing made", made >= 10 && dips == made, $"{made} planks made by the rules, {dips} dips, the arm went down {MakerPass.DipDeepest:0.00} m");
             float row = MakerPass.LaneSlideRow > 0f ? MakerPass.LaneSlideRow : 0.33f;
             Check("the arm goes down about as far as its row says", MakerPass.DipDeepest > 0.85f * row, $"deepest {MakerPass.DipDeepest:0.00} m of {row:0.00}");
-            Check("the wheels turned while it worked", turned > 10f, $"wheel angle {turned:0.0}");
+            Check("the wheels turned while it worked", turned > 10f, $"turned {turned:0} degrees while it made {made} planks");
             float a0 = MakerPass.WheelAngleNow;
             yield return new WaitForSeconds(2f);
             Check("a stalled sawmill stands still", Mathf.Approximately(a0, MakerPass.WheelAngleNow), $"wheel angle {a0:0.0} then {MakerPass.WheelAngleNow:0.0}");

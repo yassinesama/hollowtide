@@ -3,8 +3,9 @@ using UnityEngine.UI;
 
 namespace Hollowtide.UI
 {
-    // One advice line under the strip (18 Nov): its picture, content's words with the attack's side, Find when the game gives a
-    // place, and x to close. It goes by itself after AdvicePlan.ShowSeconds.
+    // One advice line (18 Nov): its picture, content's words with the attack's side, Find when the game gives a place, and x to
+    // close. 29 Nov (his words: "I want the current advise to remain top left under the hero logo"): it sits top left under the
+    // hero picture and stays until the next advice takes its place or he closes it.
     public class AdviceLine
     {
         readonly RectTransform root;
@@ -14,7 +15,6 @@ namespace Hollowtide.UI
         readonly Button find;
         string closedId; int closedTick = -1;
         UiAdvice shown;
-        float since;
         public System.Action<Vector2> OnFind;
 
         // The card look (19 Nov, Yassine: "use the new card kind of design"): a slim card, its picture on an icon tile, the words
@@ -23,7 +23,7 @@ namespace Hollowtide.UI
         {
             plate = UiLook.Card("AdviceLine", canvas, true);
             root = plate.rectTransform;
-            root.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -152), new Vector2(640, 44));
+            root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -152), new Vector2(640, 44));
             icon = UiLook.MakeTile(root, 32f);
             icon.rect.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(32, 32));
             words = new InlineWords(root, catalog, 15);
@@ -43,14 +43,13 @@ namespace Hollowtide.UI
             root.gameObject.SetActive(false);
         }
 
-        // below: how far down the dusk or night banner reaches (Banners.Bottom); the line sits under it, never on it (18 Nov).
-        public void Refresh(UiState s, float below = 0f)
+        // under: the hero picture, the line sits just below it on the left.
+        public void Refresh(UiState s, RectTransform under)
         {
-            root.anchoredPosition = new Vector2(0, -Mathf.Max(152f, below + 10f));
+            root.anchoredPosition = new Vector2(under.anchoredPosition.x, under.anchoredPosition.y - under.sizeDelta.y - 8f);
             var a = s?.advice;
             if (a == null || !AdvicePlan.IsNew(a.id, a.tick, closedId, closedTick)) { root.gameObject.SetActive(false); return; }
-            if (shown == null || shown.id != a.id || shown.tick != a.tick) { shown = a; since = Time.unscaledTime; }
-            if (Time.unscaledTime - since > AdvicePlan.ShowSeconds) { Close(); return; }
+            if (shown == null || shown.id != a.id || shown.tick != a.tick) shown = a;
             root.gameObject.SetActive(true);
             // A warning (18 Nov: the west rift woke) stands out: the ember ink and bright words.
             plate.color = a.warning ? UiLook.WarnInk : new Color(UiLook.Ink.r, UiLook.Ink.g, UiLook.Ink.b, 1f);

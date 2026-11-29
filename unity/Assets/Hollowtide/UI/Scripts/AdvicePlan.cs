@@ -4,7 +4,6 @@ namespace Hollowtide.UI
     // {side} for the attack's side, the UI shows one line with its picture and a Find button. No Unity in here (make ui-check).
     public static class AdvicePlan
     {
-        public const float ShowSeconds = 45f;   // it fades by itself after this, or when he closes it
 
         public static string Words(string line, string side) =>
             (line ?? "").Replace("{side}", string.IsNullOrEmpty(side) ? "far side" : side);

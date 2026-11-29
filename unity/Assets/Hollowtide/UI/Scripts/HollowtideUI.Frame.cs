@@ -284,7 +284,7 @@ namespace Hollowtide.UI
             // One stack at the top centre (18 Nov evening): the wave panel under the strip, the dusk or dawn banner under it, the advice under that.
             wave.Refresh(s, CoverUnits(), tonightKinds, tonightWords, tonightRifts, BossLine() ?? banners.PhaseLine);
             if (s.rangeMap && s.advice != null) s.advice = null;   // the Range: no advice (19 Nov)
-            adviceLine.Refresh(s, Mathf.Max(banners.Bottom, wave.Bottom));
+            adviceLine.Refresh(s, portrait.Root);
             faultBanner.Refresh(s);   // under the dusk or night banner while it shows
             top.VersionDown(levelGoal.Showing ? levelGoal.Height + 6f : 0f);
             CountReds(s);

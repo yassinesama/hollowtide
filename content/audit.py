@@ -180,6 +180,24 @@ def glb_clips(path):
 
 
 art_names = set(re.findall(r"^  - (\S+)$", read(ART_TABLE), re.M))
+
+
+# 28 Nov (FTT-372: dropping the *_lanes_* name rows without their refs left every name after them one row off at a deleted file): in the ArtTable each name list and its ref list
+# (ModelNames and Models, TextureNames and Textures, ClipNames and Clips) hold the same number of rows, or every name after the odd one points at the wrong asset.
+def art_table_mismatches(text):
+    lines = text.split("\n")
+    heads = ["ModelNames", "Models", "TextureNames", "Textures", "ClipNames", "Clips"]
+    at = {h: next((i for i, l in enumerate(lines) if l == "  " + h + ":"), -1) for h in heads}
+    ends = sorted(i for i in at.values() if i >= 0) + [len(lines)]
+    def rows(h):
+        a = at[h]
+        b = next(e for e in ends if e > a)
+        return sum(1 for l in lines[a + 1:b] if l.startswith("  - "))
+    return [f"{n} has {rows(n)} rows but {r} has {rows(r)}" for n, r in (("ModelNames", "Models"), ("TextureNames", "Textures"), ("ClipNames", "Clips")) if at[n] >= 0 and at[r] >= 0 and rows(n) != rows(r)]
+
+
+for what in art_table_mismatches(read(ART_TABLE)):
+    fail("arttable", what)
 # 19 Nov (shift-audit): which code draws each enemy is DATA now, the look table, not names typed in C# (this check used to read the
 # C# files with regular expressions). A posed kind is not in the table: its pose table's present block is its look.
 LOOKS = os.path.join(os.path.dirname(WORLD_GAME), "Resources", "World", "Looks.json")

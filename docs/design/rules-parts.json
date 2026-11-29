@@ -210,6 +210,7 @@
     "sim-tests/Game/GarrisonPictureTests.cs",
     "sim-tests/Game/GarrisonSnapshotTests.cs",
     "sim-tests/Game/GarrisonTests.cs",
+    "sim-tests/Game/KnightBlocksTests.cs",
     "sim-tests/Game/HunterCostTests.cs",
     "sim-tests/Game/MeleeHeightTests.cs",
     "sim-tests/Game/MoveGroupTests.cs",

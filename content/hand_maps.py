@@ -406,7 +406,7 @@ def mountain_hold():
     # The quarry south of the core (8 Nov evening): 300 stone a rock and bigger rocks, 1.5 m across in one metre tiles, so a
     # mine on it lasts; 0.75 here, before the grid is halved.
     nodes += [dict(n, radius=0.75) for n in groves.rock_nodes("quarry_south", 5, -15, int(300 * STONE_LASTS), 1.0)]
-    nodes += [dict(n, radius=0.75) for n in groves.rock_nodes("quarry_rich", *HOLD_RICH_STONE, int(300 * STONE_LASTS), 2.0)]
+    nodes += [dict(n, radius=0.75) for n in groves.rock_nodes("quarry_rich", *HOLD_RICH_STONE, int(300 * STONE_LASTS), QUARRY_PURITY)]
     nodes.append({"id": "coal_near", "kind": "coal", "pos": [-7.5, -8.5], "radius": 1.25, "amount": int(400 * STONE_LASTS), "purity": 1.0})
     nodes.append({"id": "iron_north", "kind": "iron", "pos": list(HOLD_IRON), "radius": 1.25, "amount": int(500 * STONE_LASTS), "purity": 1.0})
     # Rings 1 and 2 open here (8 Nov evening): copper for the lightning tower, a second coal for the forge, all inside the
@@ -464,7 +464,7 @@ def barracks():
     fire = [0, 0]
     gx, gy, gn = BARRACKS_GROVE
     nodes = groves.nodes("woods_camp", gx, gy, gn, groves.TREE_WOOD, 1.0, turn=groves.away(gx, gy, fire))
-    nodes += [{"id": nid, "kind": kind, "pos": [x, y], "radius": r, "amount": ENDLESS, "purity": 1.0 if kind == "quarry" and nid == "quarry_spare" else 2.0}
+    nodes += [{"id": nid, "kind": kind, "pos": [x, y], "radius": r, "amount": ENDLESS, "purity": QUARRY_PURITY if kind == "quarry" else 2.0}
               for nid, kind, x, y, r in BARRACKS_NODES]
     first, growth, last = BARRACKS_WAVE
     m = {"lengthsIn": "tiles", "name": "Barracks test", "width": 25, "height": 25, "origin": "centre", "maxRing": 3,
@@ -527,7 +527,7 @@ TESTBED_LAKE = [(10, 13), (20.5, 13), (20.5, 20.5), (12, 20.5), (10, 17)]
 def testbed():
     fire = [0, 0]
     nodes = groves.nodes("woods_test", -16, TESTBED_ROW_Y, 9, ENDLESS, 2.0, turn=-math.pi / 2)
-    nodes += groves.rock_nodes("quarry_test", -10, TESTBED_ROW_Y, ENDLESS, 2.0)
+    nodes += groves.rock_nodes("quarry_test", -10, TESTBED_ROW_Y, ENDLESS, QUARRY_PURITY)
     nodes += [{"id": nid, "kind": kind, "pos": [x, TESTBED_ROW_Y], "radius": 1.25, "amount": ENDLESS, "purity": 2.0} for nid, kind, x in TESTBED_ORES]
     with open(os.path.join(HERE, "items.json")) as f:
         pile = {item: 200 for item, row in json.load(f).items() if not row.get("retired")}   # retired items (plank, 15 Nov) stay out
@@ -752,7 +752,7 @@ ABBEY_WOOD_WEST = (-5, 6, 6)
 ABBEY_WOOD_MORE = [("woods_north", (1, 6.5, 7)), ("woods_south", (-5, -2, 8)), ("woods_south_east", (5, -3, 7)),
                    ("woods_pad", (7, -13.5, 3)),
                    ("woods_east_field", (14, 6, 3)), ("woods_east_field_south", (17, 0, 3))]   # 22 Nov (grey-floor): two groves on the field opened where the bare rock floor was, east of the quarry (found with grove_try.py: no tile without a tree in sight). 19 Nov: three trees on the wider plateau's east edge, so the road beside it has wood in sight   # woods_south holds the prebuilt lumber camp (18 Nov)
-ABBEY_QUARRIES = [("quarry_ne", (10.5, 14.5), 1.5), ("quarry_west", (-10, -5.5), 2.0), ("quarry_east", (11.5, 2), 2.0)]   # id, old tiles, purity
+ABBEY_QUARRIES = [("quarry_ne", (10.5, 14.5), 1.0), ("quarry_west", (-10, -5.5), 1.0), ("quarry_east", (11.5, 2), 1.0)]   # id, old tiles, purity (1.0 since FTT-516)
 ABBEY_ORES = [("iron_ne", "iron", 15, 16.5), ("coal_ne", "coal", 17.5, 13),
               ("copper_ne", "copper", 14.5, 10.5),   # 17 Nov: the lightning tower opens at level 3 with iron, so its copper sits by the iron
               ("silver_ne", "silver", 12, 8)]   # 26 Nov (FTT-213, his pick: silver stun arrows): one silver deposit by the copper, reachable mid game
@@ -825,6 +825,9 @@ def read_design(path, rift_ids):
 # The numbers live only in the page's file, content/maps/abbey-waves-design.json: "growth" (countGrowth, strengthGrowth, bossEveryNights,
 # bossHpGrowth, bossPool) and "moons" (full, blood, fullEvery, bloodEvery; the sim's own key, the full moon nights his monsters come
 # enraged). 19 Nov (one source rule): no copy here, a missing block is an error.
+
+
+ABBEY_TURRET = [-4, -17]   # FTT-513: metres, the start arrow tower (2 by 2); his spot (-3, -15) waits for the slope tests
 
 
 def abbey_moons():
@@ -925,14 +928,16 @@ def abbey():
     # it ... Install on the plateau near the wall"): the tower stands on the west ground beside the south wall's west end, 2 by 2:
     # tiles x -4.5 to -3.5, y -17.5 to -16.5, the road beyond the gate in its reach. The rules give no line of sight and no height
     # bonus (a tower hits what is in its reach, walls or not), so this is for its reach down the road and for how it reads.
-    tower = [-4, -17]
+    # 29 Nov (FTT-513, his ask: the start turret where he has it): he moved it to (-3, -15) in his game (save-2, MoveBuilding of the
+    # arrow tower, tick 2780), so a new game starts it there; the tower's lane turns east at its row to reach its west tile.
+    tower = ABBEY_TURRET
     cx, cy = camp
     # 19 Nov (Yassine: "the overflow junction to route the rest to the base ... prioritise one lane"): an overflow junction; its front
     # (rotation 0, south) is the tower's lane, served first; the rest goes north into the fire. 20 Nov: it stands at the west ramp's
     # foot, so the tower's lane runs straight up the ramp (belts may climb a ramp) onto the west ground and into the tower.
     ox, oy = -4.5, -0.5
     belts = [[[cx + 0.5, cy - 0.5], [-6.5, cy - 0.5], [-6.5, oy], [ox, oy]],
-             [[ox, oy], [ox, tower[1] + 0.5]],
+             list(dict.fromkeys(map(tuple, [[ox, oy], [ox, tower[1] + 0.5], [tower[0] - 0.5, tower[1] + 0.5]]))),
              [[ox, oy], [ox, 1.5], [-3.5, 1.5]]]   # into the fire's west door (its middle one, tile 2)
     buildings = [{"kind": "lumber_camp", "pos": list(camp), "rotation": 0},
                  {"kind": "belt_overflow", "pos": [ox, oy], "rotation": 0},
@@ -1456,6 +1461,17 @@ def beside_nodes(m):
     return len(gone)
 
 
+# 29 Nov (FTT-516, his yes to the mine speeds): every quarry digs at the same speed on every map, so 2 stone mines feed 1 mason
+# everywhere. The speed is nodes.json's; a quarry's purity is always this.
+QUARRY_PURITY = 1.0
+
+
+def even_quarries(m):
+    for n in m["nodes"]:
+        if n["kind"] == "quarry":
+            n["purity"] = QUARRY_PURITY
+
+
 def write(stem, m, say):
     """Grows the map to one metre tiles (halve_grid.py, 8 Nov), then writes it and its picture."""
     final = stem == "abbey" or designed(stem)
@@ -1476,6 +1492,7 @@ def write(stem, m, say):
             game = json.load(f)
         if "nodes" in KEEP_FROM_GAME[stem]:
             m["nodes"] = game["nodes"]   # before the detail, so each road's track is laid round the trees that stand in the game
+    even_quarries(m)
     left_out = beside_nodes(m)
     if left_out:
         say += f"; {left_out} trees or rocks left out under a camp or mine (rules 156: it stands beside its nodes)"

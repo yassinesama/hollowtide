@@ -1,4 +1,6 @@
-"""One mine feeds one of each of its users (card FTT-376, his words 27 Nov: "with 1 coal mine I have enough to do at least one of each thing").
+"""What one mine digs against what its users take (card FTT-376; the rule since FTT-516, his yes 29 Nov to the mine speeds):
+2 stone mines feed exactly 1 mason, 1 coal mine covers a forge and an arrow maker on fire arrows, 1 iron mine a forge, 1 silver mine an
+arrow maker on stun arrows. Every quarry has purity 1 on every map (hand_maps.even_quarries), so the node speed alone sets the pace.
 
 Run: python3 -I content/mine_supply.py     prints the table: what one mine digs at each step against what one of each user takes.
 
@@ -29,6 +31,22 @@ def users(buildings, item):
             if item in g["in"]:
                 out.append((f'{row.get("displayName", kind)} ({g["unit"]})', g["in"][item] / g["seconds"]))
     return out
+
+
+def draw(item, out):
+    """Items a second of item that the recipe making out takes, at its plain pace (the mason's block, the forge's iron...)."""
+    for row in load("buildings").values():
+        if isinstance(row, dict):
+            for r in row.get("recipes", []) or []:
+                if out in r["out"] and item in r["in"]:
+                    return r["in"][item] / r["seconds"]
+    raise KeyError(f"no recipe makes {out} from {item}")
+
+
+def plain_dig(item):
+    """Items a second one plain mine digs on the node that gives item."""
+    n = load("nodes")
+    return next(1.0 / row["secondsPerItem"] for row in n.values() if row["item"] == item)
 
 
 def mine_rates(buildings, nodes, node_kind):

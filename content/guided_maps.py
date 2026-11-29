@@ -67,7 +67,7 @@ def base_map(name, rifts, stone):
         nodes += groves.nodes(gid, x, y, 9, groves.TREE_WOOD, 1.0, turn=groves.away(x, y, fire))
     for gid, (x, y) in stone:
         # The base rocks are rich (2x): with one mine at normal speed the first stone arrow took 2 minutes (sim run, 12 Nov).
-        nodes += groves.rock_nodes(gid, x, y, groves.ROCK_STONE, 2.0 if gid == "quarry_base" else 1.0, turn=groves.away(x, y, fire))
+        nodes += groves.rock_nodes(gid, x, y, groves.ROCK_STONE, hand_maps.QUARRY_PURITY, turn=groves.away(x, y, fire))
     return {"lengthsIn": "tiles", "name": name, "width": WIDTH, "height": HEIGHT, "origin": "centre", "maxRing": 0,
             "hearthfire": {"pos": fire}, "startRevealRadius": 20, "fireClearTiles": 6, "startPile": {"wood": 80}, "blightMetres": 10.0,
             "riftsAlwaysVisible": True, "nodes": nodes, "water": [], "mountains": [], "forest": [],

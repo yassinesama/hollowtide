@@ -815,6 +815,8 @@ def read_design(path, rift_ids):
             night.update(ABBEY_OPENING)
         if bosses:
             night["bosses"] = bosses
+        if w.get("strength"):
+            night["strength"] = w["strength"]   # 29 Nov (his year 2 hard mode): this night's own strength, life and hits (sim rules: NightWaves.Strength)
         nights.append(night)
     return nights
 

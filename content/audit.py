@@ -414,6 +414,10 @@ DECIDED_STEPS = {
     # 21 Nov (Yassine, night6-jump: "reduce so it grows slowly"): the abbey's decided steps of 19 Nov are gone; its nights
     # follow content/slow_nights.py and must pass the plain rule like every other map.
     # 26 Nov (map, FTT-101 follow up): the abbey's nights 5 and 8 were raised or filled on purpose after the 21 Nov rule above.
+    # 29 Nov (his call, FTT-517): the abbey nights are three big groups each; nights 3, 4 and 7 step up more than 1.6 on purpose.
+    ("abbey.json", 3): "his 29 Nov call (FTT-517): 'bigger waves of monsters but all at once ... 3 per night', sized by the balance calculator so an optimised base holds",
+    ("abbey.json", 4): "his 29 Nov call (FTT-517): 'bigger waves of monsters but all at once ... 3 per night', sized by the balance calculator so an optimised base holds",
+    ("abbey.json", 7): "his 29 Nov call (FTT-517): 'bigger waves of monsters but all at once ... 3 per night', sized by the balance calculator so an optimised base holds",
     ("abbey.json", 5): "his 25 Nov call after playing: 'from night 5 or 6 you can start scaling the game a little more'; FTT-066 raised nights 5 to 8, and night 5 brings the drakelings with the exploders (his 23 Nov nights 5 and 6 design, the breaches and flyers begin there)",
     ("abbey.json", 8): "the sky night as he set it on 22 Nov (bats and kites together, with the rift mother and the ember drake), raised by FTT-066 after his 25 Nov 'scale a little more'",
     # 26 Nov (his decision on FTT-163, night10-question): nights 10 to 12 stay as he tuned them; the smoother climb would have cut the runners of those nights by 40 to 60 percent against his words that monsters die too fast.

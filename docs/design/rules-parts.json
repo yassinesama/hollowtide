@@ -612,6 +612,7 @@
    "sim-tests/Fixtures.cs",
    "sim-tests/Game/GameTests.cs",
    "sim-tests/Game/Nov4Tests.cs",
+   "sim-tests/Game/RefusalReasonsTests.cs",
    "sim-tests/Game/Review2Tests.cs",
    "sim-tests/Game/ReviewTests.cs",
    "sim-tests/Game/RulesTests.cs",

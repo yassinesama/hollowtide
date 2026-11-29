@@ -31,13 +31,16 @@ namespace Hollowtide.World
         }
 
         // What was drawn this frame, for the parade check: the building given the arrow (0 none), the suggestion dashes.
-        public static int ArrowOn, SuggestDashes;
+        public static int ArrowOn, SuggestDashes; public static bool HeroArrow;   // HeroArrow: the arrow over the hero was drawn this frame (FTT-469)
 
         public void Show(RenderSnapshot cur, GroundMarks marks, BuildingRenderer buildings)
         {
             Hide();
-            ArrowOn = 0; SuggestDashes = 0;
+            ArrowOn = 0; SuggestDashes = 0; HeroArrow = false;
             if (cur == null || !cur.TutActive || cur.TutFinished) return;
+            // FTT-469 (his shot 28 Nov 19:46: at "Learn to move" the hero stood in the circle so small he could not see it): the first step puts a bobbing arrow over the hero's head, and takes it off the moment the step is done.
+            HeroArrow = cur.TutStep == 0 && marks != null;
+            if (cur.TutStep == 0) marks?.Now(GroundMarks.Kind.TargetArrow, new Vector3(cur.HeroX, Ground.At(cur.HeroX, cur.HeroY) + 2.6f + 0.2f * Mathf.Sin(Time.time * 4f), cur.HeroY), 0.9f, 1f);
             if (cur.TutHasSpot && cur.TutIsLine)
             {
                 // A suggestion, not a rule: short thin dashes along content's optional helper path (sim's BeltLine, never

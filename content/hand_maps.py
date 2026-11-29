@@ -827,7 +827,7 @@ def read_design(path, rift_ids):
 # enraged). 19 Nov (one source rule): no copy here, a missing block is an error.
 
 
-ABBEY_TURRET = [-4, -17]   # FTT-513: metres, the start arrow tower (2 by 2); his spot (-3, -15) waits for the slope tests
+ABBEY_TURRET = [-3, -15]   # FTT-513: metres, the start arrow tower (2 by 2), his spot from his save 29 Nov (was -4, -17)
 
 
 def abbey_moons():

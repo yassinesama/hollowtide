@@ -1,0 +1,1 @@
+29 Nov, FTT-506, his call: the tutorial is killed, so the guided games (the bot playing every tutorial chapter) no longer gate a push or the final proof. Delete this file to turn them back on.

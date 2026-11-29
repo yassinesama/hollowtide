@@ -30,7 +30,9 @@ if ! out=$(caffeinate -i python3 -I "$root/docs/tools/architecture/health.py" --
 fi
 echo "$out"
 # The guided games (20 Nov, his rule: a tutorial step that cannot pass is a bug that must not ship). Already inside the lock, so
-# make is called directly (a second with-lock here would wait for itself).
+# make is called directly (a second with-lock here would wait for itself). Off while guided-off.txt exists (FTT-506), with its reason.
+off="$root/docs/tools/architecture/guided-off.txt"
+if [ "$guided_needed" = 1 ] && [ -f "$off" ]; then echo "guided games off: $(head -1 "$off")"; guided_needed=0; fi
 if [ "$guided_needed" = 1 ] && [ -z "${HOLLOWTIDE_GUIDED_OVERRIDE:-}" ]; then
   if ! g=$(make -C "$root" --no-print-directory ui-newcomer-guided 2>&1); then
     # 21 Nov: when the bot never ran, its own lines say why; never an empty reason.

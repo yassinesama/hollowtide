@@ -59,6 +59,19 @@ namespace Hollowtide.UI
             return sb.ToString();
         }
 
+        // FTT-475 (his rule 28 Nov: a game word in the tutorial shows its square icon BESIDE the word): each icon piece followed by its
+        // name as a word, "[wood] wood". A full stop glued to the icon stays glued, now to the name. The step card only (InlineWords.NameBeside).
+        public static List<Piece> WithNames(List<Piece> pieces, Func<string, string> name)
+        {
+            var list = new List<Piece>(pieces.Count * 2);
+            foreach (var p in pieces)
+            {
+                list.Add(p);
+                if (p.icon) list.Add(new Piece { text = name?.Invoke(p.text) ?? p.text, glued = false });
+            }
+            return list;
+        }
+
         // "Step 2 of 6" from the game's 0 based step, nothing for a single step.
         public static string StepWords(int step, int steps) => steps > 1 ? "Step " + (Math.Max(0, step) + 1) + " of " + steps : "";
 

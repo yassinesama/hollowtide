@@ -20,6 +20,8 @@ namespace Hollowtide.UI
 
         public Color Colour = UiKit.Text;
         public TextAnchor Align = TextAnchor.UpperLeft;   // MiddleCenter: each line centred in the width
+        // FTT-475 (his rule 28 Nov): the icon beside its word, "[wood] wood", not in its place. The step card sets it; other lines keep the icon alone.
+        public bool NameBeside;
 
         public InlineWords(RectTransform parent, UiCatalog catalog, int size)
         {
@@ -32,7 +34,7 @@ namespace Hollowtide.UI
         public void Dirty() => laidFor = null;
 
         bool IsItem(string id) => catalog.IsItem(id);
-        string Name(string id)
+        public string Name(string id)
         {
             if (IsItem(id)) return catalog.ItemName(id);
             string shown = ContentData.Traits(id).displayName;   // a monster's, building's, wall's or gate's shown name
@@ -54,7 +56,9 @@ namespace Hollowtide.UI
             var colour = done ? UiLook.Muted : Colour;
             var row = new List<(RectTransform rt, float x)>();
             void EndRow(float rowW) { if (Align == TextAnchor.MiddleCenter) foreach (var (r, x0) in row) r.anchoredPosition += new Vector2((width - rowW) / 2f, 0f); row.Clear(); }
-            foreach (var p in StepLinePlan.Pieces(text))
+            var pieces = StepLinePlan.Pieces(text);
+            if (NameBeside) pieces = StepLinePlan.WithNames(pieces, Name);
+            foreach (var p in pieces)
             {
                 RectTransform rt; float w;
                 if (p.icon)

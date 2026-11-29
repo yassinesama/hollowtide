@@ -254,6 +254,7 @@ namespace Hollowtide.UI
         // its count and total (0: no count), and done for about a second after its last step passes.
         public int mission = -1, missionCount, missionTotal;
         public string missionText;
+        public string missionItem;   // FTT-475: the item the mission counts ("wood", sim TutorialView.MissionItem), null none: its icon beside the bar
         public bool missionDone;
         // The least time the mission stays on screen, in seconds, from the sim per step (0: the UI's own 3 s).
         public float missionMinShow;

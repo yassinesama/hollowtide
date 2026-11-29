@@ -48,6 +48,11 @@ namespace Hollowtide.UI
         // The line in the log: "Build 3 towers 1/3", or the text alone with no count.
         public static string Line(string text, int count, int total) => total > 0 ? text + " " + System.Math.Min(count, total) + "/" + total : text;
         public string LogLine => Line(Text, Count, Total);
+        // FTT-475 (his rule 28 Nov): the card's title is the mission alone; its count goes in the bar under the text, with the item's icon.
+        public string Title => Text;
+        // The words beside the bar: "0 / 5 stone", "1 / 3" with no item; "" when the mission counts nothing.
+        public static string BarWords(int count, int total, string itemName) =>
+            total <= 0 ? "" : System.Math.Min(count, total) + " / " + total + (string.IsNullOrEmpty(itemName) ? "" : " " + itemName);
 
         public void Update(float now, bool active, int missionId, string text, int count, int total, bool done, bool otherPopup)
         {

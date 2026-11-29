@@ -92,7 +92,7 @@ namespace Hollowtide.UI
                 string why = Why(h.why) ?? (live && t.stalled && !string.IsNullOrEmpty(t.helperText) ? t.helperText : null);
                 card.Show(dock, head, StepLinePlan.StepWords(h.step, h.steps), h.text, why, pace.Now == StepPacePlan.Look.Done,
                     live && t.missionTotal > 0 ? t.missionCount / (float)t.missionTotal : -1f, live ? ButtonLabel() : "",
-                    pace.EnterAge / StepPacePlan.EnterTime, prev != null);
+                    pace.EnterAge / StepPacePlan.EnterTime, prev != null, live ? t.missionItem : null, live ? BarWords(t.missionCount, t.missionTotal, t.missionItem) : "");
                 return;
             }
             Plan.MinShowSeconds = t.missionMinShow;
@@ -107,7 +107,7 @@ namespace Hollowtide.UI
             bigRoot.gameObject.SetActive(bigOn);
             if (bigOn)
             {
-                big.text = string.IsNullOrEmpty(t.text) ? Plan.Text : t.text;
+                big.text = StepLinePlan.Plain(string.IsNullOrEmpty(t.text) ? Plan.Text : t.text, card.NameOf);   // a marked word ({wood}) as its name, never its braces
                 float w = Mathf.Min(760f, size.x - 40f);
                 big.rectTransform.offsetMin = new Vector2(16f, 8f); big.rectTransform.offsetMax = new Vector2(-16f, -8f);
                 var gen = big.GetGenerationSettings(new Vector2(w - 32f, 0f));
@@ -126,8 +126,9 @@ namespace Hollowtide.UI
             bool ticked = Plan.Now == MissionPlan.Phase.Ticked;
             Buttons(t);
             // While Done shows, the next step's words wait for their own mission (no mixed done and new).
-            card.Show(dock, Plan.LogLine, StepLinePlan.StepWords(t.step, t.steps), ticked ? "" : t.text ?? "", ticked ? null : Why(t.why), ticked,
-                !ticked && Plan.Total > 0 ? Plan.Count / (float)Plan.Total : -1f, ButtonLabel());
+            // FTT-475 (his rule 28 Nov): the title is the mission alone; its count is the bar under the text, with the item's icon ("0 / 5 stone").
+            card.Show(dock, Plan.Title, StepLinePlan.StepWords(t.step, t.steps), ticked ? "" : t.text ?? "", ticked ? null : Why(t.why), ticked,
+                !ticked && Plan.Total > 0 ? Plan.Count / (float)Plan.Total : -1f, ButtonLabel(), 1f, false, ticked ? null : t.missionItem, ticked ? "" : BarWords(Plan.Count, Plan.Total, t.missionItem));
         }
 
         void Buttons(UiTutorial t)
@@ -138,6 +139,8 @@ namespace Hollowtide.UI
             realGame = nextGameId == null && !FirstDay(t) && (t.finished || OneStep(t) && last);
             skip = OneStep(t) && !FirstDay(t) && !realGame;   // an old tutorial can be skipped, as on its old card
         }
+
+        string BarWords(int count, int total, string item) => MissionPlan.BarWords(count, total, string.IsNullOrEmpty(item) ? null : card.NameOf(item).ToLowerInvariant());
 
         string ButtonLabel() => stepButton.Length > 0 ? stepButton : nextGameId != null ? "Next game" : realGame ? "Start the real game" : skip ? "Skip tutorial" : "";
 

@@ -29,6 +29,14 @@ class MakerDoors(unittest.TestCase):
     def test_the_live_rows_pass(self):
         self.assertEqual(DOORS.problems(ROWS), [])
 
+    def test_a_soldier_costing_more_than_the_barracks_holds_is_refused(self):
+        row = {"hopperMax": 20, "garrison": [{"unit": "archer", "in": {"wood": 30}}]}
+        self.assertEqual(len(DOORS.garrison_fits({"barracks": row})), 1)
+        self.assertEqual(DOORS.garrison_fits({"barracks": dict(row, hopperMax=40)}), [])
+
+    def test_every_live_soldier_fits_its_barracks(self):
+        self.assertEqual(DOORS.garrison_fits(ROWS), [])
+
     def test_the_forge_and_the_arrow_maker_have_a_door_per_good_on_different_sides(self):
         for name in ("forge", "combiner"):
             sides = ROWS[name]["in"]

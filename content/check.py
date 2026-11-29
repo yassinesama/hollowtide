@@ -1703,6 +1703,7 @@ def check_view(folder, label, walk_maps):
     check_tutorial_footprints(load(folder, "tutorial.json"), buildings, errors)
     check_fire_doors(folder, buildings, errors)
     errors += MAKER_DOORS.problems(rows)   # FTT-503: one door per good
+    errors += MAKER_DOORS.garrison_fits(rows)   # FTT-517: a soldier never costs more than the barracks holds
     check_rift_openings(folder, errors)
 
     # Every item carries what the UI writes and shows ("needs 1 wood and 2 iron, makes iron arrows"): a name, a plural

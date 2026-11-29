@@ -120,7 +120,7 @@
   },
   "barracks": {"repairShare": 0.5, "group": "towers", "key": "U",
     "displayName": "Barracks", "what": "Feed it wood and it keeps a garrison: warriors, then archers, then fire mages. By day they wait inside, at night they run out and fight monsters near it.",
-    "kind": "barracks", "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 5, "cost": {"wood": 150, "plank": 30, "block": 10}, "hp": 400, "tiles": 3, "hopperMax": 20,
+    "kind": "barracks", "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 5, "cost": {"wood": 150, "plank": 30, "block": 10}, "hp": 400, "tiles": 3, "hopperMax": 40,
     "maxByLevel": [0, 1, 2], "alertTiles": 30, "leashTiles": 36, "strollTiles": 4, "warriorsPerMonster": 3,
     "garrison": [
       {"unit": "warrior",    "max": 5,  "fromLevel": 2, "in": {"wood": 20}, "seconds": 10},

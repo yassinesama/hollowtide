@@ -33,3 +33,16 @@ def problems(rows):
             errors.append(f"{name}: a recipe takes {goods} goods in at once but \"in\" names {doors} side(s); one door per good "
                           f"(rules 157: a full input blocks the belt, so goods sharing a door starve each other)")
     return errors
+
+
+def garrison_fits(rows):
+    """29 Nov (FTT-517): a barracks pays a soldier from what it holds, at most its "inputCap" (else "hopperMax") of an item. A soldier
+    costing more than that never trains (the archer at 30 wood in a 20 wood barracks). One line for each such soldier."""
+    errors = []
+    for name, row in rows.items():
+        cap = row.get("inputCap", row.get("hopperMax"))
+        for g in row.get("garrison", []) if cap is not None else []:
+            for item, n in g.get("in", {}).items():
+                if n > cap:
+                    errors.append(f"{name}: a {g.get('unit')} costs {n} {item} but the barracks holds at most {cap} of it; it can never train")
+    return errors

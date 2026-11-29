@@ -14,6 +14,15 @@ namespace Hollowtide.World
     public sealed partial class Parade
     {
         internal static readonly bool Scene_beltwatch = Scene("beltwatch", "maps/abbey", "proof", "-", "400", p => p.BeltWatchScene());
+        // A spot within a tile and a half of a router (a building whose row says hub junction): where things glide at the rules' router step.
+        bool NearRouter(Vector3 at)
+        {
+            var c = Cur; var names = runner.Sim.BuildingNames;
+            for (int i = 0; i < c.BuildingCount; i++)
+                if ((new Vector2(c.BuildingX[i], c.BuildingY[i]) - new Vector2(at.x, at.z)).sqrMagnitude < 1.5f * 1.5f && LookTable.BuildingWord(names[c.BuildingKind[i]], "hub") == "junction") return true;
+            return false;
+        }
+
         string BeltPlace(Vector3 at)
         {
             var c = Cur; int b = -1, t = -1; float bd = 4f * 4f, td = 1.5f * 1.5f;
@@ -139,6 +148,8 @@ namespace Hollowtide.World
                 rig.Locked = false; rig.Jump(focus, 28f);
                 yield return new WaitForSecondsRealtime(1f);
                 MakerPass.StepRate = 2.5f * 1.4f * 3f * 1.3f;   // FTT-405: the belt's speed in the table (2.5 m a second, 1.4 times that on an iron belt) times game speed x3 times 1.3 for the sim's whole ticks a frame (a frame holds one tick or two), 13.7 m a second (it was 2 x 3: every item looked like a jump)
+                MakerPass.RouterRate = 0.6f / 0.05f * 3f * 1.3f;   // FTT-499 rules 158: a router moves a thing up to 0.6 m a tick (the rules' own test, below, holds it to that), x3 game speed, 1.3 whole ticks a frame
+                MakerPass.OnRouter = NearRouter;
                 MakerPass.StepWatch(new Vector2(focus.x, focus.z), 60f);   // every thing drawn within 60 m of the busiest stretch
                 // Red then green: one drawn piece is moved a metre once, and this stretch's watch must catch it before it is trusted.
                 yield return new WaitForSecondsRealtime(0.5f);
@@ -209,7 +220,7 @@ namespace Hollowtide.World
                 Check($"no drawn thing jumps in stretch {windows}", jumpsSeen == 0, $"{jumpsSeen} jumps, largest step {MakerPass.StepMax:0.00} m; last: {MakerPass.StepWhere}");
             }
             Send(new SetSpeed { speed = 1 }, "normal speed");
-            MakerPass.StepRate = 0f;
+            MakerPass.StepRate = 0f; MakerPass.RouterRate = 0f; MakerPass.OnRouter = null;
             FeelHooks.BeltItemPassed -= passed;
             Check("a refiner blocks a thing it cannot take: nothing rides straight through it (his overrule 28 Nov, rules after 24223c24)", passedSeen == 0, $"{passedSeen} pass-through arrivals");
             Check("the rules step test is armed: it fires on a planted 1 m step, stays quiet on a 0.2 m one, and looked at items", RulesJumped(1f, 0f) && !RulesJumped(0.2f, 0f) && simLooked > 1000, $"{simLooked} item looks");

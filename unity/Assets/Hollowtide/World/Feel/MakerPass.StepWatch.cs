@@ -15,6 +15,8 @@ namespace Hollowtide.World
         public const float StepLimit = 0.25f;
         public static int StepJumps; public static float StepMax; public static string StepWhere = ""; public static Vector3 StepAt;   // StepAt: where the last jump landed
         public static float PlantJump;
+        public static float RouterRate;   // FTT-499 (rules 158): a router (junction, overflow) moves a thing up to 0.6 m a tick, 4.8 times a belt; a piece near one may move this many metres a second (a scene sets it with OnRouter, 0 for none)
+        public static System.Func<Vector3, bool> OnRouter;
         public static float StepRate;   // metres a second a piece may move on its way (belt speed times game speed); the limit of a frame is StepLimit plus this times the frame's seconds, so a fast game never raises false alarms
         public static int StepSeen;   // pieces noted inside the region since StepWatch: proof the watch watches something
         static bool stepOn; static Vector2 stepCentre; static float stepRadius;
@@ -74,7 +76,7 @@ namespace Hollowtide.World
 
         static void StepRoll()
         {
-            float limit = StepLimit + StepRate * Time.unscaledDeltaTime;
+            float limitBase = StepLimit + StepRate * Time.unscaledDeltaTime;
             if (stepPrev.Count > 0)
                 for (int n = 0; n < stepNow.Count; n++)
                 {
@@ -83,6 +85,7 @@ namespace Hollowtide.World
                     float best = float.MaxValue; int near = -1;
                     for (int j = 0; j < stepPrev.Count; j++) { float d = StepDistance(p, stepPrev[j]); if (d < best) { best = d; near = j; } }
                     if (best < float.MaxValue) StepMax = Mathf.Max(StepMax, Mathf.Min(best, 5f));
+                    float limit = limitBase + (RouterRate > 0f && OnRouter != null && OnRouter(p) ? RouterRate * Time.unscaledDeltaTime : 0f);
                     if (best >= limit && stepLogged++ < 30)
                         Debug.Log($"step jump: {stepNowTag[n]} at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}), {best:0.00} m from the nearest piece a frame before ({(near >= 0 ? stepPrevTag[near] : "none")}), frame {Time.frameCount}, {Time.unscaledDeltaTime * 1000f:0} ms");
                     if (best >= limit) { StepJumps++; StepAt = p; StepWhere = $"a piece at ({p.x:0.00}, {p.y:0.00}, {p.z:0.00}) has nothing within {limit:0.00} m of it one frame before (nearest {best:0.00} m{(near >= 0 ? $", from ({stepPrev[near].x:0.00}, {stepPrev[near].y:0.00}, {stepPrev[near].z:0.00}) {stepPrevTag[near]}, this one {stepNowTag[n]}, ground {Ground.At(stepPrev[near].x, stepPrev[near].z):0.00} before and {Ground.At(p.x, p.z):0.00} now" : "")})"; }

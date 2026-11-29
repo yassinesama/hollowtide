@@ -41,6 +41,7 @@ namespace Hollowtide.World
         readonly List<int> liftGone = new List<int>();
         InstancedBatch[] plateBatches, liftItems;
         Material plateMat;
+        public static int SkipNoElevator, SkipNoLook, SkipNoBatch;   // checks: why a rider in the picture was not drawn (FTT-384)
 
         // For the scenes: elevators drawn, plates drawn, things riding in the rules' picture and things this pass drew on their way, things
         // that came onto an elevator and that left one since the run began, the elevators drawn with no tower model (a missing file), and
@@ -250,7 +251,8 @@ namespace Hollowtide.World
                 if (ride < 0f) continue;
                 RidingInPicture++;
                 int n = ElevatorOfItem(cur, i);
-                if (n < 0 || !liftLooks.TryGetValue(cur.ElevatorId[n], out var look) || look.Root == null) continue;
+                if (n < 0) { SkipNoElevator++; continue; }
+                if (!liftLooks.TryGetValue(cur.ElevatorId[n], out var look) || look.Root == null) { SkipNoLook++; continue; }
                 float rise = look.Rise;
                 // How far it moved this tick, in the rules' tiles: on the lead tile the rules' picture moves it 1 / (1 + rise) as fast across.
                 float moved2d = new Vector2(cur.ItemX[i] - cur.ItemPrevX[i], cur.ItemY[i] - cur.ItemPrevY[i]).magnitude / tile;
@@ -263,7 +265,7 @@ namespace Hollowtide.World
                 float d = look.Up ? r * len : (1f - r) * len;
                 var p = look.Root.TransformPoint(PathPoint(d, rise));
                 int k = cur.ItemKind[i];
-                if (k < 0 || k >= liftItems.Length || liftItems[k] == null) continue;
+                if (k < 0 || k >= liftItems.Length || liftItems[k] == null) { SkipNoBatch++; continue; }
                 var il = belts.Looks[k];
                 var along = look.Root.forward * (look.Up ? 1f : -1f);
                 var rot = Quaternion.LookRotation(along) * il.Turn;     // upright the whole way: the plate never tips

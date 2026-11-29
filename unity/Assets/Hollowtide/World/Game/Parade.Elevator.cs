@@ -161,7 +161,7 @@ namespace Hollowtide.World
             Check("things rode both elevators", left >= 10 && mostRiding >= 1, $"{entered} came on, {left} went off, at most {mostRiding} riding at once");
             Check("what came onto an elevator went off it or is still riding it", entered == left + wg.RidingInPicture, $"{entered} came on, {left} went off, {wg.RidingInPicture} still riding");   // build 7f9e8376: 71 on, 64 off, 7 riding at the end of the wait: every one is accounted for
             Check("what went off arrived at the storehouse at the end of its line", arrived >= left, $"{left} went off, {arrived} arrived in the two storehouses (the belts carry other things that never rode, so at least as many)");
-            Check("no thing riding is ever hidden", hiddenFrames == 0, hiddenFrames == 0 ? $"{frames} frames, every rider drawn" : $"{hiddenFrames} of {frames} frames hid one; first {firstHidden}");
+            Check("no thing riding is ever hidden", hiddenFrames == 0, hiddenFrames == 0 ? $"{frames} frames, every rider drawn" : $"{hiddenFrames} of {frames} frames hid one; first {firstHidden}; riders skipped for no elevator near {WorldGame.SkipNoElevator}, no look {WorldGame.SkipNoLook}, no batch {WorldGame.SkipNoBatch}");
             Check("pictures mid ride", midShot, midShot ? "taken" : "never two riding at once");
         }
 

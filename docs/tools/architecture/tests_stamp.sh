@@ -32,7 +32,8 @@ AREA="${1:-}"; shift || true
 ROOT="${STAMP_ROOT:-${BOTS_STAMP_ROOT:-$(cd "$(dirname "$0")/../../.." && pwd)}}"
 DOTNET="$HOME/.dotnet/dotnet"
 case "$AREA" in
-  bots) DIRS=(tools/headless sim content); LOCK=(--light); STAMPS="$ROOT/tmp/bots-test-stamps"
+  # known-red/bots.txt (28 Nov, FTT-497): the bot runner reads the known red bot tests from <content>/../docs/tools/architecture/known-red.
+  bots) DIRS=(tools/headless sim content docs/tools/architecture/known-red/bots.txt); LOCK=(--light); STAMPS="$ROOT/tmp/bots-test-stamps"
         TESTS="bash '$ROOT/unity/tools/build-step.sh' '$DOTNET' build -c Release 'SRC/tools/headless' -v q -nologo && '$DOTNET' run -c Release --no-build --project 'SRC/tools/headless' -- bot-tests" ;;
   # docs/CONTRACT.md: BarKeyTests reads it; without it the copy had 18 false reds (FTT-445, screens, 28 Nov).
   ui)   DIRS=(unity/Assets/Hollowtide/UI unity/Assets/Hollowtide/Bridge sim content docs/CONTRACT.md docs/tools/architecture/known-red/ui.txt); LOCK=(--light); STAMPS="$ROOT/tmp/ui-test-stamps"

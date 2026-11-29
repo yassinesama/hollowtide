@@ -1,4 +1,13 @@
-# feed-the-towers-bots: state, 29 Nov (FTT-441 landed)
+# feed-the-towers-bots: state, 29 Nov (FTT-504 landed)
+
+## 29 Nov: FTT-504 bots-beside-nodes, landed (40a662e8)
+
+- Since rules 156 a camp or mine stands beside its node, never on it (World.BesideNow). The planner bot now asks spots beside: PlanBot.Foot OnNode is false from 156 and Beside(kind) says so; MineHeads takes the ring beside even a small rock; the arrow workshop's grounds, StoneSources (the catapult lane's mine) and the stone:mines:spots fact all ask MineHeads.
+- A lane's mine stands on open ground now, so StoneSource.Touch lists the tiles beside the mine and the lane planner never runs its belt along them; PlanTurnsLeg also refuses a leg that starts or ends beside a planned gatherer (the rules would lay it from the mine).
+- Test scenes: a prebuilt camp or mine gets its node beside it (UnderGatherers, BesideFree in BotTests.cs); CampBy finds a camp spot beside a real map tree; two mines in one scene keep their rocks over 8 tiles from the other mine, or each mine works both kinds (a mine works every node of its kind within 8 tiles).
+- Proof: the 20 tests red in tmp/bots-test-stamps/c24af96eb201227c29da738f.log all green on HEAD plus the commit. Whole suite: the 4 known reds and 5 tests red on plain HEAD too, not from this card: need:damage reach-the-crowd-at-the-wall, need:income abbey-camps-all-joined-at-dusk, need:planks second-sawmill-with-wood-to-spare, optimise camps-join-one-belt, optimise belts-with-every-need-off.
+- Tool: tools/headless/bots_families.sh <name> runs the whole bot suite on a private copy, one family per light run (about 2.5 min in all, each family under 15 s), so it never needs the full lock while his game is open.
+- Guided games: off since FTT-506 (the tutorial is killed) and they never used the planner bot (UI/Newcomer~ is a scripted beginner).
 
 ## 28 to 29 Nov: FTT-441 cover-bots, landed (51c6ae9b, f378cadf)
 

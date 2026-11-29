@@ -20,8 +20,11 @@ namespace Hollowtide.World
             // plank, so the first mine was refused (not_enough_plank) and every check after it failed. The scene is about belts: it
             // brings what its buildings cost.
             foreach (var it in new[] { "wood", "plank", "block", "iron" }) Send(new DebugGive { item = it, count = 500 }, it);
-            int store = BuildingNear(new Vector2(14f, -5f), 3f);
-            Check("storehouse", store > 0, "the lab's storehouse at (14, -5)");
+            // 28 Nov (FTT-466, stale since rules 123): the lab's storehouse keeps its own stock now, one kind and at most 60, so a belt of coal
+            // filled it (coal stuck at 262) and the iron joining the same belt was refused for good (it takes only the kind it holds). The scene
+            // is about belts, not stores: the lines end at the Hearthfire, the goal, which takes everything and never fills.
+            int store = BuildingNear(new Vector2(14f, 4f), 3f);
+            Check("hearthfire", store > 0, "the lab's Hearthfire at (14, 4)");
             if (store <= 0) yield break;
             // 1. coal, start to end
             Send(new PlaceBuilding { kind = "mine", pos = new Vector2(-20f, 0f), byPlayer = true }, "coal mine");
@@ -29,7 +32,7 @@ namespace Hollowtide.World
             yield return WaitFor(() => (coalMine = BuildingNear(new Vector2(-20f, 0f), 3f)) > 0, 5f);
             var line = new List<Vector2>(); string why = null;
             yield return WaitFor(() => ui.TryRouteBelt(coalMine, store, line, out why) || (why != null && why != "unchecked"), 5f);
-            Check("route mine to store", line.Count >= 2, $"{line.Count} points, {why ?? "ok"}");
+            Check("route mine to the fire", line.Count >= 2, $"{line.Count} points, {why ?? "ok"}");
             if (line.Count < 2) yield break;
             Send(new PlaceBelt { points = new List<Vector2>(line) }, "belt coal");
             int coal0 = Pile("coal");

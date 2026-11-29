@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Hollowtide.World
 {
-    // FTT-436 (his order 28 Nov: the picture checks much faster): a proof scene on the FAST CLOCK plays the game one rules tick of game time per
+    // FTT-436 (his order 28 Nov: the picture checks much faster): a proof scene on the FAST CLOCK plays the game half a rules tick of game time per
     // drawn frame instead of in real seconds, so it runs as fast as frames draw. It uses the paced clock the filmvideo scene already uses
     // (SimRunner.BeginPacedClock): the sim thread follows that clock, and the scene waits each frame until the sim has caught up, so a frame
     // sees the ticks that belong to its time. Unity's own game time (WaitForSeconds, Time.time) moves the same step a frame through
@@ -16,10 +16,11 @@ namespace Hollowtide.World
     public sealed partial class Parade
     {
         static readonly HashSet<string> FastClockScenes = new HashSet<string> { "fletcherline", "lumbermachine", "garrisonday" };
-        // One frame is ONE rules tick of game time (a tick is 1/20 s; at speed 2 or 3 a frame is a tick's share, so it is still one tick). A frame
-        // holding 2 ticks lost the events of the first (the 28 Nov proof: fletcherline counted 0 crafts, lumbermachine saw a piece jump a quarter
-        // metre) because the drawing reads one snapshot a frame; one tick a frame cannot, and a frame's end lies on a tick's end, so the drawn
-        // pieces do not jump between ticks either.
+        // One frame is HALF a rules tick of game time (a tick is 1/20 s; at speed 2 or 3 a frame is that share of a tick). So a frame holds at
+        // most one tick: the drawing reads one snapshot a frame and a frame with two ticks lost the first one's events (the 28 Nov proof:
+        // lumbermachine saw a piece jump). And a drawn piece moves at most half a tick between two frames (0.125 m at belt speed, 5 m/s),
+        // under the quarter tile the checks allow: a whole tick a frame moved it exactly 0.25 m, right on that limit (batch 2). Frame
+        // ends lie on tick ends every second frame, so the drawn pieces do not jump between ticks either.
         const float FastTick = 0.05f;
         const float CatchUpLimitSeconds = 0.05f;   // real seconds a frame waits for the sim thread before it goes on
         // parade.sh starts every proof window with -fps 30 (18 Nov, so a test game takes little of the graphics chip), and at 30 frames a second a
@@ -40,11 +41,11 @@ namespace Hollowtide.World
 
         IEnumerator RunFast(IEnumerator body)
         {
-            Debug.Log($"parade {scene}: fast clock on, one rules tick of game time a frame");
+            Debug.Log($"parade {scene}: fast clock on, half a rules tick of game time a frame");
             fastClockOn = true;
             fpsBefore = Application.targetFrameRate; syncBefore = QualitySettings.vSyncCount;
             QualitySettings.vSyncCount = 0; Application.targetFrameRate = FastFps;
-            Time.captureDeltaTime = FastTick;
+            Time.captureDeltaTime = FastTick * 0.5f;
             double at = runner.BeginPacedClock();
             var pump = host.StartCoroutine(PumpFastClock(at));
             yield return host.StartCoroutine(body);
@@ -56,8 +57,8 @@ namespace Hollowtide.World
         {
             while (fastClockOn)
             {
-                float step = FastTick / Mathf.Max(1, runner.Speed);
-                Time.captureDeltaTime = step;   // game time and the sim's clock move together, a tick's share a frame
+                float step = FastTick * 0.5f / Mathf.Max(1, runner.Speed);
+                Time.captureDeltaTime = step;   // game time and the sim's clock move together, its share of half a tick a frame
                 at += step;
                 runner.PacedClockTo(at);
                 // BehindTicks alone can still hold the picture from before the clock moved (a stale zero), so first wait for two whole passes of

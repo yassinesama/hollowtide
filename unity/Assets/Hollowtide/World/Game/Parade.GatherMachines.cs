@@ -60,9 +60,9 @@ namespace Hollowtide.World
             {
                 if ((candidates[t] - hearth).magnitude < 7f) continue;   // not on the fire's own ground
                 if (FlatSide(candidates[t]) == Vector2.zero) continue;   // its belt needs a flat side
-                yield return PlaceChecked(building, candidates[t], (i, p) => { id = i; at = p; });
+                yield return PlaceBeside(building, candidates[t], (i, p) => { id = i; at = p; });
             }
-            Check($"the {building} stands on a node of its kind", id >= 0, $"id {id}");
+            Check($"the {building} stands beside a node of its kind", id >= 0, $"id {id}");
             if (id < 0) yield break;
             var machine = FeelHooks.Building(id);
             Debug.Log($"parade {scene}: the machine root {machine?.name}, scale {machine?.localScale}, children {machine?.childCount}");
@@ -130,6 +130,18 @@ namespace Hollowtide.World
         {
             for (int i = 0; i < Cur.BuildingCount; i++) if (Cur.BuildingId[i] == building) return Cur.BuildingWorkNode[i];
             return 0;
+        }
+
+        // FTT-367 after rules 156 (aa6cf96f: a camp or a mine stands BESIDE its nodes, never on one): the machine is asked at a few spots round the node, 3 to 4 m off (its reach is 8), the first the rules take.
+        IEnumerator PlaceBeside(string kind, Vector2 node, System.Action<int, Vector2> found)
+        {
+            int id = -1; Vector2 at = default;
+            foreach (var off in new[] { new Vector2(3f, 0f), new Vector2(-3f, 0f), new Vector2(0f, 3f), new Vector2(0f, -3f), new Vector2(4f, 3f), new Vector2(-4f, 3f), new Vector2(4f, -3f), new Vector2(-4f, -3f) })
+            {
+                yield return PlaceChecked(kind, node + off, (i, p) => { id = i; at = p; });
+                if (id >= 0) break;
+            }
+            found(id, at);
         }
 
         // A building placed and stood at once, or refused at once (its verdict says why): id -1 when it did not stand.

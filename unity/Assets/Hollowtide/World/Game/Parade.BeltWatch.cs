@@ -79,7 +79,7 @@ namespace Hollowtide.World
                 for (int t = 0; t < Mathf.Min(spots.Count, 12) && g < 0; t++)
                 {
                     if ((spots[t] - hearth).magnitude < 7f) continue;
-                    yield return PlaceChecked(step.gatherer, spots[t], (i, p) => { g = i; gat = p; });
+                    yield return PlaceBeside(step.gatherer, spots[t], (i, p) => { g = i; gat = p; });   // rules 156: beside its node, never on it
                 }
                 Debug.Log($"parade {scene}: {step.gatherer} on {spots.Count} candidate nodes: id {g}");
                 if (g < 0) continue;

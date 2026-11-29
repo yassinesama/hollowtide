@@ -373,6 +373,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_building_placed_beside_a_belt_corner_does_not_take_the_belt()
         {
             var sim = G.Rich();
+            sim.World.Rules = World.RulesRockBelts - 1;   // 29 Nov: its belt crosses a rock, incidental here (rules 162 is RockBeltTests)
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
             Assert.True(sim.Apply(new PlaceBuilding("storehouse", new Vec2(-20.5f, 2.5f), 0)).Ok); // east socket (-19, 2.5)
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 2), new Vec2(-19, 2) })).Ok); // a corner at (-8, 2)

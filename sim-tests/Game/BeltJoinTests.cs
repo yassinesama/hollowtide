@@ -325,6 +325,7 @@ namespace Hollowtide.Sim.Tests.Game
             rock.Pos = T(6, 4);
             map.Nodes.RemoveAll(n => n != rock && Vec2.Dist(n.Pos, T(6, 4)) < 8f);
             var sim = G.Rich(map: map);
+            sim.World.Rules = World.RulesRockBelts - 1;   // 29 Nov: before rules 162 a belt could lie over a deposit; from 162 it cannot (RockBeltTests)
             var line = sim.Apply(new PlaceBelt(L(T(2, 4), T(10, 4))));
             Assert.True(line.Ok, line.Reason);
             G.Run(sim, 20);

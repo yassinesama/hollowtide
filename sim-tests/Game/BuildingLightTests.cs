@@ -191,6 +191,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Unloader_red_with_nothing_picked_amber_on_a_low_pile_red_on_an_empty_one()
         {
             var sim = Treeless();
+            sim.World.Rules = World.RulesRockBelts - 1;   // 29 Nov: its belt crosses a rock, incidental here (rules 162 is RockBeltTests)
             sim.Apply(new PlaceBuilding("storehouse", G.Foot(6, 6, 4), 0));
             int id = sim.Apply(new PlaceBuilding("unloader", G.Foot(10, 6, 2), 0)).Id;            // against the 4 by 4 store's east side
             sim.Apply(new PlaceBelt(new System.Collections.Generic.List<Vec2> { T(12, 6), T(18, 6) }));

@@ -15,7 +15,8 @@ namespace Hollowtide.Core
             if (!Buildable(c)) return Unbuildable(c);
             if (forkAt[c] > 0 || buildingAt[c] > 0) return "blocked";
             if (Pinned(c)) return "no_cross";
-            return Grid.tree[c] && beltAt[c] == 0 ? "forest" : null;
+            if (Grid.tree[c] && beltAt[c] == 0) return "forest";
+            return beltAt[c] == 0 && RockOnTile(c) ? RockInTheWay : null;   // rules 162
         }
 
         /// <summary>A fork on a tile; dropped on a belt tile it takes that tile's place, whose items and price go back to the pile.</summary>

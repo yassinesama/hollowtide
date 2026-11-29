@@ -103,6 +103,7 @@ namespace Hollowtide.Core
                     continue;
                 }
                 if (Grid.tree[c]) return "forest";
+                if (RockOnTile(c)) { RefusedCell = c; return RockInTheWay; }   // rules 162
                 newTiles++;
             }
             RefusedCell = -1;
@@ -533,7 +534,8 @@ namespace Hollowtide.Core
             if (wet != null) return wet;
             if (!water && !BeltGround(cell)) return Unbuildable(cell);
             if (buildingAt[cell] > 0 || forkAt[cell] > 0) return "blocked";
-            return Grid.tree[cell] && beltAt[cell] == 0 ? "forest" : null;
+            if (Grid.tree[cell] && beltAt[cell] == 0) return "forest";
+            return beltAt[cell] == 0 && RockOnTile(cell) ? RockInTheWay : null;   // rules 162
         }
 
         /// <summary>

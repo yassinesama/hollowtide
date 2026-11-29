@@ -13,6 +13,7 @@ namespace Hollowtide.Core
         /// </summary>
         void StampTrees()
         {
+            StampRocks();   // rules 162: the rocks' tiles, for belts (World.RockBelts.cs)
             Array.Clear(Grid.tree, 0, Grid.tree.Length);
             treeCount = 0;
             if (Tables.BlockingNodeKinds.Length == 0) return;

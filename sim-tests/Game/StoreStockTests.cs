@@ -370,6 +370,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             // FTT-126: nothing at the fire, two storehouses holding wood, an unloader beside the first giving onto a belt south.
             var sim = New();
+            sim.World.Rules = World.RulesRockBelts - 1;   // 29 Nov: its belt crosses a rock, incidental here (rules 162 is RockBeltTests)
             int wood = Item(sim, "wood");
             int a = Store(sim), b = Store(sim, 14, 8);
             var u = sim.Apply(new PlaceBuilding("unloader", G.Foot(10, 8, 2), 0));

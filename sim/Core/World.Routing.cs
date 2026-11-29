@@ -176,7 +176,7 @@ namespace Hollowtide.Core
                     if (x < 0 || y < 0 || x >= Grid.Width || y >= Grid.Height) continue;
                     int c = y * Grid.Width + x;
                     if (Vec2.Dist(Grid.CellCentre(c), at) > metres + Grid.CellSize * 0.5f) continue;
-                    if (buildingAt[c] > 0 || beltAt[c] > 0 || forkAt[c] > 0 || Grid.tree[c] || !Buildable(c)) return true;
+                    if (buildingAt[c] > 0 || beltAt[c] > 0 || forkAt[c] > 0 || Grid.tree[c] || RockOnTile(c) || !Buildable(c)) return true;
                     for (int s = 0; s < 4; s++)
                     {
                         int n = Neighbour(c, s);
@@ -250,6 +250,7 @@ namespace Hollowtide.Core
             if (buildingAt[cell] > 0) { TilesOf(Buildings.items[buildingAt[cell] - 1].Id, into); return null; }
             if (!Buildable(cell)) return Unbuildable(cell);
             if (Grid.tree[cell] && TileEmpty(cell)) return "forest";
+            if (TileEmpty(cell) && RockOnTile(cell)) return RockInTheWay;   // rules 162
             into.Add(cell);
             return null;
         }
@@ -324,7 +325,7 @@ namespace Hollowtide.Core
                 bool ruin = RuinedJunction(n); // a ruined junction is a free tile: the line rebuilds it (9 Nov)
                 bool under = !ruin && GoesUnder(n, dir), bridge = !ruin && !under && !TileEmpty(n);
                 if (bridge && RouteWithoutBridges) continue;                                    // 12 Nov: the pile has no planks for a bridge
-                if (bridge ? !CanRouteOver(n, dir, state, prev) : !under && !ruin && (!BeltGround(n) || Grid.tree[n])) continue;
+                if (bridge ? !CanRouteOver(n, dir, state, prev) : !under && !ruin && (!BeltGround(n) || Grid.tree[n] || RockOnTile(n))) continue;   // rules 162: round a rock too
                 for (int nd = 0; nd < 4; nd++)
                 {
                     if (nd == Opposite(dir) || ((bridge || under) && nd != dir)) continue;

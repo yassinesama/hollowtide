@@ -971,7 +971,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("blocked", sim.Check(new PlaceBuilding("arrow_tower", new Vec2(-11, 1), 0)).Reason);
             Assert.True(sim.Check(new PlaceBuilding("arrow_tower", new Vec2(-9, 1), 0)).Ok);
             Assert.True(sim.Check(new PlaceBuilding("arrow_tower", new Vec2(-11, 3), 0)).Ok);
-            Assert.True(sim.Check(new PlaceBelt(L(new Vec2(-13, 1), new Vec2(-9, 1)))).Ok);     // a belt may run over it
+            Assert.Equal(World.RockInTheWay, sim.Check(new PlaceBelt(L(new Vec2(-13, 1), new Vec2(-9, 1)))).Reason);   // 29 Nov, rules 162 (his words): no belt over a rock either
         }
 
         [Fact]

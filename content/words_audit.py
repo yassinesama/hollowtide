@@ -52,6 +52,8 @@ UNREACHED = {
     "no_fit": "a tile would need feeders on all four sides, merges take on every side but their front (shift-sim 9bf7d39)",
     "already_linked": "reachable, test to come: a belt between two things already joined (shift-sim bb4b226)",
     "occupied": "every extractor in content works a circle (workRadius 8), so none occupies a node (shift-sim a08df40)",
+    "internal_error": "the answer to a command that threw (Sim.Failed): a bug, never a correct command, so no test asks for it (FTT-495, 28 Nov)",
+    "out_of_map": "World.TrapLine's check on a trap tile; Grid.CellX and CellY clamp every point to an edge tile first, so it never fires (FTT-495, 28 Nov)",
 }
 
 # Failures in shift-ui's files, sent to ui on 12 Nov: printed as "owed by ui" instead of failing, so make mac is not

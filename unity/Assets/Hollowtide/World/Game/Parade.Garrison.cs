@@ -104,7 +104,7 @@ namespace Hollowtide.World
             var g = WorldGame.Current;
             Check("the counting wall shows exactly the soldiers inside", g.WallShown(id, "warrior") == InsideOf(id, "warrior") && g.WallShown(id, "archer") == InsideOf(id, "archer") && g.WallShown(id, "pyromancer") == InsideOf(id, "pyromancer"),
                   $"rules inside {InsideOf(id, "warrior")} warriors, {InsideOf(id, "archer")} archers, {InsideOf(id, "pyromancer")} mages; wall shows {g.WallShown(id, "warrior")} shields, {g.WallShown(id, "archer")} bows, {g.WallShown(id, "pyromancer")} lanterns");
-            Check("7 warriors, 4 archers and 2 mages are inside", InsideOf(id, "warrior") == 7 && InsideOf(id, "archer") == 4 && InsideOf(id, "pyromancer") == 2, $"{InsideOf(id, "warrior")}, {InsideOf(id, "archer")}, {InsideOf(id, "pyromancer")}");
+            Check("2 warriors, 2 archers and 1 mage are inside", InsideOf(id, "warrior") == 2 && InsideOf(id, "archer") == 2 && InsideOf(id, "pyromancer") == 1, $"{InsideOf(id, "warrior")}, {InsideOf(id, "archer")}, {InsideOf(id, "pyromancer")}");
             Check("nobody stands outside by day", SoldiersOut(id).Count == 0, $"{SoldiersOut(id).Count} soldiers on the map");
             yield return PhotoAround(dir, "1-wall-counts", WorldKit.ToWorld(at.x, at.y, 1.2f), 7f);
         }

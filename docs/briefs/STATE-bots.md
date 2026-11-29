@@ -1,4 +1,18 @@
-# feed-the-towers-bots: state, 28 Nov (FTT-397 landed)
+# feed-the-towers-bots: state, 29 Nov (FTT-441 landed)
+
+## 28 to 29 Nov: FTT-441 cover-bots, landed (51c6ae9b, f378cadf)
+
+- 11 new bot tests, each seen red with its rule broken on a private copy and green as it is: aim facts (BotTests.Aim.Facts.cs: in reach, zero by day, under half life, strongest, class shares, fliers, brain asked every 5 s) and the gate rule's edges (BotTests.Gates.cs: off the road, no second gate, two lines, nearest piece). Per test break and result on the card.
+- Off list in BotTests.cs (his calls, code kept, HT_TESTS_OFF=1 runs them): the three fish tests, fishing off since FTT-431.
+- Known red for the bots (no new red, as FTT-448): docs/tools/architecture/known-red/bots.txt, read by the runner, in the gate copy since shift-audit's FTT-497 line. Today: the four arrow and iron chain tests, red since rules 157 (a refiner blocks, nothing rides through); FTT-497 takes them out.
+- Suite: 200 before (197 ok, 3 fish red), 211 after (204 ok, 3 off, 4 known red). Whole run 55 to 57 s; the gate's 4 min include the build. Server memory cleaner: 55 s against 57 s, no gain (the tests run one by one), the project setting left as it was.
+- Coverage (aim and gate tests only, a private copy of HEAD): PlanBot.Aim.cs 80% to 100%, PlanBot.Gates.cs 100% to 100%, the whole bot area 20.0% to 20.1%. The old tests already ran those lines without checking them.
+- Tools (tools/headless): bots_break.sh (a private copy of HEAD under tmp/bots-break/<name>, your own files laid on top with BOTS_BREAK_ADD, one exact text replaced per file, built and run under the lock: the red half of his rule, never the shared folder); bots_coverage.sh/.py (coverlet, BOTS_BIN for a private build, BOTS_COVER_FILES for named files); bots_gc_time.sh (each memory cleaner).
+- Lessons:
+  - Run proofs on HEAD plus your own files only: the shared tree held core's half done on-node rules and every scene test threw on_node.
+  - Microsoft's dotnet-coverage records nothing on this Mac (its profiler does not start); coverlet does, with --include-test-assembly (the plan bot lives in the program it starts) and test names without spaces (it splits the program's arguments at spaces). A coverage run is slow: 32 min for 15 tests. Measure a few families only.
+  - Committing through a private index: read-tree HEAD right before, commit by path (git commit -- paths), and afterwards reset the shared index for your paths (git reset -q HEAD -- paths), or it lists your new files as deleted. A by-path commit also guards against HEAD moving between staging and committing.
+  - A rule guarded twice (the aim ask: every 5 s in Mend and again in AimOf) shows red only with both guards broken.
 
 ## 28 Nov: FTT-412 split-bot-tests, landed
 

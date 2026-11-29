@@ -1,3 +1,14 @@
+## 2026-11-29
+
+**Shipped**
+- Eleven more bot tests (FTT-441, session feed-the-towers-bots, his order "add test coverage where it is missing"; landed 51c6ae9b late on 28 Nov). BotTests.Aim.Facts.cs checks what the brain reads before it picks what a tower kind shoots first: monsters in reach, none by day, the share under half life, the strongest one's life, class shares, fliers a tower cannot hit, the brain asked at most every 5 s. BotTests.Gates.cs checks where the gate rule stops: no gate on a wall off the road, no second gate, two lines get one each, the gate on the piece nearest the road. Each test was seen red with its rule broken on a private copy and green as it is. Bot tests went from 200 to 211; the aim code's share of lines run from 80% to 100%, the gate code stays at 100%, the whole bot code 20.0% to 20.1%.
+- The three fish bot tests are off (fishing off since FTT-431), in one list in BotTests.cs, code kept. Bot tests now have a known red list too, docs/tools/architecture/known-red/bots.txt (f378cadf; shift-audit put it in the gate copy, FTT-497): the four arrow and iron chain tests red since rules 157 run and show red without blocking commits until FTT-497 fixes them.
+- Gotcha (FTT-441): the whole bot run takes about a minute; with the coverage tool on it is many times slower (32 min for 15 tests). The server memory cleaner that made the rules tests three times faster gives nothing here (57 s against 55 s): the bot tests run one by one.
+- Gotcha (FTT-441): a commit made through a private index leaves the shared index listing your new files as deleted; reset the shared index for your paths after the commit.
+
+**Next**
+- FTT-497 (core2): the bot's arrow and iron chains under rules 157, then the four names leave known-red/bots.txt.
+
 ## 2026-11-28
 
 **Shipped**

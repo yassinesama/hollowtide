@@ -87,7 +87,9 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(20f);
             // Since rules level 8 (his case 21, sim acfaa2f) a line replaces belt tiles only where he pressed on that belt, so a redraw from open
             // ground may be refused belt_crossing. Either answer is right; what must hold is that the belt still carries coal.
-            Check("belt drawn over itself", (answer == "ok" || answer == "belt_crossing") && Pile("coal") > coal2, $"answer {answer ?? "none"}, coal {coal2} then {Pile("coal")}");
+            // 29 Nov (FTT-466): the redraw runs over the whole 3 point line, and the two junctions steps 2 and 3 put on it are on that way: a line
+            // never crosses a junction tile (no_cross), the third right answer. The belt must still carry coal.
+            Check("belt drawn over itself", (answer == "ok" || answer == "belt_crossing" || answer == "no_cross") && Pile("coal") > coal2, $"answer {answer ?? "none"}, coal {coal2} then {Pile("coal")}");
         }
 
         int BuildingNear(Vector2 at, float within)

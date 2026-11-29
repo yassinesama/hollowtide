@@ -100,3 +100,20 @@ A second rules worker (sim/, sim-tests/) beside feed-the-towers-core. Same rules
 - The move was done by a script that reads whole members (comments above them included) and proves every source line lands in one output. Commits e99aa620 (State), 9bb98053 (Sim), aa1e8f68 (World).
 - B16 counts header lines of a new file: turn #nullable enable on where the moved code passes it, else the gate refuses a pure split.
 - The full suite on the shared tree had 17 red (MoneyMatrixTests, untracked, and TowerTierTests) from other sessions' unfinished files; on a worktree of HEAD plus only these files it was 1710 green.
+
+## Landed 28 and 29 Nov: FTT-486 (157), FTT-495, FTT-501, FTT-502 (159) and the barracks bar
+- FTT-486, rules 157 (d457cb58): a full refiner waits, nothing rides through it (his overrule of 154: "It blocks and that's it. We have filters"). World.RefinerPass.cs CanPass is the one switch. Multi input makers with one entry then deadlock on mixed belts: his answer is one door per input (map's FTT-503); FTT-497's four bot tests wait on it.
+- FTT-495 (c80b9f44): sim-tests/Game/RefusalReasonsTests.cs, one test per placing refusal. out_of_map cannot happen (Grid.CellX/CellY clamp to the edge): listed in content/words_audit.py UNREACHED; the dead line in World.Traps.cs stays (the lead's word).
+- FTT-501 (7de84785, 15d1b972): World.NextStepPaceRatio, ItemRate.NextRatedMadePerMinute and NextRatedNeededPerMinute, World.BeltTopRate. A test that needs a ladder of a known length builds its own (the live mason has three steps).
+- FTT-502, rules 159 (1246a14a): World.RulesSoldiersBlock in World.Changed.cs: a standing soldier whose unit row says "blocks" blocks the road again. Content: warrior and knight "blocks": true (his answer: melee soldiers block, archers and mages do not), committed in content's area. A tile holds one blocker mark: two soldiers on one tile share the first one's. Marks come from a once a second check: a test reads soldiers that stood still 2 s, never a fixed tick.
+- The barracks bar (his play 29 Nov, same commit): the rules' training progress only goes up. The bridge fills four pictures in turn (SimRunner buffers) and each kept its own once a second card refresh, so frames alternated card ages. SnapshotFiller.FillCards fills once a second for the filler; pictures between copy the last fill (BuildingCard.CopyFrom, EnemyCardView.CopyFrom, a reflection test keeps them whole). SnapshotCardTests.
+- Goldens (b17c83ff): core's 160 and 161 (a8a842d8) were committed with goldens written while the shared tree held my uncommitted RulesNow 159. Write goldens on a worktree of HEAD plus only your change, never in the shared tree.
+- Numbers taken: rules 157 and 159 (core: 156, 158, 160, 161).
+
+## Working in the shared tree, 29 Nov
+- Rules tests no longer wait for the build lock (his rule 29 Nov); the make targets still go through with-lock.sh, which lets them pass.
+- A worktree's tests: run the main repo's unity/tools/with-lock.sh and while_game_closed.sh on dotnet test <worktree>/sim-tests (scratchpad side_test.sh). The lock lives beside the script, so a worktree's own copy would not share it.
+- Committing through a private index (GIT_INDEX_FILE) now fails: the owner check in .githooks/pre-commit reads the shared index and sees other sessions' staged files ("design sim", "sim ui"). When the working tree files hold only my hunks, commit by path (git commit -F msg -- paths) and retry on "cannot lock ref 'HEAD'" (a commit landed meanwhile), index.lock and "Refused for now". A new file needs git add first, retried while index.lock is held.
+- docs/design/rules-parts.json is the design area: its line for a new test file is its own commit, before the rules commit.
+- In the namespace Hollowtide.Sim.Tests.Game a bare Game(...) is the namespace: write GarrisonTests.Game(...).
+- Core files must not name a kind (VocabularyTests: "knight" in a comment of sim/Core is refused).

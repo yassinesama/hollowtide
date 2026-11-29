@@ -158,7 +158,7 @@ namespace Hollowtide.Game
             bool merge = pk >= 0 && Content.Tables.Buildings[pk].Role == BuildingRole.Merge;
             var links = pk < 0 ? null : new List<PieceLink>(BeltLinksAt(pk, c.Pos, Rotation(c.Rotation), c.ByPlayer == true)); // worked out before it is laid, at the rotation asked, with the loose ends a player junction takes in
             int onBeltRotation = merge && World.CheckMergeOnBelt(pk, c.Pos, Rotation(c.Rotation), out int fits) == null ? fits : -1;
-            var r = DoPlaceBuilding(c, apply);
+            placingNode = -1; var r = DoPlaceBuilding(c, apply);
             if (merge) { var m = r.Copy(); m.Links = links; m.Rotation = onBeltRotation; m.Turned = onBeltRotation >= 0 && onBeltRotation != Rotation(c.Rotation); m.Spliced = onBeltRotation >= 0; return m; }
             if (pk < 0) return r;
             if (apply && r.Ok) TutorialHeardBuilt(r.Id);
@@ -168,7 +168,7 @@ namespace Hollowtide.Game
                 : World.OutputBlocked(pk, c.Pos, Rotation(c.Rotation), out blockedBy) ? Reasons.OutputBlocked   // 13 Nov: its front flush against a building
                 : needed > 0 && inReach < needed ? Reasons.FewTrees : null);
             var placed = r.Copy();                                                  // every field DoPlaceBuilding set (Missing, Pays, Replaced...) kept
-            placed.Links = links; placed.Warning = warning; placed.InReach = inReach; placed.Needed = needed;   // the ghost's "7 trees in reach / 4 needed"
+            placed.Links = links; placed.Warning = warning; placed.InReach = inReach; placed.Needed = needed; FillWorksNode(placed, pk);   // the ghost's "7 trees in reach / 4 needed", and the node it works (FTT-509)
             if (!r.Ok && r.Reason == "blocked") placed.RefusedAt = World.BlockedAt;           // what stands in the way
             if (!r.Ok) placed.Blockers = PlacementBlockers(pk, c.Pos, Rotation(c.Rotation));                         // 23 Nov: and everything else in its way
             if (warning == Reasons.OutputBlocked) placed.RefusedAt = blockedBy;               // what its output faces

@@ -52,7 +52,7 @@ namespace Hollowtide.Game
                 World.StartFrame(mid, events);
                 return Result.Made(mid);
             }
-            int nodeSlot = spot.NodeSlot, replaced = spot.Replaced, notTaken = spot.NotTaken;
+            int nodeSlot = spot.NodeSlot, replaced = spot.Replaced, notTaken = spot.NotTaken; placingNode = nodeSlot;   // FTT-509: the node it will work, for the ghost
             string? warning = notTaken >= 0 ? "belt_item_not_taken_" + t.Items[notTaken] : null;
             // Rules 92 (his pick B): over a ramp it pays its price with the slope extra in stone, and not before stone's level.
             var price = World.PriceAt(kind, c.Pos, turn);

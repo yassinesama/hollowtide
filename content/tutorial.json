@@ -87,7 +87,7 @@
         {
           "id": "chop",
           "icon": "Items/wood",
-          "text": "Your hero gathers by hand: right click a tree to chop wood. He carries it on his back.",
+          "text": "Your hero gathers by hand: right click a tree to chop {wood}. He carries it on his back.",
           "pass": {
             "trigger": "heroCarrying",
             "item": "wood",
@@ -96,7 +96,7 @@
           "then": {
             "do": "next"
           },
-          "mission": "Gather by hand",
+          "mission": "Chop wood by hand",
           "helper": {
             "kind": "arrowToPlace",
             "place": "stones",
@@ -109,7 +109,7 @@
         {
           "id": "handIn",
           "icon": "Buildings/hearthfire",
-          "text": "Carry it home: right click the fire to unload the wood into your pile.",
+          "text": "Carry it home: right click the {hearthfire} to unload the {wood} into your pile.",
           "pass": {
             "trigger": "handedToCore",
             "item": "wood",
@@ -118,7 +118,7 @@
           "then": {
             "do": "next"
           },
-          "mission": "Gather by hand",
+          "mission": "Bring the wood home",
           "helper": {
             "kind": "arrowToCore",
             "text": "Right click the fire."
@@ -131,7 +131,7 @@
         {
           "id": "dig",
           "icon": "Items/stone",
-          "text": "He digs stone by hand too: right click the grey rocks. Worth it before a mine, or to top up a price.",
+          "text": "He digs {stone} by hand too: right click the grey rocks. Worth it before a mine, or to top up a price.",
           "pass": {
             "trigger": "heroCarrying",
             "item": "stone",
@@ -140,7 +140,7 @@
           "then": {
             "do": "next"
           },
-          "mission": "Gather by hand",
+          "mission": "Dig stone by hand",
           "helper": {
             "kind": "arrowToPlace",
             "place": "rocks",
@@ -155,7 +155,7 @@
         {
           "id": "handInStone",
           "icon": "Items/stone",
-          "text": "Bring the stone home: right click the fire to unload it.",
+          "text": "Bring the {stone} home: right click the {hearthfire} to unload it.",
           "pass": {
             "trigger": "handedToCore",
             "item": "stone",
@@ -170,7 +170,7 @@
             "from": "spawnRight",
             "text": "A runner comes from the right. Stay near: the bow shoots by itself."
           },
-          "mission": "Gather by hand",
+          "mission": "Bring the stone home",
           "helper": {
             "kind": "arrowToCore",
             "text": "Right click the fire."

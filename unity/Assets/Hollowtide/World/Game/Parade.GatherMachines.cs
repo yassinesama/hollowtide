@@ -73,7 +73,14 @@ namespace Hollowtide.World
             var side = FlatSide(at);
             Check("the machine has a flat side for its belt (5 tiles, no cliff)", side != Vector2.zero, $"side {side}");
             if (side == Vector2.zero) yield break;
-            yield return PlaceChecked("storehouse", at + side * 5f, (i, p) => store = i);
+            // The storehouse at the end of the belt, 5 m down the flat side; one that the rules call blocked (a tree or rock on the spot, 23:47 run: "blocked") is asked again a metre to either side,
+            // where the 2 m wide storehouse still meets the belt line, and then a little nearer or further.
+            var across = new Vector2(-side.y, side.x);
+            foreach (var spot in new[] { at + side * 5f, at + side * 5f + across, at + side * 5f - across, at + side * 5.5f, at + side * 4.5f, at + side * 5.5f + across, at + side * 5.5f - across })
+            {
+                yield return PlaceChecked("storehouse", spot, (i, p) => store = i);
+                if (store >= 0) break;
+            }
             string beltVerdict = null;
             runner.Send(new PlaceBelt { points = new List<Vector2> { at + side * 1.6f, at + side * 3.4f } }, (ok, reason) => beltVerdict = ok ? "ok" : reason);
             yield return WaitFor(() => beltVerdict != null, 5f);

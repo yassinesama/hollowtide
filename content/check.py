@@ -34,6 +34,9 @@ _spec.loader.exec_module(RING_VIEW)
 _spec = importlib.util.spec_from_file_location("summons", os.path.join(os.path.dirname(os.path.abspath(__file__)), "summons.py"))
 SUMMONS = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(SUMMONS)
+_spec = importlib.util.spec_from_file_location("maker_doors", os.path.join(os.path.dirname(os.path.abspath(__file__)), "maker_doors.py"))
+MAKER_DOORS = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(MAKER_DOORS)
 
 DAMAGE_KINDS = {"physical", "pierce", "fire", "frost", "lightning", "holy", "rock"}
 
@@ -1699,6 +1702,7 @@ def check_view(folder, label, walk_maps):
             errors.append(f"{bname}: tiles must be a whole square side from 1 to 6, got {side}")
     check_tutorial_footprints(load(folder, "tutorial.json"), buildings, errors)
     check_fire_doors(folder, buildings, errors)
+    errors += MAKER_DOORS.problems(rows)   # FTT-503: one door per good
     check_rift_openings(folder, errors)
 
     # Every item carries what the UI writes and shows ("needs 1 wood and 2 iron, makes iron arrows"): a name, a plural

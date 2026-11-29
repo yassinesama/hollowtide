@@ -1979,3 +1979,6 @@ His words: "Unblock by letting doing things in parallel to my game." Tests, the 
 
 ### 28 Nov: a refiner blocks, nothing rides through (his overrule of the lead's 154 call)
 His words: "154, wtf is that? It blocks and that's it. We have filters and other things to avoid clogging." From rules 157 (RulesRefinerWaits, FTT-486) a refiner never passes a thing it cannot take out of its exit; the entry belt waits. Filters and junctions are the player's tools against clogging. The junction rule of 155 stays, as he put it: "it should simply stop feeding and pass to other parts if available" (the Codex fix makes it try every other open way, FTT-466).
+
+### 29 Nov: the tutorial is killed, the abbey game teaches with advice (his call)
+His words, after playing the hero chapter: "So forget the tutorial, I don't think it's leading anywhere. Just kill it. Just give advise on the abbey game, that's it." The tutorial chapters leave the start menu, their files stay (FTT-505); the push gate and the final proof stop running the guided games (FTT-506); content/advice.json covers a first abbey game (FTT-507). Earlier the same night he also had the two archers removed from the hero chapter and the C, V and focus steps cut; that work is dropped with the tutorial.

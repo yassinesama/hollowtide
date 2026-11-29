@@ -352,6 +352,15 @@ namespace Hollowtide.UI
                 }
                 return;
             }
+            // FTT-483: a building with an amber or red lantern says why in plain words over it (LightWords.StoppedTag), above its counter.
+            string stoppedWhy = LightWords.StoppedTag(b.light, b.lightReason, b.kind, row.isTower);
+            if (stoppedWhy != null && ToCanvas(top, out var stopPos))
+            {
+                var sw = warnings.Take();
+                sw.text.text = stoppedWhy;
+                sw.rect.sizeDelta = new Vector2(sw.text.preferredWidth + 34, 22);
+                sw.rect.anchoredPosition = stopPos + new Vector2(0, 30);
+            }
             bool empty = b.showsAmmo ? b.ammo.Count == 0 : b.hasHopper && b.hopper.count <= 0;
             if (row.isTower && night && empty)
             {

@@ -7,6 +7,24 @@ namespace Hollowtide.UI.Check
 {
     public class LightWordsTests
     {
+        // FTT-483 (his orange lumber camps): a stopped or struggling building says why over it, in the world.
+        [Theory]
+        [InlineData(UiLight.Amber, "FewTrees", "Few trees left")]
+        [InlineData(UiLight.Red, "NoTrees", "No trees left")]
+        [InlineData(UiLight.Amber, "BackingUp", "Output belt full")]
+        public void A_stopped_camp_says_why_over_it(UiLight light, string reason, string words)
+        {
+            Assert.Equal(words, LightWords.StoppedTag(light, reason, "lumber_camp", isTower: false));
+        }
+
+        [Fact]
+        public void A_working_building_and_a_tower_get_no_tag()
+        {
+            Assert.Null(LightWords.StoppedTag(UiLight.Green, "None", "lumber_camp", isTower: false));
+            Assert.Null(LightWords.StoppedTag(UiLight.None, null, "lumber_camp", isTower: false));
+            Assert.Null(LightWords.StoppedTag(UiLight.Amber, "LowShots", "arrow_tower", isTower: true));
+        }
+
         [Fact]
         public void A_fed_tower_holding_fire_says_why()
         {

@@ -120,6 +120,10 @@ namespace Hollowtide.UI
             return Words.TryGetValue(reason, out var words) ? words : null;
         }
 
+        // FTT-483 (his orange lumber camps, 28 Nov): the words over a stopped or struggling building, in the world, with no hover or click.
+        // A tower has its own ammo bar and EMPTY alarm, so it gets none; every other building with an amber or red lantern says why.
+        public static string StoppedTag(UiLight light, string reason, string kind, bool isTower) => isTower ? null : Text(light, reason, kind);
+
         // A fed tower that holds fire on purpose says why (11 Nov), so it never reads as out of ammo.
         public static string HoldFire(string holdFire)
         {

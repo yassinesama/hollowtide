@@ -62,6 +62,15 @@ CHROME_NOTE = """<div id="chrome-note" style="display:none;position:fixed;left:8
 """
 
 
+FILL_WINDOW_CSS = """<style>
+html, body { margin: 0; padding: 0; overflow: hidden; width: 100%; height: 100%; background: #1d1a17; }
+#unity-container.unity-desktop { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; transform: none; }
+#unity-container.unity-desktop #unity-canvas { width: 100vw; height: 100vh; display: block; }
+#unity-container.unity-desktop #unity-footer { position: fixed; right: 8px; bottom: 8px; width: auto; height: auto; z-index: 10; }
+</style>
+"""
+
+
 def draw_icon(path, size):
     """The home screen icon: the Hearthfire, three flame tongues on a dark square."""
     from PIL import Image, ImageDraw
@@ -424,6 +433,12 @@ def main():
         raise SystemExit("web deploy: SetFullscreen not found in index.html; the page template changed")
     page = page.replace("unityInstance.SetFullscreen(1);", FULL_SCREEN_JS, 1)
     page = page.replace("</head>", FULL_SCREEN_CSS + "</head>", 1)
+    # 30 Nov (a friend's laptop: the 1600 by 900 game was bigger than his window and he had to scroll): the game fills the window.
+    old_size = 'canvas.style.width = "1600px";\n        canvas.style.height = "900px";'
+    if old_size not in page:
+        raise SystemExit("web deploy: the 1600 by 900 canvas size not found in index.html; the page template changed")
+    page = page.replace(old_size, 'canvas.style.width = "100vw";\n        canvas.style.height = "100vh";', 1)
+    page = page.replace("</head>", FILL_WINDOW_CSS + "</head>", 1)
     # 30 Nov (his game: 24 frames a second in Safari, 42 in Chrome on the same Mac): a small note to play in Chrome, on other browsers only.
     page = page.replace("</body>", CHROME_NOTE + "</body>", 1)
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(page)

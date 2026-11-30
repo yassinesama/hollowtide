@@ -14,7 +14,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # Where things happen on the abbey (old tiles of the maker, as tutorial.json's other games): the fire, the stones the hero walks to,
 # and the two rifts' mouths the monsters come from.
 PLACES = {"core": {"pos": [0, 2]}, "stones": {"pos": [6, -6]}, "west": {"pos": [-44, 9]}, "east": {"pos": [43, -40]},
-          "ahead": {"pos": [-30, 9], "radius": 6}, "base": {"pos": [0, 2], "radius": 45}}
+          "ahead": {"pos": [-30, 9], "radius": 6}, "base": {"pos": [0, 2], "radius": 45},
+          "rightCliff": {"pos": [6, -6]}}   # the edge of the raised ground on the right of the fire (hook_plateau)
 
 HERO = ["hero:gather", "hero:unload", "hero:weapon"]
 
@@ -199,9 +200,9 @@ STEPS = [
          hint="Press on the blue arrow, drag to the fire, let go.", demo="belt", look="mason", demoTo="hearthfire",
          passes={"trigger": "itemsArrived", "kind": "hearthfire", "item": "block", "count": 2}, adds=[]),
     dict(id="elevator", icon="Buildings/belt_elevator", mission="6. Bigger fire, stone, arrows",
-         text="Belts can climb. Drag a belt across a cliff edge, from low ground to high ground: a {belt_elevator} appears on the edge by itself and carries the things up. Try it with any belt, then press Next.",
-         hint="Drag a belt from the low ground up onto a raised ground.",
-         helper={"kind": "arrowToCore"}, button="Next", passes={"trigger": "buttonPressed", "button": "Next"}, adds=[]),   # the elevator is laid by a belt, never from the bar: no build check fits, Next when tried
+         text="Belts can climb. Drag a belt across a cliff edge, from low ground to high ground: a {belt_elevator} appears on the edge by itself and carries the things up. Try it on the raised ground on the right of the fire, then press Next.",
+         hint="Drag a belt from beside the fire up onto the raised ground on the right.",
+         helper={"kind": "arrowToPlace", "place": "rightCliff"}, button="Next", passes={"trigger": "buttonPressed", "button": "Next"}, adds=[]),   # the elevator is laid by a belt, never from the bar: no build check fits, Next when tried
     dict(id="maker", icon="Buildings/combiner", mission="6. Bigger fire, stone, arrows",
          text="Wood arrows are weak. The {combiner} turns 3 wood and 1 stone into 3 stone arrows. A stone arrow hits 3 times harder. Build one on a gold spot.",
          hint="Click the Arrow maker button, then a gold spot.", spots="combiner",
@@ -218,14 +219,16 @@ STEPS = [
          text="Draw a belt from the arrow maker's blue arrow to an Arrow tower. A tower always shoots its best ammo first. Click the tower: its card shows the damage, 4 with wood, 12 with stone arrows.",
          hint="Press on the blue arrow, drag to the tower, let go.", demo="belt", look="combiner", demoTo="arrow_tower",
          passes={"trigger": "ammoChanged", "kind": "arrow_tower"}, adds=[]),
-    # winter (his words 30 Nov: "explain that winter wood is rare so introduce unloader to use what we've saved during the summer")
-    dict(id="store", icon="Buildings/storehouse", mission="7. Ready for winter",
-         text="In winter the trees give very little wood. Save some now. A {storehouse} holds one kind of thing. Build one and belt wood into it.",
-         hint="Click the Storehouse button, then a spot; then a belt of wood into it.", spots="storehouse",
-         passes={"trigger": "itemsArrived", "kind": "storehouse", "item": "wood", "count": 10}, adds=build("storehouse") + ["select:storehouse"]),
-    dict(id="unloader", icon="Buildings/unloader", mission="7. Ready for winter",
-         text="When winter comes, your camps slow down. An {unloader} takes a thing from your fire's pile and puts it on a belt. Build one against a storehouse, click it, pick wood, and belt it to a tower: your towers eat what you saved in summer.",
-         hint="Click the Unloader button, then a spot touching the storehouse; click it and pick wood.",
+    # his words 30 Nov: "Mention the storehouse to accumulate arrows for waves"
+    dict(id="store", icon="Buildings/storehouse", mission="7. Ready for the big waves",
+         text="Big waves empty a tower fast. A Storehouse keeps a stock of one thing. Fill one with stone arrows during the day: a belt out of it feeds your towers when the big wave comes.",
+         hint="Build a Storehouse, then a belt of stone arrows into it.", spots="storehouse",
+         passes={"trigger": "itemsArrived", "kind": "storehouse", "item": "stone_arrow", "count": 6}, adds=build("storehouse") + ["select:storehouse"]),
+    # his words 30 Nov: "explain that winter wood is rare so introduce unloader to use what we've saved during the summer", then "Winter: not in a
+    # storehouse, in the main": what reached the fire is in its pile; an unloader against the fire puts it back on a belt (rules 164).
+    dict(id="unloader", icon="Buildings/unloader", mission="7. Ready for the big waves",
+         text="In winter the trees give very little wood. Everything you brought to the fire in summer is still in its pile. An Unloader against the fire takes wood from it and puts it on a belt: your towers eat what you saved.",
+         hint="Build the Unloader touching the fire, click it, pick wood, then a belt to a tower.", helper={"kind": "arrowToCore"},
          passes={"trigger": "itemsArrived", "kind": "arrow_tower", "item": "wood", "count": 3}, adds=build("unloader") + ["select:unloader"]),
     # 8. The night
     dict(id="check", icon="Buildings/hearthfire", mission="8. The night",

@@ -67,6 +67,12 @@
       2
      ],
      "radius": 45
+    },
+    "rightCliff": {
+     "pos": [
+      6,
+      -6
+     ]
     }
    },
    "steps": [
@@ -1736,7 +1742,7 @@
     {
      "id": "elevator",
      "icon": "Buildings/belt_elevator",
-     "text": "Belts can climb. Drag a {belt} across a cliff edge, from low ground to high ground: a {belt_elevator} appears on the edge by itself and carries the things up. Try it with any belt, then press Next.",
+     "text": "Belts can climb. Drag a {belt} across a cliff edge, from low ground to high ground: a {belt_elevator} appears on the edge by itself and carries the things up. Try it on the raised ground on the right of the fire, then press Next.",
      "mission": "6. Bigger fire, stone, arrows",
      "button": "Next",
      "pass": {
@@ -1744,8 +1750,9 @@
       "button": "Next"
      },
      "helper": {
-      "kind": "arrowToCore",
-      "text": "Drag a {belt} from the low ground up onto a raised ground."
+      "kind": "arrowToPlace",
+      "place": "rightCliff",
+      "text": "Drag a {belt} from beside the fire up onto the raised ground on the right."
      },
      "then": {
       "do": "next"
@@ -2032,19 +2039,19 @@
     {
      "id": "store",
      "icon": "Buildings/storehouse",
-     "text": "In winter the trees give very little {wood}. Save some now. A {storehouse} holds one kind of thing. Build one and {belt} wood into it.",
-     "mission": "7. Ready for winter",
+     "text": "Big waves empty a tower fast. A {storehouse} keeps a stock of one thing. Fill one with {stone_arrow} during the day: a {belt} out of it feeds your towers when the big wave comes.",
+     "mission": "7. Ready for the big waves",
      "spots": "storehouse",
      "pass": {
       "trigger": "itemsArrived",
       "kind": "storehouse",
-      "item": "wood",
-      "count": 10
+      "item": "stone_arrow",
+      "count": 6
      },
      "helper": {
       "kind": "arrowToBar",
       "building": "storehouse",
-      "text": "Click the {storehouse} button, then a spot; then a {belt} of {wood} into it."
+      "text": "Build a {storehouse}, then a {belt} of {stone_arrow} into it."
      },
      "then": {
       "do": "next"
@@ -2096,8 +2103,8 @@
     {
      "id": "unloader",
      "icon": "Buildings/unloader",
-     "text": "When winter comes, your camps slow down. An {unloader} takes a thing from your fire's pile and puts it on a {belt}. Build one against a storehouse, click it, pick {wood}, and belt it to a tower: your towers eat what you saved in summer.",
-     "mission": "7. Ready for winter",
+     "text": "In winter the trees give very little {wood}. Everything you brought to the fire in summer is still in its pile. An {unloader} against the fire takes wood from it and puts it on a {belt}: your towers eat what you saved.",
+     "mission": "7. Ready for the big waves",
      "pass": {
       "trigger": "itemsArrived",
       "kind": "arrow_tower",
@@ -2105,9 +2112,8 @@
       "count": 3
      },
      "helper": {
-      "kind": "arrowToBar",
-      "building": "unloader",
-      "text": "Click the {unloader} button, then a spot touching the storehouse; click it and pick {wood}."
+      "kind": "arrowToCore",
+      "text": "Build the {unloader} touching the fire, click it, pick {wood}, then a {belt} to a tower."
      },
      "then": {
       "do": "next"

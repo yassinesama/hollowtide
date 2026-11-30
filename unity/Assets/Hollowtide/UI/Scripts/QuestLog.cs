@@ -24,6 +24,11 @@ namespace Hollowtide.UI
         readonly StepPacePlan pace = new StepPacePlan();
         const float PeekSeconds = 5f;
         float peekUntil = -1f;
+        // 30 Nov (FTT-520, his words: "they can easily go back to see the different chain of quest"): a guided game keeps every step it
+        // showed; each "<" goes one further back, for PeekSeconds after the last press.
+        readonly System.Collections.Generic.List<(string title, string text, int step, int steps)> seen = new System.Collections.Generic.List<(string, string, int, int)>();
+        string seenKey = "";
+        int peekBack;
         public StepPacePlan Pace => pace;   // shots
         string stepButton = "", nextGameId;
         bool realGame, skip;
@@ -45,7 +50,7 @@ namespace Hollowtide.UI
             big.horizontalOverflow = HorizontalWrapMode.Wrap;
             big.rectTransform.Fill();
             bigRoot.gameObject.SetActive(false);
-            card = new StepCard(parent, catalog, Pressed, () => peekUntil = Time.unscaledTime < peekUntil ? -1f : Time.unscaledTime + PeekSeconds);
+            card = new StepCard(parent, catalog, Pressed, Back);
         }
 
         void Pressed()
@@ -125,10 +130,27 @@ namespace Hollowtide.UI
             if (!on) { card.Hide(); return; }
             bool ticked = Plan.Now == MissionPlan.Phase.Ticked;
             Buttons(t);
+            string key = t.gameId + ":" + t.step;
+            if (key != seenKey && !string.IsNullOrEmpty(t.text)) { seenKey = key; seen.Add((Plan.Title, t.text, t.step, t.steps)); }
+            if (peekBack > 0 && Time.unscaledTime < peekUntil && peekBack < seen.Count)
+            {
+                var old = seen[seen.Count - 1 - peekBack];
+                card.Show(dock, old.title, StepLinePlan.StepWords(old.step, old.steps), old.text, null, true, -1f, "", 1f, true);
+                return;
+            }
+            peekBack = 0;
             // While Done shows, the next step's words wait for their own mission (no mixed done and new).
             // FTT-475 (his rule 28 Nov): the title is the mission alone; its count is the bar under the text, with the item's icon ("0 / 5 stone").
             card.Show(dock, Plan.Title, StepLinePlan.StepWords(t.step, t.steps), ticked ? "" : t.text ?? "", ticked ? null : Why(t.why), ticked,
-                !ticked && Plan.Total > 0 ? Plan.Count / (float)Plan.Total : -1f, ButtonLabel(), 1f, false, ticked ? null : t.missionItem, ticked ? "" : BarWords(Plan.Count, Plan.Total, t.missionItem));
+                !ticked && Plan.Total > 0 ? Plan.Count / (float)Plan.Total : -1f, ButtonLabel(), 1f, seen.Count > 1, ticked ? null : t.missionItem, ticked ? "" : BarWords(Plan.Count, Plan.Total, t.missionItem));
+        }
+
+        // "<": the one-step card toggles its look at the step before; a guided game's goes one step further back each press.
+        void Back()
+        {
+            float now = Time.unscaledTime;
+            if (seen.Count > 1) { peekBack = now < peekUntil ? Mathf.Min(peekBack + 1, seen.Count - 1) : 1; peekUntil = now + PeekSeconds; return; }
+            peekUntil = now < peekUntil ? -1f : now + PeekSeconds;
         }
 
         void Buttons(UiTutorial t)

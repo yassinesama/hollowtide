@@ -15,6 +15,9 @@ namespace Hollowtide.UI
         readonly List<Text> words = new List<Text>();
         readonly List<UiLook.Tile> icons = new List<UiLook.Tile>();
         readonly List<string> iconNames = new List<string>();
+        readonly List<(Image back, Text label)> keycaps = new List<(Image, Text)>();
+        // 30 Nov: a building named in the line shows its keys after its icon (the step card and the advice); off for a line too small for them.
+        public bool KeysBeside = true;
         string laidFor; float laidWidth, height; bool laidDone;
         public string Plain { get; private set; } = "";
 
@@ -44,6 +47,16 @@ namespace Hollowtide.UI
             return !string.IsNullOrEmpty(shown) ? shown : id.Replace('_', ' ');
         }
 
+        // A building's keys: its two numbers ("1 then 1"), else its own letter; none for an item, a monster or a kind with no key.
+        string[] KeysOf(string id)
+        {
+            if (IsItem(id) || catalog.IsEnemy(id) || catalog.Row(id) == null) return null;
+            string chord = catalog.ChordOf(id);
+            if (!string.IsNullOrEmpty(chord)) return chord.Split(new[] { " then " }, System.StringSplitOptions.None);
+            string key = BarKeyMap.KeyOf(id);
+            return key == null ? null : new[] { key };
+        }
+
         public float Layout(string text, float width, bool done)
         {
             if (text == laidFor && Mathf.Approximately(width, laidWidth) && done == laidDone) return height;
@@ -51,17 +64,33 @@ namespace Hollowtide.UI
             Plain = StepLinePlan.Plain(text, Name);
             foreach (var w in words) w.gameObject.SetActive(false);
             foreach (var t in icons) t.rect.gameObject.SetActive(false);
-            int usedW = 0, usedI = 0;
+            foreach (var k in keycaps) k.back.gameObject.SetActive(false);
+            int usedW = 0, usedI = 0, usedK = 0;
             float x = 0f, y = 0f, space = Size * 0.3f;
             var colour = done ? UiLook.Muted : Colour;
             var row = new List<(RectTransform rt, float x)>();
             void EndRow(float rowW) { if (Align == TextAnchor.MiddleCenter) foreach (var (r, x0) in row) r.anchoredPosition += new Vector2((width - rowW) / 2f, 0f); row.Clear(); }
             var pieces = StepLinePlan.Pieces(text);
             if (NameBeside) pieces = StepLinePlan.WithNames(pieces, Name);
+            if (KeysBeside) pieces = StepLinePlan.WithKeys(pieces, KeysOf);
             foreach (var p in pieces)
             {
                 RectTransform rt; float w;
-                if (p.icon)
+                if (p.key)
+                {
+                    if (usedK == keycaps.Count)
+                    {
+                        var back = UiKit.Image("keycap", Root, new Color(0.12f, 0.1f, 0.08f, 0.95f));
+                        var label = UiLook.Label("key", back.transform, "", Mathf.RoundToInt(Size * 0.85f), Color.white, TextAnchor.MiddleCenter);
+                        label.rectTransform.Place(Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+                        keycaps.Add((back, label));
+                    }
+                    var cap = keycaps[usedK++];
+                    cap.label.text = p.text;
+                    cap.back.gameObject.SetActive(true);
+                    rt = cap.back.rectTransform; w = Mathf.Max(IconS * 0.8f, cap.label.preferredWidth + Size * 0.6f);
+                }
+                else if (p.icon)
                 {
                     if (usedI == icons.Count)
                     {
@@ -90,7 +119,7 @@ namespace Hollowtide.UI
                 }
                 float gap = x > 0f && !p.glued ? space : 0f;
                 if (x > 0f && !p.glued && x + gap + w > width) { EndRow(x); x = 0f; y -= LineH; gap = 0f; }
-                rt.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(x + gap, y - LineH / 2f), new Vector2(w, p.icon ? IconS : LineH));
+                rt.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(x + gap, y - LineH / 2f), new Vector2(w, p.icon ? IconS : p.key ? IconS * 0.8f : LineH));
                 x += gap + w;
             }
             height = -y + LineH;

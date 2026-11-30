@@ -11,11 +11,12 @@ namespace Hollowtide.UI.Check
         [InlineData(true)]
         public void The_abbey_is_always_the_one_big_choice_first(bool done)
         {
-            // 16 Nov, Yassine: "I don't know where to click to have the abbey".
+            // 16 Nov, Yassine: "I don't know where to click to have the abbey". 30 Nov (FTT-520): the tutorial sits above it, small.
             var e = MenuPlan.Entries(done);
-            Assert.True(e[0].big);
-            Assert.Equal("map:abbey", e[0].mode);
-            Assert.Equal("Abbey (normal)", e[0].label);
+            Assert.Equal("Tutorial (easy)", e[0].label);
+            Assert.True(e[1].big);
+            Assert.Equal("map:abbey", e[1].mode);
+            Assert.Equal("Abbey (normal)", e[1].label);
             Assert.Equal("map:abbey", MenuPlan.BigMode(done));
             Assert.Single(e.FindAll(x => x.big));
         }
@@ -23,10 +24,12 @@ namespace Hollowtide.UI.Check
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
-        public void Play_and_the_normal_games_are_always_there_and_no_tutorial_is_offered(bool done)
+        public void Play_and_the_normal_games_are_always_there_and_one_tutorial_is_offered(bool done)
         {
             var e = MenuPlan.Entries(done);
-            Assert.DoesNotContain(e, x => x.mode.StartsWith("guided:"));   // FTT-505 (his call 29 Nov): no tutorial entry and no guided replays; the abbey is the way in
+            // FTT-520 (his ask 30 Nov): one tutorial entry, the abbey tutorial; no guided replays.
+            Assert.Single(e.FindAll(x => x.mode.StartsWith("guided:")));
+            Assert.Contains(e, x => x.mode == "guided:" && x.label == "Tutorial (easy)");
             Assert.Contains(e, x => x.mode == "exit" && x.label == "Exit game");
         }
 
@@ -44,7 +47,7 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
-        public void The_tutorial_is_switched_off_for_the_menu_the_first_ask_and_the_key() => Assert.False(MenuPlan.TutorialOffered);
+        public void The_tutorial_is_switched_on_for_the_menu_the_first_ask_and_the_key() => Assert.True(MenuPlan.TutorialOffered);   // FTT-520
 
         [Fact]
         public void The_pause_menu_ends_with_exit_game() =>

@@ -9,7 +9,10 @@ namespace Hollowtide.UI
     public static class StepLinePlan
     {
         // One word or one icon of the line; glued: no space before it ("{wood}." keeps its full stop on the icon).
-        public struct Piece { public bool icon; public string text; public bool glued; }
+        // key (30 Nov, his words: "show key of keyboard image"): a keycap drawn with its text, from "{key:X}" or a building's own keys.
+        public struct Piece { public bool icon; public string text; public bool glued; public bool key; }
+
+        public const string KeyPrefix = "key:";
 
         public static List<Piece> Pieces(string line)
         {
@@ -33,7 +36,9 @@ namespace Hollowtide.UI
                     {
                         bool touches = word.Length > 0 || (i > 0 && line[i - 1] != ' ' && list.Count > 0);
                         Flush();
-                        list.Add(new Piece { icon = true, text = line.Substring(i + 1, end - i - 1).Trim(), glued = touches && list.Count > 0 });
+                        string inner = line.Substring(i + 1, end - i - 1).Trim();
+                        bool isKey = inner.StartsWith(KeyPrefix);
+                        list.Add(new Piece { icon = !isKey, key = isKey, text = isKey ? inner.Substring(KeyPrefix.Length) : inner, glued = touches && list.Count > 0 });
                         i = end;
                         glue = i + 1 < line.Length && line[i + 1] != ' ';
                         continue;
@@ -44,6 +49,23 @@ namespace Hollowtide.UI
                 word.Append(c);
             }
             Flush();
+            return list;
+        }
+
+        // 30 Nov (his words: "everytime the text mention a building ... It should show the icon + shortcut to do it"): after each building
+        // icon, its keys as keycaps ("1 then 1" gives 1 and 1). keysOf answers a building id with its keys, null for none (an item, a monster).
+        public static List<Piece> WithKeys(List<Piece> pieces, Func<string, string[]> keysOf)
+        {
+            if (keysOf == null) return pieces;
+            var list = new List<Piece>(pieces.Count + 4);
+            foreach (var p in pieces)
+            {
+                list.Add(p);
+                if (!p.icon) continue;
+                var keys = keysOf(p.text);
+                if (keys == null) continue;
+                foreach (var k in keys) list.Add(new Piece { key = true, text = k });
+            }
             return list;
         }
 

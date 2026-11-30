@@ -154,7 +154,9 @@ namespace Hollowtide.UI
         public bool Unlocked(string kind) { var r = Row(kind); return r != null && Shows(r); }
 
         // What a group's list holds: the members unlocked and the next level's, grey. First Night's steps hide the rest.
-        public List<BarRow> Members(string group) => rows.FindAll(r => r.group == group && InRun(r) && (stepBar == null ? BarKeyMap.InList(r.level, coreLevel) : Shows(r)));
+        // 30 Nov (his words on the tutorial: "show it but only unlock what you want to be built"): a step's group lists its other members
+        // too, grey (locked); only the step's own kinds are unlocked. A step that names no bar kind still shows no bar.
+        public List<BarRow> Members(string group) => rows.FindAll(r => r.group == group && InRun(r) && BarKeyMap.InList(r.level, coreLevel));
         public List<string> MemberKinds(string group) => Members(group).ConvertAll(r => r.kind);
         // Every member of the group in this run, locked or not, in the catalog's order: the second number's list (16 Nov).
         public List<string> ChordKinds(string group) => rows.FindAll(r => r.group == group && InRun(r) && BarKeyMap.Shown(r.level, coreLevel)).ConvertAll(r => r.kind);   // only what shows (19 Nov)

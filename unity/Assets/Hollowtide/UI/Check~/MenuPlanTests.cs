@@ -15,7 +15,7 @@ namespace Hollowtide.UI.Check
             var e = MenuPlan.Entries(done);
             Assert.True(e[0].big);
             Assert.Equal("map:abbey", e[0].mode);
-            Assert.Equal("Abbey (beginner)", e[0].label);
+            Assert.Equal("Abbey (normal)", e[0].label);
             Assert.Equal("map:abbey", MenuPlan.BigMode(done));
             Assert.Single(e.FindAll(x => x.big));
         }
@@ -36,7 +36,7 @@ namespace Hollowtide.UI.Check
         {
             var e = MenuPlan.Entries(false);
             var maps = e.FindAll(x => x.mode.StartsWith("map:")).ConvertAll(x => x.mode + " " + x.label);
-            Assert.Equal(new System.Collections.Generic.List<string> { "map:abbey Abbey (beginner)", "map:two-gates The two rifts (advanced)" }, maps);
+            Assert.Equal(new System.Collections.Generic.List<string> { "map:abbey Abbey (normal)", "map:two-gates The two rifts (advanced)" }, maps);
             Assert.Contains(e, x => x.mode == MenuPlan.About && x.label == "What is this game?");
             Assert.DoesNotContain(e, x => x.mode == MenuPlan.Range || x.mode == MenuPlan.Board || x.mode == MenuPlan.Replays);
             string page = string.Join(" ", MenuPlan.AboutLines);

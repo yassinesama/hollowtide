@@ -44,7 +44,7 @@ namespace Hollowtide.UI
             var list = new List<Entry>();
             // 19 Nov, Yassine: the tutorial is separate from the game, two clear entries; content keeps one tutorial flow.
             // FTT-515 (his ask 29 Nov): only the two maps, then the small "What is this game?" link and Exit. Range, Leaderboard and Replays are hidden, their code kept.
-            list.Add(new Entry("Abbey (beginner)", Abbey, true));
+            list.Add(new Entry("Abbey (normal)", Abbey, true));
             if (TutorialOffered) list.Add(new Entry("Tutorial", GuidedStart, false));
             list.Add(new Entry("The two rifts (advanced)", TwoRifts, false));
             list.Add(new Entry(AboutTitle, About, false));

@@ -23,7 +23,12 @@ namespace Hollowtide.Sim.Tests.Game
         {
             string dir = Fixtures.LiveContentDir;
             var o = TestGame.Options(so => so.StartLevel = 2);
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(dir, "maps", "abbey.json")), GameContent.Build(ContentSet.FromDirectory(dir), o.MaxRing, o.Profile), 1, o);
+            // 30 Nov: the abbey has no pond any more (his words 29 Nov: "Remove the ponds also"); the test puts the old one back where
+            // it was (as the map had it: tiles 10, 13, radius 1.5, 600 fish), so the fishing machine keeps its proof.
+            var map = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(dir, "maps", "abbey.json")));
+            ((Newtonsoft.Json.Linq.JArray)map["nodes"]!).Add(Newtonsoft.Json.Linq.JObject.Parse(
+                "{\"id\": \"pond_north\", \"kind\": \"pond\", \"pos\": [10.0, 13.0], \"radius\": 1.5, \"amount\": 600, \"purity\": 1.0}"));
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(map.ToString(), "maps/abbey"), GameContent.Build(ContentSet.FromDirectory(dir), o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "plank", "stone", "block" }) sim.Apply(new DebugGive(item, 2000));
             return sim;
         }

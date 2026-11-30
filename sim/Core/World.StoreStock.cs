@@ -120,10 +120,20 @@ namespace Hollowtide.Core
         /// only while a belt leads out of it): about one item every SecondsPerItem into its output, which the belts carry away. From rules 125
         /// (FTT-136, his ask on FTT-112: "have upgrade so it unload faster") its step's rateScale divides that time, as a tower's divides its reload.
         /// </summary>
+        /// <summary>
+        /// Rules 164 (30 Nov, his game: copper from an unloader into a storehouse stayed at 1 while copper kept coming in): an unloader takes
+        /// only what the fire holds, never a storehouse's stock, which gives itself out on its own belt. Before it, an unloader with the fire
+        /// empty drained the storehouses, the one its belt fills too, so the same items went round and the count never grew.
+        /// </summary>
+        public const int RulesUnloaderFire = 164;
+
+        /// <summary>What an unloader may take of an item: the pile before rules 164, the fire's share from it.</summary>
+        int UnloaderHas(int item) => Rules >= RulesUnloaderFire ? Math.Max(0, FireShare(item)) : pile[item];
+
         void StepGiveOut(ref Building b, BuildingKind k, float dt, bool fromStock)
         {
             int item = fromStock ? StoreKindOf(b) : b.UnloaderItem;
-            int have = item < 0 ? 0 : fromStock ? b.Stock[item] : pile[item];
+            int have = item < 0 ? 0 : fromStock ? b.Stock[item] : UnloaderHas(item);
             b.Stall = b.Paused ? StallReason.Paused
                 : item < 0 ? (fromStock ? StallReason.NoInput : StallReason.NothingPicked)
                 : have < 1 ? StallReason.PileEmpty
@@ -132,7 +142,7 @@ namespace Hollowtide.Core
             if (b.Stall != StallReason.None) { b.ExtractCarry = 0; b.Progress = 0; return; }
             b.ExtractCarry += dt * GiveRateScale(b) / Math.Max(0.01f, k.SecondsPerItem);
             b.Progress = b.ExtractCarry;
-            while (b.ExtractCarry >= 1f && (fromStock ? b.Stock[item] : pile[item]) >= 1 && CountedOut(b) < k.OutputCap)
+            while (b.ExtractCarry >= 1f && (fromStock ? b.Stock[item] : UnloaderHas(item)) >= 1 && CountedOut(b) < k.OutputCap)
             {
                 b.ExtractCarry -= 1f;
                 if (fromStock) StoreMove(ref b, item, -1); else AddToPile(item, -1, b.Id, b.Pos);

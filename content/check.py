@@ -443,6 +443,7 @@ TUTORIAL_TRIGGERS = {"heroNear": ["place"], "heroCarrying": ["item", "count"], "
                      # the Tutorial (19 Nov evening, sim): a junction giving onto two carrying belts; a tower now on another ammo
                      "junctionSplit": [], "ammoChanged": ["kind"]}
 TUTORIAL_THEN = {"next": [], "night": ["enemy", "count", "groups", "secondsApart", "from", "text"], "dawn": ["text"], "openRealGame": [],
+                 "freePlay": ["count"],   # 30 Nov (FTT-520): the same base plays on as a plain game from the night named by count
                  "wave": ["enemy", "count", "from", "text"], "nextGame": []}
 # A guided game's step sentence: one short sentence, what to do and why (Yassine's guided start, 12 Nov). First Night's
 # old steps keep their 45 letter line.
@@ -1174,7 +1175,8 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
     after_night = last["pass"]["trigger"] == "nightOver" or (bool(dawns) and last["pass"]["trigger"] == "buttonPressed"
                                                              and not any(st["then"]["do"] in ("night", "wave") for st in g["steps"][dawns[-1]:-1]))
     # 30 Nov (FTT-520): a "standalone" game (the abbey tutorial, its own menu entry) opens the real game whatever follows it in the list.
-    if not after_night or last["then"]["do"] != ("nextGame" if next_guided and not g.get("standalone") else "openRealGame"):
+    ends = {"nextGame"} if next_guided and not g.get("standalone") else {"openRealGame", "freePlay"} if g.get("standalone") else {"openRealGame"}
+    if not after_night or last["then"]["do"] not in ends:
         errors.append(f"tutorial {gid}: the last step comes after the night (nightOver, or a button after a dawn step), then goes to the next game (the last guided game opens the real game)")
 
 

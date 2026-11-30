@@ -24,6 +24,21 @@ def build(kind):
     return ["bar:" + kind, "place:" + kind]
 
 
+def everything():
+    """Every building the bar offers, its walls and gates, every card: his words 30 Nov, "Once you reach level 2 main base. You can let them
+    build whatever they want. Let's just have that progress thingy as a way for them to discover everything." """
+    rows = json.load(open(os.path.join(HERE, "buildings.json")))
+    out = []
+    for kind, row in rows.items():
+        if not isinstance(row, dict) or row.get("group") in (None, "hidden") or row.get("level", 1) > 2:   # level 3 opens after the tutorial
+            continue
+        out += ["bar:" + kind, "place:" + kind, "select:" + kind]
+    return out + ["wall:palisade", "card:makegate", "wall:repair"]
+
+
+EVERYTHING = everything()
+
+
 # One row per step: id, icon, mission (the chapter on the progress bar), the words, the hint, the pass check, what it adds to the
 # allowed list, and optional extras (spots, a button, a wave sent when it passes).
 STEPS = [
@@ -182,7 +197,7 @@ STEPS = [
     dict(id="grow", icon="Buildings/hearthfire", mission="6. Bigger fire, stone, arrows",
          text="Your fire has levels. A bigger fire opens new buildings. Click the fire, then Grow. It pays from your pile.",
          hint="Click the fire, then the Grow button.", helper={"kind": "arrowToCore"},
-         passes={"trigger": "coreLevel", "count": 2}, adds=["core:grow", "select:hearthfire"]),
+         passes={"trigger": "coreLevel", "count": 2}, adds=["core:grow", "select:hearthfire"] + EVERYTHING),
     dict(id="mine", icon="Buildings/mine", mission="6. Bigger fire, stone, arrows",
          text="Stone is your second resource. A {mine} digs it out of grey rock. Build one on a gold spot, beside the rocks.",
          hint="Click the Mine button, then a gold spot.", spots="mine",
@@ -219,36 +234,43 @@ STEPS = [
          text="Draw a belt from the arrow maker's blue arrow to an Arrow tower. A tower always shoots its best ammo first. Click the tower: its card shows the damage, 4 with wood, 12 with stone arrows.",
          hint="Press on the blue arrow, drag to the tower, let go.", demo="belt", look="combiner", demoTo="arrow_tower",
          passes={"trigger": "ammoChanged", "kind": "arrow_tower"}, adds=[]),
-    # his words 30 Nov: "Mention the storehouse to accumulate arrows for waves"
-    dict(id="store", icon="Buildings/storehouse", mission="7. Ready for the big waves",
+    # his words 30 Nov: "Let them the 3 first time decide when the night comes once they reached the arrow ammo in a turret. After that, the
+    # normal night picks up. Start from normal game night 2"
+    dict(id="night1Ready", icon="Enemies/runner", mission="7. Your first nights",
+         text="Until now it was always day. Monsters are strongest at night. Check your base: every light green, every tower fed. Press Ready to let the first night fall.",
+         hint="Click anything amber or red and read its card.", passes={"trigger": "buttonPressed", "button": "Ready"}, button="Ready", adds=[],
+         night={"enemy": "runner", "count": 12, "groups": 2, "secondsApart": 10, "from": "west", "text": "Night. Runners come from the left."}),
+    dict(id="night1", icon="Enemies/runner", mission="7. Your first nights",
+         text="Night. Your towers shoot by themselves. Your hero can help.", hint="Walk the hero near them to help.",
+         passes={"trigger": "enemiesDead"}, adds=[], dawn="Dawn. The first night is behind you."),
+    dict(id="store", icon="Buildings/storehouse", mission="7. Your first nights",
          text="Big waves empty a tower fast. A Storehouse keeps a stock of one thing. Fill one with stone arrows during the day: a belt out of it feeds your towers when the big wave comes.",
          hint="Build a Storehouse, then a belt of stone arrows into it.", spots="storehouse",
-         passes={"trigger": "itemsArrived", "kind": "storehouse", "item": "stone_arrow", "count": 6}, adds=build("storehouse") + ["select:storehouse"]),
+         passes={"trigger": "itemsArrived", "kind": "storehouse", "item": "stone_arrow", "count": 6}, adds=[]),
+    dict(id="night2Ready", icon="Enemies/scamp", mission="7. Your first nights",
+         text="The second night brings a swarm. This is what the Volley tower is for. Press Ready when your base is set.",
+         hint="Press Ready when you are set.", passes={"trigger": "buttonPressed", "button": "Ready"}, button="Ready", adds=[],
+         night={"enemy": "scamp", "count": 24, "groups": 3, "secondsApart": 8, "from": "west", "text": "A swarm of scamps."}),
+    dict(id="night2", icon="Enemies/scamp", mission="7. Your first nights",
+         text="A swarm. Take the axe with Tab if some get through.", hint="Walk the hero near them to help.",
+         passes={"trigger": "enemiesDead"}, adds=[], dawn="Dawn. The swarm is gone."),
     # his words 30 Nov: "explain that winter wood is rare so introduce unloader to use what we've saved during the summer", then "Winter: not in a
     # storehouse, in the main": what reached the fire is in its pile; an unloader against the fire puts it back on a belt (rules 164).
-    dict(id="unloader", icon="Buildings/unloader", mission="7. Ready for the big waves",
+    dict(id="unloader", icon="Buildings/unloader", mission="7. Your first nights",
          text="In winter the trees give very little wood. Everything you brought to the fire in summer is still in its pile. An Unloader against the fire takes wood from it and puts it on a belt: your towers eat what you saved.",
          hint="Build the Unloader touching the fire, click it, pick wood, then a belt to a tower.", helper={"kind": "arrowToCore"},
-         passes={"trigger": "itemsArrived", "kind": "arrow_tower", "item": "wood", "count": 3}, adds=build("unloader") + ["select:unloader"]),
-    # 8. The night
-    dict(id="check", icon="Buildings/hearthfire", mission="8. The night",
-         text="Until now it was always day. Monsters are strongest at night. Walk around your base first: every light green, every tower fed. Then press Ready to let the night fall.",
-         hint="Click anything amber or red and read its card.", passes={"trigger": "buttonPressed", "button": "Ready"}, button="Ready", adds=[],
-         night={"enemy": "runner", "count": 12, "groups": 2, "secondsApart": 10, "from": "west", "text": "Night. Runners come first."}),
-    dict(id="nightRunners", icon="Enemies/runner", mission="8. The night",
-         text="Night. Runners come first. Your towers shoot by themselves. Your hero can help.", hint="Walk the hero near them to help.",
-         helper={"kind": "arrowToEnemy"}, passes={"trigger": "enemiesDead"}, adds=[],
-         wave={"enemy": "scamp", "count": 24, "groups": 3, "secondsApart": 8, "from": "west", "text": "A swarm. This is what the Volley tower is for."}),
-    dict(id="nightSwarm", icon="Enemies/scamp", mission="8. The night",
-         text="A swarm. This is what the Volley tower is for.", hint="Take the axe with Tab if some get through.",
-         helper={"kind": "arrowToEnemy"}, passes={"trigger": "enemiesDead"}, adds=[],
-         wave={"enemy": "husk", "count": 4, "groups": 4, "secondsApart": 10, "from": "west", "text": "Armour. The ballista and your stone arrows do the work."}),
-    dict(id="nightArmour", icon="Enemies/husk", mission="8. The night",
-         text="Armour. The ballista and your stone arrows do the work.", hint="Watch the tower on stone arrows: it hurts them, wood does not.",
-         helper={"kind": "arrowToEnemy"}, passes={"trigger": "enemiesDead"}, adds=[], dawn="Dawn. Your fire still burns."),
-    dict(id="dawn", icon="Buildings/hearthfire", mission="8. The night",
-         text="Dawn. Your fire still burns. You know how to gather, build, link, feed and defend. The real abbey is waiting.",
-         hint="Press Play to start the abbey.", passes={"trigger": "buttonPressed", "button": "Play"}, button="Play", adds=[], last=True),
+         passes={"trigger": "itemsArrived", "kind": "arrow_tower", "item": "wood", "count": 3}, adds=[]),
+    dict(id="night3Ready", icon="Enemies/husk", mission="7. Your first nights",
+         text="The third night brings armour. The ballista and your stone arrows do the work. Press Ready when your base is set.",
+         hint="Press Ready when you are set.", passes={"trigger": "buttonPressed", "button": "Ready"}, button="Ready", adds=[],
+         night={"enemy": "husk", "count": 4, "groups": 4, "secondsApart": 10, "from": "west", "text": "Armour comes."}),
+    dict(id="night3", icon="Enemies/husk", mission="7. Your first nights",
+         text="Armour. Watch the tower on stone arrows: it hurts them, wood does not.", hint="Walk the hero near them to help.",
+         passes={"trigger": "enemiesDead"}, adds=[], dawn="Dawn. You held three nights."),
+    dict(id="free", icon="Buildings/hearthfire", mission="7. Your first nights",
+         text="You know how to gather, build, link, feed and defend. From now on the nights come by themselves, as in the real abbey, starting with its night 2. Build what you like.",
+         hint="Press Play to go on.", passes={"trigger": "buttonPressed", "button": "Play"}, button="Play", adds=[], free=2),
+
 ]
 
 KEYS = ("icon", "text", "mission", "spots", "demo", "look", "demoTo", "button")
@@ -306,6 +328,8 @@ def steps():
             row["then"] = dict({"do": "night"}, **s["night"])
         elif "dawn" in s:
             row["then"] = {"do": "dawn", "text": s["dawn"]}
+        elif s.get("free"):
+            row["then"] = {"do": "freePlay", "count": s["free"]}
         elif s.get("last"):
             row["then"] = {"do": "openRealGame"}
         else:

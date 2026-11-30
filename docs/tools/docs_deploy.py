@@ -27,6 +27,7 @@ FOLDERS = ["oak", "bosses", "sound/moments"]
 FILES = ["review.css", "review.js"]
 
 ORDER = [
+    ("tutorial-steps.html", "Tutorial steps", "FTT-520: the tutorial map, 38 steps in 6 chapters, the words the player reads and 5 questions for you"),
     ("sound/voices.html", "Unit voices", "knight, archer, pyromancer, hero: the Mac speech lines in the game now beside three free voices each; pick one number per unit"),
     ("sound/new-sounds.html", "New sounds", "9 rows: fire arrow, burning shield, necromancer raise and death, a rift waking, the empty tower, saw, forge and fire; pick a number per row"),
     ("maps-croquis.html", "Valley map croquis", "three sketches of the new 200 by 260 map, two rifts, two gates; pick one and four questions"),

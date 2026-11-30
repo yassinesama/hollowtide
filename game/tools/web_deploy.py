@@ -57,6 +57,11 @@ FULL_SCREEN_CSS = """<style>
 """
 
 
+CHROME_NOTE = """<div id="chrome-note" style="display:none;position:fixed;left:8px;bottom:8px;z-index:11;padding:6px 10px;border-radius:6px;background:#1d1a17;color:#f0e6d8;font:13px sans-serif;opacity:.9">Plays best in Chrome: about twice as smooth as here.</div>
+<script>if (!/Chrome\//.test(navigator.userAgent)) { var n = document.getElementById("chrome-note"); n.style.display = "block"; setTimeout(function () { n.style.display = "none"; }, 20000); }</script>
+"""
+
+
 def draw_icon(path, size):
     """The home screen icon: the Hearthfire, three flame tongues on a dark square."""
     from PIL import Image, ImageDraw
@@ -419,6 +424,8 @@ def main():
         raise SystemExit("web deploy: SetFullscreen not found in index.html; the page template changed")
     page = page.replace("unityInstance.SetFullscreen(1);", FULL_SCREEN_JS, 1)
     page = page.replace("</head>", FULL_SCREEN_CSS + "</head>", 1)
+    # 30 Nov (his game: 24 frames a second in Safari, 42 in Chrome on the same Mac): a small note to play in Chrome, on other browsers only.
+    page = page.replace("</body>", CHROME_NOTE + "</body>", 1)
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(page)
     if not PHONE:
         say("laptop page: no touch mode, no home screen app (--phone puts them back)")

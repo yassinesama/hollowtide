@@ -391,7 +391,8 @@ def main():
     # dot per screen point, not at the Mac screen's double sharpness (four times fewer dots to colour).
     if "createUnityInstance(canvas, config" not in page:
         raise SystemExit("web deploy: createUnityInstance not found in index.html; the page template changed")
-    page = page.replace("createUnityInstance(canvas, config", "config.devicePixelRatio = 1;\n        createUnityInstance(canvas, config", 1)
+    # 30 Nov later: at one dot per point Safari went from 18 to 32 frames a second but he found it fuzzy; the middle, 1.5 dots per point.
+    page = page.replace("createUnityInstance(canvas, config", "config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);\n        createUnityInstance(canvas, config", 1)
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(page)
     if not PHONE:
         say("laptop page: no touch mode, no home screen app (--phone puts them back)")

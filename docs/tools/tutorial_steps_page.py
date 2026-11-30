@@ -121,10 +121,16 @@ STEPS = [
     S("2", "Arrow tower", "Buildings/arrow_tower",
       "Your hero cannot be everywhere. A tower guards a spot day and night. The Arrow tower is cheap and shoots far. Build one where the green on the ground touches the road.",
       "Pick the Arrow tower: green on the ground is the road it reaches.",
-      "Build 1 Arrow tower that reaches the road", "1 Arrow tower reaches the road", "towerCovers", "Junction", cost="80 wood",
+      "Build 1 Arrow tower that reaches the road", "1 Arrow tower reaches the road", "towerCovers", "Feeding it by hand", cost="80 wood",
       more="It reaches 20 tiles, the longest of the three towers taught here."),
+    S("2", "Feed it by hand", "Units/hero",
+      "The tower is empty. A tower shoots only what you feed it. Chop some wood and carry it to the tower. The fire takes wood into your pile. A tower takes wood as ammo: 1 wood makes 3 arrows.",
+      "Right click a tree, then right click the tower.",
+      "Carry wood to the tower by hand", "The tower holds 5 wood", "towerHolding", "Junction",
+      added="His note of 30 Nov: the hero should once carry wood to the fire or to a tower, so the player knows he can. Steps 1.3 and 1.4 do the fire; this step does the tower.",
+      more="The hero unloads into any building that accepts what he carries. Handy in a real night when a tower runs dry and no belt reaches it."),
     S("2", "Junction", "Buildings/belt_junction",
-      "The tower is empty. A tower shoots only what you feed it. One belt can serve two places: put a Junction on the belt that goes to the fire.",
+      "Carrying by hand works, but the tower will run dry while you are busy. A belt feeds it for you. One belt can serve two places: put a Junction on the belt that goes to the fire.",
       "Click the Junction button, then a tile of the belt.",
       "Put 1 Junction on the fire's belt", "1 Junction sits on a belt", "buildingPlaced", "Belts out of a junction", cost="2 wood",
       more="A junction takes belts in on any side and shares what arrives fairly between the belts going out."),
@@ -266,7 +272,7 @@ NEW_WORK = [
     ("The progress bar", "The bar at the top of this page, in the game: chapters, one dot per step, the finished ones clickable to read again. New screen piece."),
     ("Ready before a wave", "The button exists (Next, Play); a step that waits for Ready then sends a wave by day is the same machinery."),
     ("The view moved", "Step 1.1 needs a new check: nothing in the rules reads the camera today."),
-    ("Everything else", "37 of the 38 steps pass with checks the rules already have (the name is in each check's tooltip)."),
+    ("Everything else", "38 of the 39 steps pass with checks the rules already have (the name is in each check's tooltip)."),
 ]
 LEFT_OUT = ["Walls, gate, repair", "Storehouse and unloader", "Barracks and soldiers", "Bats and other flyers",
             "Focus first", "Plank, stone and iron upgrades", "Digging stone by hand", "Catapult, lightning tower", "Iron, coal, copper"]
@@ -384,7 +390,7 @@ details li { margin:5px 0; } details ul { margin:8px 0 2px; padding-left:20px; }
 </style></head><body><main>
 """)
 out.append('<h1>Tutorial map: steps and words <span class="state">proposal, nothing built</span></h1>')
-out.append('<p class="sub">38 steps in 6 chapters, on a second abbey map called Tutorial. The cream box on each card is what the player reads. Hover or tap anything underlined by a ? or coloured for the detail. 5 questions for you are <a href="#questions" style="color:#f3d58a">at the bottom</a>.</p>')
+out.append('<p class="sub">39 steps in 6 chapters, on a second abbey map called Tutorial. The cream box on each card is what the player reads. Hover or tap anything underlined by a ? or coloured for the detail. 5 questions for you are <a href="#questions" style="color:#f3d58a">at the bottom</a>.</p>')
 rules = [
     ("Controls/sun", "Always day", "The day never ends by itself. Night falls once, in chapter 6, when the player presses Ready."),
     ("Controls/lock", "One step at a time", "Only the button of the current step is lit. Every other building stays locked until the game has checked the step."),

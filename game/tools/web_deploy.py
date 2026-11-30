@@ -43,6 +43,20 @@ APP_HEAD = """<meta name="apple-mobile-web-app-capable" content="yes">
 """
 
 
+# The full screen of the whole page (30 Nov): the button toggles it, Chrome keeps Esc for the game while in it.
+FULL_SCREEN_JS = """var d = document, el = d.documentElement;
+                  if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+                  var p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+                  if (p && p.then && navigator.keyboard && navigator.keyboard.lock) p.then(function () { return navigator.keyboard.lock(["Escape"]); }).catch(function () {});"""
+FULL_SCREEN_CSS = """<style>
+:fullscreen #unity-container, :-webkit-full-screen #unity-container { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; transform: none; }
+:fullscreen #unity-canvas, :-webkit-full-screen #unity-canvas { width: 100vw !important; height: 100vh !important; }
+:fullscreen #unity-footer, :-webkit-full-screen #unity-footer { position: fixed; right: 8px; bottom: 8px; width: auto; height: auto; z-index: 10; }
+#unity-fullscreen-button { cursor: pointer; }
+</style>
+"""
+
+
 def draw_icon(path, size):
     """The home screen icon: the Hearthfire, three flame tongues on a dark square."""
     from PIL import Image, ImageDraw
@@ -393,6 +407,18 @@ def main():
         raise SystemExit("web deploy: createUnityInstance not found in index.html; the page template changed")
     # 30 Nov later: at one dot per point Safari went from 18 to 32 frames a second but he found it fuzzy; the middle, 1.5 dots per point.
     page = page.replace("createUnityInstance(canvas, config", "config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);\n        createUnityInstance(canvas, config", 1)
+    # 30 Nov (his words: "there is hollowtide still on the bottom left ... Leave the full screen button bottom right of the game to
+    # unfullscreen"; "when I type Esc to cancel a construction, it get rids of the full screen"): no title or logo in the bar; the
+    # button puts the whole page in full screen (not Unity's canvas only), so it stays at the bottom right to leave it. Chrome then
+    # keeps Esc for the game (hold Esc to leave); Safari always leaves full screen on Esc, a right click cancels there.
+    for old, new in (('<div id="unity-build-title">Hollowtide</div>', ""), ('<div id="unity-logo-title-footer"></div>', "")):
+        if old not in page:
+            raise SystemExit("web deploy: " + old + " not found in index.html; the page template changed")
+        page = page.replace(old, new, 1)
+    if "unityInstance.SetFullscreen(1);" not in page:
+        raise SystemExit("web deploy: SetFullscreen not found in index.html; the page template changed")
+    page = page.replace("unityInstance.SetFullscreen(1);", FULL_SCREEN_JS, 1)
+    page = page.replace("</head>", FULL_SCREEN_CSS + "</head>", 1)
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(page)
     if not PHONE:
         say("laptop page: no touch mode, no home screen app (--phone puts them back)")

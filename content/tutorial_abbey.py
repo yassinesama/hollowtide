@@ -54,6 +54,11 @@ STEPS = [
          text="Every building has a light. Green works. Amber is slow. Red is stopped. Click the camp: its card tells you why.",
          hint="Click the Lumber camp itself.", look="lumber_camp", helper={"kind": "arrowToBuilding", "building": "lumber_camp"},
          passes={"trigger": "selected", "kind": "lumber_camp"}, adds=["select:lumber_camp"]),
+    # his words 30 Nov: "Also mention space to pause. Can they read everything abt how things work when paused ? open cards to understand things"
+    dict(id="pause", icon="Buildings/hearthfire", mission="1. Wood",
+         text="Take your time. Press {key:Space} to pause the game, and again to play on. While paused you can still click anything and read its card: what it is, what it needs and why it stops.",
+         hint="Press Space, click the camp and the fire, read their cards, then press Next.",
+         helper={"kind": "arrowToCore"}, passes={"trigger": "buttonPressed", "button": "Next"}, button="Next", adds=["select:hearthfire"]),
     dict(id="sawmill", icon="Buildings/sawmill", mission="1. Wood",
          text="Wood alone is not enough. A {sawmill} cuts 2 wood into 1 plank. Strong towers and a bigger fire cost planks. Build one on a gold spot.",
          hint="Click the Sawmill button, then a gold spot.", spots="sawmill",
@@ -194,9 +199,9 @@ STEPS = [
          hint="Press on the blue arrow, drag to the fire, let go.", demo="belt", look="mason", demoTo="hearthfire",
          passes={"trigger": "itemsArrived", "kind": "hearthfire", "item": "block", "count": 2}, adds=[]),
     dict(id="elevator", icon="Buildings/belt_elevator", mission="6. Bigger fire, stone, arrows",
-         text="Belts can climb. Drag a belt across a cliff edge, from low ground to high ground: a {belt_elevator} appears on the edge by itself and carries the things up. Try it with any belt.",
+         text="Belts can climb. Drag a belt across a cliff edge, from low ground to high ground: a {belt_elevator} appears on the edge by itself and carries the things up. Try it with any belt, then press Next.",
          hint="Drag a belt from the low ground up onto a raised ground.",
-         helper={"kind": "arrowToCore"}, passes={"trigger": "buildingPlaced", "kind": "belt_elevator", "count": 1}, adds=["place:belt_elevator"]),
+         helper={"kind": "arrowToCore"}, button="Next", passes={"trigger": "buttonPressed", "button": "Next"}, adds=[]),   # the elevator is laid by a belt, never from the bar: no build check fits, Next when tried
     dict(id="maker", icon="Buildings/combiner", mission="6. Bigger fire, stone, arrows",
          text="Wood arrows are weak. The {combiner} turns 3 wood and 1 stone into 3 stone arrows. A stone arrow hits 3 times harder. Build one on a gold spot.",
          hint="Click the Arrow maker button, then a gold spot.", spots="combiner",

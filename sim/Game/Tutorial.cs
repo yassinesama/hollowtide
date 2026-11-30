@@ -780,6 +780,17 @@ namespace Hollowtide.Game
                     FinishTutorial();
                     tutWantsGame = true;
                     break;
+                case "freePlay":
+                    // 30 Nov (FTT-520, his words: "After that, the normal night picks up. Start from normal game night 2"): the same base plays
+                    // on as a plain game. The steps end, nothing is locked any more, the clock runs from the morning of the night named by
+                    // "count", and that night and the ones after come from the map's own waves.
+                    FinishTutorial();
+                    opening = true;   // the plain game's clock and waves run (Guided is off), as after a first-day opening
+                    day = Math.Max(1, s.ThenCount);
+                    if (phase != Phase.Day) SetPhase(Phase.Day);
+                    phaseTicksLeft = PhaseTicks(Phase.Day);
+                    fireImmortal = options.FireCannotGoOut || Map.FireCannotGoOut;
+                    break;
             }
         }
 

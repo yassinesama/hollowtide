@@ -387,6 +387,11 @@ def main():
         if old not in page:
             raise SystemExit("web deploy: Unity's phone test line not found in index.html; the page template changed")
         page = page.replace(old, "if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches) {", 1)
+    # 30 Nov (his game online at 18 frames a second, 55 ms drawing a picture, the game's own step 0.1 ms): the canvas is drawn at one
+    # dot per screen point, not at the Mac screen's double sharpness (four times fewer dots to colour).
+    if "createUnityInstance(canvas, config" not in page:
+        raise SystemExit("web deploy: createUnityInstance not found in index.html; the page template changed")
+    page = page.replace("createUnityInstance(canvas, config", "config.devicePixelRatio = 1;\n        createUnityInstance(canvas, config", 1)
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(page)
     if not PHONE:
         say("laptop page: no touch mode, no home screen app (--phone puts them back)")

@@ -855,7 +855,8 @@ def abbey_cliffs():
 ABBEY_PONDS = []   # 29 Nov (his words: "Remove the ponds also"): no pond on the abbey
 
 
-def abbey():
+def abbey(design_file=None, stem="abbey", title="The abbey"):
+    """The abbey; abbey_hard() is the same ground with the hard nights (his call 30 Nov), kept off the menu."""
     fire = list(ABBEY_FIRE)
     nodes = []
     for gid, (x, y, n) in [("woods_east", ABBEY_WOOD_EAST), ("woods_west", ABBEY_WOOD_WEST)] + ABBEY_WOOD_MORE:
@@ -867,8 +868,8 @@ def abbey():
     nodes += [{"id": nid, "kind": "pond", "pos": [x, y], "radius": 0.75, "amount": ABBEY_LASTS, "purity": 1.0} for nid, x, y in ABBEY_PONDS]
     # 16 Nov: the wave page's save file is the only source of the abbey's nights (design: one source); the page's server
     # reruns this maker after each Save. abbey-nights.txt is gone.
-    nights = read_design(ABBEY_DESIGN_FILE, ["rift_a", "rift_b"])
-    m = {"lengthsIn": "tiles", "name": "The abbey", "width": ABBEY_HALF * 2, "height": ABBEY_HALF_H * 2, "origin": "centre", "maxRing": 2,
+    nights = read_design(design_file or ABBEY_DESIGN_FILE, ["rift_a", "rift_b"])
+    m = {"lengthsIn": "tiles", "name": title, "width": ABBEY_HALF * 2, "height": ABBEY_HALF_H * 2, "origin": "centre", "maxRing": 2,
          "hearthfire": {"pos": fire}, "startRevealRadius": ABBEY_SIGHT, "fireClearTiles": 5, "blightMetres": 10.0,
          # 16 Nov (Yassine, resource chapters): level 1, wood only; stone opens at level 2 (day 3), iron and coal at level 3 (day 6).
          # 19 Nov (Yassine: "maybe have more wood so they can build the 2 first lumber jacks directly + belts"): 2 camps 90, their belts
@@ -959,7 +960,16 @@ def abbey():
     # 19 Nov (Yassine: "we will get rid of the mage"): no unit in the start set; the hero, the fed arrow tower and the camp.
     m["prebuilt"] = {"buildings": buildings, "splitters": [], "belts": belts, "walls": walls}
     abbey_terrain_from_design(m)
-    return "abbey", m, say
+    return stem, m, say
+
+
+# 30 Nov (his words: "right now you made it difficult. I want it to be level normal ... Keep that hard version but don't display it in
+# the menu"): the abbey's nights as they were on 29 Nov, played from maps/abbey-hard.json; the menu offers the normal abbey.
+ABBEY_HARD_DESIGN_FILE = os.path.join(HERE, "maps", "abbey-hard-waves-design.json")
+
+
+def abbey_hard():
+    return abbey(ABBEY_HARD_DESIGN_FILE, "abbey-hard", "The abbey (hard)")
 
 
 # 19 Nov afternoon (Yassine drew it in the map designer, content/maps/designs/abbey-copy.map.json: "on the left of the first wall
@@ -1476,11 +1486,11 @@ def even_quarries(m):
 
 def write(stem, m, say):
     """Grows the map to one metre tiles (halve_grid.py, 8 Nov), then writes it and its picture."""
-    final = stem == "abbey" or designed(stem)
+    final = stem in ("abbey", "abbey-hard") or designed(stem)
     if not final:   # the jam map's and a drawn map's counts are written final
         scale_runners(m)
     m = halve_grid.grow(m)
-    if stem != "abbey" and m.get("mountains"):   # the abbey opens its own on its rows (abbey_open_bare)
+    if stem not in ("abbey", "abbey-hard") and m.get("mountains"):   # the abbey opens its own on its rows (abbey_open_bare)
         built = os.path.join(HERE, "maps", f"{stem}.json")
         tracks = json.load(open(built)).get("tracks", []) if os.path.exists(built) else []
         if designed(stem):
@@ -1507,7 +1517,7 @@ def write(stem, m, say):
         say += f"; {', '.join(KEEP_FROM_GAME[stem])} kept from the game's file"
     # 16 Nov: hand decor from another owner (shift-world's abbey cathedral and pines) rides on top of the generated props, so a
     # rebuild (the wave page reruns this after each Save) keeps it. content/decor/<map>.json: kinds and items, indices its own.
-    decor_path = os.path.join(HERE, "decor", stem + ".json")
+    decor_path = os.path.join(HERE, "decor", ("abbey" if stem == "abbey-hard" else stem) + ".json")   # 30 Nov: the hard abbey is the same ground
     if os.path.exists(decor_path) and "props" in m:
         with open(decor_path) as f:
             decor = json.load(f)
@@ -1571,7 +1581,7 @@ def dump_prebuilt(m):
     return body[:-1].rstrip() + ",\n" + block.rstrip().rstrip(",") + "\n}\n"
 
 
-MAKERS = {"first": first, "mountain-hold": mountain_hold, "valley": valley, "abbey": abbey}   # 19 Nov: barracks, testbed and equilibrium set aside (retired/maps), no longer written
+MAKERS = {"first": first, "mountain-hold": mountain_hold, "valley": valley, "abbey": abbey, "abbey-hard": abbey_hard}   # 19 Nov: barracks, testbed and equilibrium set aside (retired/maps), no longer written
 
 
 def main():

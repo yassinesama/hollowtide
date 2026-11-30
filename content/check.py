@@ -1099,8 +1099,11 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
         errors.append(f"tutorial {gid}: two steps share an id")
     for s in g["steps"]:
         where = f"tutorial {gid} step {s['id']}"
-        if not 0 < len(re.sub(r"\{\w+\}", "x", s["text"])) <= GUIDED_TEXT_MAX:   # an {id} shows as one small icon
-            errors.append(f"{where}: the sentence must be short, {GUIDED_TEXT_MAX} letters at most")
+        # 30 Nov (FTT-520, his words: "So they can read and you teach them everything about each thing"): a game may allow longer words
+        # with its own "textMax" (the abbey tutorial); the guided chapters keep the short line.
+        text_max = g.get("textMax", GUIDED_TEXT_MAX)
+        if not 0 < len(re.sub(r"\{[\w:]+\}", "x", s["text"])) <= text_max:   # an {id} shows as one small icon
+            errors.append(f"{where}: the sentence must be short, {text_max} letters at most")
         if not 0 < len(s.get("mission", "")) <= MISSION_MAX:
             errors.append(f"{where}: needs a mission title, {MISSION_MAX} letters at most")
         # 20 Nov (his words: "If the player has nothing else to do than waiting for planks, then it should only have 3 planks
@@ -1170,7 +1173,8 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
     dawns = [i for i, st in enumerate(g["steps"][:-1]) if st["then"]["do"] == "dawn"]
     after_night = last["pass"]["trigger"] == "nightOver" or (bool(dawns) and last["pass"]["trigger"] == "buttonPressed"
                                                              and not any(st["then"]["do"] in ("night", "wave") for st in g["steps"][dawns[-1]:-1]))
-    if not after_night or last["then"]["do"] != ("nextGame" if next_guided else "openRealGame"):
+    # 30 Nov (FTT-520): a "standalone" game (the abbey tutorial, its own menu entry) opens the real game whatever follows it in the list.
+    if not after_night or last["then"]["do"] != ("nextGame" if next_guided and not g.get("standalone") else "openRealGame"):
         errors.append(f"tutorial {gid}: the last step comes after the night (nightOver, or a button after a dawn step), then goes to the next game (the last guided game opens the real game)")
 
 

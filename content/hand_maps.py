@@ -972,6 +972,18 @@ def abbey_hard():
     return abbey(ABBEY_HARD_DESIGN_FILE, "abbey-hard", "The abbey (hard)")
 
 
+# 30 Nov (FTT-520, his words: "a second Abbey map now called tutorial ... force the player to build each things one by one"): the abbey's
+# ground with nothing built, played by tutorial.json's game "tutorial" (content/tutorial_abbey.py); its nights are never read.
+def abbey_tutorial():
+    stem, m, say = abbey(None, "abbey-tutorial", "Tutorial")
+    m["prebuilt"] = {"buildings": [], "splitters": [], "belts": [], "walls": []}
+    return stem, m, say
+
+
+# The maps made on the abbey's ground: written final, their own bare rock and hand decor are the abbey's.
+ABBEY_STEMS = ("abbey", "abbey-hard", "abbey-tutorial")
+
+
 # 19 Nov afternoon (Yassine drew it in the map designer, content/maps/designs/abbey-copy.map.json: "on the left of the first wall
 # we have south, it's all blocked. It shouldn't, so we can build on that side too. And there should be a small forest"; then "give
 # an idea from the drawing, no need to be exactly that ... more places to place turrets"). The abbey's rock and raised ground come
@@ -1486,11 +1498,11 @@ def even_quarries(m):
 
 def write(stem, m, say):
     """Grows the map to one metre tiles (halve_grid.py, 8 Nov), then writes it and its picture."""
-    final = stem in ("abbey", "abbey-hard") or designed(stem)
+    final = stem in ABBEY_STEMS or designed(stem)
     if not final:   # the jam map's and a drawn map's counts are written final
         scale_runners(m)
     m = halve_grid.grow(m)
-    if stem not in ("abbey", "abbey-hard") and m.get("mountains"):   # the abbey opens its own on its rows (abbey_open_bare)
+    if stem not in ABBEY_STEMS and m.get("mountains"):   # the abbey opens its own on its rows (abbey_open_bare)
         built = os.path.join(HERE, "maps", f"{stem}.json")
         tracks = json.load(open(built)).get("tracks", []) if os.path.exists(built) else []
         if designed(stem):
@@ -1517,7 +1529,7 @@ def write(stem, m, say):
         say += f"; {', '.join(KEEP_FROM_GAME[stem])} kept from the game's file"
     # 16 Nov: hand decor from another owner (shift-world's abbey cathedral and pines) rides on top of the generated props, so a
     # rebuild (the wave page reruns this after each Save) keeps it. content/decor/<map>.json: kinds and items, indices its own.
-    decor_path = os.path.join(HERE, "decor", ("abbey" if stem == "abbey-hard" else stem) + ".json")   # 30 Nov: the hard abbey is the same ground
+    decor_path = os.path.join(HERE, "decor", ("abbey" if stem in ABBEY_STEMS else stem) + ".json")
     if os.path.exists(decor_path) and "props" in m:
         with open(decor_path) as f:
             decor = json.load(f)
@@ -1581,7 +1593,7 @@ def dump_prebuilt(m):
     return body[:-1].rstrip() + ",\n" + block.rstrip().rstrip(",") + "\n}\n"
 
 
-MAKERS = {"first": first, "mountain-hold": mountain_hold, "valley": valley, "abbey": abbey, "abbey-hard": abbey_hard}   # 19 Nov: barracks, testbed and equilibrium set aside (retired/maps), no longer written
+MAKERS = {"first": first, "mountain-hold": mountain_hold, "valley": valley, "abbey": abbey, "abbey-hard": abbey_hard, "abbey-tutorial": abbey_tutorial}   # 19 Nov: barracks, testbed and equilibrium set aside (retired/maps), no longer written
 
 
 def main():

@@ -327,7 +327,7 @@ namespace Hollowtide.World
             Steer();
             looks?.Step();
             // F10: write the current layout next to the run log, for a bug report.
-            if (Input.GetKeyDown(KeyCode.F10)) runner.Ask(() => runner.Sim is RealSim real ? real.DumpLayout() : "no sim", r => Debug.Log("layout written: " + r));
+            if (Application.platform != RuntimePlatform.WebGLPlayer && Input.GetKeyDown(KeyCode.F10)) runner.Ask(() => runner.Sim is RealSim real ? real.DumpLayout() : "no sim", r => Debug.Log("layout written: " + r));
         }
 
         // The UI state built from the snapshot each frame (13 Nov: what a frame costs around the tick, read by the parade).

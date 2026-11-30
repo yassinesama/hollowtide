@@ -9,6 +9,7 @@
     "sim-tests/Coverage/Belts/JunctionRoomTests.cs",
     "sim-tests/Game/BaseDoorTests.cs",
     "sim-tests/Game/BeltElevatorTests.cs",
+    "sim-tests/Game/UnloaderFireTests.cs",
     "sim-tests/Game/BeltJoinTests.cs",
     "sim-tests/Game/BeltPiecePreviewTests.cs",
     "sim-tests/Game/BeltRuinTests.cs",

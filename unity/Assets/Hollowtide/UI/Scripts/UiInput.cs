@@ -52,7 +52,7 @@ namespace Hollowtide.UI
                 release = Input.GetKeyDown(HeroControls.ReleaseKey),
                 load = Input.GetKeyDown(HeroControls.LoadKey),
                 pause = Input.GetKeyDown(KeyCode.Space),
-                admin = Input.GetKeyDown(AdminPanel.ToggleKey),
+                admin = AdminPanel.Offered && Input.GetKeyDown(AdminPanel.ToggleKey),
                 undo = CommandHeld && Input.GetKeyDown(KeyCode.Z),
                 copy = CommandHeld && Input.GetKeyDown(KeyCode.C),
                 speedKey = Input.GetKeyDown(KeyCode.F1) ? 1 : Input.GetKeyDown(KeyCode.F2) ? 2 : Input.GetKeyDown(KeyCode.F3) ? 3 : 0,

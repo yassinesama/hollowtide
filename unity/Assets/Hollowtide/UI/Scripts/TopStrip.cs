@@ -407,6 +407,7 @@ namespace Hollowtide.UI
             // Admin, far right: opens the admin panel (same as the backquote key).
             var admin = UiKit.Button("admin", t, "Admin", 13, () => onAdmin());
             admin.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-10, 0), new Vector2(64, 30));
+            admin.gameObject.SetActive(AdminPanel.Offered);
 
             // Music and Sounds, left of Full screen: a red bar across means off.
             musicBar = Toggle(t, "Mus", -300, () => OnMusic?.Invoke());

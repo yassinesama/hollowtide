@@ -12,6 +12,9 @@ namespace Hollowtide.UI
     public class AdminPanel
     {
         public const KeyCode ToggleKey = KeyCode.BackQuote;
+        // 30 Nov (his words: "remove admin and all panel for dev besides performance. Unless we are on local"): the admin panel, its button
+        // and the other developer keys exist only off the web; the online game keeps the performance numbers (F4) and the speeds.
+        public static bool Offered => Application.platform != RuntimePlatform.WebGLPlayer;
         const float Width = 300f;
         float RowH = 28f;   // 48 on touch, so every row is big enough for a thumb
 

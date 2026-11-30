@@ -74,6 +74,9 @@ namespace Hollowtide.World
             on["enemy_shadows"] = CrowdVat.EnemyShadows;
             Shader.SetGlobalFloat(ViewId, 0f); Shader.SetGlobalFloat(OutlineOffId, 0f);
             Hook();
+            // 30 Nov (his words: "Turn off by default the outline, not sure I prefer with that"): the game starts with no black outlines,
+            // which also saves their drawing; the F4 switch still turns them on.
+            Set("outlines", false);
             ShaderCheck();
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "brightcheck=1") >= 0) StartCoroutine(Brightness());
         }

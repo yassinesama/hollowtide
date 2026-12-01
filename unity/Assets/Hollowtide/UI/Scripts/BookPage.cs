@@ -198,7 +198,7 @@ namespace Hollowtide.UI
             Portrait(r.kind);
             heading.text = r.label;
             var l = new List<string>();
-            if (!string.IsNullOrEmpty(r.hint)) l.Add(r.hint);
+            if (!string.IsNullOrEmpty(r.hint)) l.Add(AboutPlan.Summary(r.hint));
             l.Add("Costs " + BookPlan.Bill(r.cost, catalog.ItemName));
             if (r.eats.Count > 0) l.Add("Takes " + string.Join(", ", r.eats.ConvertAll(catalog.ItemName)).ToLowerInvariant());
             if (r.makes.Count > 0) l.Add("Makes " + string.Join(", ", r.makes.ConvertAll(catalog.ItemName)).ToLowerInvariant());

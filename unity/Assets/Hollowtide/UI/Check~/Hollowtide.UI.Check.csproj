@@ -25,6 +25,7 @@
     <Compile Include="../Scripts/ContentWords.cs" />
     <Compile Include="../Scripts/KindTraits.cs" />
     <Compile Include="../Scripts/LadderPlan.cs" />
+    <Compile Include="../Scripts/AboutPlan.cs" />
     <Compile Include="../Scripts/CounterPlan.cs" />
     <Compile Include="../Scripts/HeroControls.StoreHalves.cs" />
     <Compile Include="../Test/TestTech.cs" />

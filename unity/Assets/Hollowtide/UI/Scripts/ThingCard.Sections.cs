@@ -400,7 +400,7 @@ namespace Hollowtide.UI
             public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
             {
                 string w = c.Info != null ? c.Info() : null;
-                words.text = string.IsNullOrEmpty(w) ? row.hint ?? "" : w;
+                words.text = string.IsNullOrEmpty(w) ? AboutPlan.Summary(row.hint) : w;
                 if (b.endBeside) words.text = EndBeside + "\n" + words.text;
             }
         }

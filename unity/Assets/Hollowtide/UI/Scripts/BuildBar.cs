@@ -574,7 +574,7 @@ namespace Hollowtide.UI
             // With the list open the card follows the list's rows and stays beside it.
             var tipRow = listFor != null ? listHover ?? forcedRow : hovered != null ? hovered.row : forcedRow ?? forcedTip?.row;
             if (tipRow == null) { card.Hide(); return; }
-            var words = new StringBuilder(tipRow.hint);
+            var words = new StringBuilder(AboutPlan.Summary(tipRow.hint));
             foreach (var (ring, line) in tipRow.ringHints) if (ring <= catalog.maxRing) words.Append(' ').Append(line);
             string builds = ReasonWords.BuildTime(tipRow.buildSeconds);
             if (builds.Length > 0) words.Append(' ').Append(builds).Append('.');

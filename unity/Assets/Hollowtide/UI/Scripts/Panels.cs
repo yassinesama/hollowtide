@@ -421,7 +421,7 @@ namespace Hollowtide.UI
                 var tr = s.traps.Find(x => x.id == SelectedId);
                 var row = catalog.Row(tr.kind);
                 title.text = row != null ? row.label : tr.kind;
-                info.text = row != null ? row.hint ?? "" : "";
+                info.text = row != null ? AboutPlan.Summary(row.hint) : "";
                 hint.text = "";
                 rulesBox.SetActive(false);
                 dismantle.SetActive(true);
@@ -658,7 +658,7 @@ namespace Hollowtide.UI
                 info.text = sb.ToString();
                 showRules = row != null && row.hasTargetRule && !RulesOnCard;   // the building card carries them as pictures
                 rule = b.targetRule;
-                hint.text = row != null && row.hasRally ? "Right click the ground to move the rally flag." : row != null && !row.hasTargetRule ? row.hint : "";
+                hint.text = row != null && row.hasRally ? "Right click the ground to move the rally flag." : row != null && !row.hasTargetRule ? AboutPlan.Summary(row.hint) : "";
                 if (b.garrison) hint.text = "";   // FTT-311: a garrison has no rally flag and no Find; its rows come under the info
                 else if (row != null && row.hasRally)
                 {

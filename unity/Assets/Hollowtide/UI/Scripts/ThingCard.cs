@@ -362,7 +362,7 @@ namespace Hollowtide.UI
             if (t.maxCharges > 0) { SetHealth(t.charges, t.maxCharges); healthText.text = t.charges + " / " + t.maxCharges + " uses"; } else healthText.text = "";
             levelText.text = "";
             string way = t.facing >= 0 ? "The stakes point " + CompassPlan.SideWord(t.facing) + "." : "";
-            note.text = ((row != null ? row.hint ?? "" : "") + (way.Length > 0 ? "\n" + way : "")).Trim();
+            note.text = ((row != null ? AboutPlan.Summary(row.hint) : "") + (way.Length > 0 ? "\n" + way : "")).Trim();
             note.rectTransform.sizeDelta = new Vector2(-44, 60);
             Layout(false, false, 66f, false);
         }
@@ -659,7 +659,9 @@ namespace Hollowtide.UI
             if (Gatherer(b, row)) { var g = new GatherSection(this, d.rect, row); Add(g, g.rect); }
             if (Barracks(row)) { var bk = new BarracksSection(this, d.rect, row); Add(bk, bk.rect); }
             if (Picks(b)) { var pk = new PickSection(this, d.rect, ContentData.Traits(b.kind).GivesPick ? "Gives" : "Turns aside"); Add(pk, pk.rect); }
-            if (!Maker(row) && !tower && !Gatherer(b, row) || Barracks(row)) { var inf = new InfoSection(this, d.rect, row); Add(inf, inf.rect); }
+            bool infoSays = !Maker(row) && !tower && !Gatherer(b, row) || Barracks(row);
+            if (infoSays) { var inf = new InfoSection(this, d.rect, row); Add(inf, inf.rect); }
+            { var ab = new AboutSection(d.rect, row, !infoSays); if (ab.height > 0f) Add(ab, ab.rect); }   // 1 Dec: the description, its facts as icons
             if (tower)
             {
                 var a = new AmmoSection(this, d.rect, b, row); Add(a, a.rect);

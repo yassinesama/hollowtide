@@ -6,4 +6,4 @@
 4. Who plugs in: RealSim calls GameUpload.Start at each run start and GameUpload.Tick after each tick; UiGameBridge hands HostedRunBoard as the run board; HostedRunBoard passes the typed name to GameUpload.Name. Nothing else.
 5. Check: game/server/check.sh (make server-check) against the live server: a longer copy replaces a shorter one, a shorter one is ignored, a name sticks, one board line per device. Check runs (TestRun.Muted) never send.
 
-Approved: feed-the-towers-lead, 1 Dec 2026 (his ask, jam day; shift-audit to look after the deadline)
+Approved: shift-audit, 1 Dec 2026

@@ -292,7 +292,7 @@ namespace Hollowtide.UI
                 why.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -110), new Vector2(-40, 22));
                 var yes = UiKit.Button("first ask yes", firstAsk, "Yes", 18, () => { SetPref(TutorialAskedKey); firstAsk.gameObject.SetActive(false); Pick(MenuPlan.TutorialMap); });
                 yes.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-120, 24), new Vector2(200, 46));
-                var no = UiKit.Button("first ask no", firstAsk, "No, just play", 18, () => { SetPref(TutorialAskedKey); firstAsk.gameObject.SetActive(false); Pick(MenuPlan.Abbey); });
+                var no = UiKit.Button("first ask no", firstAsk, "No", 18, FirstAskNo);   // 1 Dec (his words: "if they say no, don't launch a game, go to the main menu")
                 no.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(120, 24), new Vector2(200, 46));
                 UiLook.Fonts(firstAsk);
             }
@@ -397,6 +397,8 @@ namespace Hollowtide.UI
             OnReplay?.Invoke(id);
         }
 
+        // The first-time question's No: asked once, then the main menu, no game started (1 Dec, his ask).
+        void FirstAskNo() { SetPref(TutorialAskedKey); firstAsk.gameObject.SetActive(false); choices.gameObject.SetActive(true); RefreshChoices(); }
         void ShowCredits() { choices.gameObject.SetActive(false); credits.gameObject.SetActive(true); }
         void HideCredits() { credits.gameObject.SetActive(false); choices.gameObject.SetActive(true); }
 
@@ -676,7 +678,7 @@ namespace Hollowtide.UI
             if (FirstAskShown)
             {
                 if (Input.GetKeyDown(KeyCode.Y) || Input.GetKeyDown(KeyCode.Return)) { SetPref(TutorialAskedKey); Pick(MenuPlan.TutorialMap); }
-                else if (Input.GetKeyDown(KeyCode.N) || Input.GetKeyDown(KeyCode.Escape)) { SetPref(TutorialAskedKey); Pick(MenuPlan.Abbey); }
+                else if (Input.GetKeyDown(KeyCode.N) || Input.GetKeyDown(KeyCode.Escape)) FirstAskNo();
                 return;
             }
             RefreshContinue(Game?.Invoke());

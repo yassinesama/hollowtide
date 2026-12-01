@@ -4088,14 +4088,14 @@
       },
       {
        "enemy": "bone_archer",
-       "count": 6,
+       "count": 3,
        "groups": 1,
        "secondsApart": 0,
        "delaySeconds": 0
       },
       {
        "enemy": "bat",
-       "count": 11,
+       "count": 5,
        "groups": 1,
        "secondsApart": 0,
        "delaySeconds": 0
@@ -4136,7 +4136,7 @@
       },
       {
        "enemy": "bone_archer",
-       "count": 8,
+       "count": 4,
        "groups": 1,
        "secondsApart": 0,
        "delaySeconds": 30,
@@ -4144,7 +4144,7 @@
       },
       {
        "enemy": "bat",
-       "count": 11,
+       "count": 5,
        "groups": 1,
        "secondsApart": 0,
        "delaySeconds": 30
@@ -4214,7 +4214,7 @@
       },
       {
        "enemy": "bone_archer",
-       "count": 9,
+       "count": 4,
        "groups": 1,
        "secondsApart": 0,
        "delaySeconds": 60,
@@ -4258,14 +4258,14 @@
       },
       {
        "enemy": "bone_drakeling",
-       "count": 14,
+       "count": 7,
        "groups": 1,
        "secondsApart": 0,
        "delaySeconds": 60
       },
       {
        "enemy": "carrion_kite",
-       "count": 8,
+       "count": 4,
        "groups": 1,
        "secondsApart": 0,
        "delaySeconds": 60

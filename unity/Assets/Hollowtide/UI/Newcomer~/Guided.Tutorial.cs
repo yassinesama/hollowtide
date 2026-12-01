@@ -108,35 +108,7 @@ namespace Hollowtide.UI.Newcomer
                 if (t.Buildings[k].Role == BuildingRole.Unloader && (tv.Text ?? "").Contains("{" + t.Buildings[k].Name + "}") && Allowed(allow, "place:" + t.Buildings[k].Name)) kind = t.Buildings[k].Name;
             if (kind == null || item == null) return false;
             var have = Of(kind);
-            if (have.Count == 0)
-            {
-                if (Short(kind, allow, refusals)) return true;
-                if (metSaid.Contains("no pile out " + tv.Step)) return false;
-                if (!Once("pile out " + kind)) return true;
-                // Touching what the step's pointer names (content's helper "building": the storehouse since aee3e16b), else the fire.
-                string by = (string)StepNode(tv)?["helper"]?["building"];
-                var byIds = by != null ? Of(by) : new List<int>();
-                int byId = byIds.Count > 0 ? byIds[byIds.Count - 1] : sim.State.Hearthfire.Id;
-                var fire = PosOf(byId); var aim = PosOf(to);
-                float reach = (t.Buildings[t.FindBuilding(KindName(byId) == "fire" ? "hearthfire" : KindName(byId))].Size + t.Buildings[t.FindBuilding(kind)].Size) * 0.5f + 1f;
-                Vec2? best = null; float bd = float.MaxValue; var ring = new Dictionary<string, int>();
-                for (float dy = -reach; dy <= reach; dy += 0.5f)
-                    for (float dx = -reach; dx <= reach; dx += 0.5f)
-                    {
-                        var p = new Vec2(fire.x + dx, fire.y + dy);
-                        var c = sim.Check(new PlaceBuilding(kind, p, 0));
-                        if (!c.Ok) { ring[c.Reason] = ring.TryGetValue(c.Reason, out int rn) ? rn + 1 : 1; continue; }
-                        float d = (p.x - aim.x) * (p.x - aim.x) + (p.y - aim.y) * (p.y - aim.y);
-                        if (d < bd) { bd = d; best = p; }
-                    }
-                if (best == null)
-                {
-                    if (metSaid.Add("no pile out " + tv.Step)) Say("TUTORIAL: no spot touching the " + KindName(byId) + " takes a " + kind + " (" + string.Join(", ", ring.OrderByDescending(kv => kv.Value).Select(kv => kv.Key + " " + kv.Value)) + "): fed by hand and by belt instead");
-                    return false;
-                }
-                Do(new PlaceBuilding(kind, best.Value, 0), "a " + kind + " touching the " + KindName(byId) + ", on the side of the " + KindName(to), refusals);
-                return true;
-            }
+            if (have.Count == 0) return PlaceTouching(kind, tv, to, allow, refusals);
             int u = have[0], idx = -1;
             for (int i = 0; i < t.Items.Count; i++) if (t.Items[i] == item) idx = i;
             if (idx >= 0 && Once("pick " + u + " " + item)) { Do(new SetUnloaderItem(u, idx), "its card: take " + item + " from the pile", refusals); return true; }
@@ -240,6 +212,7 @@ namespace Hollowtide.UI.Newcomer
         {
             // Anything with sides (a mine, the arrow maker): the ground it stands on must join the fire's by belt, or its line never arrives
             // (seed 8: the second mine's gold spot stood on ground no belt from the fire's side reaches, and the route finder never climbs).
+            if (placeAnywhere) return true;   // a second store late in the game: it only has to stand (PlaceTouching)
             if (!Ported(kind))
             {
                 // From the four tiles just outside its sides (its own middle may be a rock it digs, where no belt starts).
@@ -296,6 +269,92 @@ namespace Hollowtide.UI.Newcomer
             for (int i = 0; i < counts.Length; i++) if (counts[i] > 0) parts.Add(counts[i] + " " + sim.State.ItemName(i));
             return parts.Count > 0 ? string.Join(" ", parts) : "nothing";
         }
+
+        // A building that works touching a store (the winter unloader, "beside your storehouse"): put touching a standing storehouse, else the
+        // fire, on the side of aimTo. None free: said once as a tutorial problem, and false so the step's other ways go on.
+        bool PlaceTouching(string kind, TutorialView tv, int aimTo, HashSet<string> allow, Dictionary<string, int> refusals)
+        {
+            var t = sim.Content.Tables;
+            if (metSaid.Contains("no touching " + tv.Step)) return false;
+            if (Short(kind, allow, refusals)) return true;
+            if (!Once("touching " + kind + " " + T / (Tps * 2))) return true;   // a key per try: a store laid under the last key marks that key done
+            // What it may touch: the stores standing (role storehouse), newest first, as "beside your storehouse" says; the fire last.
+            var stores = new List<int>();
+            for (int k = 0; k < t.Buildings.Count; k++) if (t.Buildings[k].Role == BuildingRole.Storehouse) { var ids = Of(t.Buildings[k].Name); ids.Reverse(); stores.AddRange(ids); }
+            stores.Add(sim.State.Hearthfire.Id);
+            var aim = aimTo != 0 ? PosOf(aimTo) : sim.State.Hearthfire.Pos;
+            Vec2? best = null; int bestRot = 0, byId = stores[0]; var ring = new Dictionary<string, int>();
+            foreach (int store in stores)
+            {
+                var near = PosOf(store);
+                float reach = (t.Buildings[t.FindBuilding(KindName(store) == "fire" ? "hearthfire" : KindName(store))].Size + t.Buildings[t.FindBuilding(kind)].Size) * 0.5f + 1f;
+                float bd = float.MaxValue;
+                for (float dy = -reach; dy <= reach; dy += 0.5f)
+                    for (float dx = -reach; dx <= reach; dx += 0.5f)
+                        foreach (int r in new[] { 0, 90, 180, 270 })
+                        {
+                            var p = new Vec2(near.x + dx, near.y + dy);
+                            var c = sim.Check(new PlaceBuilding(kind, p, r));
+                            if (!c.Ok) { ring[c.Reason] = ring.TryGetValue(c.Reason, out int rn) ? rn + 1 : 1; continue; }
+                            float d = (p.x - aim.x) * (p.x - aim.x) + (p.y - aim.y) * (p.y - aim.y);
+                            if (d < bd) { bd = d; best = p; bestRot = r; }
+                        }
+                if (best != null) { byId = store; break; }
+            }
+            if (best == null && !doneThisStep.Contains("second store"))
+            {
+                // Every store is walled in by belts: a player puts down another store with room round it, then the unloader against that one.
+                for (int k = 0; k < t.Buildings.Count; k++)
+                    if (t.Buildings[k].Role == BuildingRole.Storehouse && Allowed(allow, "place:" + t.Buildings[k].Name))
+                    {
+                        string store = t.Buildings[k].Name;
+                        // Where he looks first, then rings round the fire a little further out each time.
+                        var fire0 = sim.State.Hearthfire.Pos; var anchors = new List<Vec2> { Around(store) };
+                        foreach (float rr in new[] { 10f, 16f })
+                            for (int a = 0; a < 8; a++) anchors.Add(new Vec2(fire0.x + rr * (float)Math.Cos(a * Math.PI / 4), fire0.y + rr * (float)Math.Sin(a * Math.PI / 4)));
+                        Vec2 sat = default; int srot = 0; string swhy = null; bool got = false;
+                        placeAnywhere = true;
+                        try { foreach (var an in anchors) if (FreeSpot(store, an, out sat, out srot, out swhy, nearest: true) && RoomBeside(store, sat)) { got = true; break; } }
+                        finally { placeAnywhere = false; }
+                        if (!got) { if (metSaid.Add("no second store " + tv.Step)) Say("no roomy spot for a second " + store + NoSpotWhy(store, Around(store), tv)); continue; }
+                        doneThisStep.Add("second store");
+                        Say("no tile beside the " + KindName(byId) + " takes a " + kind + ": a second " + store + " with room round it");
+                        Do(new PlaceBuilding(store, sat, srot), swhy, refusals);
+                        return true;
+                    }
+            }
+            if (best == null)
+            {
+                metSaid.Add("no touching " + tv.Step);
+                Say("TUTORIAL: no spot touching the " + KindName(byId) + " takes a " + kind + " (" + string.Join(", ", ring.OrderByDescending(kv => kv.Value).Take(3).Select(kv => kv.Key + " " + kv.Value)) + ")");
+                return false;
+            }
+            Do(new PlaceBuilding(kind, best.Value, bestRot), "a " + kind + " touching the " + KindName(byId), refusals);
+            return true;
+        }
+
+        bool placeAnywhere;
+
+        // Room for a two tile building on at least one side of a building of this kind put at this spot: two rows of empty tiles along a side.
+        bool RoomBeside(string kind, Vec2 at)
+        {
+            var w = sim.World; float h = KindOf(kind).Size * 0.5f;
+            foreach (var d in new[] { new Vec2(1, 0), new Vec2(-1, 0), new Vec2(0, 1), new Vec2(0, -1) })
+            {
+                bool free = true;
+                for (float depth = 0.5f; depth <= 1.5f && free; depth += 1f)
+                    for (float along = -h + 0.5f; along <= h - 0.5f && free; along += 1f)
+                    {
+                        var q = new Vec2(at.x + d.x * (h + depth) + d.y * along, at.y + d.y * (h + depth) + d.x * along);
+                        free = w.Grid.InMap(q) && w.TileEmpty(w.Grid.CellOf(q));
+                    }
+                if (free) return true;
+            }
+            return false;
+        }
+
+        // A kind that works only touching a store (the unloader role, read from the rules' row).
+        bool Touches(string kind) { int k = sim.Content.Tables.FindBuilding(kind); return k >= 0 && sim.Content.Tables.Buildings[k].Role == BuildingRole.Unloader; }
 
         // Why no spot fits around a hint: the rules' answers over the same square FreeSpot tries, most common first, and the gold spots
         // the step shows. Said in the log so a step whose spots are all refused reads as a tutorial problem, not a silent stall.

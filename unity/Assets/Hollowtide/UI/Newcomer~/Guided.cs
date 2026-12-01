@@ -420,6 +420,7 @@ namespace Hollowtide.UI.Newcomer
                 case "buildingPlaced":
                     // 19 Nov, the Tutorial's camps step: "count" of them, on the gold spots sim proposes when it gives any.
                     if (Of(kind).Count >= count) return false;
+                    if (Touches(kind) && PlaceTouching(kind, tv, 0, allow, refusals)) return true;   // FTT-521: an unloader "beside your storehouse", gold spots or not
                     if (tv.Spots.Count > 0 && (string.IsNullOrEmpty(tv.SpotsKind) || tv.SpotsKind == kind)) return PlaceOnSpot(kind, tv, allow, refusals);
                     return Place(kind, allow, refusals);
                 // 19 Nov, the Tutorial's junction step: a junction on the belt into the first tower, belted on to the second.

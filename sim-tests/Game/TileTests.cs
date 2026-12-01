@@ -1024,6 +1024,44 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(3, Hollowtide.Game.Sim.Create(MapData.FromJson(first.ToString(), "maps/first"), G.Content(), 1, TestGame.Options(so => so.StartLevel = 3)).State.Hearthfire.Level);
         }
 
+        // 1 Dec (his words: "copy all the buildings even stone ones and have them there level 1"; "I've also removed some trees"): a start set
+        // with "anyLevel" lays a building above the map's level, and its "cleared" places take the trees there away before anything is laid.
+        [Fact]
+        public void A_start_set_with_anyLevel_stands_above_the_level_and_its_cleared_trees_are_gone()
+        {
+            var j = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "first.json")));
+            var probe = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, TestGame.Options());
+            Assert.Equal(1, probe.State.Hearthfire.Level);
+            float tile = GameContent.TileSize;
+            // a free spot for a 2 tile tower near the fire, and one tree of the map
+            Vec2 spot = default; bool found = false;
+            for (int dx = 4; dx < 14 && !found; dx++) for (int dy = -6; dy <= 6 && !found; dy++)
+            {
+                var at = probe.Map.Hearthfire + new Vec2(dx, dy);
+                if (probe.Check(new PlaceBuilding("arrow_tower", at, 0)).Ok) { spot = at; found = true; }
+            }
+            Assert.True(found);
+            Vec2 tree = default; int alive = 0;
+            for (int s = 0; s < probe.World.Nodes.High; s++) if (probe.World.Nodes.IsAlive(s)) { alive++; tree = probe.World.Nodes.items[s].Pos; }
+            Assert.True(alive > 0);
+            var block = new JObject { ["buildings"] = new JArray(new JObject { ["kind"] = "ballista_mast", ["pos"] = new JArray(spot.x / tile, spot.y / tile) }) };
+            j["prebuilt"] = block;
+            j["startLevel"] = 1;
+            var refused = Assert.Throws<ContentException>(() => Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, TestGame.Options()));
+            Assert.Contains("needs core level", refused.Message);   // without anyLevel: refused as before
+            block["anyLevel"] = true;
+            var cleared = new JArray(); cleared.Add(new JArray(tree.x / tile, tree.y / tile)); block["cleared"] = cleared;   // Add: a JArray given to new JArray() is spread
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), G.Content(), 1, TestGame.Options());
+            Assert.Equal(1, sim.State.Hearthfire.Level);
+            int mast = sim.Content.Tables.FindBuilding("ballista_mast"), masts = 0;
+            for (int s = 0; s < sim.World.Buildings.High; s++) if (sim.World.Buildings.IsAlive(s) && sim.World.Buildings.items[s].Kind == mast) masts++;
+            Assert.Equal(1, masts);
+            int now = 0; bool there = false;
+            for (int s = 0; s < sim.World.Nodes.High; s++) if (sim.World.Nodes.IsAlive(s)) { now++; there |= Vec2.Dist(sim.World.Nodes.items[s].Pos, tree) < 0.01f; }
+            Assert.Equal(alive - 1, now);
+            Assert.False(there);
+        }
+
         [Fact]
         public void Our_sine_matches_the_real_one()
         {

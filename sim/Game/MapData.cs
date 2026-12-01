@@ -47,6 +47,12 @@ namespace Hollowtide.Game
         [SaveAdded(53)] public List<(string kind, Vec2 from, Vec2 to)> Traps;
         /// <summary>FTT-419: by index in Belts, the lines that are water belts ("belts": [{"points": [...], "kind": "belt_water"}]); the others are plain belts. Null when none.</summary>
         [SaveAdded(53)] public HashSet<int> WaterBelts;
+        /// <summary>1 Dec (his words: "copy all the buildings even stone ones and have them there level 1"): every building stands whatever
+        /// the core level ("anyLevel": true); off, a building above the map's level is refused as before.</summary>
+        [SaveAdded(56)] public bool AnyLevel;
+        /// <summary>1 Dec ("I've also removed some trees"): the places of the nodes he took away ("cleared": [[x, y], ...] in tiles), left out
+        /// before anything is laid. Null when none.</summary>
+        [SaveAdded(56)] public List<Vec2> Cleared;
     }
 
     /// <summary>Monsters that never stop, replacing the nightly waves: so many a minute, drawn from a weighted mix.</summary>
@@ -336,10 +342,11 @@ namespace Hollowtide.Game
         }
 
         /// <summary>What a map starts with already built: buildings (and how each is set), junctions, belts, walls, units.</summary>
-        static Prebuilt ReadPrebuilt(JObject pb, float tile)
+        internal static Prebuilt ReadPrebuilt(JObject pb, float tile)
         {
             Vec2 V(JToken t) => J.V(t) * tile;
-            var p = new Prebuilt();
+            var p = new Prebuilt { AnyLevel = J.B(pb, "anyLevel", false) };
+            if (pb["cleared"] is JArray cl) { p.Cleared = new List<Vec2>(); foreach (var c in cl) p.Cleared.Add(V(c)); }
             if (pb["buildings"] is JArray bs)
                 foreach (JObject b in bs)
                 {

@@ -14,6 +14,8 @@ namespace Hollowtide.Game
         [SaveAdded(26)] internal bool opening;
         /// <summary>Day 1 is held by the opening now: no clock (Clock.DayHeld).</summary>
         [SaveAdded(26)] internal bool dayHeld;
+        /// <summary>1 Dec: the opening has jumped to its night step (TutorialPlan.NightStep), once.</summary>
+        [SaveAdded(56)] internal bool openingNightJumped;
 
         /// <summary>A guided game (the tutorial's own rules: gates, dawns, no waves of the map); false for the plain game and an opening.</summary>
         internal bool Guided => tutorial != null && !opening;
@@ -33,6 +35,13 @@ namespace Hollowtide.Game
         void OpeningStep()
         {
             if (tutFinished) return;
+            if (phase == Phase.Night && !openingNightJumped && tutorial.NightStep != null)
+            {
+                // 1 Dec: night fell while the day's steps ran: the night's step now, whatever step he was on.
+                openingNightJumped = true;
+                int at = tutorial.Steps.FindIndex(x => x.Id == tutorial.NightStep);
+                if (at > tutStep) { JumpToStep(at); spotsAt = -1; }
+            }
             var step = TutStep;
             if (step == null) { FinishTutorial(); dayHeld = false; return; }
             if (tutDoneTicks > 0)

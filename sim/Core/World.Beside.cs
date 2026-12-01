@@ -68,5 +68,19 @@ namespace Hollowtide.Core
             }
             return gone;
         }
+
+        /// <summary>1 Dec: a start set's "cleared" place: the node standing there (within half a tile) is left out, as a camp clears one.</summary>
+        public bool LeaveOutNodeAt(Vec2 pos)
+        {
+            foreach (int s in LiveNodes())
+            {
+                ref readonly Node n = ref Nodes.items[s];
+                if (Vec2.Dist(n.Pos, pos) > Grid.CellSize * 0.5f) continue;
+                clearedNodes.Add((n.Id, n.Item, n.Pos));
+                Nodes.slots.Free(s);
+                return true;
+            }
+            return false;
+        }
     }
 }

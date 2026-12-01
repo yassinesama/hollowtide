@@ -82,6 +82,15 @@ namespace Hollowtide.Game
             var walls = new JArray();
             foreach (var (a, b, kind) in edges) walls.Add(new JObject { ["from"] = P(a), ["to"] = P(b), ["kind"] = t.Walls[kind].Name });
             var block = new JObject { ["buildings"] = buildings, ["splitters"] = splitters, ["belts"] = Belts(sim), ["walls"] = walls };
+            // 1 Dec ("I've also removed some trees"): the map's nodes no longer standing, so a new game takes them away too.
+            var cleared = new JArray();
+            foreach (var mn in sim.Map.Nodes)
+            {
+                bool standing = false;
+                for (int s = 0; s < w.Nodes.High && !standing; s++) standing = w.Nodes.IsAlive(s) && Vec2.Dist(w.Nodes.items[s].Pos, mn.Pos) < w.Grid.CellSize * 0.5f;
+                if (!standing) cleared.Add(P(mn.Pos));
+            }
+            if (cleared.Count > 0) block["cleared"] = cleared;
             var outer = new JObject { ["prebuilt"] = block };
             if (keepStock)
             {

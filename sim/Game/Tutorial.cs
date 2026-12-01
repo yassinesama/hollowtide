@@ -113,6 +113,12 @@ namespace Hollowtide.Game
         /// <summary>1 Dec (his words: "always have a button next ... sometimes I pass the thing but the game don't notice"): the label of a button every
         /// step without one of its own shows; it skips the step. "skipButton" in the game's file, null none.</summary>
         public string SkipButton;
+        /// <summary>1 Dec (his words: "let the nights go ... don't check if they are ready. Let the tutorial go"): an opening holds day 1 until its
+        /// steps are done ("holdsDay", true by default); false, the day runs its clock under the steps.</summary>
+        public bool HoldsDay = true;
+        /// <summary>1 Dec (his words: "once the night land, say it's too late to build, you have to defend with the hero and show him the walls"):
+        /// the id of the step an opening jumps to when its first night falls ("nightStep"); the steps before it are left. Null none.</summary>
+        public string NightStep;
         public bool CoreCanDie = true;
         public Dictionary<string, int> StartPile = new Dictionary<string, int>();
         /// <summary>
@@ -137,6 +143,8 @@ namespace Hollowtide.Game
             t.AlwaysAllow = Strings(j["alwaysAllow"]) ?? t.AlwaysAllow;
             t.DoneSeconds = J.F(j, "stepShowSeconds", -1);                                      // content's name for it; clock.doneSeconds also works
             t.SkipButton = J.S(j, "skipButton");
+            t.HoldsDay = J.B(j, "holdsDay", true);
+            t.NightStep = J.S(j, "nightStep");
             if (j["startPile"] is JObject pile) { t.StartPile = J.ItemMap(pile); t.HasStartPile = true; }
             if (j["pileFloor"] is JObject floor) t.PileFloor = J.ItemMap(floor);
             if (j["clock"] is JObject clock) { t.NightMaxSeconds = J.F(clock, "nightMaxSeconds", 45); t.DawnSeconds = J.F(clock, "dawnSeconds", 3); t.DawnWhenClearSeconds = J.F(clock, "dawnWhenClearSeconds", -1); if (clock["doneSeconds"] != null) t.DoneSeconds = J.F(clock, "doneSeconds", -1); }
@@ -146,19 +154,8 @@ namespace Hollowtide.Game
                 t.HeroRespawnSeconds = J.F(rules, "heroRespawnSeconds", 3);
                 t.StallSeconds = J.F(rules, "stallSeconds", 20);
             }
-            if (j["prebuilt"] is JObject pb)
-            {
-                t.HasPrebuilt = true;
-                if (pb["buildings"] is JArray bs) foreach (JObject b in bs) t.Prebuilt.Buildings.Add((J.S(b, "kind"), P(b["pos"]), J.I(b, "rotation", 0)));
-                if (pb["splitters"] is JArray ss) foreach (JObject s in ss) t.Prebuilt.Splitters.Add((P(s["pos"]), J.I(s, "rotation", 0)));
-                if (pb["belts"] is JArray bl)
-                    foreach (var line in bl)
-                    {
-                        var pts = new List<Vec2>();
-                        foreach (var pt in (JArray)line) pts.Add(P(pt));
-                        t.Prebuilt.Belts.Add(pts);
-                    }
-            }
+            // The map's own reader (1 Dec): a guided game's start set holds all a map's can (walls, levels, focus, cleared trees).
+            if (j["prebuilt"] is JObject pb) { t.HasPrebuilt = true; t.Prebuilt = MapData.ReadPrebuilt(pb, GameContent.TileSize); }
             if (j["places"] is JObject places)
                 foreach (var kv in places.Properties())
                 {

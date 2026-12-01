@@ -37,7 +37,7 @@ namespace Hollowtide.Game
         void CalendarAfterStep()
         {
             // 19 Nov night (design, his words: "the night shouldn't start until they have things in place"): day 1 with an opening holds until its last step is done.
-            dayHeld = opening && !tutFinished && phase == Phase.Day;
+            dayHeld = opening && !tutFinished && phase == Phase.Day && tutorial.HoldsDay;   // 1 Dec: an opening with "holdsDay": false lets the day run
             if (dayHeld) return;
             // Regrowth runs in World once a second (each node's rate, times the season's RegrowMultiplier).
             phaseTicksLeft--;

@@ -26,7 +26,7 @@ namespace Hollowtide.Sim.Tests.Game
             {""id"": ""card"", ""text"": ""Open a camp's card."", ""pass"": {""trigger"": ""selected"", ""kind"": ""lumber_camp""}, ""then"": {""do"": ""next""}}
         ]}";
 
-        Hollowtide.Game.Sim New()
+        Hollowtide.Game.Sim New(string steps = Steps)
         {
             var raw = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json")));
             raw["opening"] = "test_opening";
@@ -39,7 +39,7 @@ namespace Hollowtide.Sim.Tests.Game
                 map.Key = "abbey.json";
                 var c = G.RealContent();
                 var tut = (JObject)c.Tutorial;
-                ((JArray)tut["games"]).Add(JObject.Parse(Steps));
+                ((JArray)tut["games"]).Add(JObject.Parse(steps));
                 var sim = Hollowtide.Game.Sim.Create(map, c, 1, TestGame.Options(so => so.FireCannotGoOut = true));
                 Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
                 Assert.True(sim.Apply(new DebugGive("wood", 2000)).Ok);
@@ -97,6 +97,34 @@ namespace Hollowtide.Sim.Tests.Game
             for (int g = 0; g < 20 * 900 && sim.State.Clock.Phase != Phase.Night; g++) sim.Tick();
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);
             Assert.Equal(1, sim.State.Clock.Day);
+        }
+
+        // 1 Dec (his words: "let the nights go ... don't check if they are ready. Let the tutorial go. But once the night land, say it's too late
+        // to build, you have to defend with the hero and show him the walls"): "holdsDay": false lets the day run under the steps, and the first
+        // night jumps the steps to "nightStep", whatever step he was on.
+        const string RunningDay = @"{""id"": ""test_opening"", ""name"": ""Tour"", ""map"": ""abbey"", ""holdsDay"": false, ""nightStep"": ""night"", ""steps"": [
+            {""id"": ""look"", ""text"": ""Look around."", ""button"": ""Next"", ""pass"": {""trigger"": ""buttonPressed"", ""button"": ""Next""}, ""then"": {""do"": ""next""}},
+            {""id"": ""more"", ""text"": ""More."", ""button"": ""Next"", ""pass"": {""trigger"": ""buttonPressed"", ""button"": ""Next""}, ""then"": {""do"": ""next""}},
+            {""id"": ""night"", ""text"": ""Too late to build."", ""pass"": {""trigger"": ""nightOver""}, ""then"": {""do"": ""next""}},
+            {""id"": ""after"", ""text"": ""Day two."", ""button"": ""Next"", ""pass"": {""trigger"": ""buttonPressed"", ""button"": ""Next""}, ""then"": {""do"": ""next""}}
+        ]}";
+
+        [Fact]
+        public void An_opening_that_does_not_hold_the_day_jumps_to_its_night_step_when_night_falls()
+        {
+            var sim = New(RunningDay);
+            sim.Tick();
+            Assert.Equal("look", sim.State.Tutorial.Id);
+            float left = sim.State.Clock.SecondsLeftInPhase;
+            G.Run(sim, 20 * 10);
+            Assert.False(sim.State.Clock.DayHeld);
+            Assert.True(sim.State.Clock.SecondsLeftInPhase < left, "the day's clock did not run under the steps");
+            Assert.Equal("look", sim.State.Tutorial.Id);   // nothing done: still on the first step
+            for (int g = 0; g < 20 * 900 && sim.State.Clock.Phase != Phase.Night; g++) sim.Tick();
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            G.Run(sim, 2);
+            Assert.Equal("night", sim.State.Tutorial.Id);
+            Assert.True(sim.State.Tutorial.Active);
         }
     }
 }

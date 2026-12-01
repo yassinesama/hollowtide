@@ -104,6 +104,8 @@ def run(fail_hard, note):
         if w.get("what"):
             said.append((f"buildings.json walls {k}", ("wall", k), w["what"]))
     for k, w in words.items():
+        if k == "pictures":   # 1 Dec: ids of the pictures ui draws ("base": "hearthfire"), not words a player reads
+            continue
         if k in ("alerts", "checklist"):   # plain lines the ui shows ({building}, {boss} filled in by ui; the checklist numbered by ui)
             for kk, line in w.items():
                 said.append((f"words.json {k} {kk}", ("words", kk), line))

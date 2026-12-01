@@ -39,11 +39,24 @@ namespace Hollowtide.UI.Check
         {
             var e = MenuPlan.Entries(false);
             var maps = e.FindAll(x => x.mode.StartsWith("map:")).ConvertAll(x => x.mode + " " + x.label);
-            Assert.Equal(new System.Collections.Generic.List<string> { "map:abbey Abbey (normal)", "map:two-gates The two rifts (advanced)" }, maps);
+            Assert.Equal(new System.Collections.Generic.List<string> { "map:abbey Abbey (normal)", "map:two-gates The two rifts (hard)" }, maps);
             Assert.Contains(e, x => x.mode == MenuPlan.About && x.label == "What is this game?");
             Assert.DoesNotContain(e, x => x.mode == MenuPlan.Range || x.mode == MenuPlan.Board || x.mode == MenuPlan.Replays);
             string page = string.Join(" ", MenuPlan.AboutLines);
             foreach (var w in new[] { "factory", "tower defense", "rifts", "night", "undead", "gather", "Feed the towers", "survive" }) Assert.Contains(w, page);
+        }
+
+        // 1 Dec, FTT-526 (his words: "we should have the Abbey tutorial (easy), Abbey (normal), but I don't see the Two rift (hard), should have
+        // 3 things there"): three game buttons, each with its own entry's mode, keys 2, 3, 4, one under the other with room for its line.
+        [Fact]
+        public void The_menu_offers_three_games_with_their_own_keys_and_rows()
+        {
+            var g = MenuPlan.Games(false);
+            Assert.Equal(new[] { "guided:", "map:abbey", "map:two-gates" }, g.ConvertAll(x => x.mode).ToArray());
+            Assert.Equal(new[] { 2, 3, 4 }, new[] { MenuPlan.GameKey(0), MenuPlan.GameKey(1), MenuPlan.GameKey(2) });
+            foreach (var x in g) Assert.False(string.IsNullOrEmpty(x.line), x.label + " has no line");
+            for (int i = 1; i < g.Count; i++) Assert.True(MenuPlan.GameY(i - 1) - MenuPlan.GameY(i) >= 90f, "rows " + (i - 1) + " and " + i + " overlap");
+            Assert.True(MenuPlan.LogoFoot >= 222f, "the logo sits on Continue");
         }
 
         [Fact]
@@ -55,13 +68,14 @@ namespace Hollowtide.UI.Check
 
         // 21 Nov, the web on an iPhone held sideways (about 561 menu units tall): the menu shrinks to fit, never grows on a big screen.
         [Theory]
-        [InlineData(900f, 1f)]
-        [InlineData(700f, 1f)]
-        [InlineData(561f, 0.8014f)]
-        [InlineData(350f, 0.5f)]
+        // share: the screen's height as a share of the menu's (MenuPlan.ChoicesTall); 0 no screen.
+        [InlineData(1.5f, 1f)]
+        [InlineData(1f, 1f)]
+        [InlineData(0.75f, 0.75f)]
+        [InlineData(0.5f, 0.5f)]
         [InlineData(0f, 1f)]
-        public void The_start_menu_fits_a_short_screen(float tall, float scale) =>
-            Assert.Equal(scale, MenuPlan.FitScale(tall), 3);
+        public void The_start_menu_fits_a_short_screen(float share, float scale) =>
+            Assert.Equal(scale, MenuPlan.FitScale(share * MenuPlan.ChoicesTall), 3);
 
         // 1 Dec: the menu is scaled about its middle, so its height must hold twice the logo's top, the highest thing on it.
         [Fact]

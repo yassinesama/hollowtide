@@ -38,8 +38,11 @@ namespace Hollowtide.UI
         readonly AspectRatioFitter pictureFit;
         public bool PictureShown => picture != null && picture.gameObject.activeSelf && picture.texture != null;   // shots
         readonly Text loadWords, testsHead;
-        readonly Button continueButton, abbeyButton, guidedButton, rangeButton;
-        readonly Text abbeyLine, guidedLine, normalHead, replayHead;
+        readonly Button continueButton, rangeButton;
+        readonly Text normalHead, replayHead;
+        // One per MenuPlan.Games entry, with its line under it (1 Dec, FTT-526).
+        readonly System.Collections.Generic.List<Button> gameButtons = new System.Collections.Generic.List<Button>();
+        readonly System.Collections.Generic.List<Text> gameLines = new System.Collections.Generic.List<Text>();
         readonly RectTransform replayRow;
         readonly Text continueLine;
         readonly System.Collections.Generic.List<RectTransform> footer = new System.Collections.Generic.List<RectTransform>();   // Credits, Leaderboard, Replays, Exit: below the Tests grid (FTT-266)
@@ -115,8 +118,12 @@ namespace Hollowtide.UI
             }
             continueButton = Choice(0, K("1") + "Continue", "", "continue", out continueLine, Continue);
             // The big entry (16 Nov, Yassine): the abbey, the jam game; the guided start and endless smaller below.
-            abbeyButton = Choice(1, K("2") + MenuPlan.Entries(false)[0].label, "Hold the abbey for four nights.", "abbey", out abbeyLine, () => Pick(MenuPlan.Abbey));
-            guidedButton = Choice(1, K("3") + MenuPlan.Entries(false)[1].label, "Two rifts, two roads to hold at once.", "two rifts", out guidedLine, () => Pick(MenuPlan.TwoRifts));   // FTT-515: the old Tutorial slot
+            foreach (var e in MenuPlan.Games(false))
+            {
+                string mode = e.mode;
+                gameButtons.Add(Choice(1, K(MenuPlan.GameKey(gameButtons.Count).ToString()) + e.label, e.line, mode, out var line, () => Pick(mode)));
+                gameLines.Add(line);
+            }
             rangeButton = UiKit.Button("range", choices, "Range", 20, () => Pick(MenuPlan.Range));
             UiKit.AddTip(rangeButton.gameObject, () => "A test ground: lanes of one monster kind each, build without limit and read each tower's numbers");
             normalHead = UiKit.Label("normal head", choices, "Normal game", 15, UiKit.TextDim, TextAnchor.MiddleCenter, true);
@@ -301,13 +308,15 @@ namespace Hollowtide.UI
             string K(string key) => touch ? "" : key + "   ";
             var big = new Vector2(520, 70);
             var row = new Vector2(250, 50);
-            SetLabel(abbeyButton, K("2") + MenuPlan.Entries(false)[0].label);
-            SetLabel(guidedButton, K("3") + MenuPlan.Entries(false)[1].label);
-            normalHead.text = "";   // FTT-515: nothing under the two maps
-            // Play and Tutorial, two clear entries (19 Nov); the Range smaller under "More" (Endless and its map were removed on 19 Nov, his word).
-            At(abbeyButton, 96, big); At(abbeyLine, 50, new Vector2(520, 22)); abbeyLine.enabled = true;
-            ((RectTransform)guidedButton.transform).anchoredPosition = new Vector2(0, 2); ((RectTransform)guidedButton.transform).sizeDelta = new Vector2(520, 56);
-            At(guidedLine, -38, new Vector2(520, 22)); guidedLine.enabled = true;
+            normalHead.text = "";   // FTT-515: nothing under the maps
+            // The games top to bottom (1 Dec, FTT-526): tutorial, abbey, two rifts, each from its MenuPlan.Games entry.
+            var games = MenuPlan.Games(false);
+            for (int i = 0; i < gameButtons.Count && i < games.Count; i++)
+            {
+                SetLabel(gameButtons[i], K(MenuPlan.GameKey(i).ToString()) + games[i].label);
+                At(gameButtons[i], MenuPlan.GameY(i), games[i].big ? big : new Vector2(520, 58));
+                At(gameLines[i], MenuPlan.GameY(i) - MenuPlan.GameLineBelow, new Vector2(520, 22)); gameLines[i].enabled = true;
+            }
             At(normalHead, -70, new Vector2(460, 22)); rangeButton.gameObject.SetActive(false);   // FTT-515: the Range is hidden (its map stays)
             var third = new Vector2(170, 50);
             ((RectTransform)rangeButton.transform).anchoredPosition = new Vector2(0, -104); ((RectTransform)rangeButton.transform).sizeDelta = third;
@@ -667,8 +676,11 @@ namespace Hollowtide.UI
             }
             RefreshContinue(Game?.Invoke());
             if (Input.GetKeyDown(KeyCode.Alpha1)) Continue();
-            else if (Input.GetKeyDown(KeyCode.Alpha2)) Pick(MenuPlan.Abbey);
-            else if (Input.GetKeyDown(KeyCode.Alpha3)) Pick(MenuPlan.TwoRifts);   // FTT-515: key 3 is the second map (the tutorial is off, FTT-505)
+            else
+            {
+                var games = MenuPlan.Games(false);   // keys 2, 3, 4: the games in their order (FTT-526)
+                for (int i = 0; i < games.Count; i++) if (Input.GetKeyDown(KeyCode.Alpha0 + MenuPlan.GameKey(i))) { Pick(games[i].mode); break; }
+            }
         }
     }
 }

@@ -33,9 +33,9 @@ namespace Hollowtide.UI
 
         public struct Entry
         {
-            public string label, mode;
+            public string label, mode, line;
             public bool big;
-            public Entry(string label, string mode, bool big) { this.label = label; this.mode = mode; this.big = big; }
+            public Entry(string label, string mode, bool big, string line = "") { this.label = label; this.mode = mode; this.big = big; this.line = line; }
         }
 
         // The entries top to bottom (Continue and the test maps are added by the menu itself).
@@ -45,9 +45,9 @@ namespace Hollowtide.UI
             // 19 Nov, Yassine: the tutorial is separate from the game, two clear entries; content keeps one tutorial flow.
             // FTT-515 (his ask 29 Nov): only the two maps, then the small "What is this game?" link and Exit. Range, Leaderboard and Replays are hidden, their code kept.
             // 30 Nov (FTT-520, his words: "new entry in the menu with Tutorial"): the tutorial first, the easy way in.
-            if (TutorialOffered) list.Add(new Entry("Tutorial (easy)", GuidedStart, false));
-            list.Add(new Entry("Abbey (normal)", Abbey, true));
-            list.Add(new Entry("The two rifts (advanced)", TwoRifts, false));
+            if (TutorialOffered) list.Add(new Entry("Tutorial (easy)", GuidedStart, false, "The abbey, one step at a time."));
+            list.Add(new Entry("Abbey (normal)", Abbey, true, "Hold the abbey for four nights."));
+            list.Add(new Entry("The two rifts (hard)", TwoRifts, false, "Two rifts, two roads to hold at once."));
             list.Add(new Entry(AboutTitle, About, false));
             list.Add(new Entry("Exit game", Exit, false));   // 12 Nov, Yassine: "there should be an exit button"
             return list;
@@ -55,10 +55,18 @@ namespace Hollowtide.UI
 
         public static string BigMode(bool bothGuidedDone) => Entries(bothGuidedDone).Find(e => e.big).mode;
 
+        // 1 Dec (his words: "we should have the Abbey tutorial (easy), Abbey (normal), but I don't see the Two rift (hard), should have 3
+        // things there"): the games the menu offers, one button each, top to bottom; its key is GameKey(i). Before this, two buttons read
+        // their names from Entries by number and kept their old actions, so once the tutorial came first "Tutorial" opened the abbey.
+        public static List<Entry> Games(bool bothGuidedDone) => Entries(bothGuidedDone).FindAll(e => e.mode != About && e.mode != Exit);
+        public static int GameKey(int i) => i + 2;   // 1 is Continue
+        public const float GameTopY = 110f, GameStep = 92f, GameLineBelow = 46f;
+        public static float GameY(int i) => GameTopY - i * GameStep;
+
         // 1 Dec (his words: "Use our new thumbnails at good quality for the background image when on the main menu"): the cover's logo
         // stands where the title words were, from just above the first choice (+176) up to LogoTop. Its picture is UI/Resources/<LogoPath>.png.
         public const string LogoPath = "Menu/title_logo";
-        public const float LogoTop = 345f, LogoFoot = 176f;
+        public const float LogoTop = 366f, LogoFoot = 226f;   // above Continue (+160 to +220)
         // 21 Nov (web check on an iPhone, 852 x 393): the start menu's choices are scaled about the middle, so they need twice their
         // highest point, the logo's top (LogoTop), with a small margin; the bottom row's foot (-270) is lower than that. A shorter screen
         // shrinks them to fit; never grows them.

@@ -33,7 +33,7 @@ def everything():
         if not isinstance(row, dict) or row.get("group") in (None, "hidden") or row.get("level", 1) > 2:   # level 3 opens after the tutorial
             continue
         out += ["bar:" + kind, "place:" + kind, "select:" + kind]
-    return out + ["wall:palisade", "card:makegate", "wall:repair"]
+    return out + ["wall:palisade", "card:makegate", "wall:repair", "card:unload"]
 
 
 EVERYTHING = everything()
@@ -224,7 +224,7 @@ STEPS = [
          passes={"trigger": "buildingPlaced", "kind": "combiner", "count": 1}, adds=build("combiner") + ["select:combiner"]),
     dict(id="makerStone", icon="Items/stone", mission="6. Bigger fire, stone, arrows",
          text="The arrow maker needs its own stone. Build a second Mine and draw a belt from it into a red arrow of the arrow maker.",
-         hint="A mine on a gold spot, then a belt to a red arrow.", spots="mine",
+         hint="A mine beside grey rocks, with room for its belt to reach the arrow maker, then a belt to a red arrow.", helper={"kind": "arrowToBar", "building": "mine"},   # FTT-521: the gold spots check placing, not a belt's way in
          passes={"trigger": "itemsArrived", "kind": "combiner", "item": "stone", "count": 1}, adds=[]),
     dict(id="makerWood", icon="Items/wood", mission="6. Bigger fire, stone, arrows",
          text="It needs wood too. Put a junction on a wood belt and draw a belt into another red arrow of the arrow maker.",

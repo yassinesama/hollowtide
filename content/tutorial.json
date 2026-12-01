@@ -1546,7 +1546,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -1636,7 +1637,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -1726,7 +1728,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -1819,7 +1822,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -1911,7 +1915,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -2000,7 +2005,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -2090,7 +2096,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -2098,7 +2105,6 @@
      "icon": "Items/stone",
      "text": "The arrow maker needs its own {stone}. Build a second {mine} and draw a {belt} from it into a red arrow of the arrow maker.",
      "mission": "6. Bigger fire, stone, arrows",
-     "spots": "mine",
      "pass": {
       "trigger": "itemsArrived",
       "kind": "combiner",
@@ -2108,7 +2114,7 @@
      "helper": {
       "kind": "arrowToBar",
       "building": "mine",
-      "text": "A mine on a gold spot, then a {belt} to a red arrow."
+      "text": "A mine beside grey rocks, with room for its {belt} to reach the arrow maker, then a belt to a red arrow."
      },
      "then": {
       "do": "next"
@@ -2181,7 +2187,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -2270,7 +2277,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -2361,7 +2369,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -2455,7 +2464,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -2542,7 +2552,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -2633,7 +2644,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -2727,7 +2739,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -2814,7 +2827,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -2904,7 +2918,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -2998,7 +3013,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -3085,7 +3101,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     },
     {
@@ -3174,7 +3191,8 @@
       "bar:watcher",
       "place:watcher",
       "select:watcher",
-      "wall:repair"
+      "wall:repair",
+      "card:unload"
      ]
     }
    ],

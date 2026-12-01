@@ -454,7 +454,7 @@ MISSION_MAX = 40
 # A guided step that only waits for goods (pileReached) passes once this many arrived: the rest follow while he plays on.
 WAIT_STEP_MAX = 3
 LIGHTS = {"green", "amber", "red"}
-GUIDED_ALLOW = re.compile(r"^(bar:\w+|place:\w+|wall:\w+|belt|select:\w+|card:(pause|reinforce|target|makegate|repair)|core:grow|hero:(gather|unload|load|move|weapon|recall)|units:(call|release)|unit:move|focus|none)$")
+GUIDED_ALLOW = re.compile(r"^(bar:\w+|place:\w+|wall:\w+|belt|select:\w+|card:(pause|reinforce|target|makegate|repair|turn|unload)|core:grow|hero:(gather|unload|load|move|weapon|recall)|units:(call|release)|unit:move|focus|none)$")
 TUTORIAL_HELPERS = {"arrowToHurt", "coverRoad", "arrowToPlace", "arrowToCore", "arrowToBar", "greenRoad", "arrowToEnemy", "arrowToWall",
                     "arrowToBuilding", "keycap", "arrowToUi", "sizes", "arrowToUnit", "goldSpots"}   # 19 Nov: goldSpots {places} lights several spots in gold (asked of ui)   # 17 Nov (ui a453475): sizes {unit} shows an enemy by day beside its night size; arrowToUnit {unit, place} for the mage step   # 16 Nov: keycap {key} shows a key to press; arrowToUi {ui} points at a panel (focus)   # 16 Nov: points at a placed building of helper.building on the map (the step's look), not its bar button
 

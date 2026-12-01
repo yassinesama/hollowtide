@@ -1,4 +1,4 @@
-{"seed":7,"map":"maps/abbey-tutorial","ring":2,"sim":"dev","content":"dev","tutorial":true,"guided":0,"rules":164}
+{"seed":7,"map":"abbey-tutorial.json","ring":2,"sim":"dev","content":"dev","tutorial":true,"guided":0,"rules":164}
 {"tick":40,"cmd":"TutorialButton","args":{"Label":"Next"}}
 {"tick":150,"cmd":"HeroMove","args":{"Pos":{"x":6.0,"y":-6.0}}}
 {"tick":260,"cmd":"HeroGather","args":{"NodeId":1048602}}

@@ -262,7 +262,7 @@ def check_claims(said, buildings, tech, hero, words, fail):
         for m in re.finditer(r"nothing arrived for (\d+) s", low):
             ok(m, consts.get("LightWindowTicks", 0) / consts.get("TicksPerSecond", 1) == int(m.group(1)),
                f"{m.group(0)}, the sim's window is {consts.get('LightWindowTicks')} ticks at {consts.get('TicksPerSecond')} a second")
-        for m in re.finditer(r"(?:core|hearthfire) half broken", low):
+        for m in re.finditer(r"(?:core|hearthfire|main base) half broken", low):
             ok(m, consts.get("LightGoalLow") == 0.5, f"{m.group(0)}, the sim warns at {consts.get('LightGoalLow')}")
         for m in re.finditer(r"within (\d+) m of the hero fire (\d+) percent faster", low):   # 18 Nov: the hero's aura
             ok(m, hero.get("auraRadius") == int(m.group(1)) and round(hero.get("auraSpeedBonus", 0) * 100) == int(m.group(2)),

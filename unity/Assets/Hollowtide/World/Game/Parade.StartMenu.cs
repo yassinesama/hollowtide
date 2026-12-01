@@ -42,7 +42,7 @@ namespace Hollowtide.World
             Check("each game button says its own entry", words.TrueForAll(w => w.Item2.Contains(w.g.label)), string.Join(" | ", words.ConvertAll(w => w.Item2)));
 
             var boxes = new List<(string name, Rect box)>();
-            foreach (var n in new[] { "title logo", "continue", "about", "exit" }) if (shown.TryGetValue(n, out var rt)) boxes.Add((n, Box(rt)));
+            foreach (var n in new[] { "title logo", "continue", "about", "replays", "exit" }) if (shown.TryGetValue(n, out var rt)) boxes.Add((n, Box(rt)));
             foreach (var g in games) boxes.Add((g.mode, Box(shown[g.mode])));
             var over = new List<string>();
             for (int i = 0; i < boxes.Count; i++) for (int j = i + 1; j < boxes.Count; j++) if (boxes[i].box.Overlaps(boxes[j].box)) over.Add(boxes[i].name + " on " + boxes[j].name);

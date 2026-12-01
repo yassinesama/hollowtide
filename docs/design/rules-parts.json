@@ -602,6 +602,7 @@
     "sim-tests/Game/RunScoreTests.cs",
     "sim-tests/Game/TutorialTests.cs",
     "sim-tests/Game/TutorialFreePlayTests.cs",
+    "sim-tests/Game/TutorialDayWaveTests.cs",
     "sim-tests/Game/WinterTests.cs",
     "sim/Game/Parts/Sim.Calendar.cs",
     "sim/Game/Parts/Sim.Fire.cs",

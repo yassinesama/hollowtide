@@ -76,7 +76,7 @@ namespace Hollowtide.UI.Newcomer
             sim = Sim.Create(MapData.FromFile(path), ContentSet.FromDirectory(content), seed, opts);
             var tv = sim.State.Tutorial;
             int ring = (int?)Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(path))["maxRing"] ?? 0;
-            run = new StringBuilder().AppendLine(CommandLog.Header(seed, "maps/" + Path.GetFileNameWithoutExtension(path), ring, true, false, tv.Game));
+            run = new StringBuilder().AppendLine(CommandLog.Header(seed, Path.GetFileName(path), ring, true, false, tv.Game));
             Runs[tv.GameId] = run;
             Log.AppendLine("== guided game " + tv.GameId + " (" + (tv.Game + 1) + " of " + tv.Games + ") on " + Path.GetFileName(path) + " ==");
             report.AppendLine();

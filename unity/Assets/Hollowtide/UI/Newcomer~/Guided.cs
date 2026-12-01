@@ -177,7 +177,7 @@ namespace Hollowtide.UI.Newcomer
         {
             if (T - stepAt < 2 * Tps) return;   // he reads the sentence first
             var allow = new HashSet<string>(tv.Allow);
-            if (tv.Button.Length > 0) { if (Once("button")) Do(new TutorialButton(tv.Button), "card button " + tv.Button, refusals); return; }
+            if (tv.Button.Length > 0 && !tv.ButtonSkips) { if (Once("button")) Do(new TutorialButton(tv.Button), "card button " + tv.Button, refusals); return; }
             // Free steps (12 Nov): what the step wants is its pass rule; he builds and belts towards it his own way.
             if (PlanStep(tv, allow, refusals)) return;
             // The sentence's order: a building to put down comes before the belt that joins it ("Put a junction

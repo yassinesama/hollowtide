@@ -1,0 +1,10 @@
+name = "feed-the-towers"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# The players' games and the shared leaderboard (schema.sql says what each table holds).
+[[d1_databases]]
+binding = "DB"
+database_name = "feed-the-towers"
+database_id = "1d8bb257-1bcf-4a5f-9841-637187bbb0cf"

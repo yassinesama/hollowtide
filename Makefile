@@ -720,3 +720,11 @@ perf-stress:
 play-full:
 	bash tools/one-game.sh
 	open -n $(UPROJ)/build/mac/Hollowtide.app
+# The players' games and the shared leaderboard (1 Dec): one Cloudflare Worker and its D1 database, game/server/.
+server-deploy:
+	npx --yes wrangler deploy --config game/server/wrangler.toml
+server-check:
+	bash game/server/check.sh
+# Download every recorded game, one replayable file each, under tmp/players/<build>/
+games:
+	python3 -I game/server/pull_games.py

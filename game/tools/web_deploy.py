@@ -57,6 +57,12 @@ FULL_SCREEN_CSS = """<style>
 """
 
 
+# The players' games are recorded for us to replay (1 Dec, GameUpload.cs): said on the page, with a link that turns it off on this browser.
+RECORD_NOTE = """<div id="record-note" style="position:fixed;left:8px;top:8px;z-index:11;padding:4px 8px;border-radius:6px;background:#1d1a17;color:#cfc3b2;font:12px sans-serif;opacity:.85">Your games are recorded anonymously to help us improve the game. <a href="#" style="color:#f0e6d8" onclick="try{localStorage.setItem('ftt-no-record','1')}catch(e){};this.parentNode.textContent='Recording off on this browser.';return false;">Don't record</a></div>
+<script>try { var rn = document.getElementById("record-note"); if (localStorage.getItem("ftt-no-record") === "1") rn.textContent = "Recording off on this browser."; setTimeout(function () { rn.style.display = "none"; }, 30000); } catch (e) {}</script>
+"""
+
+
 CHROME_NOTE = """<div id="chrome-note" style="display:none;position:fixed;left:8px;bottom:8px;z-index:11;padding:6px 10px;border-radius:6px;background:#1d1a17;color:#f0e6d8;font:13px sans-serif;opacity:.9">Plays best in Chrome: about twice as smooth as here.</div>
 <script>if (!/Chrome\//.test(navigator.userAgent)) { var n = document.getElementById("chrome-note"); n.style.display = "block"; setTimeout(function () { n.style.display = "none"; }, 20000); }</script>
 """
@@ -440,7 +446,7 @@ def main():
     page = page.replace(old_size, 'canvas.style.width = "100vw";\n        canvas.style.height = "100vh";', 1)
     page = page.replace("</head>", FILL_WINDOW_CSS + "</head>", 1)
     # 30 Nov (his game: 24 frames a second in Safari, 42 in Chrome on the same Mac): a small note to play in Chrome, on other browsers only.
-    page = page.replace("</body>", CHROME_NOTE + "</body>", 1)
+    page = page.replace("</body>", CHROME_NOTE + RECORD_NOTE + "</body>", 1)
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(page)
     if not PHONE:
         say("laptop page: no touch mode, no home screen app (--phone puts them back)")

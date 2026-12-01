@@ -31,6 +31,10 @@ namespace Hollowtide.Game
             opening = true;
         }
 
+        /// <summary>1 Dec (his words: "Long before the night comes. So please don't mention this until the real night comes"): the day's
+        /// steps are done and the next is the night's own: it waits, off screen, until the first night falls.</summary>
+        internal bool WaitsForNight => opening && !openingNightJumped && tutorial.NightStep != null && TutStep?.Id == tutorial.NightStep && phase != Phase.Night;
+
         /// <summary>The opening's steps, one tick: the guided machinery without its nights, dawns or pile floor.</summary>
         void OpeningStep()
         {
@@ -42,6 +46,7 @@ namespace Hollowtide.Game
                 int at = tutorial.Steps.FindIndex(x => x.Id == tutorial.NightStep);
                 if (at > tutStep) { JumpToStep(at); spotsAt = -1; }
             }
+            if (WaitsForNight) return;   // 1 Dec: the night's step waits off screen for the real night
             if (phase == Phase.Night) tutNightSeen = true;   // 1 Dec: the night step's "nightOver" passes at the dawn after it, as in a guided game
             var step = TutStep;
             if (step == null) { FinishTutorial(); dayHeld = false; return; }

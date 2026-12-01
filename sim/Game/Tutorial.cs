@@ -997,7 +997,7 @@ namespace Hollowtide.Game
 
         internal void FillTutorialView(TutorialView v)
         {
-            v.Active = tutorial != null && !(opening && tutFinished);   // an opening leaves the screen once done
+            v.Active = tutorial != null && !(opening && tutFinished) && !WaitsForNight;   // an opening leaves the screen once done, and while its night step waits for the night
             if (tutorial == null) return;
             var s = TutStep;
             FillStepView(v, s);

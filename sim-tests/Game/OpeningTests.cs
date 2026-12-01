@@ -149,5 +149,25 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 20 * 3);
             Assert.Equal("after", sim.State.Tutorial.Id);
         }
+
+        // 1 Dec (his words: the night step showed "Long before the night comes. So please don't mention this until the real night comes"):
+        // the day's steps done, the night's step stays off screen until the night falls.
+        [Fact]
+        public void The_night_step_waits_off_screen_until_the_night()
+        {
+            var sim = New(RunningDay);
+            sim.Tick();
+            Assert.True(sim.Apply(new TutorialButton("Next")).Ok);
+            G.Run(sim, 20 * 2);
+            Assert.True(sim.Apply(new TutorialButton("Next")).Ok);
+            G.Run(sim, 20 * 2);
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            Assert.Equal("night", sim.State.Tutorial.Id);
+            Assert.False(sim.State.Tutorial.Active);
+            for (int g = 0; g < 20 * 900 && sim.State.Clock.Phase != Phase.Night; g++) sim.Tick();
+            G.Run(sim, 2);
+            Assert.Equal("night", sim.State.Tutorial.Id);
+            Assert.True(sim.State.Tutorial.Active);
+        }
     }
 }

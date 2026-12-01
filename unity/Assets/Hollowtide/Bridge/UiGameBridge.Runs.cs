@@ -388,9 +388,9 @@ namespace Hollowtide.Bridge
             if (file.EndTick <= 0) file.EndTick = meta.ticks;   // a record's log may end on its last command, with no end line
             replayDir = dir; replayMeta = meta;
             replayKeys = keys ?? ReplayStore.Keyframes(dir); replayMarks = marks; replayWeb = webFolder;
-            RealSim.NextReplay = file; RealSim.NextTournamentNights = meta.tournamentNights;
+            if (file.Tutorial) { meta.ring = file.Ring; meta.tournamentNights = false; } RealSim.NextReplay = file; RealSim.NextTournamentNights = meta.tournamentNights;   // FTT-521: a tutorial game replays on its own ring and calendar (the bots' records keep 3 and the tournament's nights)
             RunLog.Enabled = false;
-            TutorialRun = false; TestMapRun = false; GuidedRunId = null;
+            TutorialRun = file.Tutorial; TestMapRun = false; GuidedRunId = file.Tutorial ? file.GuidedId : null;   // FTT-521: its header says whether it played a tutorial, and which guided game
             SaveSlot.Held = true;   // the save is off for a replay run anyway (RealSim: Replay set); held too, belt and braces
             runner.MapName = meta.map; runner.MaxRing = meta.ring;
             if (Catalog != null) Catalog.maxRing = meta.ring;

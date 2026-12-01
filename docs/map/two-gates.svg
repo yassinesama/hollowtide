@@ -512,75 +512,77 @@
 <text x="1602.0" y="196" font-size="14" fill="#111">copper seam (copper)</text>
 <circle cx="1584.0" cy="217" r="9" fill="#d9dde3" stroke="#111" stroke-width="2"/>
 <text x="1602.0" y="222" font-size="14" fill="#111">silver vein (silver)</text>
-<text x="1574.0" y="256" font-size="13" fill="#111" font-weight="bold">number on a node</text>
-<text x="1574.0" y="273" font-size="13" fill="#333">purity: 0.5x poor, 1x normal, 2x rich</text>
-<text x="1574.0" y="297" font-size="13" fill="#111" font-weight="bold">small green dots</text>
-<text x="1574.0" y="314" font-size="13" fill="#333">trees, one dot each; packed dots block</text>
-<text x="1574.0" y="338" font-size="13" fill="#111" font-weight="bold">small grey dots</text>
-<text x="1574.0" y="355" font-size="13" fill="#333">boulders: stone, a group of 4 for a mine</text>
-<text x="1574.0" y="379" font-size="13" fill="#111" font-weight="bold">yellow ring</text>
-<text x="1574.0" y="396" font-size="13" fill="#333">a rich node (2x)</text>
-<text x="1574.0" y="420" font-size="13" fill="#111" font-weight="bold">number under it</text>
-<text x="1574.0" y="437" font-size="13" fill="#333">how many items it holds</text>
-<text x="1574.0" y="461" font-size="13" fill="#111" font-weight="bold">pale yellow circle</text>
-<text x="1574.0" y="478" font-size="13" fill="#333">the start light, seen from minute one</text>
-<text x="1574.0" y="502" font-size="13" fill="#111" font-weight="bold">red dashes</text>
-<text x="1574.0" y="519" font-size="13" fill="#333">summer road from a rift</text>
-<text x="1574.0" y="543" font-size="13" fill="#111" font-weight="bold">white dashes</text>
-<text x="1574.0" y="560" font-size="13" fill="#333">winter road over the ice</text>
-<text x="1574.0" y="584" font-size="13" fill="#111" font-weight="bold">purple circle</text>
-<text x="1574.0" y="601" font-size="13" fill="#333">a rift</text>
-<text x="1574.0" y="625" font-size="13" fill="#111" font-weight="bold">grey rock</text>
-<text x="1574.0" y="642" font-size="13" fill="#333">mountain: no walking, no building</text>
-<text x="1574.0" y="666" font-size="13" fill="#111" font-weight="bold">dark green</text>
-<text x="1574.0" y="683" font-size="13" fill="#333">dense forest: a wall of trees</text>
-<text x="1574.0" y="707" font-size="13" fill="#111" font-weight="bold">tan with a dark rim</text>
-<text x="1574.0" y="724" font-size="13" fill="#333">high ground; pale bar = ramp up</text>
-<text x="1574.0" y="748" font-size="13" fill="#111" font-weight="bold">tan fading to green</text>
-<text x="1574.0" y="765" font-size="13" fill="#333">the ramp's slope, down from the bar</text>
-<text x="1574.0" y="789" font-size="13" fill="#111" font-weight="bold">brown diamond</text>
-<text x="1574.0" y="806" font-size="13" fill="#333">a ruin and what it gives</text>
-<text x="1574.0" y="836" font-size="14" fill="#111" font-weight="bold">Distance from the keep</text>
-<text x="1709.0" y="856" font-size="12" fill="#333">   20 tiles  grove of 9 1x</text>
-<text x="1844.0" y="856" font-size="12" fill="#333">   22 tiles  grove of 9 1x</text>
-<text x="1979.0" y="856" font-size="12" fill="#333">   23 tiles  grove of 8 1x</text>
-<text x="2114.0" y="856" font-size="12" fill="#333">   24 tiles  grove of 8 1x</text>
-<text x="2249.0" y="856" font-size="12" fill="#333">   24 tiles  grove of 8 1x</text>
-<text x="2384.0" y="856" font-size="12" fill="#333">   24 tiles  grove of 9 1x</text>
-<text x="2519.0" y="856" font-size="12" fill="#333">   28 tiles  grove of 9 1x</text>
-<text x="2654.0" y="856" font-size="12" fill="#333">   28 tiles  grove of 8 1x</text>
-<text x="2789.0" y="856" font-size="12" fill="#333">   29 tiles  grove of 8 1x</text>
-<text x="2924.0" y="856" font-size="12" fill="#333">   30 tiles  grove of 9 1x</text>
-<text x="3059.0" y="856" font-size="12" fill="#333">   35 tiles  grove of 10 1x</text>
-<text x="3194.0" y="856" font-size="12" fill="#333">   39 tiles  grove of 8 1x</text>
-<text x="3329.0" y="856" font-size="12" fill="#333">   40 tiles  grove of 7 1x</text>
-<text x="3464.0" y="856" font-size="12" fill="#333">   41 tiles  grove of 10 1x</text>
-<text x="3599.0" y="856" font-size="12" fill="#333">   42 tiles  copper 1x</text>
-<text x="3734.0" y="856" font-size="12" fill="#333">   42 tiles  grove of 20 1x</text>
-<text x="3869.0" y="856" font-size="12" fill="#333">   44 tiles  grove of 8 1x</text>
-<text x="4004.0" y="856" font-size="12" fill="#333">   46 tiles  grove of 8 1x</text>
-<text x="4139.0" y="856" font-size="12" fill="#333">   46 tiles  grove of 7 1x</text>
-<text x="4274.0" y="856" font-size="12" fill="#333">   47 tiles  grove of 8 1x</text>
-<text x="4409.0" y="856" font-size="12" fill="#333">   48 tiles  grove of 10 1x</text>
-<text x="4544.0" y="856" font-size="12" fill="#333">   50 tiles  grove of 16 1x</text>
-<text x="4679.0" y="856" font-size="12" fill="#333">   50 tiles  grove of 8 1x</text>
-<text x="4814.0" y="856" font-size="12" fill="#333">   51 tiles  grove of 8 1x</text>
-<text x="4949.0" y="856" font-size="12" fill="#333">   51 tiles  copper 1x</text>
-<text x="5084.0" y="856" font-size="12" fill="#333">   54 tiles  grove of 8 1x</text>
-<text x="5219.0" y="856" font-size="12" fill="#333">   54 tiles  iron 1x</text>
-<text x="5354.0" y="856" font-size="12" fill="#333">   54 tiles  grove of 6 1x</text>
-<text x="5489.0" y="856" font-size="12" fill="#333">   56 tiles  grove of 6 1x</text>
-<text x="5624.0" y="856" font-size="12" fill="#333">   59 tiles  grove of 7 1x</text>
-<text x="5759.0" y="856" font-size="12" fill="#333">   60 tiles  grove of 8 1x</text>
-<text x="5894.0" y="856" font-size="12" fill="#333">   60 tiles  grove of 8 1x</text>
-<text x="6029.0" y="856" font-size="12" fill="#333">   61 tiles  grove of 8 1x</text>
-<text x="6164.0" y="856" font-size="12" fill="#333">   62 tiles  coal 1x</text>
-<text x="6299.0" y="856" font-size="12" fill="#333">   64 tiles  grove of 8 1x</text>
-<text x="6434.0" y="856" font-size="12" fill="#333">   65 tiles  grove of 2 1x</text>
-<text x="6569.0" y="856" font-size="12" fill="#333">   73 tiles  grove of 8 1x</text>
-<text x="6704.0" y="856" font-size="12" fill="#333">   77 tiles  grove of 8 1x</text>
-<text x="6839.0" y="856" font-size="12" fill="#333">   77 tiles  grove of 8 1x</text>
-<text x="6974.0" y="856" font-size="12" fill="#333">   83 tiles  grove of 8 1x</text>
-<text x="7109.0" y="856" font-size="12" fill="#333">   87 tiles  grove of 2 1x</text>
-<text x="7244.0" y="856" font-size="12" fill="#333">  102 tiles  grove of 6 1x</text>
+<circle cx="1584.0" cy="243" r="9" fill="#3b82c4" stroke="#111" stroke-width="2"/>
+<text x="1602.0" y="248" font-size="14" fill="#111">pond (fish)</text>
+<text x="1574.0" y="282" font-size="13" fill="#111" font-weight="bold">number on a node</text>
+<text x="1574.0" y="299" font-size="13" fill="#333">purity: 0.5x poor, 1x normal, 2x rich</text>
+<text x="1574.0" y="323" font-size="13" fill="#111" font-weight="bold">small green dots</text>
+<text x="1574.0" y="340" font-size="13" fill="#333">trees, one dot each; packed dots block</text>
+<text x="1574.0" y="364" font-size="13" fill="#111" font-weight="bold">small grey dots</text>
+<text x="1574.0" y="381" font-size="13" fill="#333">boulders: stone, a group of 4 for a mine</text>
+<text x="1574.0" y="405" font-size="13" fill="#111" font-weight="bold">yellow ring</text>
+<text x="1574.0" y="422" font-size="13" fill="#333">a rich node (2x)</text>
+<text x="1574.0" y="446" font-size="13" fill="#111" font-weight="bold">number under it</text>
+<text x="1574.0" y="463" font-size="13" fill="#333">how many items it holds</text>
+<text x="1574.0" y="487" font-size="13" fill="#111" font-weight="bold">pale yellow circle</text>
+<text x="1574.0" y="504" font-size="13" fill="#333">the start light, seen from minute one</text>
+<text x="1574.0" y="528" font-size="13" fill="#111" font-weight="bold">red dashes</text>
+<text x="1574.0" y="545" font-size="13" fill="#333">summer road from a rift</text>
+<text x="1574.0" y="569" font-size="13" fill="#111" font-weight="bold">white dashes</text>
+<text x="1574.0" y="586" font-size="13" fill="#333">winter road over the ice</text>
+<text x="1574.0" y="610" font-size="13" fill="#111" font-weight="bold">purple circle</text>
+<text x="1574.0" y="627" font-size="13" fill="#333">a rift</text>
+<text x="1574.0" y="651" font-size="13" fill="#111" font-weight="bold">grey rock</text>
+<text x="1574.0" y="668" font-size="13" fill="#333">mountain: no walking, no building</text>
+<text x="1574.0" y="692" font-size="13" fill="#111" font-weight="bold">dark green</text>
+<text x="1574.0" y="709" font-size="13" fill="#333">dense forest: a wall of trees</text>
+<text x="1574.0" y="733" font-size="13" fill="#111" font-weight="bold">tan with a dark rim</text>
+<text x="1574.0" y="750" font-size="13" fill="#333">high ground; pale bar = ramp up</text>
+<text x="1574.0" y="774" font-size="13" fill="#111" font-weight="bold">tan fading to green</text>
+<text x="1574.0" y="791" font-size="13" fill="#333">the ramp's slope, down from the bar</text>
+<text x="1574.0" y="815" font-size="13" fill="#111" font-weight="bold">brown diamond</text>
+<text x="1574.0" y="832" font-size="13" fill="#333">a ruin and what it gives</text>
+<text x="1574.0" y="862" font-size="14" fill="#111" font-weight="bold">Distance from the keep</text>
+<text x="1709.0" y="882" font-size="12" fill="#333">   20 tiles  grove of 9 1x</text>
+<text x="1844.0" y="882" font-size="12" fill="#333">   22 tiles  grove of 9 1x</text>
+<text x="1979.0" y="882" font-size="12" fill="#333">   23 tiles  grove of 8 1x</text>
+<text x="2114.0" y="882" font-size="12" fill="#333">   24 tiles  grove of 8 1x</text>
+<text x="2249.0" y="882" font-size="12" fill="#333">   24 tiles  grove of 8 1x</text>
+<text x="2384.0" y="882" font-size="12" fill="#333">   24 tiles  grove of 9 1x</text>
+<text x="2519.0" y="882" font-size="12" fill="#333">   28 tiles  grove of 9 1x</text>
+<text x="2654.0" y="882" font-size="12" fill="#333">   28 tiles  grove of 8 1x</text>
+<text x="2789.0" y="882" font-size="12" fill="#333">   29 tiles  grove of 8 1x</text>
+<text x="2924.0" y="882" font-size="12" fill="#333">   30 tiles  grove of 9 1x</text>
+<text x="3059.0" y="882" font-size="12" fill="#333">   35 tiles  grove of 10 1x</text>
+<text x="3194.0" y="882" font-size="12" fill="#333">   39 tiles  grove of 8 1x</text>
+<text x="3329.0" y="882" font-size="12" fill="#333">   40 tiles  grove of 7 1x</text>
+<text x="3464.0" y="882" font-size="12" fill="#333">   41 tiles  grove of 10 1x</text>
+<text x="3599.0" y="882" font-size="12" fill="#333">   42 tiles  copper 1x</text>
+<text x="3734.0" y="882" font-size="12" fill="#333">   42 tiles  grove of 20 1x</text>
+<text x="3869.0" y="882" font-size="12" fill="#333">   44 tiles  grove of 8 1x</text>
+<text x="4004.0" y="882" font-size="12" fill="#333">   46 tiles  grove of 8 1x</text>
+<text x="4139.0" y="882" font-size="12" fill="#333">   46 tiles  grove of 7 1x</text>
+<text x="4274.0" y="882" font-size="12" fill="#333">   47 tiles  grove of 8 1x</text>
+<text x="4409.0" y="882" font-size="12" fill="#333">   48 tiles  grove of 10 1x</text>
+<text x="4544.0" y="882" font-size="12" fill="#333">   50 tiles  grove of 16 1x</text>
+<text x="4679.0" y="882" font-size="12" fill="#333">   50 tiles  grove of 8 1x</text>
+<text x="4814.0" y="882" font-size="12" fill="#333">   51 tiles  grove of 8 1x</text>
+<text x="4949.0" y="882" font-size="12" fill="#333">   51 tiles  copper 1x</text>
+<text x="5084.0" y="882" font-size="12" fill="#333">   54 tiles  grove of 8 1x</text>
+<text x="5219.0" y="882" font-size="12" fill="#333">   54 tiles  iron 1x</text>
+<text x="5354.0" y="882" font-size="12" fill="#333">   54 tiles  grove of 6 1x</text>
+<text x="5489.0" y="882" font-size="12" fill="#333">   56 tiles  grove of 6 1x</text>
+<text x="5624.0" y="882" font-size="12" fill="#333">   59 tiles  grove of 7 1x</text>
+<text x="5759.0" y="882" font-size="12" fill="#333">   60 tiles  grove of 8 1x</text>
+<text x="5894.0" y="882" font-size="12" fill="#333">   60 tiles  grove of 8 1x</text>
+<text x="6029.0" y="882" font-size="12" fill="#333">   61 tiles  grove of 8 1x</text>
+<text x="6164.0" y="882" font-size="12" fill="#333">   62 tiles  coal 1x</text>
+<text x="6299.0" y="882" font-size="12" fill="#333">   64 tiles  grove of 8 1x</text>
+<text x="6434.0" y="882" font-size="12" fill="#333">   65 tiles  grove of 2 1x</text>
+<text x="6569.0" y="882" font-size="12" fill="#333">   73 tiles  grove of 8 1x</text>
+<text x="6704.0" y="882" font-size="12" fill="#333">   77 tiles  grove of 8 1x</text>
+<text x="6839.0" y="882" font-size="12" fill="#333">   77 tiles  grove of 8 1x</text>
+<text x="6974.0" y="882" font-size="12" fill="#333">   83 tiles  grove of 8 1x</text>
+<text x="7109.0" y="882" font-size="12" fill="#333">   87 tiles  grove of 2 1x</text>
+<text x="7244.0" y="882" font-size="12" fill="#333">  102 tiles  grove of 6 1x</text>
 </svg>

@@ -157,8 +157,6 @@
 <text x="581.0" y="234.5" font-size="11" fill="#10220a" text-anchor="middle">copper 600</text>
 <circle cx="546.0" cy="238.0" r="17.5" fill="#d9dde3" stroke="#111" stroke-width="2"/>
 <text x="546.0" y="269.5" font-size="11" fill="#10220a" text-anchor="middle">silver 600</text>
-<circle cx="448.0" cy="259.0" r="10.5" fill="#3b82c4" stroke="#111" stroke-width="2"/>
-<text x="448.0" y="283.5" font-size="11" fill="#10220a" text-anchor="middle">pond 600</text>
 <circle cx="455.0" cy="189.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="455.0" cy="175.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>
 <circle cx="469.0" cy="203.0" r="7.0" fill="#2f7d32" stroke="#111" stroke-width="2"/>

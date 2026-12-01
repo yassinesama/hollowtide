@@ -34,10 +34,10 @@ namespace Hollowtide.Sim.Tests.Game
   ]
 }";
 
-        static Hollowtide.Game.Sim Start()
+        static Hollowtide.Game.Sim Start(string allow = "none")
         {
             var c = G.Content();
-            c.Tutorial = JObject.Parse(Game);
+            c.Tutorial = JObject.Parse(Game.Replace("\"allow\": [\"none\"]", "\"allow\": [\"" + allow + "\"]"));
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json"));
             return Hollowtide.Game.Sim.Create(map, c, 3, TestGame.Options(so => { so.Tutorial = true; so.GuidedGame = 0; }));
         }
@@ -48,6 +48,18 @@ namespace Hollowtide.Sim.Tests.Game
             int t = 0;
             for (; t < limit * 20 && sim.State.Clock.Phase == Phase.Day; t++) sim.Tick();
             return t / 20;
+        }
+
+        /// <summary>30 Nov (FTT-521, the tutorial bot stalled at "unloader": the step said "click it, pick wood" and the rules refused the pick
+        /// as not this step, with no token able to open it): "card:unload" lets the unloader's pick through; without it the step refuses it.</summary>
+        [Fact]
+        public void The_unloader_pick_needs_card_unload_on_the_step()
+        {
+            var shut = Start().Apply(new SetUnloaderItem(1, 0));
+            var open = Start("card:unload").Apply(new SetUnloaderItem(1, 0));
+            output.WriteLine($"without the token: {shut.Reason}; with it: {open.Reason}");
+            Assert.Equal(Reasons.GuidedStep, shut.Reason);
+            Assert.NotEqual(Reasons.GuidedStep, open.Reason);   // let through; the rules then answer for the building itself
         }
 
         [Fact]

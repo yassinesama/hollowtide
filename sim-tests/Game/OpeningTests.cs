@@ -131,5 +131,23 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("night", sim.State.Tutorial.Id);
             Assert.True(sim.State.Tutorial.Active);
         }
+
+        // 1 Dec (his screenshot: "Dawn. You held the night" with 65 monsters left): the game's skip button never skips the night step (a
+        // Next pressed on the step before as night fell landed on it), and the night step passes at the dawn after the night.
+        [Fact]
+        public void The_night_step_is_not_skipped_by_next_and_passes_at_dawn()
+        {
+            var sim = New(RunningDay.Replace(@"""nightStep"": ""night"",", @"""nightStep"": ""night"", ""skipButton"": ""Next"","));
+            sim.Tick();
+            for (int g = 0; g < 20 * 900 && sim.State.Clock.Phase != Phase.Night; g++) sim.Tick();
+            G.Run(sim, 2);
+            Assert.Equal("night", sim.State.Tutorial.Id);
+            Assert.False(sim.Apply(new TutorialButton("Next")).Ok);
+            G.Run(sim, 20 * 2);
+            Assert.Equal("night", sim.State.Tutorial.Id);
+            Assert.True(sim.Apply(new DebugSetPhase("Day")).Ok);
+            G.Run(sim, 20 * 3);
+            Assert.Equal("after", sim.State.Tutorial.Id);
+        }
     }
 }

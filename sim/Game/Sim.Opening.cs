@@ -42,6 +42,7 @@ namespace Hollowtide.Game
                 int at = tutorial.Steps.FindIndex(x => x.Id == tutorial.NightStep);
                 if (at > tutStep) { JumpToStep(at); spotsAt = -1; }
             }
+            if (phase == Phase.Night) tutNightSeen = true;   // 1 Dec: the night step's "nightOver" passes at the dawn after it, as in a guided game
             var step = TutStep;
             if (step == null) { FinishTutorial(); dayHeld = false; return; }
             if (tutDoneTicks > 0)

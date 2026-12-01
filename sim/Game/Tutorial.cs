@@ -877,12 +877,16 @@ namespace Hollowtide.Game
             events.Add((int)EventType.TutorialFinished, 0, 0, 0, 0, Map.Hearthfire);
         }
 
+        /// <summary>A step a button may skip. 1 Dec (his screenshot: "Dawn. You held the night" with 65 monsters left): never the night's own
+        /// step, which only the dawn passes; a Next pressed on the step before as night fell had skipped it.</summary>
+        static bool Skippable(TutorialStep s) => s != null && s.Trigger != "buttonPressed" && s.Trigger != "nightOver";
+
         /// <summary>The step's button (12 Nov): passes a buttonPressed step whose label it is. Refused off such a step.</summary>
         Result DoTutorialButton(TutorialButton c, bool apply)
         {
             var s = tutorial == null || tutFinished ? null : TutStep;
             // 19 Nov night (design: the ballista as a suggested step): any step with a "button" passes on its own check or on that button, a skip.
-            bool skip = s != null && s.Trigger != "buttonPressed" && c.Label == (s.Button ?? tutorial.SkipButton);
+            bool skip = Skippable(s) && c.Label == (s.Button ?? tutorial.SkipButton);
             if (s == null || (!skip && (s.Trigger != "buttonPressed" || (s.Button != null && c.Label != s.Button)))) return Result.Fail(Reasons.GuidedStep);
             if (apply) tutButton = true;
             return Result.Success;
@@ -1017,7 +1021,7 @@ namespace Hollowtide.Game
             v.Game = tutGame; v.Games = Math.Max(1, Content.Guided.Count);
             v.NextGame = tutNext; v.NextMap = tutNext >= 0 ? Content.Guided[tutNext].Map : null;
             v.GameId = tutorial.Id; v.NextGameId = tutNext >= 0 ? Content.Guided[tutNext].Id : null;
-            v.ButtonSkips = s != null && s.Trigger != "buttonPressed" && s.Button == null && tutorial.SkipButton != null;
+            v.ButtonSkips = Skippable(s) && s.Button == null && tutorial.SkipButton != null;
             v.Button = v.ButtonSkips ? tutorial.SkipButton : s?.Trigger == "buttonPressed" || s?.Button != null ? s.Button ?? "" : "";
             v.Why = s?.Trigger == "towerCovers" ? tutWhy ?? "" : "";
             v.Opening = opening;

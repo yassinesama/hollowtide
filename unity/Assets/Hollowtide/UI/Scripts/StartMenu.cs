@@ -131,8 +131,9 @@ namespace Hollowtide.UI
             bb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-90, -250), new Vector2(160, 40)); bb.gameObject.SetActive(false);   // FTT-515: hidden
             // Replays (13 Nov, Yassine): the bots' games, watched with a transport bar.
             var replayEntry = MenuPlan.Entries(false).Find(e => e.mode == MenuPlan.Replays);
-            var rb = UiKit.Button("replays", choices, replayEntry.label, 16, ShowReplays);
-            rb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(90, -250), new Vector2(160, 40)); rb.gameObject.SetActive(false);   // FTT-515: hidden
+            var rb = UiKit.Button("replays", choices, replayEntry.label ?? "Replays", 16, ShowReplays);
+            // FTT-515 hid it; 30 Nov (FTT-521, his ask to watch the bot play the tutorial): back on the Mac game only, never online.
+            rb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-90, -250), new Vector2(160, 40)); rb.gameObject.SetActive(AdminPanel.Offered);
             var exitEntry = MenuPlan.Entries(false).Find(e => e.mode == MenuPlan.Exit);
             var xb = UiKit.Button("exit", choices, exitEntry.label, 16, () => OnExit?.Invoke());
             xb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(110, -250), new Vector2(160, 40)); footer.Add(xb.GetComponent<RectTransform>());

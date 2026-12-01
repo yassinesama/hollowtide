@@ -285,8 +285,12 @@ itch-zip:
 BUTLER ?= $(HOME)/.local/bin/butler-itch/butler
 ITCH_GAME ?= yassinesama/feed-the-towers
 ITCH_TARGET ?= $(ITCH_GAME):html5
+# Each upload is labelled on itch with the commit its build was made from: built-from.txt in the build (game/tools/build_commit.sh),
+# or ITCH_WEB_VERSION=<commit> by hand. No commit, no push: an unlabelled build cannot be told apart later.
+ITCH_WEB_VERSION ?= $(shell bash game/tools/build_commit.sh $(UPROJ)/build/web/built-from.txt)
 itch-push: itch-zip
-	$(BUTLER) push $(ITCH_ZIP) $(ITCH_TARGET)
+	@test -n "$(ITCH_WEB_VERSION)" || { echo "no commit for the web build: no unity/build/web/built-from.txt; pass ITCH_WEB_VERSION=<commit>"; exit 1; }
+	$(BUTLER) push $(ITCH_ZIP) $(ITCH_TARGET) --userversion $(ITCH_WEB_VERSION)
 	$(BUTLER) status $(ITCH_TARGET)
 
 # FTT-533: the downloadable games on the same itch page (Mac and Windows), beside the browser one. itch-desktop stages them

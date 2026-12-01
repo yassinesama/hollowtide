@@ -60,11 +60,18 @@ EOF
 }
 
 push() {
-  local out="$1" butler="$2" target="$3"
+  local out="$1" butler="$2" target="$3" here
+  here="$(cd "$(dirname "$0")" && pwd)"
   for channel in mac windows; do
     if [ -d "$out/$channel" ]; then
-      say "$channel: pushing $out/$channel to $target:$channel"
-      "$butler" push "$out/$channel" "$target:$channel"
+      # The build's commit labels the upload on itch: built-from.txt in the build, or ITCH_MAC_VERSION / ITCH_WIN_VERSION by hand.
+      local stamp version
+      if [ "$channel" = mac ]; then stamp="$out/mac/FeedTheTowers.app/Contents/built-from.txt"; version="${ITCH_MAC_VERSION:-}"
+      else stamp="$out/windows/built-from.txt"; version="${ITCH_WIN_VERSION:-}"; fi
+      [ -n "$version" ] || version=$(bash "$here/build_commit.sh" "$stamp" || true)
+      if [ -z "$version" ]; then say "$channel: no commit for this build (no $stamp); pass ITCH_MAC_VERSION or ITCH_WIN_VERSION. Not pushed"; continue; fi
+      say "$channel: pushing $out/$channel to $target:$channel as version $version"
+      "$butler" push "$out/$channel" "$target:$channel" --userversion "$version"
     else
       say "$channel: nothing staged, skipped"
     fi

@@ -40,7 +40,9 @@ namespace Hollowtide.UI
 
         // During First Night a step names the kinds it wants on the bar; stepBar is null outside it. Take down stays on every step,
         // under its X (1 Dec, his words: "I can't use X to remove. We should have it always present"): a step limits what is built, never what is removed.
-        public static bool OnStep(string kind, ICollection<string> stepBar) => stepBar == null || kind == TakeDownTool || stepBar.Contains(kind);
+        // But only once the step shows something to build (1 Dec, his words: "can be displayed once you display the menu bar, not when we move the
+        // hero at the beginning just to not confuse").
+        public static bool OnStep(string kind, ICollection<string> stepBar) => stepBar == null || stepBar.Contains(kind) || (kind == TakeDownTool && stepBar.Count > 0);
 
         public static string KeyOf(string kind) => Keys.TryGetValue(kind, out var k) ? k : null;
         // Outside build mode the number keys are the saved unit groups (10 Nov; the speeds moved to F1 F2 F3).

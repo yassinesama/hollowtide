@@ -317,7 +317,8 @@ namespace Hollowtide.UI.Check
         [MemberData(nameof(TutorialSteps))]
         public void Take_down_stays_on_the_bar_under_X_on_every_tutorial_step(string id, List<string> stepBar, string pointedAt)
         {
-            Assert.True(BarKeyMap.OnStep(BarKeyMap.TakeDownTool, stepBar), id + ": Take down is off the bar");
+            // Only once the step shows something to build: a step with no bar (walk the hero) shows no Take down either (1 Dec).
+            Assert.Equal(stepBar.Count > 0, BarKeyMap.OnStep(BarKeyMap.TakeDownTool, stepBar));
             Assert.Equal(BarKeyMap.TakeDownKey, BarKeyMap.KeyOf(BarKeyMap.TakeDownTool));
             Assert.False(BarKeyMap.OnStep("a kind no step names", new List<string> { "belt" }), pointedAt);
         }

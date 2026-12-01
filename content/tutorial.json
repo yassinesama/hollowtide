@@ -30,6 +30,7 @@
     "wavesFromFile": false,
     "stallSeconds": 20
    },
+   "skipButton": "Next",
    "places": {
     "core": {
      "pos": [
@@ -94,6 +95,7 @@
      "then": {
       "do": "next"
      },
+     "doneSeconds": 0,
      "allow": []
     },
     {
@@ -258,6 +260,7 @@
      "then": {
       "do": "next"
      },
+     "doneSeconds": 0,
      "allow": [
       "hero:gather",
       "hero:unload",
@@ -424,6 +427,7 @@
       "from": "west",
       "text": "One Runner comes from the left. Walk near it: the bow shoots by itself."
      },
+     "doneSeconds": 0,
      "allow": [
       "hero:gather",
       "hero:unload",
@@ -518,6 +522,7 @@
       "from": "west",
       "text": "Four small runners. Walk into them with the axe."
      },
+     "doneSeconds": 0,
      "allow": [
       "hero:gather",
       "hero:unload",
@@ -564,7 +569,7 @@
     {
      "id": "tower",
      "icon": "Buildings/arrow_tower",
-     "text": "Your hero cannot be everywhere. A tower guards a spot day and night. The {arrow_tower} is cheap and shoots far. Build it on the high ground beside the road, never on the road: from up there it shoots further and stays out of the monsters' way.",
+     "text": "Your hero cannot be everywhere. A tower guards a spot day and night. The {arrow_tower} is cheap and shoots far. The left rift's road has no high ground around it, so build this one right by the road, on it if you like. Where there is high ground, use it: from up there a tower shoots further.",
      "mission": "2. Two arrow towers",
      "pass": {
       "trigger": "towerCovers",
@@ -573,7 +578,7 @@
      },
      "helper": {
       "kind": "coverRoad",
-      "text": "Pick the {arrow_tower}: green on the ground is the road it reaches. Pick a spot on the high ground."
+      "text": "Pick the {arrow_tower}: green on the ground is the road it reaches. Any spot that turns the road green works."
      },
      "then": {
       "do": "next"
@@ -632,19 +637,20 @@
      ]
     },
     {
-     "id": "junction",
-     "icon": "Buildings/belt_junction",
-     "text": "Carrying by hand works, but the tower will run dry while you are busy. A {belt} feeds it for you. One belt can serve two places: put a {belt_junction} on the belt that goes to the fire.",
+     "id": "towerCamp",
+     "icon": "Buildings/lumber_camp",
+     "text": "Carrying by hand works, but the tower will run dry while you are busy. Give it its own {lumber_camp}: build a third one on a gold spot near the tower.",
      "mission": "2. Two arrow towers",
+     "spots": "lumber_camp",
      "pass": {
       "trigger": "buildingPlaced",
-      "kind": "belt_junction",
-      "count": 1
+      "kind": "lumber_camp",
+      "count": 3
      },
      "helper": {
       "kind": "arrowToBar",
-      "building": "belt_junction",
-      "text": "Click the {belt_junction} button, then a tile of the {belt}."
+      "building": "lumber_camp",
+      "text": "Click the {lumber_camp} button, then a gold spot."
      },
      "then": {
       "do": "next"
@@ -671,10 +677,10 @@
     {
      "id": "feed",
      "icon": "Items/wood",
-     "text": "Draw a {belt} from the junction to the tower. The junction shares the {wood}: half to the fire, half to the tower.",
+     "text": "Draw a {belt} from the new camp to the tower. The {wood} rolls straight in: the tower shoots it.",
      "mission": "2. Two arrow towers",
      "demo": "belt",
-     "look": "belt_junction",
+     "look": "lumber_camp",
      "demoTo": "arrow_tower",
      "pass": {
       "trigger": "itemsArrived",
@@ -685,7 +691,7 @@
      "helper": {
       "kind": "arrowToBuilding",
       "building": "arrow_tower",
-      "text": "Press on the junction, drag to the tower, let go."
+      "text": "Press on the camp, drag to the tower, let go."
      },
      "then": {
       "do": "next"
@@ -712,7 +718,7 @@
     {
      "id": "overflow",
      "icon": "Buildings/belt_overflow",
-     "text": "A junction shares half and half. An {belt_overflow} serves one side first: the tower fills up, and only when it is full does the rest go on to the fire. The yellow arrow shows the side served first. Build a second {arrow_tower} and feed it through an overflow {belt}.",
+     "text": "One {belt} can feed two places. A {belt_junction} on a belt shares half and half. An {belt_overflow} serves one side first: the tower fills up, and only when it is full does the rest go on to the fire (the yellow arrow). Build a second {arrow_tower} and feed it through an overflow belt on the fire's belt.",
      "mission": "2. Two arrow towers",
      "pass": {
       "trigger": "buildingPlaced",
@@ -810,6 +816,7 @@
       "from": "west",
       "text": "Small runners. Watch your towers."
      },
+     "doneSeconds": 0,
      "allow": [
       "hero:gather",
       "hero:unload",
@@ -973,6 +980,7 @@
       "from": "west",
       "text": "Armoured husks. The ballista brings them down."
      },
+     "doneSeconds": 0,
      "allow": [
       "hero:gather",
       "hero:unload",
@@ -1148,6 +1156,7 @@
       "from": "west",
       "text": "A swarm of scamps. Watch the volley."
      },
+     "doneSeconds": 0,
      "allow": [
       "hero:gather",
       "hero:unload",
@@ -1937,6 +1946,7 @@
      "then": {
       "do": "next"
      },
+     "doneSeconds": 0,
      "allow": [
       "hero:gather",
       "hero:unload",
@@ -2396,6 +2406,7 @@
       "from": "west",
       "text": "Night. Runners come from the left."
      },
+     "doneSeconds": 0,
      "allow": [
       "hero:gather",
       "hero:unload",
@@ -2671,6 +2682,7 @@
       "from": "west",
       "text": "A swarm of scamps."
      },
+     "doneSeconds": 0,
      "allow": [
       "hero:gather",
       "hero:unload",
@@ -2945,6 +2957,7 @@
       "from": "west",
       "text": "Armour comes."
      },
+     "doneSeconds": 0,
      "allow": [
       "hero:gather",
       "hero:unload",
@@ -3123,6 +3136,7 @@
       "do": "freePlay",
       "count": 2
      },
+     "doneSeconds": 0,
      "allow": [
       "hero:gather",
       "hero:unload",

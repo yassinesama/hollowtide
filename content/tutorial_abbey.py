@@ -110,23 +110,26 @@ STEPS = [
          helper={"kind": "arrowToEnemy"}, passes={"trigger": "enemiesDead"}, adds=[]),
     # 2. Two arrow towers
     dict(id="tower", icon="Buildings/arrow_tower", mission="2. Two arrow towers",
-         text="Your hero cannot be everywhere. A tower guards a spot day and night. The {arrow_tower} is cheap and shoots far. Build it on the high ground beside the road, never on the road: from up there it shoots further and stays out of the monsters' way.",
-         hint="Pick the Arrow tower: green on the ground is the road it reaches. Pick a spot on the high ground.", helper={"kind": "coverRoad"},
+         # 1 Dec (his words: "you say to build the tower on high ground and you show the path of the left rift. Which has no high ground around ...
+         # So we have to build it on the road for this one")
+         text="Your hero cannot be everywhere. A tower guards a spot day and night. The {arrow_tower} is cheap and shoots far. The left rift's road has no high ground around it, so build this one right by the road, on it if you like. Where there is high ground, use it: from up there a tower shoots further.",
+         hint="Pick the Arrow tower: green on the ground is the road it reaches. Any spot that turns the road green works.", helper={"kind": "coverRoad"},
          passes={"trigger": "towerCovers", "kind": "arrow_tower", "count": 1}, adds=build("arrow_tower") + ["select:arrow_tower"]),
     dict(id="byHand", icon="Items/wood", mission="2. Two arrow towers",
          text="The tower is empty. A tower shoots only what you feed it. Chop some wood and carry it to the tower. The fire takes wood into your pile. A tower takes wood as ammo: 1 wood makes 3 arrows.",
          hint="Right click a tree, then right click the tower.", helper={"kind": "arrowToBuilding", "building": "arrow_tower"},
          passes={"trigger": "towerHolding", "kind": "arrow_tower", "item": "wood", "count": 1}, adds=[]),
-    dict(id="junction", icon="Buildings/belt_junction", mission="2. Two arrow towers",
-         text="Carrying by hand works, but the tower will run dry while you are busy. A belt feeds it for you. One belt can serve two places: put a {belt_junction} on the belt that goes to the fire.",
-         hint="Click the Junction button, then a tile of the belt.",
-         passes={"trigger": "buildingPlaced", "kind": "belt_junction", "count": 1}, adds=build("belt_junction")),
+    # 1 Dec (his words: "step 20, propose to create a new lumber jack and link it to turret"): the tower gets its own camp, no junction to learn here.
+    dict(id="towerCamp", icon="Buildings/lumber_camp", mission="2. Two arrow towers",
+         text="Carrying by hand works, but the tower will run dry while you are busy. Give it its own {lumber_camp}: build a third one on a gold spot near the tower.",
+         hint="Click the Lumber camp button, then a gold spot.", spots="lumber_camp",
+         passes={"trigger": "buildingPlaced", "kind": "lumber_camp", "count": 3}, adds=build("belt_junction")),
     dict(id="feed", icon="Items/wood", mission="2. Two arrow towers",
-         text="Draw a belt from the junction to the tower. The junction shares the wood: half to the fire, half to the tower.",
-         hint="Press on the junction, drag to the tower, let go.", demo="belt", look="belt_junction", demoTo="arrow_tower",
+         text="Draw a belt from the new camp to the tower. The wood rolls straight in: the tower shoots it.",
+         hint="Press on the camp, drag to the tower, let go.", demo="belt", look="lumber_camp", demoTo="arrow_tower",
          passes={"trigger": "itemsArrived", "kind": "arrow_tower", "item": "wood", "count": 3}, adds=[]),
     dict(id="overflow", icon="Buildings/belt_overflow", mission="2. Two arrow towers",
-         text="A junction shares half and half. An {belt_overflow} serves one side first: the tower fills up, and only when it is full does the rest go on to the fire. The yellow arrow shows the side served first. Build a second Arrow tower and feed it through an overflow belt.",
+         text="One belt can feed two places. A {belt_junction} on a belt shares half and half. An {belt_overflow} serves one side first: the tower fills up, and only when it is full does the rest go on to the fire (the yellow arrow). Build a second Arrow tower and feed it through an overflow belt on the fire's belt.",
          hint="A tower, then an overflow belt on a wood belt, then a belt from it to the tower.",
          passes={"trigger": "buildingPlaced", "kind": "belt_overflow", "count": 1}, adds=build("belt_overflow")),
     dict(id="tower2", icon="Buildings/arrow_tower", mission="2. Two arrow towers",
@@ -334,6 +337,8 @@ def steps():
             row["then"] = {"do": "openRealGame"}
         else:
             row["then"] = {"do": "next"}
+        if s["passes"]["trigger"] == "buttonPressed":
+            row["doneSeconds"] = 0   # 1 Dec (his words: "When i press ready it takes few seconds ... directly accept the call"): a button acts at once
         row["allow"] = list(allow)
         out.append(row)
     return out
@@ -348,6 +353,9 @@ def game():
             "alwaysAllow": ["hero:move"],
             "clock": {"dayWaitsForThePlayer": True, "nightMaxSeconds": 240, "dawnSeconds": 3},
             "rules": {"coreCanDie": False, "heroRespawnSeconds": 3, "wavesFromFile": False, "stallSeconds": 20},
+            # 1 Dec (his words: "always have a button next ... sometimes I pass the thing but the game don't notice"): every step without a
+            # button of its own shows Next, which skips it.
+            "skipButton": "Next",
             "places": PLACES, "steps": steps(), "stepShowSeconds": 3}
 
 

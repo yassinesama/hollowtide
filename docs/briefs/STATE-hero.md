@@ -2,12 +2,12 @@
 
 Brief: docs/briefs/BRIEF-hero-bot.md. Files: tools/headless PlanBot.Hero.cs, PlanBot.HeroFight.cs, PlanBot.Strike.cs, PlanBot.Facts.Hero.cs, BotTests.Hero.cs.
 
-## FTT-521, 1 Dec: the tutorial bot (in review)
+## FTT-521, 1 Dec: the tutorial bot (blocked on the app replay)
 
-- make tutorial-bot plays "tutorial" (content/tutorial.json) on seeds 7, 8, 9 with the Newcomer bot; 57 of 57 on all three. Code: unity/Assets/Hollowtide/UI/Newcomer~/Guided.Tutorial.cs (new pieces), Guided.cs (hooks). Single seed: NEWCOMER_ARGS='--seed 8 --seeds 1'.
-- Replay: docs/replays/tutorial-bot-seed7.jsonl, the app plays it with -replay <file>; needs a build with rules 5657480f and content 5eca0d18 (asked shift-audit).
-- Still red today: step 51 "store" takes 69 and 106 s on seeds 8 and 9 (over the 60 s stuck rule); the lead decides the count or the words.
-- Traps: the rules' route finder never climbs a cliff; gold spots check placing, not a belt's way in; State.Belts slots are not World slots (use sim.World for NextSlot walks); a tutorial step refuses moves (guided_step), so a badly placed maker cannot be fixed later.
+- make tutorial-bot plays "tutorial" (content/tutorial.json, 2cc16cdd) on seeds 7, 8, 9 with the Newcomer bot: all 57 steps pass, none stuck (bot fe972610). Code: unity/Assets/Hollowtide/UI/Newcomer~/Guided.Tutorial.cs (new pieces), Guided.cs (hooks). Single seed: NEWCOMER_ARGS='--seed 8 --seeds 1'.
+- Replay: docs/replays/tutorial-bot-seed7.jsonl; make replay plays it headless, 0 refused, hash fe68f014017a69f6 at 11561. Installed as record tutorial-bot-seed7 beside his 65 records (copy of the old folder: records-before-FTT-521). Bridge 5fb3492b: a menu replay keeps a tutorial log's tutorial, guided game and ring.
+- OPEN: the app (Mono and exact, -replay and the record path alike) parts from headless at tick 704: the camp's first wood goes onto its new belt headless, never in the app (app drawing: handover at 3.5, 6.0; belt first tile 3.5, 6.5; belt tiles identical). App hash 9b03d0235f718184. Ruled out: options, rules level, per-tick checks, saves, bunched commands, PressedOn 0. Tools: PARADE_TICKHASH (shift-audit, record scene), headless replay --tickhash.
+- Traps: the bot is layout sensitive (a placement change moves failures between seeds; change one thing, run 3 seeds); the rules' route finder never climbs a cliff; gold spots check placing, not a belt's way in; State.Belts slots are not World slots; a tutorial step refuses moves; Do() marks the last Once key done, so a retry needs a fresh key.
 
 ## Landed
 

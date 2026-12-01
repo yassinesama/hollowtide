@@ -26,7 +26,7 @@ namespace Hollowtide.UI
             {
                 case "pause": return "card:pause";
                 case "gate": return "card:makegate";   // Make gate on a wall piece, Back to wall on a gate (19 Nov)
-                case "dismantle": return "card:takedown";
+                case "dismantle": return null;   // Take down is always free, on every step (1 Dec, his words: "always present")
                 case "edit": return "card:edit";
                 case "upgrade": return "card:upgrade";
                 case "keep": return "card:keep";

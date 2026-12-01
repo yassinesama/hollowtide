@@ -357,7 +357,7 @@ namespace Hollowtide.UI
             // The buildings on the bar come from content only (17 Nov, Yassine: "No handwritten plz, have a group based
             // logic"): the bridge calls LoadBar with content's buildings and content/bar.json's groups. Only the UI's own
             // tools are here.
-            var dis = R("Tools", "dismantle", "Take down", "Removes a building, a belt, a wall or a tree. You get everything a building cost back, a tree gives nothing. Hold and sweep to take down a line.", "wood");
+            var dis = R("Tools", BarKeyMap.TakeDownTool, "Take down", "Removes a building, a belt, a wall or a tree. You get everything a building cost back, a tree gives nothing. Hold and sweep to take down a line.", "wood");
             dis.mode = PlaceMode.Dismantle; dis.icon = Hex("#b91c1c");
             var mend = R("Tools", "repair", "Repair", "Mends a damaged wall whole, paid from your pile. Hold and sweep to mend a whole line.", "wood");
             mend.mode = PlaceMode.Repair; mend.icon = Hex("#2f8f4e");

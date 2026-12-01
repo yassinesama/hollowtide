@@ -8,6 +8,7 @@ namespace Hollowtide.UI
     public static class BarKeyMap
     {
         public const string TakeDownKey = "X";   // Backspace still works as a second key (8 Nov, Yassine)
+        public const string TakeDownTool = "dismantle";   // the Take down tool's row on the bar (UiCatalog)
         // Attack-move, then a click (10 Nov). A stays the camera's; F (junction) and G (gate) are bar keys,
         // M is the one letter left. One place to change it.
         public const string AttackMoveKey = "M";
@@ -15,10 +16,10 @@ namespace Hollowtide.UI
         public const string RotateKey = "R";
 
         // A building's letter is content's "key" (17 Nov, Yassine: no handwritten list); the UI's own tools keep theirs here.
-        static readonly Dictionary<string, string> Keys = new Dictionary<string, string> { { "dismantle", TakeDownKey } };   // the Repair tool has no letter since 18 Nov: R on a card is Restore
+        static readonly Dictionary<string, string> Keys = new Dictionary<string, string> { { TakeDownTool, TakeDownKey } };   // the Repair tool has no letter since 18 Nov: R on a card is Restore
         public static void LoadKeys(IEnumerable<(string kind, string key)> keys)
         {
-            Keys.Clear(); Keys["dismantle"] = TakeDownKey;
+            Keys.Clear(); Keys[TakeDownTool] = TakeDownKey;
             foreach (var (kind, key) in keys) if (!string.IsNullOrEmpty(kind) && !string.IsNullOrEmpty(key)) Keys[kind] = key.ToUpperInvariant();
         }
         // The letters kept off the bar, named once (FTT-485: the Keys list reads them here): the camera's pan and turn (the camera reads its
@@ -37,8 +38,9 @@ namespace Hollowtide.UI
         // longer see what the level above offers"). The next level's offer lives on the base's card and in the Tech window.
         public static bool InList(int rowLevel, int coreLevel) => rowLevel <= coreLevel;
 
-        // During First Night a step names the kinds it wants on the bar; stepBar is null outside it.
-        public static bool OnStep(string kind, ICollection<string> stepBar) => stepBar == null || stepBar.Contains(kind);
+        // During First Night a step names the kinds it wants on the bar; stepBar is null outside it. Take down stays on every step,
+        // under its X (1 Dec, his words: "I can't use X to remove. We should have it always present"): a step limits what is built, never what is removed.
+        public static bool OnStep(string kind, ICollection<string> stepBar) => stepBar == null || kind == TakeDownTool || stepBar.Contains(kind);
 
         public static string KeyOf(string kind) => Keys.TryGetValue(kind, out var k) ? k : null;
         // Outside build mode the number keys are the saved unit groups (10 Nov; the speeds moved to F1 F2 F3).

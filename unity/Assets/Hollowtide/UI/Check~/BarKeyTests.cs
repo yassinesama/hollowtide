@@ -311,6 +311,17 @@ namespace Hollowtide.UI.Check
             if (pointedAt != null && stepBar.Count > 0) Assert.Contains(pointedAt, stepBar);
         }
 
+        // 1 Dec, his words: "In the tutorial, I can't use X to remove. We should have it always present". Every step of every
+        // tutorial game keeps Take down on the bar under X; the step's own list still decides what can be built.
+        [Theory]
+        [MemberData(nameof(TutorialSteps))]
+        public void Take_down_stays_on_the_bar_under_X_on_every_tutorial_step(string id, List<string> stepBar, string pointedAt)
+        {
+            Assert.True(BarKeyMap.OnStep(BarKeyMap.TakeDownTool, stepBar), id + ": Take down is off the bar");
+            Assert.Equal(BarKeyMap.TakeDownKey, BarKeyMap.KeyOf(BarKeyMap.TakeDownTool));
+            Assert.False(BarKeyMap.OnStep("a kind no step names", new List<string> { "belt" }), pointedAt);
+        }
+
         [Fact]
         public void The_same_key_twice_puts_the_tool_down()
         {

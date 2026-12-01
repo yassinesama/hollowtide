@@ -938,23 +938,27 @@ namespace Hollowtide.UI.Newcomer
         bool PortsCovered(string kind, int rotation, Vec2 at)
         {
             if (!Ported(kind)) return false;
-            var k = KindOf(kind);
-            int bits = Sides.Rotate(k.OutSides, rotation), side = 0;
-            while (side < 3 && (bits & (1 << side)) == 0) side++;
-            var way = side == 0 ? new Vec2(0, 1) : side == 1 ? new Vec2(1, 0) : side == 2 ? new Vec2(0, -1) : new Vec2(-1, 0);
-            float reach = (k.Depth > 0f ? k.Depth : k.Size) * 0.5f + 0.5f;
+            var ends = PortTiles(kind, rotation, at);
             var bs = sim.State.Belts;
             for (int i = 0; i < bs.High; i++)
             {
                 if (!bs.IsAlive(i)) continue;
                 var bp = bs.Get(i).Pos;
-                foreach (float sign in new[] { 1f, -1f })
-                {
-                    float tx = at.x + way.x * reach * sign, ty = at.y + way.y * reach * sign;
-                    if (Math.Abs(bp.x - tx) < 0.6f && Math.Abs(bp.y - ty) < 0.6f) return true;
-                }
+                foreach (var t in ends) if (Math.Abs(bp.x - t.x) < 0.6f && Math.Abs(bp.y - t.y) < 0.6f) return true;
             }
             return false;
+        }
+
+        // A ported building's exit tile and the entry tile across from it, at this turn: one past its ends along its way through (half its
+        // depth from the middle), read from the row, no offset typed. PortsCovered and ExitRoutes both ask it (the push review, 1 Dec).
+        Vec2[] PortTiles(string kind, int rotation, Vec2 at)
+        {
+            var k = KindOf(kind);
+            int bits = Sides.Rotate(k.OutSides, rotation), side = 0;
+            while (side < 3 && (bits & (1 << side)) == 0) side++;
+            var way = side == 0 ? new Vec2(0, 1) : side == 1 ? new Vec2(1, 0) : side == 2 ? new Vec2(0, -1) : new Vec2(-1, 0);
+            float reach = (k.Depth > 0f ? k.Depth : k.Size) * 0.5f + 0.5f;
+            return new[] { new Vec2(at.x + way.x * reach, at.y + way.y * reach), new Vec2(at.x - way.x * reach, at.y - way.y * reach) };
         }
 
         float ExitFacing(string kind, int rotation, Vec2 at)

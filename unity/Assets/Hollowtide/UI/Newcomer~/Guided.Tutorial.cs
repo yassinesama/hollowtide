@@ -224,17 +224,9 @@ namespace Hollowtide.UI.Newcomer
                 }
                 return false;
             }
-            var k = KindOf(kind);
-            int bits = Sides.Rotate(k.OutSides, rotation), side = 0;
-            while (side < 3 && (bits & (1 << side)) == 0) side++;
-            var way = side == 0 ? new Vec2(0, 1) : side == 1 ? new Vec2(1, 0) : side == 2 ? new Vec2(0, -1) : new Vec2(-1, 0);
-            float reach = (k.Depth > 0f ? k.Depth : k.Size) * 0.5f + 0.5f;
             // Both ends: the exit and the entry across from it each need open ground with a way to the fire (the entry's feed comes from there).
-            foreach (float sign in new[] { 1f, -1f })
-            {
-                var end = new Vec2(at.x + way.x * reach * sign, at.y + way.y * reach * sign);
+            foreach (var end in PortTiles(kind, rotation, at))
                 if (!sim.RouteBeltPoints(end, DoorOf(sim.State.Hearthfire.Id, end)).Ok) return false;
-            }
             return true;
         }
 

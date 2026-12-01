@@ -301,7 +301,7 @@ namespace Hollowtide.UI
                 listRoot = back.rectTransform;
             }
             listFor = s;
-            float rowH = touch ? 52f : 34f, w = touch ? 280f : 230f;
+            float rowH = touch ? 66f : 54f, w = touch ? 300f : 250f;   // 1 Dec (his ask): a big square picture per row, like a card's item picture
             // Above its own button, in the bar's own units: the screen's edges as seen from the bar's left end.
             float k = Root.localScale.x, centre = Root.sizeDelta.x / 2f, half = ((RectTransform)Root.parent).rect.width / (2f * k);
             float x = BarGroups.ListLeft(s.rect.anchoredPosition.x + ButtonW * scale / 2f, w, centre - half, centre + half);
@@ -320,13 +320,15 @@ namespace Hollowtide.UI
             if (lastState != null) RefreshList(lastState);
         }
 
+        float ListIcon => touch ? 56f : 44f;
+
         ListEntry MakeEntry()
         {
             var e = new ListEntry();
             e.button = UiKit.Button("member", listRoot, null, 13, null);
             e.button.onClick.AddListener(() => PickFromList(e.row));
             e.icon = UiKit.Image("icon", e.button.transform, Color.white);
-            e.icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(5, 0), new Vector2(24, 24));
+            e.icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(5, 0), new Vector2(ListIcon, ListIcon));
             int size = touch ? 15 : 13;
             e.name = UiKit.Label("name", e.button.transform, "", size, UiKit.Text, TextAnchor.MiddleLeft, true);
             e.name.supportRichText = true;
@@ -334,9 +336,9 @@ namespace Hollowtide.UI
             e.name.resizeTextForBestFit = true;
             e.name.resizeTextMinSize = size - 3;
             e.name.resizeTextMaxSize = size;
-            e.name.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(36, 0), new Vector2(-42, 0));
+            e.name.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(ListIcon + 12, 0), new Vector2(-ListIcon - 18, 0));
             // The member's own letter, on the corner of its icon as the group's number is on the bar.
-            e.need = NeedTile(e.button.transform, 18f, new Vector2(0, 0.5f), new Vector2(30, -7));
+            e.need = NeedTile(e.button.transform, 18f, new Vector2(0, 0.5f), new Vector2(ListIcon + 6, -ListIcon / 2f + 5));
             e.keyBack = UiKit.Image("key", e.button.transform, new Color(0, 0, 0, 0.7f));
             e.key = UiKit.Label("k", e.keyBack.transform, "", 9, new Color(1f, 0.83f, 0.3f), TextAnchor.MiddleCenter, true);
             e.key.rectTransform.Fill();

@@ -67,7 +67,7 @@ namespace Hollowtide.UI
         public static string Paused(string stall, int units, int cap, int nextCap)
         {
             if (stall != Stall && (cap <= 0 || units < cap)) return null;
-            return nextCap > cap ? "Paused at the cap: grow the Hearthfire for " + nextCap : "Paused at the cap";
+            return nextCap > cap ? "Paused at the cap: grow the main base for " + nextCap : "Paused at the cap";
         }
     }
 }

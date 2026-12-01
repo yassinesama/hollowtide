@@ -12,7 +12,7 @@ namespace Hollowtide.UI
         static readonly (UiTargetRule rule, string name, string line)[] Rules =
         {
             (UiTargetRule.Strongest, "Strongest", "Shoots the enemy with the most health."),
-            (UiTargetRule.ClosestToHearthfire, "Furthest along", "Shoots the enemy closest to your fire."),
+            (UiTargetRule.ClosestToHearthfire, "Furthest along", "Shoots the enemy closest to your main base."),
             (UiTargetRule.Weakest, "Weakest", "Finishes off the enemy with the least health."),
         };
 
@@ -351,7 +351,7 @@ namespace Hollowtide.UI
             {
                 var hf = s.hearthfire;
                 shownUpPrice = null; shownUpReason = null; shownUpLabel = null; shownUpOk = false;
-                title.text = "Hearthfire, level " + hf.level;
+                title.text = "Main base, level " + hf.level;
                 // A light wider than the map (the valley has no fog, 11 Nov) says so instead of "250 tiles".
                 bool allLit = hf.lightRadius >= Mathf.Max(s.map.bounds.width, s.map.bounds.height);
                 info.text = "Room for " + hf.unitCap + " units, " + (allLit ? "the whole map is lit" : "light reaches " + Mathf.RoundToInt(hf.lightRadius / PlacementTool.WorldPerTile) + " tiles");
@@ -363,7 +363,7 @@ namespace Hollowtide.UI
                 int lines = 1;
                 if (hf.bill.Count == 0)
                 {
-                    growLine.text = "The Hearthfire is at its top level.";
+                    growLine.text = "The main base is at its top level.";
                     billLines.Root.gameObject.SetActive(false);
                     growLine.rectTransform.anchoredPosition = new Vector2(12, -56);
                     growText.text = "Top level";
@@ -1054,8 +1054,8 @@ namespace Hollowtide.UI
                     HideArrows();
                     big.text = SeasonWords.NightName(c.day);
                     big.color = new Color(0.6f, 0.72f, 1f);
-                    small.text = "Hold the Hearthfire.";
-                    PhaseLine = "Night falls: hold the Hearthfire";
+                    small.text = "Hold the main base.";
+                    PhaseLine = "Night falls: hold the main base";
                 }
                 else
                 {
@@ -1116,15 +1116,15 @@ namespace Hollowtide.UI
             int Stat(string k) => s.stats.TryGetValue(k, out var v) ? v : 0;
             if (s.result == UiRunResult.Lost)
             {
-                endTitle.text = "The Hearthfire is out";
+                endTitle.text = "The main base is destroyed";
                 endTitle.color = UiKit.Bad;
-                endLine.text = "The Hollow reached the Hearthfire on night " + c.day + ".";
+                endLine.text = "The Hollow reached the main base on night " + c.day + ".";
             }
             else
             {
                 endTitle.text = "You held the light";
                 endTitle.color = UiKit.Gold;
-                endLine.text = s.allRiftsClosed ? "Every rift is closed. The Hollow are gone." : "Dawn after the sixth night. The Hearthfire still stands.";
+                endLine.text = s.allRiftsClosed ? "Every rift is closed. The Hollow are gone." : "Dawn after the sixth night. The main base still stands.";
             }
             int nights = s.score != null ? s.score.nightsSurvived : s.stats.ContainsKey("nightsSurvived") ? Stat("nightsSurvived") : (s.result == UiRunResult.Won ? c.day : c.day - 1);
             // A run with no last night (the abbey without end, 16 Nov): the score is the nights held, said big.

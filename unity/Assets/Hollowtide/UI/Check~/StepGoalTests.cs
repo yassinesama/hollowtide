@@ -8,7 +8,7 @@ namespace Hollowtide.UI.Check
     // bar under the text with the item's icon and "0 / 5 stone", never a count in the card's title.
     public class StepGoalTests
     {
-        static string Name(string id) => id == "hearthfire" ? "the fire" : id;
+        static string Name(string id) => id == "hearthfire" ? "the main base" : id;
 
         [Fact]
         public void A_marked_word_gets_its_icon_and_keeps_its_name_beside_it()
@@ -27,7 +27,7 @@ namespace Hollowtide.UI.Check
         public void A_building_word_shows_its_shown_name_beside_its_icon()
         {
             var pieces = StepLinePlan.WithNames(StepLinePlan.Pieces("Unload at {hearthfire} now"), Name);
-            Assert.Equal(new[] { "Unload", "at", "hearthfire", "the fire", "now" }, pieces.ConvertAll(p => p.text).ToArray());
+            Assert.Equal(new[] { "Unload", "at", "hearthfire", "the main base", "now" }, pieces.ConvertAll(p => p.text).ToArray());
         }
 
         [Fact]

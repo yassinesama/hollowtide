@@ -35,8 +35,8 @@ namespace Hollowtide.UI.Check
             Assert.Equal(0.24f, NightResultPlan.FireShare(new UiNightResult { fireHpLost = 120, fireHpMax = 500 }), 3);
             Assert.Equal(1f, NightResultPlan.FireShare(new UiNightResult { fireHpLost = 900, fireHpMax = 500 }));
             Assert.Equal(0f, NightResultPlan.FireShare(new UiNightResult()));
-            Assert.Equal("Hearthfire untouched", NightResultPlan.FireWords(new UiNightResult { fireHpMax = 500 }));
-            Assert.Equal("Hearthfire lost 120 of 500", NightResultPlan.FireWords(new UiNightResult { fireHpLost = 120, fireHpMax = 500 }));
+            Assert.Equal("Main base untouched", NightResultPlan.FireWords(new UiNightResult { fireHpMax = 500 }));
+            Assert.Equal("Main base lost 120 of 500", NightResultPlan.FireWords(new UiNightResult { fireHpLost = 120, fireHpMax = 500 }));
         }
 
         [Fact]

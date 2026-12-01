@@ -13,7 +13,7 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void The_belt_step_presses_B_and_draws_a_belt()
         {
-            var h = KeyHintPlan.For(new[] { "bar:lumber_camp", "place:lumber_camp", "belt" }, new[] { "bar:lumber_camp", "place:lumber_camp" }, "Draw a belt from it to the fire.", Name, null, k => k == "belt");
+            var h = KeyHintPlan.For(new[] { "bar:lumber_camp", "place:lumber_camp", "belt" }, new[] { "bar:lumber_camp", "place:lumber_camp" }, "Draw a belt from it to the main base.", Name, null, k => k == "belt");
             Assert.NotNull(h);
             Assert.Equal("B", h.Value.key);
             Assert.Equal("belt", h.Value.kind);

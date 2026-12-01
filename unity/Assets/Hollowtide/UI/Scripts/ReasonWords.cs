@@ -71,7 +71,7 @@ namespace Hollowtide.UI
             ["bad_wave"] = "That wave cannot be used",   // a wave row the sim cannot read (sim, 16 Nov)   // DebugSetNextNight once the last night has begun (sim, 16 Nov)
             ["already_coming_down"] = "Already coming down",   // a second Take down is ignored (sim, 12 Nov)
             ["not_coming_down"] = "It is not coming down",   // Keep it after the take down ended (sim e1dbc97)
-            ["no_ember"] = "No ember to spend: level up the Hearthfire",
+            ["no_ember"] = "No ember to spend: level up the main base",
             ["fire_cannot_be_mended"] = "The fire cannot be mended",   // RepairBuilding on the Hearthfire (sim 0cdd390d, rules 105)
             ["already"] = "Already learnt",
             ["needs_first"] = "Learn the one above it first",
@@ -214,10 +214,10 @@ namespace Hollowtide.UI
 
         // The game's "at_limit" for a kind with a cap: "4 of 4 built, grow the fire for more" when the next fire level allows
         // more, else "4 of 4 built".
-        public static string CapFull(int have, int cap, int next) => have + " of " + cap + " built" + (next > cap ? ", grow the fire for more" : "");
+        public static string CapFull(int have, int cap, int next) => have + " of " + cap + " built" + (next > cap ? ", grow the main base for more" : "");
 
         // Beside the placing ghost of a kind at its cap: "Lumber camp 4/4: grow the fire for more", else "...: no more can be built".
-        public static string CapGhost(string label, int have, int cap, int next) => label + " " + CapCount(have, cap) + (next > cap ? ": grow the fire for more" : ": no more can be built");
+        public static string CapGhost(string label, int have, int cap, int next) => label + " " + CapCount(have, cap) + (next > cap ? ": grow the main base for more" : ": no more can be built");
 
         // "Builds in 4 s", or nothing while the row has no time.
         public static string BuildTime(float seconds) => seconds > 0f ? "Builds in " + System.Math.Ceiling(seconds) + " s" : "";

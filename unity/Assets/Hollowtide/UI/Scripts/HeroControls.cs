@@ -205,7 +205,7 @@ namespace Hollowtide.UI
         {
             var hero = s.hero;
             string status;
-            if (hero.dead) status = "Down. Back at the Hearthfire in " + Mathf.CeilToInt(hero.respawnIn) + " s";
+            if (hero.dead) status = "Down. Back at the main base in " + Mathf.CeilToInt(hero.respawnIn) + " s";
             else if (hero.Carrying) status = "Carrying " + Load(hero, _ => true) + (hero.leadingUnits ? ", units follow him" : "");
             else status = "Carrying nothing" + (hero.leadingUnits ? ", units follow him" : "");
             var stopped = hero.dead ? null : LightWords.HeroIdle(hero.idle);
@@ -377,7 +377,7 @@ namespace Hollowtide.UI
                 hpFill.rectTransform.sizeDelta = new Vector2(118 * f, -2);
                 hpFill.color = f > 0.5f ? UiKit.Good : f > 0.25f ? new Color(1f, 0.8f, 0.2f) : UiKit.Bad;
                 healPlus.enabled = hero.healing && !hero.dead && Mathf.Repeat(Time.unscaledTime, 1f) < 0.7f;   // a soft blink
-                if (hero.dead) status.text = "Down. Back at the Hearthfire in " + Mathf.CeilToInt(hero.respawnIn) + " s";
+                if (hero.dead) status.text = "Down. Back at the main base in " + Mathf.CeilToInt(hero.respawnIn) + " s";
                 else if (hero.Carrying) status.text = "Carrying " + load + (hero.leadingUnits ? ", units follow him" : "");
                 else status.text = "Carrying nothing" + (hero.leadingUnits ? ", units follow him" : "");
                 // Why he stopped, with what to do (sim bd47290), in place of the carry line while it holds.

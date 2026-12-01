@@ -23,7 +23,7 @@ namespace Hollowtide.UI
                 SendPiece(game, piece);
                 return;
             }
-            string Name(Picked h) => h.kind == Picked.Kind.Hearthfire ? "Hearthfire" : (catalog.Row(h.building.kind)?.label ?? h.building.kind);
+            string Name(Picked h) => h.kind == Picked.Kind.Hearthfire ? "Main base" : (catalog.Row(h.building.kind)?.label ?? h.building.kind);
             if (routeFrom == 0 || linePending)
             {
                 // Refused only on the game's answer: before it comes, the route may start. The game
@@ -48,7 +48,7 @@ namespace Hollowtide.UI
             var fromB = s.buildings.Find(x => x.id == routeFrom);
             string fromName = fromB != null ? (catalog.Row(fromB.kind)?.label ?? fromB.kind) : "building";
             var toB = s.buildings.Find(x => x.id == routeAskTo);
-            string toName = routeAskTo == s.hearthfire.id ? "Hearthfire" : toB != null ? (catalog.Row(toB.kind)?.label ?? toB.kind) : "building";
+            string toName = routeAskTo == s.hearthfire.id ? "Main base" : toB != null ? (catalog.Row(toB.kind)?.label ?? toB.kind) : "building";
             if (game.TryRouteBelt(routeFrom, routeAskTo, pts, out string reason) && pts.Count >= 2)
             {
                 BuildLineCommands();

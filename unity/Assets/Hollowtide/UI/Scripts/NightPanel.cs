@@ -192,7 +192,7 @@ namespace Hollowtide.UI
             var got = NightResultPlan.Top(r.through, MaxIcons);
             Fill(through, got, k => (UiIcons.Group.Enemies, k));
             throughNames.Clear();
-            foreach (var (k, n) in got) { var nm = catalog.EnemyName(k); throughNames.Add(char.ToUpperInvariant(nm[0]) + nm.Substring(1) + ": " + n + " reached the fire"); }
+            foreach (var (k, n) in got) { var nm = catalog.EnemyName(k); throughNames.Add(char.ToUpperInvariant(nm[0]) + nm.Substring(1) + ": " + n + " reached the main base"); }
             nothingThrough.gameObject.SetActive(got.Count == 0);
             nothingThrough.text = NightResultPlan.NothingThroughWords(r);
             nothingThrough.color = NightResultPlan.FireHit(r) ? UiKit.Flame : UiKit.Good;

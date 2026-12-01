@@ -32,7 +32,7 @@ namespace Hollowtide.UI
             var card = UiLook.Card("card", dim.transform);
             card.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(580, 470));
             var t = card.transform;
-            var title = UiKit.Label("title", t, "The Hearthfire is out", 26, UiKit.Bad, TextAnchor.UpperCenter, true);
+            var title = UiKit.Label("title", t, "The main base is destroyed", 26, UiKit.Bad, TextAnchor.UpperCenter, true);
             title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -20), new Vector2(0, 32));
             held = UiKit.Label("held", t, "", 46, UiKit.Gold, TextAnchor.UpperCenter, true);
             held.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -58), new Vector2(0, 56));
@@ -170,7 +170,7 @@ namespace Hollowtide.UI
             sub.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 306), new Vector2(600, 22));
             rows = UiKit.Rect("rows", root);
             rows.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0, 286), new Vector2(660, 580));
-            empty = UiKit.Label("empty", root, "No runs yet. Hold the fire as long as you can.", 18, UiKit.TextDim, TextAnchor.MiddleCenter);
+            empty = UiKit.Label("empty", root, "No runs yet. Hold the main base as long as you can.", 18, UiKit.TextDim, TextAnchor.MiddleCenter);
             empty.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(660, 40));
             var back = UiKit.Button("back", root, "Back", 22, Hide);
             back.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -340), new Vector2(180, 52));

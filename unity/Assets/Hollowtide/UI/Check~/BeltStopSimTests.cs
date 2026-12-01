@@ -121,7 +121,7 @@ namespace Hollowtide.UI.Check
                 var stair = new List<Vec2> { new Vec2(-3.5f, y + 1), new Vec2(-5.5f, y + 1), new Vec2(-5.5f, y + 3), new Vec2(-6.5f, y + 3), new Vec2(-6.5f, y + 6) };
                 if (sim.Check(new PlaceBelt(free)).Ok && sim.Check(new PlaceBelt(stair)).Ok) { Y = y; break; }
             }
-            Assert.False(float.IsNaN(Y), "no open row near the fire on first.json");
+            Assert.False(float.IsNaN(Y), "no open row near the main base on first.json");
             output.WriteLine("row y " + Y);
             var old = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-3.5f, Y), new Vec2(-13.5f, Y) }) { PressedOn = 0, ReleasedOn = 0 });
             Assert.True(old.Ok, "the old line: " + old.Reason);

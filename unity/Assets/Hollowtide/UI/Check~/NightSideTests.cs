@@ -45,7 +45,7 @@ namespace Hollowtide.UI.Check
             Assert.Equal("3 units out", UnitCap.Line(5, 0, 3));
             Assert.Null(UnitCap.Paused(null, 5, 8, 10));
             // Full: it waits, and says the core grows the cap when it can.
-            Assert.Equal("Paused at the cap: grow the Hearthfire for 10", UnitCap.Paused(null, 8, 8, 10));
+            Assert.Equal("Paused at the cap: grow the main base for 10", UnitCap.Paused(null, 8, 8, 10));
             Assert.Equal("Paused at the cap", UnitCap.Paused(UnitCap.Stall, 8, 8, 8));
         }
     }

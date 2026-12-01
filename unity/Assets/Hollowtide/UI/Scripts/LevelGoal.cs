@@ -49,7 +49,7 @@ namespace Hollowtide.UI
                 words.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.95f);
                 lines.Add((icon, track.rectTransform, fill, words));
             }
-            UiKit.AddTip(b.gameObject, () => "The next level of the fire: what it costs, from your pile. Click to open the fire");
+            UiKit.AddTip(b.gameObject, () => "The next level of the main base: what it costs, from your pile. Click to open the main base");
             root.gameObject.SetActive(false);
         }
 

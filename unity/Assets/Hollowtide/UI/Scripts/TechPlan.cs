@@ -73,7 +73,7 @@ namespace Hollowtide.UI
             look == TechLook.Bought ? "Learnt"
             : look == TechLook.Buyable ? "1 ember"
             : look == TechLook.Locked ? "After " + (above != null ? above.name : "the one above")
-            : "Level up the Hearthfire";
+            : "Level up the main base";
 
         // Embers a core level gives in all, one a level from level 2.
         public static int EmbersEarned(int coreLevel) => coreLevel >= 2 ? coreLevel - 1 : 0;

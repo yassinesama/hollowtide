@@ -131,7 +131,7 @@ namespace Hollowtide.UI.Check
         public void The_numbers_list_kills_most_first()
         {
             var kills = new Dictionary<string, int> { ["hero"] = 3, ["arrow_tower"] = 41, ["catapult"] = 0 };
-            Assert.Equal(new[] { "Night 4", "Hearthfire 312 of 500", "arrow_tower 41", "hero 3" }, ReplayPlan.Lines(4, 311.2f, 500f, kills, null));
+            Assert.Equal(new[] { "Night 4", "Main base 312 of 500", "arrow_tower 41", "hero 3" }, ReplayPlan.Lines(4, 311.2f, 500f, kills, null));
             Assert.Equal("No kills yet", ReplayPlan.Lines(1, 500, 500, null, null)[2]);
         }
     }

@@ -68,7 +68,7 @@ namespace Hollowtide.UI
         // The numbers panel: night, Hearthfire, then kills by source, most first ("Arrow towers 41").
         public static List<string> Lines(int night, float hp, float hpMax, IDictionary<string, int> killsBy, System.Func<string, string> name)
         {
-            var lines = new List<string> { SeasonWords.NightName(night), "Hearthfire " + (int)System.Math.Ceiling(hp) + " of " + (int)System.Math.Ceiling(hpMax) };
+            var lines = new List<string> { SeasonWords.NightName(night), "Main base " + (int)System.Math.Ceiling(hp) + " of " + (int)System.Math.Ceiling(hpMax) };
             if (killsBy == null || killsBy.Count == 0) { lines.Add("No kills yet"); return lines; }
             foreach (var kv in killsBy.Where(k => k.Value > 0).OrderByDescending(k => k.Value).ThenBy(k => k.Key))
                 lines.Add((name != null ? name(kv.Key) : kv.Key) + " " + kv.Value);

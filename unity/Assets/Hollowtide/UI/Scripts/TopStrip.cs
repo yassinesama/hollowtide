@@ -708,7 +708,7 @@ namespace Hollowtide.UI
             foreach (var kv in gains) kv.Value.text.enabled = false;
 
             var hf = s.hearthfire;
-            fireText.text = hf.lit ? "Level " + hf.level : "Hearthfire out";
+            fireText.text = hf.lit ? "Level " + hf.level : "Main base destroyed";
             float pulse = 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 6f);
             flame.rectTransform.localScale = hf.lit ? new Vector3(pulse, pulse, 1) : Vector3.one * 0.6f;
             flame.color = hf.lit ? UiKit.Gem : new Color(0.3f, 0.3f, 0.3f);

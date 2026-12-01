@@ -163,9 +163,9 @@ namespace Hollowtide.UI.Check
         {
             Assert.Equal("2/4", ReasonWords.CapCount(2, 4));
             Assert.Equal("", ReasonWords.CapCount(3, -1));
-            Assert.Equal("4 of 4 built, grow the fire for more", ReasonWords.CapFull(4, 4, 6));
+            Assert.Equal("4 of 4 built, grow the main base for more", ReasonWords.CapFull(4, 4, 6));
             Assert.Equal("4 of 4 built", ReasonWords.CapFull(4, 4, 4));
-            Assert.Equal("Lumber camp 4/4: grow the fire for more", ReasonWords.CapGhost("Lumber camp", 4, 4, 7));
+            Assert.Equal("Lumber camp 4/4: grow the main base for more", ReasonWords.CapGhost("Lumber camp", 4, 4, 7));
             Assert.Equal("Lumber camp 10/10: no more can be built", ReasonWords.CapGhost("Lumber camp", 10, 10, 10));
         }
 

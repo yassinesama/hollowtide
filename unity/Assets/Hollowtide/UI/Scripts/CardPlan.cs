@@ -96,7 +96,7 @@ namespace Hollowtide.UI
         public static readonly string[] RuleTips =
         {
             "Highest health first",
-            "First toward the Hearthfire",
+            "First toward the main base",
             "Lowest health first",
             "Flyers first",
             "Nearest first",

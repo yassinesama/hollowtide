@@ -29,8 +29,8 @@ namespace Hollowtide.UI
             { "PileEmpty", "Pile empty" },
             { "NoBelt", "No belt reaches it" },
             { "QuietStore", "Nothing arrived for 10 s" },
-            { "GoalLow", "Hearthfire half broken" },
-            { "GoalGoingOut", "Hearthfire almost broken" },
+            { "GoalLow", "Main base half broken" },
+            { "GoalGoingOut", "Main base almost broken" },
             { "Frozen", "Frozen" },
             { "Paused", "Paused" },   // the player paused it (11 Nov)
             { "FeedSlow", "Feed too slow" },   // ran dry twice in the last minute (11 Nov night)
@@ -63,7 +63,7 @@ namespace Hollowtide.UI
         {
             { "nothing_left", "Nothing left here: click other trees" },
             { "cannot_reach", "Cannot get there: click where he can walk" },
-            { "stack_full", "His back is full: bring it to the Hearthfire" },
+            { "stack_full", "His back is full: bring it to the main base" },
             { "taken", "A camp works this one: click another" },
         };
 

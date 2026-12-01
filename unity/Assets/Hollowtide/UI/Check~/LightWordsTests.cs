@@ -50,8 +50,8 @@ namespace Hollowtide.UI.Check
         [InlineData("PileEmpty", "Pile empty")]
         [InlineData("NoBelt", "No belt reaches it")]
         [InlineData("QuietStore", "Nothing arrived for 10 s")]
-        [InlineData("GoalLow", "Hearthfire half broken")]
-        [InlineData("GoalGoingOut", "Hearthfire almost broken")]
+        [InlineData("GoalLow", "Main base half broken")]
+        [InlineData("GoalGoingOut", "Main base almost broken")]
         [InlineData("Frozen", "Frozen")]
         public void Every_reason_has_its_words(string reason, string words)
         {

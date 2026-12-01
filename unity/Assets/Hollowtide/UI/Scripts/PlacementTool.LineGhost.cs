@@ -326,7 +326,7 @@ namespace Hollowtide.UI
         {
             var s = game.State;
             if (taker.id == 0) return "Runs back to where you started";
-            if (taker.id == s.hearthfire.id) return "Runs toward the Hearthfire";
+            if (taker.id == s.hearthfire.id) return "Runs toward the main base";
             var b = s.buildings.Find(x => x.id == taker.id);
             var row = b != null ? catalog.Row(b.kind) : null;
             return row != null ? "Runs toward the " + row.label.ToLower() : "Runs back to where you started";

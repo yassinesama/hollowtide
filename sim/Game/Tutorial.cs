@@ -107,6 +107,9 @@ namespace Hollowtide.Game
         public float DawnWhenClearSeconds = -1;
         /// <summary>12 Nov: seconds a passed step stays ticked on screen before the next (clock.doneSeconds; 3 in a guided game, 1 in First Night).</summary>
         public float DoneSeconds = -1;
+        /// <summary>1 Dec (his words: "always have a button next ... sometimes I pass the thing but the game don't notice"): the label of a button every
+        /// step without one of its own shows; it skips the step. "skipButton" in the game's file, null none.</summary>
+        public string SkipButton;
         public bool CoreCanDie = true;
         public Dictionary<string, int> StartPile = new Dictionary<string, int>();
         /// <summary>
@@ -130,6 +133,7 @@ namespace Hollowtide.Game
             var t = new TutorialPlan { Name = J.S(j, "name"), Id = J.S(j, "id"), Map = J.S(j, "map"), Ring = J.I(j, "ring", 0), SightRadius = J.F(j, "sightTiles", 10) * GameContent.TileSize };
             t.AlwaysAllow = Strings(j["alwaysAllow"]) ?? t.AlwaysAllow;
             t.DoneSeconds = J.F(j, "stepShowSeconds", -1);                                      // content's name for it; clock.doneSeconds also works
+            t.SkipButton = J.S(j, "skipButton");
             if (j["startPile"] is JObject pile) { t.StartPile = J.ItemMap(pile); t.HasStartPile = true; }
             if (j["pileFloor"] is JObject floor) t.PileFloor = J.ItemMap(floor);
             if (j["clock"] is JObject clock) { t.NightMaxSeconds = J.F(clock, "nightMaxSeconds", 45); t.DawnSeconds = J.F(clock, "dawnSeconds", 3); t.DawnWhenClearSeconds = J.F(clock, "dawnWhenClearSeconds", -1); if (clock["doneSeconds"] != null) t.DoneSeconds = J.F(clock, "doneSeconds", -1); }
@@ -324,6 +328,8 @@ namespace Hollowtide.Game
         public Vec2[] BeltLine = new Vec2[0];
         /// <summary>A buttonPressed step: the button's label ("Got it"); "" none. The button sends TutorialButton(label).</summary>
         public string Button = "";
+        /// <summary>1 Dec: Button is the game's skip button (TutorialPlan.SkipButton), not the step's own: a player who did the step his own way presses it.</summary>
+        [NotSaved] public bool ButtonSkips;
         /// <summary>19 Nov night (the guided opening): why the step's check is not met yet, for the hint: "too_far_from_road" (a tower of the kind stands but its reach covers no road cell and no wall piece); "" none.</summary>
         [SaveAdded(25)] public string Why = "";
         /// <summary>19 Nov night (the opening): up to 3 places the step proposes for its "spots" kind, best first (SpotsKind names it). Reused: copy to keep.</summary>
@@ -493,7 +499,7 @@ namespace Hollowtide.Game
         bool Passed(TutorialStep s)
         {
             var place = s.Place != null && tutorial.Places.TryGetValue(s.Place, out var found) ? found : null;
-            if (tutButton && s.Button != null && s.Trigger != "buttonPressed") return true;   // 19 Nov night: skipped by its button
+            if (tutButton && s.Trigger != "buttonPressed") return true;   // 19 Nov night: skipped by its button (1 Dec: or the game's skip button)
             switch (s.Trigger)
             {
                 case "heroNear": return place != null && place.Holds(heroPos);
@@ -875,7 +881,7 @@ namespace Hollowtide.Game
         {
             var s = tutorial == null || tutFinished ? null : TutStep;
             // 19 Nov night (design: the ballista as a suggested step): any step with a "button" passes on its own check or on that button, a skip.
-            bool skip = s != null && s.Trigger != "buttonPressed" && s.Button != null && c.Label == s.Button;
+            bool skip = s != null && s.Trigger != "buttonPressed" && c.Label == (s.Button ?? tutorial.SkipButton);
             if (s == null || (!skip && (s.Trigger != "buttonPressed" || (s.Button != null && c.Label != s.Button)))) return Result.Fail(Reasons.GuidedStep);
             if (apply) tutButton = true;
             return Result.Success;
@@ -1010,7 +1016,8 @@ namespace Hollowtide.Game
             v.Game = tutGame; v.Games = Math.Max(1, Content.Guided.Count);
             v.NextGame = tutNext; v.NextMap = tutNext >= 0 ? Content.Guided[tutNext].Map : null;
             v.GameId = tutorial.Id; v.NextGameId = tutNext >= 0 ? Content.Guided[tutNext].Id : null;
-            v.Button = s?.Trigger == "buttonPressed" || s?.Button != null ? s.Button ?? "" : "";
+            v.ButtonSkips = s != null && s.Trigger != "buttonPressed" && s.Button == null && tutorial.SkipButton != null;
+            v.Button = v.ButtonSkips ? tutorial.SkipButton : s?.Trigger == "buttonPressed" || s?.Button != null ? s.Button ?? "" : "";
             v.Why = s?.Trigger == "towerCovers" ? tutWhy ?? "" : "";
             v.Opening = opening;
             v.SpotsKind = s?.Spots ?? "";

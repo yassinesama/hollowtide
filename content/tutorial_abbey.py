@@ -244,9 +244,9 @@ STEPS = [
          text="Night. Your towers shoot by themselves. Your hero can help.", hint="Walk the hero near them to help.",
          passes={"trigger": "enemiesDead"}, adds=[], dawn="Dawn. The first night is behind you."),
     dict(id="store", icon="Buildings/storehouse", mission="7. Your first nights",
-         text="Big waves empty a tower fast. A Storehouse keeps a stock of one thing. Fill one with stone arrows during the day: a belt out of it feeds your towers when the big wave comes.",
+         text="Big waves empty a tower fast. A Storehouse keeps a stock of one thing. Fill one with stone arrows during the day: it fills slowly, and a belt out of it feeds your towers when the big wave comes.",
          hint="Build a Storehouse, then a belt of stone arrows into it.", spots="storehouse",
-         passes={"trigger": "itemsArrived", "kind": "storehouse", "item": "stone_arrow", "count": 6}, adds=[]),
+         passes={"trigger": "itemsArrived", "kind": "storehouse", "item": "stone_arrow", "count": 3}, adds=[]),   # FTT-521: 6 took up to 106 s
     dict(id="night2Ready", icon="Enemies/scamp", mission="7. Your first nights",
          text="The second night brings a swarm. This is what the Volley tower is for. Press Ready when your base is set.",
          hint="Press Ready when you are set.", passes={"trigger": "buttonPressed", "button": "Ready"}, button="Ready", adds=[],
@@ -258,8 +258,8 @@ STEPS = [
     # storehouse, in the main": what reached the fire is in its pile; an unloader against the fire puts it back on a belt (rules 164).
     dict(id="unloader", icon="Buildings/unloader", mission="7. Your first nights",
          text="In winter the trees give very little wood. Everything you brought to the fire in summer is still in its pile. An Unloader beside your storehouse takes wood from that pile and puts it on a belt: your towers eat what you saved.",
-         hint="Build the Unloader touching the storehouse, click it, pick wood, then a belt to a tower.", helper={"kind": "arrowToBuilding", "building": "storehouse"},
-         passes={"trigger": "itemsArrived", "kind": "arrow_tower", "item": "wood", "count": 3}, adds=[]),
+         hint="Build the Unloader on a gold spot touching a storehouse, click it, pick wood, then a belt to a tower.", spots="unloader",
+         passes={"trigger": "buildingPlaced", "kind": "unloader", "count": 1}, adds=[]),   # FTT-521: the tower's wood passed it with no unloader
     dict(id="night3Ready", icon="Enemies/husk", mission="7. Your first nights",
          text="The third night brings armour. The ballista and your stone arrows do the work. Press Ready when your base is set.",
          hint="Press Ready when you are set.", passes={"trigger": "buttonPressed", "button": "Ready"}, button="Ready", adds=[],

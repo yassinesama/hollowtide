@@ -2559,14 +2559,14 @@
     {
      "id": "store",
      "icon": "Buildings/storehouse",
-     "text": "Big waves empty a tower fast. A {storehouse} keeps a stock of one thing. Fill one with {stone_arrow} during the day: a {belt} out of it feeds your towers when the big wave comes.",
+     "text": "Big waves empty a tower fast. A {storehouse} keeps a stock of one thing. Fill one with {stone_arrow} during the day: it fills slowly, and a {belt} out of it feeds your towers when the big wave comes.",
      "mission": "7. Your first nights",
      "spots": "storehouse",
      "pass": {
       "trigger": "itemsArrived",
       "kind": "storehouse",
       "item": "stone_arrow",
-      "count": 6
+      "count": 3
      },
      "helper": {
       "kind": "arrowToBar",
@@ -2836,16 +2836,16 @@
      "icon": "Buildings/unloader",
      "text": "In winter the trees give very little {wood}. Everything you brought to the fire in summer is still in its pile. An {unloader} beside your storehouse takes wood from that pile and puts it on a {belt}: your towers eat what you saved.",
      "mission": "7. Your first nights",
+     "spots": "unloader",
      "pass": {
-      "trigger": "itemsArrived",
-      "kind": "arrow_tower",
-      "item": "wood",
-      "count": 3
+      "trigger": "buildingPlaced",
+      "kind": "unloader",
+      "count": 1
      },
      "helper": {
-      "kind": "arrowToBuilding",
-      "building": "storehouse",
-      "text": "Build the {unloader} touching the storehouse, click it, pick {wood}, then a {belt} to a tower."
+      "kind": "arrowToBar",
+      "building": "unloader",
+      "text": "Build the {unloader} on a gold spot touching a storehouse, click it, pick {wood}, then a {belt} to a tower."
      },
      "then": {
       "do": "next"

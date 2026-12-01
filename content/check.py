@@ -647,7 +647,7 @@ def check_flat_start(m, mname, pre, places, buildings, errors):
         h = sides.get(b["kind"], 1) / 2
         x, y = b["pos"]
         hid = [n["id"] for n in m["nodes"] if n["kind"] == "woods" and x - h - 1 <= n["pos"][0] <= x + h + 1 and y - h - 2 <= n["pos"][1] < y - h]
-        if hid:
+        if hid and "camera" not in b.get("exempt", []):   # 1 Dec: a start set may name the one rule a piece of his breaks on purpose
             errors.append(f"{mname}: prebuilt {b['kind']} at {b['pos']} is hidden from the camera by tree {hid[0]} in front of it (south): move it behind")
     def one_level(tiles, what):
         bad = sorted(c for c in tiles if c in slope)
@@ -655,6 +655,8 @@ def check_flat_start(m, mname, pre, places, buildings, errors):
             errors.append(f"{mname}: {what} is not on one level off any slope (at {list((bad or sorted(tiles))[0])}): move it onto flat ground")
 
     for b in pre.get("buildings", []):
+        if "slope" in b.get("exempt", []):
+            continue   # 1 Dec: his tower on the ramp, on purpose (content/abbey_start.py EXEMPT)
         s = sides.get(b["kind"], 1)
         h = (s - 1) / 2
         one_level({tile((b["pos"][0] - h + i, b["pos"][1] - h + j)) for i in range(s) for j in range(s)}, f"prebuilt {b['kind']} at {b['pos']}")

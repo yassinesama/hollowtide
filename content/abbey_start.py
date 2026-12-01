@@ -19,12 +19,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # Where a fresh game lays it, the belt from the east camp ends on the sawmill's door, not inside it (the start-set tool's own check).
 BELT_FIXES = {((13.5, 2.5), (8.5, 2.5)): [[13.5, 2.5], [9.5, 2.5]]}
 
-# The content check's rules his base met one tile off: an arrow tower half on a slope (moved onto the flat raised ground beside it, fed from its junction by a short
-# belt), and a tree
-# that hid a camp from the camera (the camp cuts trees anyway).
-MOVES = {("arrow_tower", (9.0, -21.0)): [11.0, -24.0]}
-MORE_BELTS = [[[9.5, -22.5], [9.5, -23.5], [10.5, -23.5]]]   # the junction feeds the moved tower up its short belt
-MORE_CLEARED = [[18, -18]]
+# 1 Dec (his words: "I wanted the stone one to be on the ramp exactly for that and same for the elevator. I just want them to be there as
+# part of the map and we should be able to make exceptions for things like that ... But only these exception"): his base stands exactly as he
+# built it. The pieces the content check would refuse are named here, each with the one rule it may break ("exempt" on its row, read only
+# by content/check.py; the sim lays them as they are).
+EXEMPT = {("arrow_tower", (9.0, -21.0)): ["slope"],          # on the ramp, on purpose
+          ("lumber_camp", (20.0, -16.0)): ["camera"]}         # a tree in front of it: his choice
 
 PLACES = {
     "core": {"pos": [0, 2]},
@@ -100,9 +100,8 @@ def base():
     b = json.load(open(os.path.join(HERE, "start-bases", "tour.json")))["prebuilt"]
     for x in b["buildings"]:
         x.pop("steps", None)   # level 1, his word
-        x["pos"] = MOVES.get((x["kind"], tuple(x["pos"])), x["pos"])
-    b["cleared"] = b.get("cleared", []) + MORE_CLEARED
-    b["belts"] = b["belts"] + MORE_BELTS
+        if (x["kind"], tuple(x["pos"])) in EXEMPT:
+            x["exempt"] = EXEMPT[(x["kind"], tuple(x["pos"]))]
     b["belts"] = [BELT_FIXES.get((tuple(line[0]), tuple(line[-1])), line) for line in b["belts"]]
     b["anyLevel"] = True
     return b

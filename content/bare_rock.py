@@ -174,7 +174,7 @@ def bare_unlisted(m, name):
     """The bare cells of a map that no KEPT_BARE box of that map lists, as (column, row) cells (map_rock's), and the grid's w and h."""
     rock, w, h = map_rock(m)
     stem = name[:-5] if name.endswith(".json") else name
-    boxes = KEPT_BARE.get("abbey" if stem in ("abbey-hard", "abbey-tutorial") else stem, [])   # 30 Nov: the same ground as the abbey
+    boxes = KEPT_BARE.get("abbey" if stem in ("abbey-hard", "abbey-tutorial", "abbey-start") else stem, [])   # 30 Nov: the same ground as the abbey
     left = {c for c in bare(rock, w, h)
             if not any(x0 <= c[0] - w / 2 + 0.5 < x1 and y0 <= c[1] - h / 2 + 0.5 < y1 for x0, x1, y0, y1, _why in boxes)}
     return left, w, h

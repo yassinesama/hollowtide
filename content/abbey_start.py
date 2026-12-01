@@ -1,0 +1,131 @@
+"""1 Dec (his words: "have all those building there at first in the tutorial. And you can teach them all we teach but maybe let the first night
+come ... I wanted to have the elevator as an example too. Have that whole base copied as a starter for the tutorial and let the nights go as you
+said, don't check if they are ready. Let the tutorial go. But once the night land, say it's too late to build, you have to defend with the hero
+and show him the walls to protect"; then "copy all the buildings even stone ones and have them there level 1").
+
+Writes two things:
+- content/maps/abbey-start.json: the abbey (content/maps/abbey.json) with his base as its start set (content/start-bases/tour.json, made
+  from his save with make headless start-set): every building at level 1 ("steps" dropped), the stone pieces kept ("anyLevel"), the trees
+  he cut taken away ("cleared"), and "opening": "tour".
+- the game "tour" in content/tutorial.json: the steps shown over that abbey. The day's clock runs under them ("holdsDay": false); when the
+  first night falls the steps jump to "night" ("nightStep"), whatever step he was on; the rest come on day 2. Nothing is locked.
+Run again after an edit: it replaces both."""
+import copy
+import json
+import os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+# Where a fresh game lays it, the belt from the east camp ends on the sawmill's door, not inside it (the start-set tool's own check).
+BELT_FIXES = {((13.5, 2.5), (8.5, 2.5)): [[13.5, 2.5], [9.5, 2.5]]}
+
+# The content check's rules his base met one tile off: an arrow tower half on a slope (moved onto the flat raised ground beside it, fed from its junction by a short
+# belt), and a tree
+# that hid a camp from the camera (the camp cuts trees anyway).
+MOVES = {("arrow_tower", (9.0, -21.0)): [11.0, -24.0]}
+MORE_BELTS = [[[9.5, -22.5], [9.5, -23.5], [10.5, -23.5]]]   # the junction feeds the moved tower up its short belt
+MORE_CLEARED = [[18, -18]]
+
+PLACES = {
+    "core": {"pos": [0, 2]},
+    "westGate": {"pos": [-22, 9]},     # his palisade and gate across the west road
+    "southWall": {"pos": [2, -16]},    # his stone wall and stone gate on the south road
+}
+
+
+def step(id, icon, text, hint, passes=None, helper=None, **extra):
+    s = {"id": id, "icon": icon, "text": text,
+         "pass": passes or {"trigger": "buttonPressed", "button": "Next"},
+         "helper": dict(helper or {"kind": "arrowToCore"}, text=hint), "then": {"do": "next"}}
+    if s["pass"]["trigger"] == "buttonPressed":
+        s["button"] = s["pass"]["button"]
+        s["doneSeconds"] = 0
+    s.update(extra)
+    return s
+
+
+def at(kind):
+    return {"kind": "arrowToBuilding", "building": kind}
+
+
+STEPS = [
+    # Day 1: the base he sees is already running; the clock is running too.
+    step("look", "Buildings/hearthfire", "This is your abbey. The fire in the middle is your Hearthfire: if monsters put it out, you lose. This base already works. Look at it while the day runs: night will come by itself.",
+         "Press Next when you have looked.", {"trigger": "buttonPressed", "button": "Next"}, {"kind": "arrowToCore"}),
+    step("camera", "Buildings/hearthfire", "Move the camera with {key:W} {key:A} {key:S} {key:D} or the cursor at the edge of the screen. Turn it with {key:Q} and {key:E}. The mouse wheel zooms. {key:Space} pauses the game: you can still click and read everything.",
+         "Try W A S D, then Q and E, then press Next."),
+    step("camp", "Buildings/lumber_camp", "A {lumber_camp} cuts the trees around it by itself and sends the {wood} down its belt. Click one to read its card.",
+         "Click a Lumber camp.", {"trigger": "selected", "kind": "lumber_camp"}, at("lumber_camp")),
+    step("lights", "Buildings/lumber_camp", "Every building has a light. Green works. Amber is slow. Red is stopped, and its card says why.",
+         "Press Next."),
+    step("tower", "Buildings/arrow_tower", "An {arrow_tower} shoots only what its belt brings: 1 wood makes 3 arrows. Click one: its card shows what it holds.",
+         "Click an Arrow tower.", {"trigger": "selected", "kind": "arrow_tower"}, at("arrow_tower")),
+    step("junction", "Buildings/belt_junction", "One belt can feed two places. A {belt_junction} shares half and half. An {belt_overflow} fills one side first, and only when that is full does the rest go on.",
+         "Click a junction or an overflow belt on your belts.", {"trigger": "selected", "kind": "belt_overflow"}, at("belt_overflow")),
+    step("sawmill", "Buildings/sawmill", "The {sawmill} cuts 2 wood into 1 plank. Red arrows go in, blue arrows come out. Before you place a building, press {key:R} to turn it.",
+         "Click the Sawmill.", {"trigger": "selected", "kind": "sawmill"}, at("sawmill")),
+    step("volley", "Buildings/volley_tower", "The {volley_tower} rains 12 arrows at once on a crowd. It is weak against one big monster.",
+         "Click the Volley tower.", {"trigger": "selected", "kind": "volley_tower"}, at("volley_tower")),
+    step("ballista", "Buildings/ballista_mast", "The {ballista_mast} shoots one heavy bolt: it pierces armour, where arrows bounce off.",
+         "Click the Ballista mast.", {"trigger": "selected", "kind": "ballista_mast"}, at("ballista_mast")),
+    step("store", "Buildings/storehouse", "A {storehouse} keeps a stock for the big waves: a belt in fills it by day, a belt out feeds your towers at night.",
+         "Click a Storehouse.", {"trigger": "selected", "kind": "storehouse"}, at("storehouse")),
+    step("elevator", "Buildings/belt_elevator", "Belts climb. Drag a belt from low ground up a cliff edge: a {belt_elevator} appears on the edge by itself and carries things up.",
+         "Press Next."),
+    step("build", "Buildings/lumber_camp", "Your turn. Build one more {lumber_camp} on a gold spot, then draw a belt from it to a tower: press on the camp, drag to the tower, let go. A wrong piece: point at it and press {key:X}.",
+         "Click the Lumber camp button, then a gold spot.", {"trigger": "buildingPlaced", "kind": "lumber_camp", "count": 4}, {"kind": "arrowToBar", "building": "lumber_camp"}, spots="lumber_camp"),
+    step("more", "Buildings/arrow_tower", "Keep building while it is day: more camps, more belts, more towers. When the sky turns red, night is close.",
+         "Build what you like. Press Next any time."),
+    # Night 1: jumped to when it falls, whatever step he was on.
+    step("night", "Units/hero", "Night is here: it is too late to build. Defend with your hero: right click near the monsters, his bow shoots by itself, {key:Tab} takes the axe for a crowd. Your walls hold them while your towers shoot: keep the walls standing.",
+         "The walls on the left and the south roads hold them. Click a broken wall, then Repair.", {"trigger": "nightOver"}, {"kind": "arrowToPlace", "place": "westGate"}),
+    # Day 2 and after: what the guided tutorial teaches beyond the base.
+    step("dawn", "Buildings/hearthfire", "Dawn. You held the night. Check your walls: click a broken piece, then Repair. Then make your base stronger before the next night.",
+         "Press Next.", None, {"kind": "arrowToPlace", "place": "southWall"}),
+    step("grow", "Buildings/hearthfire", "Your fire has levels. A bigger fire opens new buildings: click the fire, then Grow. It pays from your pile.",
+         "Click the fire, then Grow.", {"trigger": "coreLevel", "count": 2}, {"kind": "arrowToCore"}),
+    step("mine", "Buildings/mine", "Stone is your second resource. A {mine} digs it out of grey rock, and a {mason} cuts 2 stone into 1 block: blocks build stone walls and stone towers.",
+         "Click the Mine button, then a gold spot.", {"trigger": "buildingPlaced", "kind": "mine", "count": 1}, {"kind": "arrowToBar", "building": "mine"}, spots="mine"),
+    step("maker", "Buildings/combiner", "Wood arrows are weak. The {combiner} turns 3 wood and 1 stone into 3 stone arrows, 3 times harder. A tower always shoots its best ammo first.",
+         "Click the Arrow maker button, then a gold spot.", {"trigger": "buildingPlaced", "kind": "combiner", "count": 1}, {"kind": "arrowToBar", "building": "combiner"}, spots="combiner"),
+    step("free", "Buildings/hearthfire", "You know the whole loop: build by day, feed the towers, defend by night. The nights grow harder. Good luck.",
+         "Press Next."),
+]
+
+GAME = {"id": "tour", "name": "Tutorial", "map": "abbey-start", "textMax": 320, "holdsDay": False, "nightStep": "night", "skipButton": "Next",
+        "places": PLACES, "steps": STEPS}
+
+
+def base():
+    b = json.load(open(os.path.join(HERE, "start-bases", "tour.json")))["prebuilt"]
+    for x in b["buildings"]:
+        x.pop("steps", None)   # level 1, his word
+        x["pos"] = MOVES.get((x["kind"], tuple(x["pos"])), x["pos"])
+    b["cleared"] = b.get("cleared", []) + MORE_CLEARED
+    b["belts"] = b["belts"] + MORE_BELTS
+    b["belts"] = [BELT_FIXES.get((tuple(line[0]), tuple(line[-1])), line) for line in b["belts"]]
+    b["anyLevel"] = True
+    return b
+
+
+def main():
+    abbey = json.load(open(os.path.join(HERE, "maps", "abbey.json")))
+    m = copy.deepcopy(abbey)
+    m["prebuilt"] = base()
+    m["opening"] = "tour"
+    m.pop("opensAtNight", None)
+    with open(os.path.join(HERE, "maps", "abbey-start.json"), "w") as f:
+        json.dump(m, f, indent=1)
+        f.write("\n")
+    p = os.path.join(HERE, "tutorial.json")
+    t = json.load(open(p))
+    t["games"] = [g for g in t["games"] if g.get("id") != "tour"] + [GAME]
+    with open(p, "w") as f:
+        json.dump(t, f, indent=1)
+        f.write("\n")
+    print(f"abbey-start: {len(m['prebuilt']['buildings'])} buildings, {len(m['prebuilt']['belts'])} belts, {len(m['prebuilt']['walls'])} walls, "
+          f"{len(m['prebuilt'].get('cleared', []))} trees cleared; tour: {len(STEPS)} steps")
+
+
+if __name__ == "__main__":
+    main()

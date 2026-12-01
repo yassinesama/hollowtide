@@ -1,0 +1,12770 @@
+{
+ "lengthsIn": "tiles",
+ "tileMetres": 1,
+ "name": "The abbey",
+ "menu": false,
+ "width": 108,
+ "height": 100,
+ "origin": "centre",
+ "maxRing": 2,
+ "hearthfire": {
+  "pos": [
+   0.0,
+   2.0
+  ]
+ },
+ "startRevealRadius": 64,
+ "fireClearTiles": 10,
+ "blightMetres": 10.0,
+ "startLevel": 1,
+ "startPile": {
+  "wood": 110
+ },
+ "noWin": true,
+ "riftsAlwaysVisible": true,
+ "nodes": [
+  {
+   "id": "woods_east_1",
+   "kind": "woods",
+   "pos": [
+    13.0,
+    5.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_east_2",
+   "kind": "woods",
+   "pos": [
+    15.0,
+    5.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_east_3",
+   "kind": "woods",
+   "pos": [
+    17.0,
+    5.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_east_4",
+   "kind": "woods",
+   "pos": [
+    15.0,
+    7.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_east_5",
+   "kind": "woods",
+   "pos": [
+    17.0,
+    7.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_east_6",
+   "kind": "woods",
+   "pos": [
+    17.0,
+    3.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_east_7",
+   "kind": "woods",
+   "pos": [
+    19.0,
+    5.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_east_8",
+   "kind": "woods",
+   "pos": [
+    17.0,
+    9.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_east_9",
+   "kind": "woods",
+   "pos": [
+    13.0,
+    7.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_west_1",
+   "kind": "woods",
+   "pos": [
+    -9.0,
+    13.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_west_2",
+   "kind": "woods",
+   "pos": [
+    -11.0,
+    13.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_west_3",
+   "kind": "woods",
+   "pos": [
+    -11.0,
+    15.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_west_4",
+   "kind": "woods",
+   "pos": [
+    -13.0,
+    15.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_west_5",
+   "kind": "woods",
+   "pos": [
+    -9.0,
+    15.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_west_6",
+   "kind": "woods",
+   "pos": [
+    -11.0,
+    17.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_north_1",
+   "kind": "woods",
+   "pos": [
+    3.0,
+    13.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_north_2",
+   "kind": "woods",
+   "pos": [
+    3.0,
+    15.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_north_3",
+   "kind": "woods",
+   "pos": [
+    3.0,
+    17.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_north_4",
+   "kind": "woods",
+   "pos": [
+    1.0,
+    15.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_north_5",
+   "kind": "woods",
+   "pos": [
+    5.0,
+    15.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_north_6",
+   "kind": "woods",
+   "pos": [
+    1.0,
+    17.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_north_7",
+   "kind": "woods",
+   "pos": [
+    5.0,
+    17.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_south_2",
+   "kind": "woods",
+   "pos": [
+    -11.0,
+    -3.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_south_3",
+   "kind": "woods",
+   "pos": [
+    -11.0,
+    -1.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_south_4",
+   "kind": "woods",
+   "pos": [
+    -13.0,
+    -5.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_south_5",
+   "kind": "woods",
+   "pos": [
+    -9.0,
+    -1.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_south_6",
+   "kind": "woods",
+   "pos": [
+    -13.0,
+    -3.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_south_7",
+   "kind": "woods",
+   "pos": [
+    -11.0,
+    -7.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_south_8",
+   "kind": "woods",
+   "pos": [
+    -13.0,
+    -7.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_pad_3",
+   "kind": "woods",
+   "pos": [
+    17.0,
+    -29.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_east_field_1",
+   "kind": "woods",
+   "pos": [
+    29.0,
+    13.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_east_field_2",
+   "kind": "woods",
+   "pos": [
+    31.0,
+    13.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_east_field_3",
+   "kind": "woods",
+   "pos": [
+    31.0,
+    15.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_east_field_south_1",
+   "kind": "woods",
+   "pos": [
+    35.0,
+    1.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_east_field_south_2",
+   "kind": "woods",
+   "pos": [
+    37.0,
+    1.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_east_field_south_3",
+   "kind": "woods",
+   "pos": [
+    39.0,
+    1.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "quarry_ne",
+   "kind": "quarry",
+   "pos": [
+    21.0,
+    29.0
+   ],
+   "radius": 1.5,
+   "amount": 1200,
+   "purity": 1.0
+  },
+  {
+   "id": "quarry_ne_2",
+   "kind": "quarry",
+   "pos": [
+    25.0,
+    29.0
+   ],
+   "radius": 1.5,
+   "amount": 1200,
+   "purity": 1.0
+  },
+  {
+   "id": "quarry_ne_3",
+   "kind": "quarry",
+   "pos": [
+    19.0,
+    33.0
+   ],
+   "radius": 1.5,
+   "amount": 1200,
+   "purity": 1.0
+  },
+  {
+   "id": "quarry_ne_4",
+   "kind": "quarry",
+   "pos": [
+    19.0,
+    25.0
+   ],
+   "radius": 1.5,
+   "amount": 1200,
+   "purity": 1.0
+  },
+  {
+   "id": "quarry_west",
+   "kind": "quarry",
+   "pos": [
+    -19.0,
+    -11.0
+   ],
+   "radius": 1.5,
+   "amount": 1200,
+   "purity": 1.0
+  },
+  {
+   "id": "quarry_west_2",
+   "kind": "quarry",
+   "pos": [
+    -15.0,
+    -11.0
+   ],
+   "radius": 1.5,
+   "amount": 1200,
+   "purity": 1.0
+  },
+  {
+   "id": "quarry_west_3",
+   "kind": "quarry",
+   "pos": [
+    -21.0,
+    -7.0
+   ],
+   "radius": 1.5,
+   "amount": 1200,
+   "purity": 1.0
+  },
+  {
+   "id": "quarry_west_4",
+   "kind": "quarry",
+   "pos": [
+    -21.0,
+    -15.0
+   ],
+   "radius": 1.5,
+   "amount": 1200,
+   "purity": 1.0
+  },
+  {
+   "id": "quarry_east",
+   "kind": "quarry",
+   "pos": [
+    23.0,
+    5.0
+   ],
+   "radius": 1.5,
+   "amount": 1200,
+   "purity": 1.0
+  },
+  {
+   "id": "quarry_east_2",
+   "kind": "quarry",
+   "pos": [
+    27.0,
+    5.0
+   ],
+   "radius": 1.5,
+   "amount": 1200,
+   "purity": 1.0
+  },
+  {
+   "id": "quarry_east_3",
+   "kind": "quarry",
+   "pos": [
+    21.0,
+    9.0
+   ],
+   "radius": 1.5,
+   "amount": 1200,
+   "purity": 1.0
+  },
+  {
+   "id": "quarry_east_4",
+   "kind": "quarry",
+   "pos": [
+    21.0,
+    1.0
+   ],
+   "radius": 1.5,
+   "amount": 1200,
+   "purity": 1.0
+  },
+  {
+   "id": "iron_ne",
+   "kind": "iron",
+   "pos": [
+    30.0,
+    33.0
+   ],
+   "radius": 2.5,
+   "amount": 600,
+   "purity": 1.0
+  },
+  {
+   "id": "coal_ne",
+   "kind": "coal",
+   "pos": [
+    35.0,
+    26.0
+   ],
+   "radius": 2.5,
+   "amount": 600,
+   "purity": 1.0
+  },
+  {
+   "id": "copper_ne",
+   "kind": "copper",
+   "pos": [
+    29.0,
+    21.0
+   ],
+   "radius": 2.5,
+   "amount": 600,
+   "purity": 1.0
+  },
+  {
+   "id": "silver_ne",
+   "kind": "silver",
+   "pos": [
+    24.0,
+    16.0
+   ],
+   "radius": 2.5,
+   "amount": 600,
+   "purity": 1.0
+  },
+  {
+   "id": "woods_wood_1_1",
+   "kind": "woods",
+   "pos": [
+    11.0,
+    23.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_wood_1_2",
+   "kind": "woods",
+   "pos": [
+    11.0,
+    25.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_wood_1_3",
+   "kind": "woods",
+   "pos": [
+    13.0,
+    21.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_wood_1_4",
+   "kind": "woods",
+   "pos": [
+    13.0,
+    23.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_wood_1_5",
+   "kind": "woods",
+   "pos": [
+    13.0,
+    25.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_wood_1_6",
+   "kind": "woods",
+   "pos": [
+    13.0,
+    27.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_wood_1_7",
+   "kind": "woods",
+   "pos": [
+    13.0,
+    29.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_wood_1_8",
+   "kind": "woods",
+   "pos": [
+    15.0,
+    19.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_wood_1_9",
+   "kind": "woods",
+   "pos": [
+    15.0,
+    21.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_wood_1_10",
+   "kind": "woods",
+   "pos": [
+    15.0,
+    29.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_wood_2_1",
+   "kind": "woods",
+   "pos": [
+    23.0,
+    37.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_wood_3_1",
+   "kind": "woods",
+   "pos": [
+    37.0,
+    33.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_wood_3_2",
+   "kind": "woods",
+   "pos": [
+    37.0,
+    35.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_loose_1_1",
+   "kind": "woods",
+   "pos": [
+    15.0,
+    -47.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_loose_2_1",
+   "kind": "woods",
+   "pos": [
+    -1.0,
+    -29.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_loose_3_1",
+   "kind": "woods",
+   "pos": [
+    -25.0,
+    -11.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_loose_4_1",
+   "kind": "woods",
+   "pos": [
+    -31.0,
+    9.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_loose_6_1",
+   "kind": "woods",
+   "pos": [
+    -1.0,
+    -43.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_loose_7_1",
+   "kind": "woods",
+   "pos": [
+    51.0,
+    -25.0
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "painted_high_quarry_1",
+   "kind": "quarry",
+   "pos": [
+    20,
+    -10
+   ],
+   "radius": 1.0,
+   "amount": 60,
+   "purity": 1.0
+  },
+  {
+   "id": "painted_high_quarry_2",
+   "kind": "quarry",
+   "pos": [
+    26,
+    -8
+   ],
+   "radius": 1.0,
+   "amount": 60,
+   "purity": 1.0
+  },
+  {
+   "id": "painted_high_quarry_3",
+   "kind": "quarry",
+   "pos": [
+    34,
+    -10
+   ],
+   "radius": 1.0,
+   "amount": 60,
+   "purity": 1.0
+  },
+  {
+   "id": "woods_painted_1",
+   "kind": "woods",
+   "pos": [
+    -24,
+    -14
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_painted_2",
+   "kind": "woods",
+   "pos": [
+    -24,
+    -12
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_painted_3",
+   "kind": "woods",
+   "pos": [
+    -24,
+    -10
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh1_1",
+   "kind": "woods",
+   "pos": [
+    25,
+    -15
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh1_2",
+   "kind": "woods",
+   "pos": [
+    27,
+    -15
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh1_3",
+   "kind": "woods",
+   "pos": [
+    25,
+    -17
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh1_4",
+   "kind": "woods",
+   "pos": [
+    27,
+    -17
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh1_5",
+   "kind": "woods",
+   "pos": [
+    23,
+    -15
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh1_6",
+   "kind": "woods",
+   "pos": [
+    25,
+    -13
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh2_1",
+   "kind": "woods",
+   "pos": [
+    16,
+    -16
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh2_2",
+   "kind": "woods",
+   "pos": [
+    18,
+    -16
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh2_3",
+   "kind": "woods",
+   "pos": [
+    16,
+    -18
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh2_4",
+   "kind": "woods",
+   "pos": [
+    18,
+    -18
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh2_5",
+   "kind": "woods",
+   "pos": [
+    16,
+    -14
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh3_1",
+   "kind": "woods",
+   "pos": [
+    38,
+    -16
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh3_2",
+   "kind": "woods",
+   "pos": [
+    38,
+    -18
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh3_3",
+   "kind": "woods",
+   "pos": [
+    40,
+    -18
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh3_4",
+   "kind": "woods",
+   "pos": [
+    36,
+    -16
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh3_5",
+   "kind": "woods",
+   "pos": [
+    38,
+    -14
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh4_1",
+   "kind": "woods",
+   "pos": [
+    32,
+    -22
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh4_2",
+   "kind": "woods",
+   "pos": [
+    34,
+    -22
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh4_3",
+   "kind": "woods",
+   "pos": [
+    30,
+    -22
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_easthigh4_4",
+   "kind": "woods",
+   "pos": [
+    32,
+    -20
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_westhigh1_1",
+   "kind": "woods",
+   "pos": [
+    -10,
+    -16
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_westhigh1_2",
+   "kind": "woods",
+   "pos": [
+    -10,
+    -18
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_westhigh1_3",
+   "kind": "woods",
+   "pos": [
+    -8,
+    -18
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_westhigh1_4",
+   "kind": "woods",
+   "pos": [
+    -12,
+    -16
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_westhigh2_1",
+   "kind": "woods",
+   "pos": [
+    -16,
+    -22
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_westhigh2_2",
+   "kind": "woods",
+   "pos": [
+    -14,
+    -22
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_westhigh2_3",
+   "kind": "woods",
+   "pos": [
+    -16,
+    -24
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_westhigh2_4",
+   "kind": "woods",
+   "pos": [
+    -14,
+    -24
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_westhigh2_5",
+   "kind": "woods",
+   "pos": [
+    -16,
+    -20
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_westhigh3_1",
+   "kind": "woods",
+   "pos": [
+    -7,
+    -25
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_westhigh3_2",
+   "kind": "woods",
+   "pos": [
+    -5,
+    -25
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_westhigh3_3",
+   "kind": "woods",
+   "pos": [
+    -7,
+    -27
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_westhigh3_4",
+   "kind": "woods",
+   "pos": [
+    -5,
+    -27
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_westhigh3_5",
+   "kind": "woods",
+   "pos": [
+    -9,
+    -25
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_westhigh3_6",
+   "kind": "woods",
+   "pos": [
+    -7,
+    -23
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "leafy"
+  },
+  {
+   "id": "woods_wood_4_1",
+   "kind": "woods",
+   "pos": [
+    -54,
+    -44
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_wood_5_1",
+   "kind": "woods",
+   "pos": [
+    -54,
+    -26
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_wood_6_1",
+   "kind": "woods",
+   "pos": [
+    -54,
+    -8
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_wood_7_1",
+   "kind": "woods",
+   "pos": [
+    -54,
+    28
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_wood_8_1",
+   "kind": "woods",
+   "pos": [
+    -54,
+    46
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_wood_9_1",
+   "kind": "woods",
+   "pos": [
+    -40,
+    -2
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_wood_10_1",
+   "kind": "woods",
+   "pos": [
+    54,
+    -12
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_wood_11_1",
+   "kind": "woods",
+   "pos": [
+    54,
+    4
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_wood_12_1",
+   "kind": "woods",
+   "pos": [
+    54,
+    22
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  },
+  {
+   "id": "woods_wood_13_1",
+   "kind": "woods",
+   "pos": [
+    54,
+    40
+   ],
+   "radius": 1.0,
+   "amount": 40,
+   "purity": 1.0,
+   "tree": "pine"
+  }
+ ],
+ "water": [],
+ "forest": [],
+ "mountains": [
+  {
+   "id": "rock_1",
+   "passable": false,
+   "polygon": [
+    [
+     -52.0,
+     50.0
+    ],
+    [
+     -52.0,
+     44.0
+    ],
+    [
+     54.0,
+     44.0
+    ],
+    [
+     54.0,
+     50.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_2",
+   "passable": false,
+   "polygon": [
+    [
+     34.0,
+     44.0
+    ],
+    [
+     34.0,
+     38.0
+    ],
+    [
+     52.0,
+     38.0
+    ],
+    [
+     52.0,
+     44.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_3",
+   "passable": false,
+   "polygon": [
+    [
+     -54.0,
+     44.0
+    ],
+    [
+     -54.0,
+     38.0
+    ],
+    [
+     22.0,
+     38.0
+    ],
+    [
+     22.0,
+     44.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_4",
+   "passable": false,
+   "polygon": [
+    [
+     42.0,
+     38.0
+    ],
+    [
+     42.0,
+     32.0
+    ],
+    [
+     54.0,
+     32.0
+    ],
+    [
+     54.0,
+     38.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_5",
+   "passable": false,
+   "polygon": [
+    [
+     -54.0,
+     38.0
+    ],
+    [
+     -54.0,
+     32.0
+    ],
+    [
+     12.0,
+     32.0
+    ],
+    [
+     12.0,
+     38.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_6",
+   "passable": false,
+   "polygon": [
+    [
+     44.0,
+     32.0
+    ],
+    [
+     44.0,
+     26.0
+    ],
+    [
+     54.0,
+     26.0
+    ],
+    [
+     54.0,
+     32.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_7",
+   "passable": false,
+   "polygon": [
+    [
+     -52.0,
+     32.0
+    ],
+    [
+     -52.0,
+     26.0
+    ],
+    [
+     8.0,
+     26.0
+    ],
+    [
+     8.0,
+     32.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_8",
+   "passable": false,
+   "polygon": [
+    [
+     -54.0,
+     26.0
+    ],
+    [
+     -54.0,
+     20.0
+    ],
+    [
+     -8.0,
+     20.0
+    ],
+    [
+     -8.0,
+     26.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_9",
+   "passable": false,
+   "polygon": [
+    [
+     40.0,
+     26.0
+    ],
+    [
+     40.0,
+     20.0
+    ],
+    [
+     52.0,
+     20.0
+    ],
+    [
+     52.0,
+     26.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_10",
+   "passable": false,
+   "polygon": [
+    [
+     36.0,
+     20.0
+    ],
+    [
+     36.0,
+     14.0
+    ],
+    [
+     54.0,
+     14.0
+    ],
+    [
+     54.0,
+     20.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_11",
+   "passable": false,
+   "polygon": [
+    [
+     -36.0,
+     20.0
+    ],
+    [
+     -36.0,
+     14.0
+    ],
+    [
+     -18.0,
+     14.0
+    ],
+    [
+     -18.0,
+     20.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_12",
+   "passable": false,
+   "polygon": [
+    [
+     -24.0,
+     14.0
+    ],
+    [
+     -24.0,
+     12.0
+    ],
+    [
+     -18.0,
+     12.0
+    ],
+    [
+     -18.0,
+     14.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_13",
+   "passable": false,
+   "polygon": [
+    [
+     32.0,
+     14.0
+    ],
+    [
+     32.0,
+     8.0
+    ],
+    [
+     54.0,
+     8.0
+    ],
+    [
+     54.0,
+     14.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_14",
+   "passable": false,
+   "polygon": [
+    [
+     34.0,
+     8.0
+    ],
+    [
+     34.0,
+     2.0
+    ],
+    [
+     52.0,
+     2.0
+    ],
+    [
+     52.0,
+     8.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_15",
+   "passable": false,
+   "polygon": [
+    [
+     -26.0,
+     6.0
+    ],
+    [
+     -26.0,
+     2.0
+    ],
+    [
+     -20.0,
+     2.0
+    ],
+    [
+     -20.0,
+     6.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_16",
+   "passable": false,
+   "polygon": [
+    [
+     42.0,
+     2.0
+    ],
+    [
+     42.0,
+     -4.0
+    ],
+    [
+     54.0,
+     -4.0
+    ],
+    [
+     54.0,
+     2.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_17",
+   "passable": false,
+   "polygon": [
+    [
+     -36.0,
+     2.0
+    ],
+    [
+     -36.0,
+     -4.0
+    ],
+    [
+     -24.0,
+     -4.0
+    ],
+    [
+     -24.0,
+     2.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_18",
+   "passable": false,
+   "polygon": [
+    [
+     38.0,
+     -4.0
+    ],
+    [
+     38.0,
+     -10.0
+    ],
+    [
+     54.0,
+     -10.0
+    ],
+    [
+     54.0,
+     -4.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_19",
+   "passable": false,
+   "polygon": [
+    [
+     -52.0,
+     -4.0
+    ],
+    [
+     -52.0,
+     -10.0
+    ],
+    [
+     -28.0,
+     -10.0
+    ],
+    [
+     -28.0,
+     -4.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_20",
+   "passable": false,
+   "polygon": [
+    [
+     40.0,
+     -10.0
+    ],
+    [
+     40.0,
+     -16.0
+    ],
+    [
+     52.0,
+     -16.0
+    ],
+    [
+     52.0,
+     -10.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_21",
+   "passable": false,
+   "polygon": [
+    [
+     -54.0,
+     -10.0
+    ],
+    [
+     -54.0,
+     -16.0
+    ],
+    [
+     -26.0,
+     -16.0
+    ],
+    [
+     -26.0,
+     -10.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_22",
+   "passable": false,
+   "polygon": [
+    [
+     6.0,
+     -14.0
+    ],
+    [
+     6.0,
+     -22.0
+    ],
+    [
+     8.0,
+     -22.0
+    ],
+    [
+     8.0,
+     -14.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_23",
+   "passable": false,
+   "polygon": [
+    [
+     -54.0,
+     -16.0
+    ],
+    [
+     -54.0,
+     -22.0
+    ],
+    [
+     -18.0,
+     -22.0
+    ],
+    [
+     -18.0,
+     -16.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_24",
+   "passable": false,
+   "polygon": [
+    [
+     42.0,
+     -16.0
+    ],
+    [
+     42.0,
+     -22.0
+    ],
+    [
+     54.0,
+     -22.0
+    ],
+    [
+     54.0,
+     -16.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_25",
+   "passable": false,
+   "polygon": [
+    [
+     -52.0,
+     -22.0
+    ],
+    [
+     -52.0,
+     -28.0
+    ],
+    [
+     -22.0,
+     -28.0
+    ],
+    [
+     -22.0,
+     -22.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_26",
+   "passable": false,
+   "polygon": [
+    [
+     -54.0,
+     -28.0
+    ],
+    [
+     -54.0,
+     -34.0
+    ],
+    [
+     -20.0,
+     -34.0
+    ],
+    [
+     -20.0,
+     -28.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_27",
+   "passable": false,
+   "polygon": [
+    [
+     34.0,
+     -32.0
+    ],
+    [
+     34.0,
+     -34.0
+    ],
+    [
+     38.0,
+     -34.0
+    ],
+    [
+     38.0,
+     -32.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_28",
+   "passable": false,
+   "polygon": [
+    [
+     -54.0,
+     -34.0
+    ],
+    [
+     -54.0,
+     -40.0
+    ],
+    [
+     -6.0,
+     -40.0
+    ],
+    [
+     -6.0,
+     -34.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_29",
+   "passable": false,
+   "polygon": [
+    [
+     24.0,
+     -34.0
+    ],
+    [
+     24.0,
+     -40.0
+    ],
+    [
+     36.0,
+     -40.0
+    ],
+    [
+     36.0,
+     -34.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_30",
+   "passable": false,
+   "polygon": [
+    [
+     -52.0,
+     -40.0
+    ],
+    [
+     -52.0,
+     -46.0
+    ],
+    [
+     -4.0,
+     -46.0
+    ],
+    [
+     -4.0,
+     -40.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_31",
+   "passable": false,
+   "polygon": [
+    [
+     26.0,
+     -40.0
+    ],
+    [
+     26.0,
+     -46.0
+    ],
+    [
+     38.0,
+     -46.0
+    ],
+    [
+     38.0,
+     -40.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_32",
+   "passable": false,
+   "polygon": [
+    [
+     -54.0,
+     -46.0
+    ],
+    [
+     -54.0,
+     -50.0
+    ],
+    [
+     -2.0,
+     -50.0
+    ],
+    [
+     -2.0,
+     -46.0
+    ]
+   ]
+  },
+  {
+   "id": "rock_33",
+   "passable": false,
+   "polygon": [
+    [
+     28.0,
+     -46.0
+    ],
+    [
+     28.0,
+     -50.0
+    ],
+    [
+     40.0,
+     -50.0
+    ],
+    [
+     40.0,
+     -46.0
+    ]
+   ]
+  }
+ ],
+ "plateaus": [
+  {
+   "id": "hook_plateau",
+   "polygon": [
+    [
+     6.0,
+     -40.0
+    ],
+    [
+     16.0,
+     -40.0
+    ],
+    [
+     16.0,
+     -24.0
+    ],
+    [
+     42.0,
+     -24.0
+    ],
+    [
+     42.0,
+     -16.0
+    ],
+    [
+     40.0,
+     -16.0
+    ],
+    [
+     40.0,
+     -10.0
+    ],
+    [
+     38.0,
+     -10.0
+    ],
+    [
+     38.0,
+     -2.0
+    ],
+    [
+     24.0,
+     -2.0
+    ],
+    [
+     24.0,
+     -4.0
+    ],
+    [
+     20.0,
+     -4.0
+    ],
+    [
+     20.0,
+     -6.0
+    ],
+    [
+     18.0,
+     -6.0
+    ],
+    [
+     18.0,
+     -8.0
+    ],
+    [
+     16.0,
+     -8.0
+    ],
+    [
+     16.0,
+     -10.0
+    ],
+    [
+     14.0,
+     -10.0
+    ],
+    [
+     14.0,
+     -22.0
+    ],
+    [
+     6.0,
+     -22.0
+    ]
+   ],
+   "ramps": [
+    [
+     [
+      8.0,
+      -22.0
+     ],
+     [
+      14.0,
+      -22.0
+     ]
+    ]
+   ],
+   "height": 3,
+   "slope": {
+    "foot": [
+     11.0,
+     -7.0
+    ],
+    "top": [
+     11.0,
+     -22.0
+    ]
+   }
+  },
+  {
+   "id": "plateau_2",
+   "polygon": [
+    [
+     -18.0,
+     -32.0
+    ],
+    [
+     -2.0,
+     -32.0
+    ],
+    [
+     -2.0,
+     -14.0
+    ],
+    [
+     -18.0,
+     -14.0
+    ]
+   ],
+   "ramps": [
+    [
+     [
+      -6.0,
+      -14.0
+     ],
+     [
+      -2.0,
+      -14.0
+     ]
+    ]
+   ],
+   "height": 3,
+   "slope": {
+    "foot": [
+     -4.0,
+     -1.0
+    ],
+    "top": [
+     -4.0,
+     -14.0
+    ]
+   }
+  }
+ ],
+ "rifts": [
+  {
+   "id": "rift_a",
+   "pos": [
+    -48.0,
+    9.0
+   ],
+   "side": "west",
+   "widthTiles": 12,
+   "opensNight": 10
+  },
+  {
+   "id": "rift_b",
+   "pos": [
+    47.0,
+    -44.0
+   ],
+   "side": "south",
+   "widthTiles": 12,
+   "opensNight": 0
+  }
+ ],
+ "ruins": [],
+ "moons": {
+  "full": [
+   4,
+   8,
+   12,
+   16
+  ],
+  "blood": [
+   9,
+   18
+  ],
+  "fullEvery": 4,
+  "bloodEvery": 0
+ },
+ "prebuilt": {
+  "buildings": [
+   {
+    "kind": "lumber_camp",
+    "pos": [
+     -9.0,
+     -3.0
+    ],
+    "rotation": 0
+   },
+   {
+    "kind": "belt_overflow",
+    "pos": [
+     -4.5,
+     -0.5
+    ],
+    "rotation": 0
+   },
+   {
+    "kind": "arrow_tower",
+    "pos": [
+     -3.0,
+     -15.0
+    ],
+    "rotation": 0,
+    "focus": "ranged"
+   },
+   {
+    "kind": "lumber_camp",
+    "pos": [
+     14.0,
+     3.0
+    ],
+    "rotation": 90
+   },
+   {
+    "kind": "sawmill",
+    "pos": [
+     8.0,
+     2.5
+    ],
+    "rotation": 90
+   },
+   {
+    "kind": "volley_tower",
+    "pos": [
+     7.0,
+     -23.0
+    ],
+    "rotation": 90,
+    "rule": "Weakest"
+   },
+   {
+    "kind": "belt_junction",
+    "pos": [
+     -4.5,
+     -14.5
+    ],
+    "rotation": 0
+   },
+   {
+    "kind": "lumber_camp",
+    "pos": [
+     20.0,
+     -16.0
+    ],
+    "rotation": 90
+   },
+   {
+    "kind": "arrow_tower",
+    "pos": [
+     21.0,
+     -23.0
+    ],
+    "rotation": 90,
+    "focus": "ranged"
+   },
+   {
+    "kind": "belt_junction",
+    "pos": [
+     19.5,
+     -21.5
+    ],
+    "rotation": 0
+   },
+   {
+    "kind": "arrow_tower",
+    "pos": [
+     15.0,
+     -39.0
+    ],
+    "rotation": 90,
+    "focus": "ranged"
+   },
+   {
+    "kind": "belt_junction",
+    "pos": [
+     13.5,
+     -22.5
+    ],
+    "rotation": 0
+   },
+   {
+    "kind": "belt_overflow",
+    "pos": [
+     19.5,
+     -17.5
+    ],
+    "rotation": 0
+   },
+   {
+    "kind": "arrow_tower",
+    "pos": [
+     11.0,
+     -24.0
+    ],
+    "rotation": 0
+   },
+   {
+    "kind": "belt_junction",
+    "pos": [
+     9.5,
+     -22.5
+    ],
+    "rotation": 0
+   },
+   {
+    "kind": "volley_tower",
+    "pos": [
+     -3.0,
+     -21.0
+    ],
+    "rotation": 0
+   },
+   {
+    "kind": "belt_junction",
+    "pos": [
+     -4.5,
+     -21.5
+    ],
+    "rotation": 0
+   },
+   {
+    "kind": "ballista_mast",
+    "pos": [
+     -3.0,
+     -25.0
+    ],
+    "rotation": 90
+   },
+   {
+    "kind": "storehouse",
+    "pos": [
+     17.0,
+     -22.0
+    ],
+    "rotation": 0
+   },
+   {
+    "kind": "storehouse",
+    "pos": [
+     -5.0,
+     -18.0
+    ],
+    "rotation": 90
+   }
+  ],
+  "splitters": [],
+  "belts": [
+   [
+    [
+     -8.5,
+     -3.5
+    ],
+    [
+     -6.5,
+     -3.5
+    ],
+    [
+     -6.5,
+     -0.5
+    ],
+    [
+     -4.5,
+     -0.5
+    ]
+   ],
+   [
+    [
+     -4.5,
+     -0.5
+    ],
+    [
+     -4.5,
+     -14.5
+    ]
+   ],
+   [
+    [
+     -4.5,
+     -0.5
+    ],
+    [
+     -4.5,
+     1.5
+    ],
+    [
+     -2.5,
+     1.5
+    ]
+   ],
+   [
+    [
+     1.5,
+     6.5
+    ],
+    [
+     1.5,
+     4.5
+    ]
+   ],
+   [
+    [
+     13.5,
+     2.5
+    ],
+    [
+     9.5,
+     2.5
+    ]
+   ],
+   [
+    [
+     7.5,
+     2.5
+    ],
+    [
+     2.5,
+     2.5
+    ]
+   ],
+   [
+    [
+     -4.5,
+     -14.5
+    ],
+    [
+     -4.5,
+     -17.5
+    ]
+   ],
+   [
+    [
+     -4.5,
+     -18.5
+    ],
+    [
+     -4.5,
+     -21.5
+    ]
+   ],
+   [
+    [
+     19.5,
+     -17.5
+    ],
+    [
+     19.5,
+     -21.5
+    ]
+   ],
+   [
+    [
+     13.5,
+     -22.5
+    ],
+    [
+     9.5,
+     -22.5
+    ]
+   ],
+   [
+    [
+     9.5,
+     -22.5
+    ],
+    [
+     7.5,
+     -22.5
+    ]
+   ],
+   [
+    [
+     19.5,
+     -21.5
+    ],
+    [
+     17.5,
+     -21.5
+    ]
+   ],
+   [
+    [
+     16.5,
+     -21.5
+    ],
+    [
+     14.5,
+     -21.5
+    ],
+    [
+     14.5,
+     -22.5
+    ],
+    [
+     13.5,
+     -22.5
+    ]
+   ],
+   [
+    [
+     19.5,
+     -21.5
+    ],
+    [
+     21.5,
+     -21.5
+    ],
+    [
+     21.5,
+     -22.5
+    ]
+   ],
+   [
+    [
+     13.5,
+     -22.5
+    ],
+    [
+     13.5,
+     -39.5
+    ],
+    [
+     14.5,
+     -39.5
+    ]
+   ],
+   [
+    [
+     -4.5,
+     -21.5
+    ],
+    [
+     -4.5,
+     -25.5
+    ],
+    [
+     -3.5,
+     -25.5
+    ]
+   ],
+   [
+    [
+     19.5,
+     -17.5
+    ],
+    [
+     21.5,
+     -17.5
+    ],
+    [
+     21.5,
+     -1.5
+    ],
+    [
+     11.5,
+     -1.5
+    ],
+    [
+     11.5,
+     0.5
+    ],
+    [
+     2.5,
+     0.5
+    ]
+   ],
+   [
+    [
+     9.5,
+     -22.5
+    ],
+    [
+     9.5,
+     -23.5
+    ],
+    [
+     10.5,
+     -23.5
+    ]
+   ]
+  ],
+  "walls": [
+   {
+    "from": [
+     -22.0,
+     8.0
+    ],
+    "to": [
+     -22.0,
+     11.0
+    ],
+    "kind": "gate"
+   },
+   {
+    "from": [
+     -22.0,
+     6.0
+    ],
+    "to": [
+     -22.0,
+     8.0
+    ],
+    "kind": "palisade"
+   },
+   {
+    "from": [
+     -22.0,
+     11.0
+    ],
+    "to": [
+     -22.0,
+     12.0
+    ],
+    "kind": "palisade"
+   },
+   {
+    "from": [
+     -2.0,
+     -23.0
+    ],
+    "to": [
+     2.0,
+     -23.0
+    ],
+    "kind": "palisade"
+   },
+   {
+    "from": [
+     2.0,
+     -23.0
+    ],
+    "to": [
+     5.0,
+     -23.0
+    ],
+    "kind": "gate"
+   },
+   {
+    "from": [
+     5.0,
+     -23.0
+    ],
+    "to": [
+     6.0,
+     -23.0
+    ],
+    "kind": "palisade"
+   },
+   {
+    "from": [
+     1.0,
+     -16.0
+    ],
+    "to": [
+     4.0,
+     -16.0
+    ],
+    "kind": "gate_stone"
+   },
+   {
+    "from": [
+     -2.0,
+     -16.0
+    ],
+    "to": [
+     1.0,
+     -16.0
+    ],
+    "kind": "stone"
+   },
+   {
+    "from": [
+     4.0,
+     -16.0
+    ],
+    "to": [
+     6.0,
+     -16.0
+    ],
+    "kind": "stone"
+   }
+  ],
+  "cleared": [
+   [
+    32.0,
+    -22.0
+   ],
+   [
+    34.0,
+    -22.0
+   ],
+   [
+    30.0,
+    -22.0
+   ],
+   [
+    32.0,
+    -20.0
+   ],
+   [
+    -5.0,
+    -25.0
+   ],
+   [
+    -5.0,
+    -27.0
+   ],
+   [
+    18,
+    -18
+   ]
+  ],
+  "anyLevel": true
+ },
+ "waves": {
+  "nightlyStrength": 1.0,
+  "nights": [
+   {
+    "night": 1,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner_baby",
+       "count": 23,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_archer_blue",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner_baby",
+       "count": 28,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 20
+      },
+      {
+       "enemy": "bone_archer_blue",
+       "count": 5,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 20
+      },
+      {
+       "enemy": "runner_baby",
+       "count": 33,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 40
+      },
+      {
+       "enemy": "bone_archer_blue",
+       "count": 7,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 40
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner_baby",
+        "count": 1,
+        "groups": 1,
+        "everySeconds": 9
+       }
+      ]
+     }
+    }
+   },
+   {
+    "night": 2,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner",
+       "count": 15,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "scamp",
+       "count": 7,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "scamp",
+       "count": 8,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "runner",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "scamp",
+       "count": 11,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner_baby",
+        "count": 6,
+        "groups": 3,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       }
+      ]
+     }
+    }
+   },
+   {
+    "night": 3,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner",
+       "count": 35,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "scamp",
+       "count": 14,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner",
+       "count": 41,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "scamp",
+       "count": 17,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 5,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "runner",
+       "count": 48,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "scamp",
+       "count": 20,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 6,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner",
+        "count": 10,
+        "groups": 3,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_archer",
+        "count": 3,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       }
+      ]
+     }
+    }
+   },
+   {
+    "night": 4,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner",
+       "count": 59,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "scamp",
+       "count": 26,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 7,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "husk",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner",
+       "count": 70,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "scamp",
+       "count": 29,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 8,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "husk",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "runner",
+       "count": 80,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "scamp",
+       "count": 34,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 10,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "husk",
+       "count": 4,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner",
+        "count": 12,
+        "groups": 3,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_archer",
+        "count": 4,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       }
+      ]
+     }
+    }
+   },
+   {
+    "night": 5,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner",
+       "count": 55,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "scamp",
+       "count": 37,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "raider",
+       "count": 37,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 14,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "husk",
+       "count": 5,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner",
+       "count": 66,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "scamp",
+       "count": 44,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "raider",
+       "count": 44,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "husk",
+       "count": 8,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "exploder",
+       "count": 11,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "runner",
+       "count": 77,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "scamp",
+       "count": 51,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "raider",
+       "count": 51,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "husk",
+       "count": 8,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "exploder",
+       "count": 14,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 14,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner",
+        "count": 14,
+        "groups": 3,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_archer",
+        "count": 4,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "exploder",
+        "count": 2,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "husk",
+        "count": 1,
+        "groups": 1,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       }
+      ]
+     }
+    }
+   },
+   {
+    "night": 6,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner",
+       "count": 28,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "scamp",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "raider",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 5,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner",
+       "count": 34,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25,
+       "follows": "rift_ox",
+       "leaves": "with"
+      },
+      {
+       "enemy": "scamp",
+       "count": 26,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25,
+       "follows": "rift_ox",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 26,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25,
+       "follows": "rift_ox",
+       "leaves": "with"
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 6,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "exploder",
+       "count": 6,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "runner",
+       "count": 40,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50,
+       "follows": "rift_ox",
+       "leaves": "after"
+      },
+      {
+       "enemy": "scamp",
+       "count": 30,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50,
+       "follows": "rift_ox",
+       "leaves": "after"
+      },
+      {
+       "enemy": "raider",
+       "count": 30,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50,
+       "follows": "rift_ox",
+       "leaves": "after"
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 8,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "exploder",
+       "count": 8,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 9,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner",
+        "count": 16,
+        "groups": 3,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_archer",
+        "count": 4,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       }
+      ]
+     }
+    },
+    "bosses": [
+     {
+      "enemy": "rift_ox",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     }
+    ]
+   },
+   {
+    "night": 7,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner",
+       "count": 76,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "raider",
+       "count": 34,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 12,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "husk",
+       "count": 4,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner",
+       "count": 92,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 40,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 15,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "husk",
+       "count": 4,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "exploder",
+       "count": 12,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 6,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 25
+      },
+      {
+       "enemy": "runner",
+       "count": 107,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50,
+       "follows": "shield_husk",
+       "leaves": "after"
+      },
+      {
+       "enemy": "raider",
+       "count": 48,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50,
+       "follows": "shield_husk",
+       "leaves": "after"
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "husk",
+       "count": 6,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "exploder",
+       "count": 15,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 6,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 50
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner",
+        "count": 20,
+        "groups": 3,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_archer",
+        "count": 5,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "exploder",
+        "count": 2,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_drakeling",
+        "count": 1,
+        "groups": 1,
+        "secondsApart": 0,
+        "delaySeconds": 90
+       }
+      ]
+     }
+    },
+    "bosses": [
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     }
+    ]
+   },
+   {
+    "night": 8,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner",
+       "count": 54,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "raider",
+       "count": 33,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 23,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 13,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bat",
+       "count": 13,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner",
+       "count": 66,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 42,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 27,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 14,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bat",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "exploder",
+       "count": 14,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 10,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "runner",
+       "count": 75,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk",
+       "leaves": "after"
+      },
+      {
+       "enemy": "raider",
+       "count": 46,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk",
+       "leaves": "after"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 31,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk",
+       "leaves": "after"
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 17,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "exploder",
+       "count": 17,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 10,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 25,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "carrion_kite",
+       "count": 13,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner",
+        "count": 22,
+        "groups": 3,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bat",
+        "count": 8,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_archer",
+        "count": 5,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "carrion_kite",
+        "count": 2,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       }
+      ]
+     }
+    },
+    "bosses": [
+     {
+      "enemy": "rift_mother",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     },
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     }
+    ]
+   },
+   {
+    "night": 9,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner",
+       "count": 31,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "raider",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 6,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bat",
+       "count": 11,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner",
+       "count": 37,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 23,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 23,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 8,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bat",
+       "count": 11,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "exploder",
+       "count": 8,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 9,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "runner",
+       "count": 42,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk",
+       "leaves": "after"
+      },
+      {
+       "enemy": "raider",
+       "count": 26,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk",
+       "leaves": "after"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 26,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk",
+       "leaves": "after"
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 9,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "exploder",
+       "count": 9,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 9,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 14,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "carrion_kite",
+       "count": 8,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "skeleton_catapult",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner",
+        "count": 24,
+        "groups": 3,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bat",
+        "count": 8,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_archer",
+        "count": 5,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "carrion_kite",
+        "count": 2,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       }
+      ]
+     }
+    },
+    "bosses": [
+     {
+      "enemy": "necromancer",
+      "rift": "rift_b",
+      "hpScale": 0.4
+     },
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     }
+    ]
+   },
+   {
+    "night": 10,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner",
+       "count": 149,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 100,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "raider",
+       "count": 75,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 20,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bat",
+       "count": 20,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 17,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "husk",
+       "count": 10,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner",
+       "count": 179,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 120,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 90,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 25,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bat",
+       "count": 30,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 10,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 15,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "husk",
+       "count": 12,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "runner",
+       "count": 209,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "skull_colossus",
+       "leaves": "with"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 139,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "skull_colossus",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 105,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 30,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 10,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 15,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 25,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "carrion_kite",
+       "count": 30,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "skeleton_catapult",
+       "count": 4,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "husk",
+       "count": 15,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner",
+        "count": 24,
+        "groups": 3,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bat",
+        "count": 8,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_archer",
+        "count": 5,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "carrion_kite",
+        "count": 2,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "exploder",
+        "count": 2,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_drakeling",
+        "count": 1,
+        "groups": 1,
+        "secondsApart": 0,
+        "delaySeconds": 90
+       },
+       {
+        "enemy": "ram_carrier",
+        "count": 1,
+        "groups": 1,
+        "secondsApart": 0,
+        "delaySeconds": 90
+       }
+      ]
+     }
+    },
+    "bosses": [
+     {
+      "enemy": "skull_colossus",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     },
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     },
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     }
+    ],
+    "strength": 1.3
+   },
+   {
+    "night": 11,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner",
+       "count": 179,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 119,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "raider",
+       "count": 89,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 24,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bat",
+       "count": 24,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 21,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "husk",
+       "count": 12,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner",
+       "count": 215,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 143,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 107,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 30,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bat",
+       "count": 36,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 12,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 18,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 27,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_clogger",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "husk",
+       "count": 15,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "runner",
+       "count": 250,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "ember_drake",
+       "leaves": "with"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 167,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "ember_drake",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 125,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 36,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 12,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 18,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 27,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 30,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "carrion_kite",
+       "count": 36,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "skeleton_catapult",
+       "count": 4,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "husk",
+       "count": 18,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner",
+        "count": 26,
+        "groups": 3,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bat",
+        "count": 8,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_archer",
+        "count": 5,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "carrion_kite",
+        "count": 3,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       }
+      ]
+     }
+    },
+    "bosses": [
+     {
+      "enemy": "bone_hound",
+      "rift": "rift_b",
+      "hpScale": 0.4
+     },
+     {
+      "enemy": "bone_hound",
+      "rift": "rift_b",
+      "hpScale": 0.4
+     },
+     {
+      "enemy": "bone_hound",
+      "rift": "rift_b",
+      "hpScale": 0.4
+     },
+     {
+      "enemy": "bone_hound",
+      "rift": "rift_b",
+      "hpScale": 0.4
+     },
+     {
+      "enemy": "rift_mother",
+      "rift": "rift_b",
+      "hpScale": 1.5
+     },
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     },
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     }
+    ],
+    "strength": 1.4
+   },
+   {
+    "night": 12,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner",
+       "count": 194,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 130,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "raider",
+       "count": 97,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 26,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bat",
+       "count": 26,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 23,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "husk",
+       "count": 13,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner",
+       "count": 233,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 156,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 117,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 32,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bat",
+       "count": 39,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 13,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 29,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_clogger",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "wraith",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "husk",
+       "count": 16,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "runner",
+       "count": 272,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "rift_ox",
+       "leaves": "with"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 181,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "rift_ox",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 136,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 39,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 13,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 29,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 32,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "carrion_kite",
+       "count": 39,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "skeleton_catapult",
+       "count": 4,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "wraith",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "husk",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner",
+        "count": 26,
+        "groups": 3,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bat",
+        "count": 8,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_archer",
+        "count": 5,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "carrion_kite",
+        "count": 3,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       }
+      ]
+     }
+    },
+    "bosses": [
+     {
+      "enemy": "skull_colossus",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     },
+     {
+      "enemy": "rift_ox",
+      "rift": "rift_b",
+      "hpScale": 2.0
+     },
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     },
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     }
+    ],
+    "strength": 1.5
+   },
+   {
+    "night": 13,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner",
+       "count": 224,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 150,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "raider",
+       "count": 112,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 30,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bat",
+       "count": 30,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 26,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "husk",
+       "count": 15,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner",
+       "count": 269,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 180,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 135,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 37,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bat",
+       "count": 45,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 15,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 34,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_clogger",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "wraith",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "husk",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "runner",
+       "count": 314,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 209,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "raider",
+       "count": 157,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 45,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 15,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 34,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 37,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "carrion_kite",
+       "count": 45,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "skeleton_catapult",
+       "count": 4,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "wraith",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "husk",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner",
+        "count": 26,
+        "groups": 3,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bat",
+        "count": 8,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_archer",
+        "count": 5,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "carrion_kite",
+        "count": 3,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       }
+      ]
+     }
+    },
+    "bosses": [
+     {
+      "enemy": "rift_mother",
+      "rift": "rift_b",
+      "hpScale": 2.0
+     },
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     },
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     }
+    ],
+    "strength": 1.6
+   },
+   {
+    "night": 14,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner",
+       "count": 224,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 150,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "raider",
+       "count": 112,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 30,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bat",
+       "count": 30,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 26,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "husk",
+       "count": 15,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner",
+       "count": 269,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 180,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 135,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 37,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bat",
+       "count": 45,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 15,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 34,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_clogger",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "wraith",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "husk",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "runner",
+       "count": 314,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 209,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "raider",
+       "count": 157,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 45,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 15,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 34,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 37,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "carrion_kite",
+       "count": 45,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "skeleton_catapult",
+       "count": 4,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "wraith",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "husk",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner",
+        "count": 26,
+        "groups": 3,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bat",
+        "count": 8,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_archer",
+        "count": 5,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "carrion_kite",
+        "count": 3,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       }
+      ]
+     }
+    },
+    "bosses": [
+     {
+      "enemy": "skull_colossus",
+      "rift": "rift_b",
+      "hpScale": 1.5
+     },
+     {
+      "enemy": "bone_hound",
+      "rift": "rift_b",
+      "hpScale": 0.6
+     },
+     {
+      "enemy": "bone_hound",
+      "rift": "rift_b",
+      "hpScale": 0.6
+     },
+     {
+      "enemy": "bone_hound",
+      "rift": "rift_b",
+      "hpScale": 0.6
+     },
+     {
+      "enemy": "bone_hound",
+      "rift": "rift_b",
+      "hpScale": 0.6
+     }
+    ],
+    "strength": 1.75
+   },
+   {
+    "night": 15,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner",
+       "count": 253,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 168,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "raider",
+       "count": 126,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 34,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bat",
+       "count": 34,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 29,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "husk",
+       "count": 17,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner",
+       "count": 303,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 202,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 152,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 42,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bat",
+       "count": 51,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 17,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 25,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 38,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_clogger",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "wraith",
+       "count": 25,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "husk",
+       "count": 21,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "runner",
+       "count": 354,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "rift_ox",
+       "leaves": "with"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 236,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "rift_ox",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 177,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 51,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 17,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 25,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 38,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 42,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "carrion_kite",
+       "count": 51,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "skeleton_catapult",
+       "count": 4,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "wraith",
+       "count": 25,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "husk",
+       "count": 25,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner",
+        "count": 26,
+        "groups": 3,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bat",
+        "count": 8,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_archer",
+        "count": 5,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "carrion_kite",
+        "count": 3,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       }
+      ]
+     }
+    },
+    "bosses": [
+     {
+      "enemy": "rift_ox",
+      "rift": "rift_b",
+      "hpScale": 3.0
+     },
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     },
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     }
+    ],
+    "strength": 1.9
+   },
+   {
+    "night": 16,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner",
+       "count": 165,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 110,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "raider",
+       "count": 82,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bat",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "husk",
+       "count": 11,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner",
+       "count": 198,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 132,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 99,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 28,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bat",
+       "count": 33,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 11,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 16,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 25,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_clogger",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "wraith",
+       "count": 16,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "husk",
+       "count": 14,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "runner",
+       "count": 231,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 154,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "raider",
+       "count": 116,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 33,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 4,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 11,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 16,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 25,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 28,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "carrion_kite",
+       "count": 33,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "skeleton_catapult",
+       "count": 6,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "wraith",
+       "count": 16,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "husk",
+       "count": 16,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner",
+        "count": 26,
+        "groups": 3,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bat",
+        "count": 8,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_archer",
+        "count": 5,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "carrion_kite",
+        "count": 3,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       }
+      ]
+     }
+    },
+    "bosses": [
+     {
+      "enemy": "necromancer",
+      "rift": "rift_b",
+      "hpScale": 0.4
+     },
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     },
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     }
+    ],
+    "strength": 2.0
+   },
+   {
+    "night": 17,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner",
+       "count": 174,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 116,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "raider",
+       "count": 87,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 23,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bat",
+       "count": 23,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 20,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "husk",
+       "count": 12,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner",
+       "count": 209,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 139,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 104,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 29,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bat",
+       "count": 35,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 12,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 17,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 26,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_clogger",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "wraith",
+       "count": 17,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "husk",
+       "count": 14,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "runner",
+       "count": 244,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 162,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "raider",
+       "count": 122,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 35,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 4,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 12,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 17,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 26,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 29,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "carrion_kite",
+       "count": 35,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "skeleton_catapult",
+       "count": 6,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "wraith",
+       "count": 17,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "husk",
+       "count": 17,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner",
+        "count": 26,
+        "groups": 3,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bat",
+        "count": 8,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_archer",
+        "count": 5,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "carrion_kite",
+        "count": 3,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       }
+      ]
+     }
+    },
+    "bosses": [
+     {
+      "enemy": "rift_mother",
+      "rift": "rift_b",
+      "hpScale": 2.5
+     },
+     {
+      "enemy": "skull_colossus",
+      "rift": "rift_b",
+      "hpScale": 1.5
+     },
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     }
+    ],
+    "strength": 2.2
+   },
+   {
+    "night": 18,
+    "byRift": {
+     "rift_a": [],
+     "rift_b": [
+      {
+       "enemy": "runner",
+       "count": 192,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 128,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "raider",
+       "count": 96,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 26,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bat",
+       "count": 26,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 22,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "husk",
+       "count": 13,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "runner",
+       "count": 230,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 154,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 115,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 32,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bat",
+       "count": 38,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 3,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 13,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 29,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 1,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_clogger",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "wraith",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "husk",
+       "count": 16,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 30
+      },
+      {
+       "enemy": "runner",
+       "count": 269,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "rift_ox",
+       "leaves": "with"
+      },
+      {
+       "enemy": "heavy_runner",
+       "count": 179,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "rift_ox",
+       "leaves": "with"
+      },
+      {
+       "enemy": "raider",
+       "count": 134,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "bone_archer",
+       "count": 38,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "shield_husk",
+       "count": 4,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "ram_carrier",
+       "count": 13,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "exploder",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "hoard_rat",
+       "count": 29,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "war_drummer",
+       "count": 2,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60,
+       "follows": "shield_husk"
+      },
+      {
+       "enemy": "bone_drakeling",
+       "count": 32,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "carrion_kite",
+       "count": 38,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "skeleton_catapult",
+       "count": 6,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 0
+      },
+      {
+       "enemy": "wraith",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      },
+      {
+       "enemy": "husk",
+       "count": 19,
+       "groups": 1,
+       "secondsApart": 0,
+       "delaySeconds": 60
+      }
+     ]
+    },
+    "day": {
+     "byRift": {
+      "rift_a": [],
+      "rift_b": [
+       {
+        "enemy": "runner",
+        "count": 26,
+        "groups": 3,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bat",
+        "count": 8,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "bone_archer",
+        "count": 5,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       },
+       {
+        "enemy": "carrion_kite",
+        "count": 3,
+        "groups": 2,
+        "secondsApart": 0,
+        "delaySeconds": 0
+       }
+      ]
+     }
+    },
+    "bosses": [
+     {
+      "enemy": "necromancer",
+      "rift": "rift_b",
+      "hpScale": 0.2
+     },
+     {
+      "enemy": "rift_ox",
+      "rift": "rift_b",
+      "hpScale": 2.0
+     },
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     },
+     {
+      "enemy": "ember_drake",
+      "rift": "rift_b",
+      "hpScale": 1.0
+     }
+    ],
+    "strength": 2.5
+   }
+  ],
+  "afterLastNight": {
+   "countGrowth": 1.2,
+   "strengthGrowth": 1.1,
+   "bossEveryNights": 2,
+   "bossHpGrowth": 1.25,
+   "bossPool": [
+    {
+     "enemy": "rift_ox",
+     "rift": "rift_b"
+    },
+    {
+     "enemy": "skull_colossus",
+     "rift": "rift_b"
+    },
+    {
+     "enemy": "bone_dragon",
+     "rift": "rift_b"
+    }
+   ]
+  }
+ },
+ "clearGround": [
+  [
+   [
+    7.0,
+    -39.0
+   ],
+   [
+    13.2,
+    -39.0
+   ],
+   [
+    13.2,
+    -8
+   ],
+   [
+    7.0,
+    -8
+   ]
+  ]
+ ],
+ "props": {
+  "kinds": [
+   "grass_tuft",
+   "grass_tuft_tall",
+   "flowers_yellow",
+   "flowers_white",
+   "flowers_blue",
+   "pebbles",
+   "boulder_small",
+   "stump",
+   "fallen_log",
+   "bush",
+   "reeds",
+   "bones",
+   "dead_tree",
+   "decor_tree_pine_orange_large",
+   "decor_tree_pine_orange_medium",
+   "decor_tree_pine_orange_small",
+   "decor_tree_dead_large",
+   "decor_wall_arched",
+   "decor_wall_archedwindow_open",
+   "decor_pillar",
+   "decor_arch_gate",
+   "decor_saint",
+   "decor_bone_arrow_tower",
+   "decor_bone_catapult",
+   "decor_bone_flame_tower"
+  ],
+  "items": [
+   [
+    9,
+    -53.11,
+    -27.73,
+    288,
+    0.86
+   ],
+   [
+    11,
+    -53.55,
+    10.86,
+    147,
+    1.03
+   ],
+   [
+    11,
+    -53.89,
+    15.39,
+    69,
+    0.83
+   ],
+   [
+    1,
+    -53.31,
+    19.66,
+    111,
+    0.91
+   ],
+   [
+    1,
+    -53.79,
+    26.56,
+    274,
+    1.24
+   ],
+   [
+    3,
+    -53.15,
+    30.89,
+    355,
+    1.18
+   ],
+   [
+    3,
+    -53.33,
+    47.48,
+    239,
+    1.13
+   ],
+   [
+    1,
+    -52.75,
+    -25.75,
+    208,
+    1.08
+   ],
+   [
+    1,
+    -52.54,
+    -24.54,
+    201,
+    0.97
+   ],
+   [
+    0,
+    -52.85,
+    -8.26,
+    39,
+    0.88
+   ],
+   [
+    3,
+    -52.88,
+    -0.12,
+    311,
+    1.23
+   ],
+   [
+    11,
+    -52.74,
+    1.4,
+    9,
+    1.19
+   ],
+   [
+    11,
+    -51.42,
+    4.58,
+    180,
+    1.05
+   ],
+   [
+    0,
+    -50.45,
+    -2.12,
+    4,
+    1.22
+   ],
+   [
+    3,
+    -50.47,
+    19.28,
+    308,
+    1.22
+   ],
+   [
+    11,
+    -47.51,
+    15.26,
+    168,
+    1.25
+   ],
+   [
+    1,
+    -45.3,
+    -1.83,
+    180,
+    0.83
+   ],
+   [
+    4,
+    -45.58,
+    17.54,
+    239,
+    1.17
+   ],
+   [
+    8,
+    -44.4,
+    -0.83,
+    179,
+    0.97
+   ],
+   [
+    11,
+    -44.28,
+    3.5,
+    333,
+    0.9
+   ],
+   [
+    11,
+    -43.69,
+    3.17,
+    236,
+    0.8
+   ],
+   [
+    11,
+    -43.9,
+    6.82,
+    21,
+    0.9
+   ],
+   [
+    11,
+    -42.37,
+    5.41,
+    237,
+    0.87
+   ],
+   [
+    12,
+    -42.41,
+    15.55,
+    334,
+    1.14
+   ],
+   [
+    1,
+    -41.75,
+    -0.63,
+    162,
+    1.22
+   ],
+   [
+    11,
+    -41.44,
+    12.59,
+    10,
+    1.12
+   ],
+   [
+    9,
+    -40.49,
+    -0.76,
+    358,
+    0.83
+   ],
+   [
+    0,
+    -40.58,
+    0.45,
+    7,
+    1.07
+   ],
+   [
+    2,
+    -40.71,
+    16.6,
+    162,
+    0.88
+   ],
+   [
+    8,
+    -39.15,
+    -3.82,
+    313,
+    0.91
+   ],
+   [
+    11,
+    -39.53,
+    4.75,
+    30,
+    1.07
+   ],
+   [
+    11,
+    -39.79,
+    9.81,
+    27,
+    0.99
+   ],
+   [
+    11,
+    -39.7,
+    13.31,
+    265,
+    0.87
+   ],
+   [
+    2,
+    -39.4,
+    19.33,
+    240,
+    0.98
+   ],
+   [
+    7,
+    -38.54,
+    -1.28,
+    13,
+    1.09
+   ],
+   [
+    11,
+    -38.76,
+    5.48,
+    64,
+    0.94
+   ],
+   [
+    2,
+    -38.81,
+    15.76,
+    308,
+    1.2
+   ],
+   [
+    1,
+    -38.59,
+    16.2,
+    12,
+    1.14
+   ],
+   [
+    9,
+    -37.19,
+    -3.52,
+    98,
+    0.91
+   ],
+   [
+    1,
+    -37.85,
+    -2.39,
+    306,
+    0.99
+   ],
+   [
+    4,
+    -37.23,
+    0.33,
+    232,
+    0.99
+   ],
+   [
+    0,
+    -37.54,
+    4.46,
+    287,
+    1.24
+   ],
+   [
+    11,
+    -37.4,
+    9.8,
+    234,
+    1.0
+   ],
+   [
+    0,
+    -37.63,
+    16.51,
+    283,
+    1.23
+   ],
+   [
+    1,
+    -36.89,
+    -1.56,
+    218,
+    0.91
+   ],
+   [
+    0,
+    -36.12,
+    3.39,
+    205,
+    1.02
+   ],
+   [
+    0,
+    -36.55,
+    19.17,
+    355,
+    1.1
+   ],
+   [
+    0,
+    -35.56,
+    11.63,
+    205,
+    1.0
+   ],
+   [
+    2,
+    -34.42,
+    2.26,
+    39,
+    1.22
+   ],
+   [
+    2,
+    -33.73,
+    12.27,
+    159,
+    1.0
+   ],
+   [
+    3,
+    -32.7,
+    11.27,
+    216,
+    0.92
+   ],
+   [
+    4,
+    -32.7,
+    12.49,
+    150,
+    0.89
+   ],
+   [
+    4,
+    -31.84,
+    3.54,
+    188,
+    1.14
+   ],
+   [
+    4,
+    -31.11,
+    5.63,
+    94,
+    0.9
+   ],
+   [
+    0,
+    -31.67,
+    13.7,
+    98,
+    1.07
+   ],
+   [
+    0,
+    -29.71,
+    4.57,
+    150,
+    1.06
+   ],
+   [
+    1,
+    -29.46,
+    11.18,
+    219,
+    0.82
+   ],
+   [
+    2,
+    -28.11,
+    3.7,
+    347,
+    0.91
+   ],
+   [
+    0,
+    -27.75,
+    2.18,
+    87,
+    1.11
+   ],
+   [
+    9,
+    -26.66,
+    -8.32,
+    249,
+    1.21
+   ],
+   [
+    1,
+    -26.63,
+    -6.84,
+    77,
+    1.18
+   ],
+   [
+    1,
+    -26.45,
+    -5.6,
+    110,
+    1.06
+   ],
+   [
+    1,
+    -26.48,
+    3.86,
+    263,
+    1.06
+   ],
+   [
+    0,
+    -25.25,
+    -15.34,
+    77,
+    1.07
+   ],
+   [
+    1,
+    -25.87,
+    -14.81,
+    135,
+    1.08
+   ],
+   [
+    0,
+    -23.27,
+    -0.13,
+    266,
+    0.89
+   ],
+   [
+    0,
+    -21.77,
+    -25.18,
+    7,
+    1.13
+   ],
+   [
+    0,
+    -21.25,
+    -24.11,
+    213,
+    1.06
+   ],
+   [
+    1,
+    -21.85,
+    -10.52,
+    33,
+    1.08
+   ],
+   [
+    0,
+    -21.74,
+    -4.36,
+    226,
+    1.08
+   ],
+   [
+    2,
+    -21.65,
+    -0.79,
+    55,
+    1.2
+   ],
+   [
+    0,
+    -20.76,
+    -2.81,
+    31,
+    1.14
+   ],
+   [
+    2,
+    -20.55,
+    -1.15,
+    20,
+    1.03
+   ],
+   [
+    0,
+    -20.74,
+    0.53,
+    46,
+    0.86
+   ],
+   [
+    1,
+    -20.29,
+    1.58,
+    314,
+    1.11
+   ],
+   [
+    4,
+    -19.69,
+    -3.37,
+    320,
+    0.94
+   ],
+   [
+    4,
+    -19.34,
+    10.62,
+    138,
+    0.93
+   ],
+   [
+    4,
+    -19.78,
+    11.42,
+    87,
+    0.99
+   ],
+   [
+    0,
+    -18.56,
+    -33.49,
+    151,
+    1.07
+   ],
+   [
+    9,
+    -18.29,
+    -28.27,
+    41,
+    1.17
+   ],
+   [
+    1,
+    -18.24,
+    -25.19,
+    99,
+    1.14
+   ],
+   [
+    0,
+    -18.7,
+    -5.45,
+    109,
+    1.05
+   ],
+   [
+    2,
+    -18.53,
+    -1.76,
+    147,
+    1.07
+   ],
+   [
+    4,
+    -18.38,
+    10.58,
+    229,
+    0.8
+   ],
+   [
+    0,
+    -17.33,
+    -31.32,
+    107,
+    0.96
+   ],
+   [
+    0,
+    -17.28,
+    -8.32,
+    292,
+    1.13
+   ],
+   [
+    2,
+    -17.23,
+    -3.67,
+    8,
+    0.9
+   ],
+   [
+    0,
+    -17.72,
+    3.31,
+    328,
+    0.91
+   ],
+   [
+    9,
+    -17.12,
+    4.2,
+    66,
+    0.89
+   ],
+   [
+    4,
+    -17.22,
+    10.23,
+    299,
+    0.89
+   ],
+   [
+    0,
+    -17.32,
+    14.57,
+    135,
+    0.98
+   ],
+   [
+    1,
+    -17.13,
+    15.53,
+    102,
+    1.02
+   ],
+   [
+    1,
+    -16.23,
+    -29.17,
+    314,
+    1.03
+   ],
+   [
+    1,
+    -16.27,
+    -18.71,
+    244,
+    1.04
+   ],
+   [
+    3,
+    -16.58,
+    -17.66,
+    208,
+    1.09
+   ],
+   [
+    0,
+    -16.26,
+    -5.24,
+    168,
+    1.14
+   ],
+   [
+    0,
+    -16.54,
+    -3.38,
+    57,
+    1.08
+   ],
+   [
+    0,
+    -16.47,
+    0.28,
+    312,
+    0.98
+   ],
+   [
+    0,
+    -16.34,
+    1.77,
+    181,
+    1.23
+   ],
+   [
+    0,
+    -16.88,
+    5.86,
+    79,
+    1.21
+   ],
+   [
+    4,
+    -15.44,
+    -29.79,
+    224,
+    1.09
+   ],
+   [
+    0,
+    -15.75,
+    -28.51,
+    34,
+    1.22
+   ],
+   [
+    1,
+    -15.59,
+    -18.82,
+    162,
+    1.07
+   ],
+   [
+    2,
+    -15.27,
+    -5.75,
+    116,
+    0.96
+   ],
+   [
+    0,
+    -15.87,
+    0.72,
+    134,
+    1.08
+   ],
+   [
+    2,
+    -15.58,
+    1.12,
+    355,
+    0.95
+   ],
+   [
+    1,
+    -15.57,
+    3.21,
+    266,
+    0.93
+   ],
+   [
+    1,
+    -15.86,
+    16.48,
+    98,
+    0.94
+   ],
+   [
+    0,
+    -14.27,
+    -27.77,
+    325,
+    1.09
+   ],
+   [
+    9,
+    -14.13,
+    -17.33,
+    175,
+    1.2
+   ],
+   [
+    4,
+    -14.7,
+    -6.51,
+    305,
+    1.07
+   ],
+   [
+    4,
+    -14.53,
+    -3.26,
+    234,
+    1.06
+   ],
+   [
+    0,
+    -14.63,
+    -2.6,
+    192,
+    0.97
+   ],
+   [
+    1,
+    -14.36,
+    -1.14,
+    232,
+    0.86
+   ],
+   [
+    1,
+    -14.61,
+    0.9,
+    169,
+    0.87
+   ],
+   [
+    0,
+    -14.87,
+    4.89,
+    318,
+    1.02
+   ],
+   [
+    4,
+    -14.39,
+    10.32,
+    153,
+    1.03
+   ],
+   [
+    1,
+    -14.82,
+    12.27,
+    311,
+    1.0
+   ],
+   [
+    0,
+    -14.14,
+    13.83,
+    144,
+    1.17
+   ],
+   [
+    1,
+    -14.5,
+    14.19,
+    128,
+    0.84
+   ],
+   [
+    0,
+    -14.18,
+    15.39,
+    55,
+    0.9
+   ],
+   [
+    1,
+    -13.57,
+    -16.82,
+    356,
+    0.88
+   ],
+   [
+    0,
+    -13.11,
+    0.45,
+    211,
+    0.96
+   ],
+   [
+    0,
+    -13.47,
+    2.57,
+    239,
+    0.97
+   ],
+   [
+    3,
+    -13.48,
+    3.74,
+    351,
+    1.06
+   ],
+   [
+    0,
+    -13.65,
+    4.81,
+    144,
+    1.03
+   ],
+   [
+    2,
+    -13.36,
+    12.61,
+    179,
+    1.14
+   ],
+   [
+    4,
+    -12.3,
+    -9.69,
+    301,
+    0.99
+   ],
+   [
+    9,
+    -12.54,
+    10.41,
+    302,
+    0.85
+   ],
+   [
+    0,
+    -11.63,
+    -14.75,
+    314,
+    1.16
+   ],
+   [
+    1,
+    -11.64,
+    -11.68,
+    356,
+    0.95
+   ],
+   [
+    1,
+    -11.87,
+    -10.49,
+    69,
+    0.97
+   ],
+   [
+    3,
+    -11.74,
+    -0.25,
+    150,
+    1.24
+   ],
+   [
+    0,
+    -11.34,
+    11.2,
+    181,
+    1.05
+   ],
+   [
+    2,
+    -10.14,
+    -31.44,
+    293,
+    0.9
+   ],
+   [
+    1,
+    -10.68,
+    -26.76,
+    284,
+    1.15
+   ],
+   [
+    1,
+    -10.71,
+    -24.37,
+    52,
+    1.23
+   ],
+   [
+    2,
+    -10.48,
+    -9.51,
+    312,
+    0.94
+   ],
+   [
+    0,
+    -10.26,
+    9.44,
+    125,
+    1.15
+   ],
+   [
+    0,
+    -10.38,
+    10.22,
+    81,
+    1.13
+   ],
+   [
+    0,
+    -9.22,
+    -30.13,
+    113,
+    1.12
+   ],
+   [
+    1,
+    -9.29,
+    -29.69,
+    174,
+    1.18
+   ],
+   [
+    0,
+    -9.16,
+    -27.31,
+    80,
+    1.0
+   ],
+   [
+    3,
+    -9.18,
+    -20.58,
+    180,
+    1.15
+   ],
+   [
+    0,
+    -9.7,
+    -11.89,
+    151,
+    1.06
+   ],
+   [
+    9,
+    -9.21,
+    -10.46,
+    236,
+    1.11
+   ],
+   [
+    3,
+    -9.84,
+    0.84,
+    39,
+    1.09
+   ],
+   [
+    4,
+    -9.42,
+    9.23,
+    50,
+    1.15
+   ],
+   [
+    0,
+    -9.64,
+    16.61,
+    182,
+    1.19
+   ],
+   [
+    2,
+    -9.7,
+    18.37,
+    81,
+    0.89
+   ],
+   [
+    7,
+    -8.68,
+    -29.76,
+    112,
+    0.92
+   ],
+   [
+    3,
+    -8.47,
+    -22.8,
+    284,
+    0.81
+   ],
+   [
+    9,
+    -8.85,
+    -19.85,
+    227,
+    0.87
+   ],
+   [
+    3,
+    -8.64,
+    -11.39,
+    303,
+    0.88
+   ],
+   [
+    0,
+    -8.49,
+    -10.86,
+    295,
+    0.81
+   ],
+   [
+    1,
+    -8.68,
+    0.53,
+    5,
+    1.05
+   ],
+   [
+    3,
+    -8.59,
+    3.64,
+    17,
+    1.12
+   ],
+   [
+    1,
+    -8.7,
+    9.67,
+    161,
+    0.99
+   ],
+   [
+    2,
+    -8.37,
+    10.14,
+    38,
+    0.8
+   ],
+   [
+    3,
+    -8.46,
+    11.64,
+    144,
+    0.89
+   ],
+   [
+    0,
+    -8.45,
+    18.25,
+    119,
+    1.19
+   ],
+   [
+    0,
+    -8.25,
+    19.66,
+    87,
+    0.86
+   ],
+   [
+    1,
+    -7.22,
+    -32.84,
+    241,
+    0.81
+   ],
+   [
+    7,
+    -7.47,
+    -31.15,
+    267,
+    1.21
+   ],
+   [
+    7,
+    -7.46,
+    -28.22,
+    59,
+    1.12
+   ],
+   [
+    0,
+    -7.25,
+    -15.27,
+    3,
+    0.82
+   ],
+   [
+    2,
+    -7.78,
+    -13.72,
+    315,
+    1.1
+   ],
+   [
+    2,
+    -7.7,
+    -11.4,
+    225,
+    0.97
+   ],
+   [
+    3,
+    -7.2,
+    -10.59,
+    354,
+    1.22
+   ],
+   [
+    0,
+    -7.65,
+    -9.49,
+    287,
+    1.2
+   ],
+   [
+    4,
+    -7.55,
+    -0.14,
+    111,
+    0.89
+   ],
+   [
+    2,
+    -7.89,
+    3.15,
+    8,
+    1.13
+   ],
+   [
+    4,
+    -7.39,
+    11.69,
+    153,
+    1.23
+   ],
+   [
+    3,
+    -7.75,
+    13.42,
+    131,
+    1.07
+   ],
+   [
+    0,
+    -6.42,
+    -21.68,
+    123,
+    0.98
+   ],
+   [
+    2,
+    -6.88,
+    -17.5,
+    68,
+    0.98
+   ],
+   [
+    9,
+    -6.87,
+    -12.37,
+    326,
+    0.83
+   ],
+   [
+    2,
+    -6.88,
+    -11.62,
+    25,
+    1.01
+   ],
+   [
+    0,
+    -6.75,
+    -5.74,
+    201,
+    1.12
+   ],
+   [
+    2,
+    -6.82,
+    -4.24,
+    343,
+    1.11
+   ],
+   [
+    1,
+    -6.58,
+    0.68,
+    170,
+    0.96
+   ],
+   [
+    4,
+    -6.27,
+    1.6,
+    11,
+    0.99
+   ],
+   [
+    2,
+    -6.41,
+    4.5,
+    149,
+    0.93
+   ],
+   [
+    3,
+    -6.12,
+    12.34,
+    204,
+    1.11
+   ],
+   [
+    0,
+    -6.64,
+    13.84,
+    236,
+    1.02
+   ],
+   [
+    2,
+    -6.47,
+    15.79,
+    126,
+    0.85
+   ],
+   [
+    4,
+    -6.12,
+    20.3,
+    73,
+    1.09
+   ],
+   [
+    7,
+    -5.7,
+    -36.16,
+    184,
+    0.99
+   ],
+   [
+    0,
+    -5.14,
+    -13.19,
+    312,
+    1.21
+   ],
+   [
+    0,
+    -5.62,
+    -9.19,
+    62,
+    1.22
+   ],
+   [
+    3,
+    -5.42,
+    -5.7,
+    246,
+    0.85
+   ],
+   [
+    3,
+    -5.39,
+    -3.53,
+    26,
+    1.12
+   ],
+   [
+    4,
+    -5.74,
+    -2.82,
+    157,
+    0.88
+   ],
+   [
+    0,
+    -5.88,
+    1.5,
+    70,
+    1.19
+   ],
+   [
+    4,
+    -5.39,
+    4.34,
+    210,
+    0.84
+   ],
+   [
+    3,
+    -5.78,
+    11.49,
+    25,
+    0.98
+   ],
+   [
+    1,
+    -5.61,
+    13.74,
+    91,
+    0.97
+   ],
+   [
+    1,
+    -5.8,
+    14.59,
+    70,
+    1.07
+   ],
+   [
+    4,
+    -5.86,
+    16.43,
+    305,
+    0.87
+   ],
+   [
+    0,
+    -5.71,
+    21.73,
+    149,
+    1.19
+   ],
+   [
+    2,
+    -4.48,
+    -37.89,
+    137,
+    1.13
+   ],
+   [
+    0,
+    -4.71,
+    -36.8,
+    81,
+    1.13
+   ],
+   [
+    3,
+    -4.77,
+    -31.16,
+    184,
+    1.2
+   ],
+   [
+    2,
+    -4.19,
+    9.72,
+    112,
+    0.92
+   ],
+   [
+    0,
+    -4.8,
+    11.22,
+    99,
+    1.0
+   ],
+   [
+    2,
+    -4.76,
+    16.51,
+    53,
+    0.82
+   ],
+   [
+    0,
+    -3.21,
+    -43.55,
+    327,
+    1.18
+   ],
+   [
+    0,
+    -3.45,
+    -42.11,
+    293,
+    0.82
+   ],
+   [
+    0,
+    -3.37,
+    -37.73,
+    156,
+    1.18
+   ],
+   [
+    0,
+    -3.78,
+    -25.47,
+    96,
+    1.1
+   ],
+   [
+    9,
+    -3.43,
+    -21.83,
+    284,
+    0.87
+   ],
+   [
+    4,
+    -3.28,
+    -17.32,
+    189,
+    1.22
+   ],
+   [
+    0,
+    -3.21,
+    -11.29,
+    132,
+    1.07
+   ],
+   [
+    0,
+    -3.32,
+    -4.82,
+    356,
+    0.86
+   ],
+   [
+    2,
+    -3.76,
+    8.67,
+    350,
+    1.12
+   ],
+   [
+    0,
+    -3.64,
+    9.25,
+    55,
+    0.94
+   ],
+   [
+    1,
+    -3.21,
+    12.59,
+    64,
+    0.81
+   ],
+   [
+    3,
+    -3.13,
+    20.42,
+    160,
+    0.98
+   ],
+   [
+    0,
+    -3.66,
+    24.9,
+    21,
+    1.14
+   ],
+   [
+    0,
+    -2.61,
+    -43.63,
+    61,
+    1.01
+   ],
+   [
+    0,
+    -2.53,
+    -41.24,
+    69,
+    0.89
+   ],
+   [
+    1,
+    -2.32,
+    -34.64,
+    229,
+    0.98
+   ],
+   [
+    0,
+    -2.87,
+    -30.81,
+    349,
+    1.02
+   ],
+   [
+    0,
+    -2.48,
+    -25.35,
+    135,
+    0.95
+   ],
+   [
+    1,
+    -2.75,
+    -23.89,
+    9,
+    0.98
+   ],
+   [
+    0,
+    -2.57,
+    -19.43,
+    215,
+    1.14
+   ],
+   [
+    0,
+    -2.27,
+    -18.58,
+    15,
+    1.04
+   ],
+   [
+    1,
+    -2.81,
+    -17.69,
+    271,
+    0.89
+   ],
+   [
+    3,
+    -2.76,
+    -12.19,
+    33,
+    0.98
+   ],
+   [
+    0,
+    -2.2,
+    -8.74,
+    128,
+    1.1
+   ],
+   [
+    2,
+    -2.67,
+    -6.88,
+    118,
+    0.91
+   ],
+   [
+    3,
+    -2.49,
+    -4.61,
+    10,
+    0.95
+   ],
+   [
+    3,
+    -2.45,
+    -3.87,
+    112,
+    1.09
+   ],
+   [
+    4,
+    -2.4,
+    12.73,
+    208,
+    0.95
+   ],
+   [
+    1,
+    -2.72,
+    20.57,
+    167,
+    1.23
+   ],
+   [
+    0,
+    -2.61,
+    23.69,
+    283,
+    0.9
+   ],
+   [
+    0,
+    -2.19,
+    25.22,
+    312,
+    0.8
+   ],
+   [
+    0,
+    -1.22,
+    -47.21,
+    16,
+    1.22
+   ],
+   [
+    0,
+    -1.87,
+    -34.3,
+    232,
+    1.07
+   ],
+   [
+    1,
+    -1.11,
+    -26.58,
+    285,
+    0.8
+   ],
+   [
+    0,
+    -1.36,
+    -19.66,
+    122,
+    0.96
+   ],
+   [
+    0,
+    -1.9,
+    -18.45,
+    321,
+    0.95
+   ],
+   [
+    4,
+    -1.27,
+    -12.86,
+    225,
+    1.2
+   ],
+   [
+    2,
+    -1.64,
+    -6.6,
+    59,
+    1.06
+   ],
+   [
+    4,
+    -1.12,
+    -5.23,
+    270,
+    0.88
+   ],
+   [
+    3,
+    -1.36,
+    10.42,
+    106,
+    0.88
+   ],
+   [
+    2,
+    -1.33,
+    15.11,
+    306,
+    1.12
+   ],
+   [
+    2,
+    -1.74,
+    17.38,
+    313,
+    1.19
+   ],
+   [
+    0,
+    -1.18,
+    18.4,
+    77,
+    0.98
+   ],
+   [
+    0,
+    -1.46,
+    23.72,
+    114,
+    0.99
+   ],
+   [
+    0,
+    -0.52,
+    -48.4,
+    329,
+    0.9
+   ],
+   [
+    0,
+    -0.73,
+    -46.3,
+    195,
+    1.13
+   ],
+   [
+    2,
+    -0.27,
+    -37.24,
+    353,
+    0.99
+   ],
+   [
+    3,
+    -0.44,
+    -13.16,
+    199,
+    1.24
+   ],
+   [
+    0,
+    -0.64,
+    -10.66,
+    5,
+    0.87
+   ],
+   [
+    0,
+    -0.23,
+    -8.78,
+    122,
+    1.01
+   ],
+   [
+    3,
+    -0.53,
+    -7.53,
+    167,
+    1.23
+   ],
+   [
+    0,
+    -0.35,
+    -4.48,
+    84,
+    0.89
+   ],
+   [
+    3,
+    0.38,
+    -27.36,
+    154,
+    0.87
+   ],
+   [
+    3,
+    0.32,
+    -21.54,
+    251,
+    0.98
+   ],
+   [
+    1,
+    0.12,
+    -20.87,
+    109,
+    1.14
+   ],
+   [
+    2,
+    0.17,
+    -13.84,
+    83,
+    0.88
+   ],
+   [
+    4,
+    0.17,
+    7.77,
+    215,
+    1.18
+   ],
+   [
+    1,
+    0.78,
+    11.23,
+    46,
+    1.12
+   ],
+   [
+    2,
+    0.13,
+    12.85,
+    251,
+    0.99
+   ],
+   [
+    0,
+    0.55,
+    13.41,
+    321,
+    1.15
+   ],
+   [
+    0,
+    0.53,
+    20.7,
+    248,
+    1.07
+   ],
+   [
+    0,
+    0.3,
+    24.22,
+    39,
+    1.13
+   ],
+   [
+    1,
+    1.84,
+    7.27,
+    81,
+    0.82
+   ],
+   [
+    0,
+    1.5,
+    9.88,
+    224,
+    1.17
+   ],
+   [
+    0,
+    1.57,
+    18.77,
+    347,
+    1.08
+   ],
+   [
+    3,
+    1.32,
+    21.67,
+    95,
+    0.96
+   ],
+   [
+    0,
+    2.21,
+    9.26,
+    24,
+    0.89
+   ],
+   [
+    3,
+    2.62,
+    10.35,
+    265,
+    1.12
+   ],
+   [
+    0,
+    2.66,
+    11.82,
+    19,
+    1.04
+   ],
+   [
+    0,
+    2.89,
+    21.14,
+    145,
+    0.95
+   ],
+   [
+    1,
+    2.35,
+    22.62,
+    306,
+    1.03
+   ],
+   [
+    0,
+    2.69,
+    23.77,
+    260,
+    1.13
+   ],
+   [
+    1,
+    3.44,
+    -47.51,
+    263,
+    1.06
+   ],
+   [
+    0,
+    3.4,
+    -37.79,
+    321,
+    1.24
+   ],
+   [
+    0,
+    3.47,
+    -35.2,
+    260,
+    1.23
+   ],
+   [
+    0,
+    3.66,
+    -6.78,
+    208,
+    0.87
+   ],
+   [
+    0,
+    3.54,
+    -3.89,
+    78,
+    0.93
+   ],
+   [
+    0,
+    3.48,
+    8.65,
+    201,
+    0.83
+   ],
+   [
+    2,
+    3.65,
+    20.82,
+    303,
+    1.0
+   ],
+   [
+    0,
+    3.75,
+    25.3,
+    311,
+    1.12
+   ],
+   [
+    0,
+    4.49,
+    -36.2,
+    254,
+    0.96
+   ],
+   [
+    1,
+    4.44,
+    -31.15,
+    214,
+    1.19
+   ],
+   [
+    4,
+    4.26,
+    -19.69,
+    146,
+    0.88
+   ],
+   [
+    3,
+    4.2,
+    -18.75,
+    30,
+    1.13
+   ],
+   [
+    1,
+    4.45,
+    -17.32,
+    131,
+    1.25
+   ],
+   [
+    4,
+    4.42,
+    -13.62,
+    171,
+    0.95
+   ],
+   [
+    0,
+    4.17,
+    -9.15,
+    91,
+    1.0
+   ],
+   [
+    0,
+    4.35,
+    -3.26,
+    72,
+    0.89
+   ],
+   [
+    0,
+    4.65,
+    -2.72,
+    259,
+    0.84
+   ],
+   [
+    3,
+    4.64,
+    -1.24,
+    347,
+    0.97
+   ],
+   [
+    0,
+    4.15,
+    -0.21,
+    182,
+    0.97
+   ],
+   [
+    0,
+    4.53,
+    4.68,
+    108,
+    1.24
+   ],
+   [
+    2,
+    4.84,
+    5.88,
+    173,
+    1.06
+   ],
+   [
+    0,
+    4.28,
+    8.47,
+    302,
+    1.13
+   ],
+   [
+    0,
+    4.7,
+    9.49,
+    90,
+    0.82
+   ],
+   [
+    3,
+    4.56,
+    10.66,
+    11,
+    1.25
+   ],
+   [
+    0,
+    4.37,
+    13.16,
+    274,
+    1.18
+   ],
+   [
+    0,
+    4.74,
+    19.46,
+    103,
+    1.05
+   ],
+   [
+    3,
+    4.73,
+    20.19,
+    123,
+    1.21
+   ],
+   [
+    3,
+    4.57,
+    22.51,
+    70,
+    0.89
+   ],
+   [
+    2,
+    4.3,
+    23.9,
+    293,
+    1.15
+   ],
+   [
+    0,
+    5.11,
+    -48.75,
+    347,
+    0.81
+   ],
+   [
+    0,
+    5.83,
+    -47.71,
+    184,
+    1.0
+   ],
+   [
+    0,
+    5.45,
+    -32.62,
+    60,
+    1.22
+   ],
+   [
+    4,
+    5.36,
+    -11.29,
+    198,
+    1.18
+   ],
+   [
+    2,
+    5.34,
+    -8.71,
+    350,
+    0.91
+   ],
+   [
+    0,
+    5.47,
+    -7.88,
+    4,
+    1.19
+   ],
+   [
+    2,
+    5.77,
+    -6.22,
+    41,
+    0.96
+   ],
+   [
+    1,
+    5.83,
+    2.86,
+    229,
+    1.17
+   ],
+   [
+    0,
+    5.9,
+    5.28,
+    5,
+    1.13
+   ],
+   [
+    3,
+    5.13,
+    7.11,
+    313,
+    0.84
+   ],
+   [
+    0,
+    5.6,
+    10.58,
+    72,
+    0.84
+   ],
+   [
+    0,
+    5.29,
+    19.82,
+    99,
+    0.87
+   ],
+   [
+    4,
+    5.35,
+    21.86,
+    23,
+    1.1
+   ],
+   [
+    3,
+    6.32,
+    -37.61,
+    134,
+    1.0
+   ],
+   [
+    3,
+    6.34,
+    -6.41,
+    304,
+    0.89
+   ],
+   [
+    0,
+    6.67,
+    -4.33,
+    71,
+    1.17
+   ],
+   [
+    0,
+    6.75,
+    0.17,
+    214,
+    0.94
+   ],
+   [
+    0,
+    6.8,
+    4.19,
+    48,
+    0.82
+   ],
+   [
+    3,
+    6.2,
+    5.39,
+    252,
+    0.81
+   ],
+   [
+    1,
+    6.31,
+    8.79,
+    324,
+    1.05
+   ],
+   [
+    4,
+    6.58,
+    11.8,
+    91,
+    1.08
+   ],
+   [
+    4,
+    6.29,
+    14.62,
+    61,
+    0.99
+   ],
+   [
+    0,
+    6.73,
+    15.66,
+    140,
+    1.23
+   ],
+   [
+    1,
+    6.7,
+    21.74,
+    357,
+    1.16
+   ],
+   [
+    1,
+    6.36,
+    23.17,
+    84,
+    0.83
+   ],
+   [
+    0,
+    7.84,
+    -35.63,
+    58,
+    0.89
+   ],
+   [
+    2,
+    7.6,
+    -34.82,
+    191,
+    1.15
+   ],
+   [
+    1,
+    7.31,
+    -31.87,
+    155,
+    1.1
+   ],
+   [
+    0,
+    7.49,
+    -11.6,
+    234,
+    0.94
+   ],
+   [
+    0,
+    7.4,
+    -9.5,
+    96,
+    1.23
+   ],
+   [
+    3,
+    7.84,
+    -7.69,
+    111,
+    1.24
+   ],
+   [
+    4,
+    7.43,
+    -5.15,
+    80,
+    0.83
+   ],
+   [
+    0,
+    7.49,
+    -0.68,
+    61,
+    1.08
+   ],
+   [
+    0,
+    7.33,
+    1.89,
+    143,
+    1.04
+   ],
+   [
+    0,
+    7.76,
+    5.63,
+    234,
+    1.04
+   ],
+   [
+    3,
+    7.36,
+    7.2,
+    149,
+    1.04
+   ],
+   [
+    2,
+    7.1,
+    9.35,
+    175,
+    0.9
+   ],
+   [
+    0,
+    7.12,
+    14.41,
+    195,
+    1.04
+   ],
+   [
+    0,
+    7.39,
+    16.64,
+    250,
+    1.02
+   ],
+   [
+    4,
+    7.29,
+    17.45,
+    352,
+    0.8
+   ],
+   [
+    0,
+    7.51,
+    20.54,
+    302,
+    1.23
+   ],
+   [
+    9,
+    8.8,
+    -46.89,
+    95,
+    0.87
+   ],
+   [
+    0,
+    8.55,
+    -20.28,
+    194,
+    0.85
+   ],
+   [
+    2,
+    8.37,
+    -15.33,
+    255,
+    1.02
+   ],
+   [
+    1,
+    8.5,
+    -14.4,
+    207,
+    0.94
+   ],
+   [
+    2,
+    8.14,
+    -12.87,
+    224,
+    1.05
+   ],
+   [
+    0,
+    8.74,
+    -11.31,
+    101,
+    1.01
+   ],
+   [
+    2,
+    8.88,
+    -6.63,
+    15,
+    0.95
+   ],
+   [
+    4,
+    8.43,
+    -5.23,
+    207,
+    1.06
+   ],
+   [
+    3,
+    8.52,
+    -3.82,
+    140,
+    0.9
+   ],
+   [
+    4,
+    8.33,
+    -2.24,
+    50,
+    1.03
+   ],
+   [
+    0,
+    8.64,
+    -1.83,
+    40,
+    0.84
+   ],
+   [
+    0,
+    8.32,
+    -0.66,
+    56,
+    0.85
+   ],
+   [
+    2,
+    8.53,
+    2.34,
+    291,
+    1.02
+   ],
+   [
+    0,
+    8.89,
+    6.3,
+    204,
+    1.18
+   ],
+   [
+    0,
+    8.64,
+    10.29,
+    268,
+    1.15
+   ],
+   [
+    4,
+    8.37,
+    15.22,
+    263,
+    0.8
+   ],
+   [
+    3,
+    8.22,
+    16.26,
+    227,
+    1.0
+   ],
+   [
+    1,
+    8.35,
+    26.37,
+    92,
+    0.88
+   ],
+   [
+    0,
+    9.8,
+    -32.66,
+    9,
+    0.92
+   ],
+   [
+    0,
+    9.32,
+    -19.87,
+    279,
+    1.18
+   ],
+   [
+    0,
+    9.11,
+    -16.64,
+    37,
+    1.06
+   ],
+   [
+    0,
+    9.83,
+    -15.88,
+    1,
+    1.02
+   ],
+   [
+    0,
+    9.51,
+    -13.48,
+    3,
+    1.04
+   ],
+   [
+    0,
+    9.33,
+    -10.66,
+    306,
+    1.14
+   ],
+   [
+    2,
+    9.36,
+    -8.42,
+    248,
+    1.18
+   ],
+   [
+    1,
+    9.52,
+    -3.11,
+    118,
+    1.2
+   ],
+   [
+    1,
+    9.49,
+    -0.82,
+    184,
+    0.94
+   ],
+   [
+    0,
+    9.52,
+    2.16,
+    345,
+    0.99
+   ],
+   [
+    0,
+    9.68,
+    8.81,
+    311,
+    0.85
+   ],
+   [
+    0,
+    9.74,
+    9.54,
+    36,
+    1.12
+   ],
+   [
+    2,
+    9.63,
+    10.82,
+    356,
+    0.96
+   ],
+   [
+    0,
+    9.47,
+    15.44,
+    156,
+    1.22
+   ],
+   [
+    4,
+    9.62,
+    16.19,
+    285,
+    1.04
+   ],
+   [
+    1,
+    9.2,
+    20.29,
+    143,
+    1.2
+   ],
+   [
+    1,
+    9.15,
+    24.2,
+    265,
+    0.87
+   ],
+   [
+    9,
+    10.39,
+    -27.31,
+    144,
+    1.14
+   ],
+   [
+    0,
+    10.89,
+    -20.23,
+    325,
+    0.81
+   ],
+   [
+    1,
+    10.48,
+    -15.42,
+    46,
+    1.13
+   ],
+   [
+    1,
+    10.56,
+    -14.43,
+    169,
+    0.86
+   ],
+   [
+    0,
+    10.67,
+    -7.71,
+    276,
+    0.87
+   ],
+   [
+    0,
+    10.84,
+    -6.57,
+    183,
+    0.83
+   ],
+   [
+    9,
+    10.62,
+    -3.67,
+    295,
+    1.13
+   ],
+   [
+    2,
+    10.62,
+    -0.38,
+    129,
+    1.17
+   ],
+   [
+    0,
+    10.83,
+    4.49,
+    181,
+    0.92
+   ],
+   [
+    3,
+    10.16,
+    8.41,
+    355,
+    1.13
+   ],
+   [
+    0,
+    10.74,
+    10.29,
+    39,
+    1.0
+   ],
+   [
+    1,
+    10.54,
+    15.55,
+    14,
+    1.01
+   ],
+   [
+    9,
+    10.59,
+    17.35,
+    274,
+    1.02
+   ],
+   [
+    3,
+    10.69,
+    28.29,
+    119,
+    1.09
+   ],
+   [
+    2,
+    11.42,
+    -46.28,
+    284,
+    1.22
+   ],
+   [
+    4,
+    11.57,
+    -16.18,
+    121,
+    1.1
+   ],
+   [
+    2,
+    11.19,
+    -13.19,
+    181,
+    1.01
+   ],
+   [
+    2,
+    11.54,
+    -9.25,
+    215,
+    1.08
+   ],
+   [
+    0,
+    11.64,
+    -5.42,
+    22,
+    1.05
+   ],
+   [
+    0,
+    11.76,
+    -2.45,
+    35,
+    0.9
+   ],
+   [
+    0,
+    11.57,
+    -1.37,
+    135,
+    0.96
+   ],
+   [
+    3,
+    11.23,
+    0.76,
+    203,
+    0.93
+   ],
+   [
+    3,
+    11.75,
+    5.58,
+    278,
+    0.84
+   ],
+   [
+    0,
+    11.13,
+    8.13,
+    340,
+    1.16
+   ],
+   [
+    3,
+    11.57,
+    11.78,
+    199,
+    1.01
+   ],
+   [
+    0,
+    11.49,
+    14.78,
+    171,
+    1.17
+   ],
+   [
+    1,
+    11.33,
+    15.71,
+    81,
+    0.86
+   ],
+   [
+    0,
+    11.75,
+    17.68,
+    168,
+    1.05
+   ],
+   [
+    2,
+    11.48,
+    19.69,
+    212,
+    1.04
+   ],
+   [
+    4,
+    11.24,
+    20.42,
+    161,
+    1.16
+   ],
+   [
+    0,
+    12.3,
+    -42.28,
+    283,
+    1.03
+   ],
+   [
+    8,
+    12.65,
+    -37.48,
+    245,
+    1.03
+   ],
+   [
+    0,
+    12.55,
+    -29.39,
+    280,
+    1.15
+   ],
+   [
+    2,
+    12.46,
+    -20.89,
+    357,
+    0.86
+   ],
+   [
+    7,
+    12.16,
+    -19.84,
+    84,
+    1.01
+   ],
+   [
+    1,
+    12.73,
+    -14.74,
+    186,
+    1.23
+   ],
+   [
+    4,
+    12.68,
+    -13.23,
+    234,
+    0.9
+   ],
+   [
+    4,
+    12.3,
+    -11.5,
+    244,
+    1.09
+   ],
+   [
+    1,
+    12.76,
+    -10.59,
+    156,
+    1.11
+   ],
+   [
+    3,
+    12.32,
+    -9.39,
+    217,
+    0.85
+   ],
+   [
+    0,
+    12.22,
+    -5.53,
+    148,
+    0.94
+   ],
+   [
+    0,
+    12.66,
+    -4.26,
+    93,
+    0.91
+   ],
+   [
+    1,
+    12.77,
+    1.22,
+    293,
+    1.06
+   ],
+   [
+    0,
+    12.64,
+    2.48,
+    63,
+    1.03
+   ],
+   [
+    1,
+    12.56,
+    3.84,
+    355,
+    1.23
+   ],
+   [
+    2,
+    12.89,
+    11.71,
+    222,
+    0.81
+   ],
+   [
+    4,
+    12.29,
+    14.18,
+    340,
+    1.23
+   ],
+   [
+    4,
+    12.37,
+    18.4,
+    288,
+    0.86
+   ],
+   [
+    1,
+    12.8,
+    30.82,
+    28,
+    0.95
+   ],
+   [
+    7,
+    12.6,
+    31.35,
+    309,
+    0.8
+   ],
+   [
+    7,
+    13.28,
+    -42.67,
+    265,
+    0.81
+   ],
+   [
+    1,
+    13.89,
+    -16.37,
+    106,
+    0.89
+   ],
+   [
+    0,
+    13.52,
+    -13.67,
+    123,
+    1.04
+   ],
+   [
+    0,
+    13.68,
+    -11.17,
+    319,
+    1.1
+   ],
+   [
+    4,
+    13.39,
+    -9.28,
+    221,
+    1.11
+   ],
+   [
+    3,
+    13.47,
+    -7.81,
+    142,
+    1.06
+   ],
+   [
+    1,
+    13.72,
+    -1.41,
+    339,
+    0.81
+   ],
+   [
+    2,
+    13.86,
+    -0.29,
+    227,
+    1.13
+   ],
+   [
+    0,
+    13.56,
+    3.74,
+    262,
+    1.12
+   ],
+   [
+    0,
+    13.34,
+    9.74,
+    259,
+    1.09
+   ],
+   [
+    0,
+    13.31,
+    11.48,
+    43,
+    1.24
+   ],
+   [
+    1,
+    13.52,
+    12.4,
+    9,
+    1.15
+   ],
+   [
+    0,
+    13.74,
+    30.79,
+    124,
+    0.84
+   ],
+   [
+    0,
+    14.81,
+    -37.9,
+    185,
+    1.15
+   ],
+   [
+    1,
+    14.29,
+    -34.55,
+    326,
+    1.08
+   ],
+   [
+    3,
+    14.6,
+    -20.83,
+    188,
+    0.98
+   ],
+   [
+    8,
+    14.79,
+    -15.13,
+    96,
+    0.87
+   ],
+   [
+    1,
+    14.37,
+    -11.61,
+    275,
+    1.02
+   ],
+   [
+    1,
+    14.7,
+    -10.11,
+    105,
+    1.24
+   ],
+   [
+    0,
+    14.19,
+    -8.67,
+    52,
+    1.11
+   ],
+   [
+    0,
+    14.78,
+    -7.23,
+    236,
+    0.98
+   ],
+   [
+    0,
+    14.53,
+    -4.29,
+    35,
+    1.16
+   ],
+   [
+    4,
+    14.37,
+    -3.12,
+    352,
+    1.07
+   ],
+   [
+    1,
+    14.18,
+    3.68,
+    338,
+    1.17
+   ],
+   [
+    0,
+    14.79,
+    16.61,
+    115,
+    1.18
+   ],
+   [
+    1,
+    14.71,
+    17.87,
+    19,
+    1.12
+   ],
+   [
+    9,
+    14.67,
+    30.39,
+    190,
+    1.0
+   ],
+   [
+    0,
+    14.68,
+    31.42,
+    16,
+    0.98
+   ],
+   [
+    0,
+    14.45,
+    32.11,
+    339,
+    0.86
+   ],
+   [
+    3,
+    15.21,
+    -33.25,
+    221,
+    0.88
+   ],
+   [
+    0,
+    15.14,
+    -9.77,
+    264,
+    0.93
+   ],
+   [
+    4,
+    15.49,
+    -3.34,
+    290,
+    0.98
+   ],
+   [
+    0,
+    15.34,
+    -0.35,
+    74,
+    1.04
+   ],
+   [
+    2,
+    15.64,
+    2.43,
+    241,
+    0.86
+   ],
+   [
+    1,
+    15.78,
+    3.26,
+    279,
+    1.0
+   ],
+   [
+    3,
+    15.53,
+    9.16,
+    42,
+    0.8
+   ],
+   [
+    0,
+    15.16,
+    11.55,
+    122,
+    0.96
+   ],
+   [
+    1,
+    15.4,
+    13.89,
+    123,
+    1.21
+   ],
+   [
+    0,
+    15.57,
+    15.5,
+    30,
+    1.05
+   ],
+   [
+    9,
+    15.71,
+    23.73,
+    144,
+    1.16
+   ],
+   [
+    0,
+    15.18,
+    24.59,
+    199,
+    0.84
+   ],
+   [
+    9,
+    15.35,
+    25.68,
+    300,
+    0.93
+   ],
+   [
+    1,
+    15.56,
+    30.68,
+    125,
+    1.09
+   ],
+   [
+    9,
+    15.4,
+    35.6,
+    230,
+    1.23
+   ],
+   [
+    1,
+    15.16,
+    36.26,
+    247,
+    0.93
+   ],
+   [
+    4,
+    16.71,
+    -24.29,
+    123,
+    1.14
+   ],
+   [
+    1,
+    16.49,
+    -21.2,
+    39,
+    1.19
+   ],
+   [
+    9,
+    16.17,
+    -12.46,
+    35,
+    1.21
+   ],
+   [
+    1,
+    16.35,
+    -4.54,
+    326,
+    0.84
+   ],
+   [
+    9,
+    16.5,
+    1.4,
+    344,
+    0.84
+   ],
+   [
+    0,
+    16.23,
+    14.11,
+    5,
+    1.16
+   ],
+   [
+    0,
+    16.23,
+    18.6,
+    14,
+    0.91
+   ],
+   [
+    9,
+    16.28,
+    21.33,
+    301,
+    0.89
+   ],
+   [
+    1,
+    16.25,
+    23.82,
+    141,
+    1.12
+   ],
+   [
+    3,
+    16.79,
+    25.42,
+    306,
+    0.95
+   ],
+   [
+    4,
+    17.71,
+    -37.76,
+    347,
+    1.24
+   ],
+   [
+    1,
+    17.77,
+    -34.11,
+    91,
+    0.89
+   ],
+   [
+    0,
+    17.23,
+    -23.23,
+    88,
+    1.11
+   ],
+   [
+    0,
+    17.6,
+    -22.82,
+    24,
+    0.97
+   ],
+   [
+    9,
+    17.16,
+    -21.25,
+    99,
+    1.14
+   ],
+   [
+    1,
+    17.63,
+    -14.24,
+    235,
+    0.93
+   ],
+   [
+    4,
+    17.2,
+    -9.87,
+    57,
+    1.05
+   ],
+   [
+    4,
+    17.13,
+    -3.89,
+    81,
+    0.85
+   ],
+   [
+    2,
+    17.78,
+    -1.6,
+    174,
+    0.85
+   ],
+   [
+    4,
+    17.67,
+    -0.84,
+    306,
+    1.17
+   ],
+   [
+    4,
+    17.49,
+    10.73,
+    246,
+    1.08
+   ],
+   [
+    3,
+    17.5,
+    12.84,
+    18,
+    0.95
+   ],
+   [
+    0,
+    17.65,
+    15.7,
+    339,
+    0.89
+   ],
+   [
+    8,
+    17.86,
+    19.87,
+    43,
+    1.0
+   ],
+   [
+    1,
+    17.16,
+    22.18,
+    122,
+    1.24
+   ],
+   [
+    1,
+    17.78,
+    30.6,
+    179,
+    1.14
+   ],
+   [
+    0,
+    18.81,
+    -48.44,
+    279,
+    1.09
+   ],
+   [
+    0,
+    18.25,
+    -45.52,
+    52,
+    1.24
+   ],
+   [
+    0,
+    18.65,
+    -38.72,
+    19,
+    1.13
+   ],
+   [
+    2,
+    18.87,
+    -36.24,
+    289,
+    1.14
+   ],
+   [
+    0,
+    18.24,
+    -30.13,
+    29,
+    0.99
+   ],
+   [
+    9,
+    18.6,
+    -27.83,
+    257,
+    1.1
+   ],
+   [
+    7,
+    18.43,
+    -26.67,
+    271,
+    1.18
+   ],
+   [
+    0,
+    18.72,
+    -24.13,
+    230,
+    0.95
+   ],
+   [
+    1,
+    18.37,
+    -21.17,
+    347,
+    0.81
+   ],
+   [
+    7,
+    18.16,
+    -20.14,
+    340,
+    0.85
+   ],
+   [
+    0,
+    18.36,
+    -11.63,
+    42,
+    1.03
+   ],
+   [
+    4,
+    18.78,
+    -8.62,
+    308,
+    1.17
+   ],
+   [
+    2,
+    18.89,
+    8.49,
+    46,
+    0.84
+   ],
+   [
+    9,
+    18.13,
+    16.24,
+    321,
+    0.95
+   ],
+   [
+    3,
+    19.51,
+    -46.31,
+    139,
+    1.14
+   ],
+   [
+    0,
+    19.48,
+    -31.33,
+    139,
+    1.16
+   ],
+   [
+    0,
+    19.69,
+    -28.69,
+    58,
+    1.11
+   ],
+   [
+    0,
+    19.15,
+    -23.88,
+    252,
+    1.11
+   ],
+   [
+    9,
+    19.87,
+    -17.54,
+    159,
+    0.87
+   ],
+   [
+    9,
+    19.8,
+    -16.84,
+    151,
+    1.21
+   ],
+   [
+    0,
+    19.68,
+    -15.34,
+    228,
+    0.89
+   ],
+   [
+    0,
+    19.75,
+    -12.5,
+    234,
+    1.02
+   ],
+   [
+    0,
+    19.33,
+    -7.63,
+    220,
+    1.17
+   ],
+   [
+    0,
+    19.62,
+    -5.37,
+    22,
+    1.19
+   ],
+   [
+    2,
+    19.55,
+    6.64,
+    37,
+    0.95
+   ],
+   [
+    1,
+    19.49,
+    15.15,
+    327,
+    1.16
+   ],
+   [
+    0,
+    20.2,
+    -45.71,
+    280,
+    1.13
+   ],
+   [
+    4,
+    20.34,
+    -43.27,
+    10,
+    0.81
+   ],
+   [
+    0,
+    20.11,
+    -4.47,
+    239,
+    0.97
+   ],
+   [
+    1,
+    20.5,
+    11.46,
+    88,
+    1.01
+   ],
+   [
+    1,
+    20.27,
+    37.2,
+    243,
+    0.93
+   ],
+   [
+    4,
+    21.17,
+    -47.85,
+    175,
+    1.22
+   ],
+   [
+    1,
+    21.47,
+    -43.21,
+    196,
+    0.88
+   ],
+   [
+    2,
+    21.53,
+    -26.79,
+    207,
+    1.04
+   ],
+   [
+    0,
+    21.15,
+    -21.34,
+    70,
+    1.22
+   ],
+   [
+    1,
+    21.25,
+    -20.18,
+    123,
+    0.93
+   ],
+   [
+    1,
+    21.65,
+    -18.12,
+    139,
+    0.98
+   ],
+   [
+    0,
+    21.54,
+    -13.31,
+    14,
+    1.08
+   ],
+   [
+    4,
+    21.25,
+    21.68,
+    196,
+    0.81
+   ],
+   [
+    9,
+    21.8,
+    36.29,
+    49,
+    1.06
+   ],
+   [
+    0,
+    22.29,
+    -35.78,
+    262,
+    1.13
+   ],
+   [
+    4,
+    22.74,
+    -20.57,
+    355,
+    0.87
+   ],
+   [
+    1,
+    22.14,
+    12.51,
+    72,
+    1.1
+   ],
+   [
+    1,
+    22.8,
+    39.39,
+    349,
+    0.93
+   ],
+   [
+    0,
+    23.84,
+    -19.28,
+    15,
+    1.14
+   ],
+   [
+    8,
+    23.81,
+    -18.31,
+    198,
+    0.86
+   ],
+   [
+    1,
+    23.29,
+    -17.47,
+    61,
+    0.89
+   ],
+   [
+    0,
+    23.51,
+    -5.22,
+    58,
+    1.22
+   ],
+   [
+    0,
+    23.58,
+    33.38,
+    336,
+    0.97
+   ],
+   [
+    9,
+    23.34,
+    35.18,
+    180,
+    0.96
+   ],
+   [
+    1,
+    24.82,
+    -11.62,
+    116,
+    0.99
+   ],
+   [
+    0,
+    24.33,
+    -9.48,
+    167,
+    1.08
+   ],
+   [
+    0,
+    24.28,
+    -4.87,
+    205,
+    1.03
+   ],
+   [
+    0,
+    24.53,
+    23.53,
+    194,
+    1.21
+   ],
+   [
+    0,
+    24.29,
+    32.43,
+    309,
+    0.88
+   ],
+   [
+    3,
+    24.26,
+    43.9,
+    242,
+    0.83
+   ],
+   [
+    2,
+    25.27,
+    -48.3,
+    154,
+    1.0
+   ],
+   [
+    0,
+    25.17,
+    -44.9,
+    14,
+    1.03
+   ],
+   [
+    4,
+    25.48,
+    -40.55,
+    357,
+    0.8
+   ],
+   [
+    0,
+    25.26,
+    -26.4,
+    265,
+    1.05
+   ],
+   [
+    0,
+    25.46,
+    -25.6,
+    0,
+    0.96
+   ],
+   [
+    0,
+    25.51,
+    -21.88,
+    190,
+    1.23
+   ],
+   [
+    0,
+    25.61,
+    0.54,
+    36,
+    1.05
+   ],
+   [
+    0,
+    25.67,
+    10.15,
+    103,
+    1.09
+   ],
+   [
+    0,
+    25.87,
+    20.63,
+    233,
+    0.8
+   ],
+   [
+    1,
+    25.35,
+    35.89,
+    54,
+    1.08
+   ],
+   [
+    3,
+    25.74,
+    41.12,
+    215,
+    1.12
+   ],
+   [
+    9,
+    25.35,
+    42.38,
+    104,
+    1.16
+   ],
+   [
+    0,
+    26.37,
+    -25.31,
+    222,
+    1.17
+   ],
+   [
+    9,
+    26.76,
+    7.11,
+    174,
+    0.93
+   ],
+   [
+    0,
+    26.22,
+    24.14,
+    89,
+    0.9
+   ],
+   [
+    0,
+    26.6,
+    26.5,
+    311,
+    0.92
+   ],
+   [
+    3,
+    26.52,
+    31.77,
+    22,
+    0.98
+   ],
+   [
+    1,
+    27.32,
+    -31.4,
+    311,
+    1.21
+   ],
+   [
+    7,
+    27.71,
+    -12.34,
+    174,
+    1.07
+   ],
+   [
+    0,
+    27.87,
+    10.57,
+    68,
+    1.05
+   ],
+   [
+    1,
+    27.68,
+    13.28,
+    87,
+    0.92
+   ],
+   [
+    1,
+    27.83,
+    25.38,
+    253,
+    0.93
+   ],
+   [
+    4,
+    27.36,
+    39.7,
+    70,
+    1.07
+   ],
+   [
+    0,
+    28.66,
+    -32.49,
+    324,
+    1.11
+   ],
+   [
+    1,
+    28.58,
+    -22.18,
+    114,
+    1.02
+   ],
+   [
+    1,
+    28.82,
+    -12.81,
+    248,
+    1.05
+   ],
+   [
+    1,
+    28.79,
+    -8.63,
+    220,
+    1.23
+   ],
+   [
+    0,
+    28.73,
+    15.62,
+    251,
+    1.01
+   ],
+   [
+    1,
+    28.56,
+    36.3,
+    54,
+    0.88
+   ],
+   [
+    0,
+    28.62,
+    39.62,
+    3,
+    1.24
+   ],
+   [
+    2,
+    28.66,
+    40.78,
+    336,
+    1.21
+   ],
+   [
+    1,
+    29.17,
+    -32.37,
+    61,
+    1.25
+   ],
+   [
+    3,
+    29.83,
+    -27.38,
+    238,
+    0.9
+   ],
+   [
+    0,
+    29.48,
+    -26.4,
+    13,
+    1.22
+   ],
+   [
+    9,
+    29.51,
+    -24.51,
+    272,
+    0.84
+   ],
+   [
+    9,
+    29.44,
+    -17.42,
+    189,
+    0.91
+   ],
+   [
+    3,
+    29.26,
+    -8.87,
+    242,
+    1.13
+   ],
+   [
+    9,
+    29.44,
+    15.54,
+    162,
+    0.96
+   ],
+   [
+    7,
+    29.17,
+    26.17,
+    321,
+    1.09
+   ],
+   [
+    1,
+    29.19,
+    28.85,
+    9,
+    1.03
+   ],
+   [
+    1,
+    30.81,
+    -19.4,
+    217,
+    0.83
+   ],
+   [
+    1,
+    30.53,
+    -18.62,
+    253,
+    1.13
+   ],
+   [
+    0,
+    30.85,
+    -4.72,
+    17,
+    1.22
+   ],
+   [
+    7,
+    30.66,
+    17.65,
+    139,
+    1.2
+   ],
+   [
+    2,
+    31.3,
+    -13.7,
+    92,
+    0.85
+   ],
+   [
+    0,
+    31.25,
+    -7.63,
+    87,
+    0.97
+   ],
+   [
+    1,
+    31.8,
+    7.58,
+    150,
+    0.81
+   ],
+   [
+    9,
+    31.48,
+    11.21,
+    250,
+    1.13
+   ],
+   [
+    3,
+    32.85,
+    4.25,
+    190,
+    1.07
+   ],
+   [
+    3,
+    32.38,
+    7.53,
+    66,
+    1.05
+   ],
+   [
+    3,
+    32.15,
+    15.32,
+    73,
+    0.96
+   ],
+   [
+    7,
+    32.87,
+    17.25,
+    264,
+    1.16
+   ],
+   [
+    0,
+    32.21,
+    21.69,
+    294,
+    1.08
+   ],
+   [
+    0,
+    32.17,
+    22.48,
+    299,
+    0.87
+   ],
+   [
+    0,
+    33.5,
+    -15.64,
+    213,
+    1.07
+   ],
+   [
+    0,
+    33.48,
+    0.37,
+    309,
+    0.97
+   ],
+   [
+    4,
+    33.34,
+    20.68,
+    252,
+    0.84
+   ],
+   [
+    0,
+    33.49,
+    31.78,
+    49,
+    0.98
+   ],
+   [
+    0,
+    33.85,
+    40.51,
+    351,
+    0.98
+   ],
+   [
+    1,
+    34.25,
+    -20.49,
+    78,
+    0.95
+   ],
+   [
+    9,
+    34.11,
+    -16.13,
+    170,
+    0.99
+   ],
+   [
+    0,
+    34.35,
+    -7.21,
+    67,
+    0.83
+   ],
+   [
+    0,
+    34.24,
+    17.72,
+    105,
+    1.2
+   ],
+   [
+    0,
+    34.21,
+    32.62,
+    156,
+    1.05
+   ],
+   [
+    9,
+    35.26,
+    -24.31,
+    260,
+    1.18
+   ],
+   [
+    3,
+    35.72,
+    -14.89,
+    224,
+    1.23
+   ],
+   [
+    4,
+    35.33,
+    -8.43,
+    194,
+    1.13
+   ],
+   [
+    0,
+    35.54,
+    -4.83,
+    243,
+    1.14
+   ],
+   [
+    9,
+    35.35,
+    -0.33,
+    332,
+    0.86
+   ],
+   [
+    0,
+    35.26,
+    20.72,
+    271,
+    1.18
+   ],
+   [
+    0,
+    35.77,
+    29.56,
+    294,
+    0.82
+   ],
+   [
+    1,
+    36.57,
+    -31.64,
+    335,
+    1.03
+   ],
+   [
+    9,
+    36.31,
+    -26.69,
+    74,
+    1.18
+   ],
+   [
+    9,
+    36.13,
+    -23.36,
+    326,
+    1.0
+   ],
+   [
+    9,
+    36.28,
+    -22.38,
+    173,
+    0.85
+   ],
+   [
+    1,
+    36.2,
+    -21.81,
+    281,
+    0.87
+   ],
+   [
+    4,
+    36.37,
+    -8.71,
+    133,
+    1.01
+   ],
+   [
+    1,
+    37.9,
+    -12.55,
+    327,
+    0.92
+   ],
+   [
+    1,
+    37.41,
+    -11.63,
+    167,
+    1.13
+   ],
+   [
+    3,
+    37.55,
+    -8.34,
+    349,
+    0.82
+   ],
+   [
+    9,
+    37.1,
+    -1.66,
+    247,
+    0.86
+   ],
+   [
+    1,
+    37.86,
+    31.73,
+    187,
+    1.16
+   ],
+   [
+    0,
+    37.83,
+    36.62,
+    171,
+    0.89
+   ],
+   [
+    12,
+    38.24,
+    -44.74,
+    208,
+    0.99
+   ],
+   [
+    3,
+    38.28,
+    -36.85,
+    357,
+    0.92
+   ],
+   [
+    0,
+    38.32,
+    -35.69,
+    16,
+    0.89
+   ],
+   [
+    0,
+    38.73,
+    -34.56,
+    126,
+    1.06
+   ],
+   [
+    8,
+    38.77,
+    -25.52,
+    128,
+    1.04
+   ],
+   [
+    1,
+    38.3,
+    -19.84,
+    232,
+    1.17
+   ],
+   [
+    1,
+    38.38,
+    -11.19,
+    117,
+    1.21
+   ],
+   [
+    0,
+    38.89,
+    23.25,
+    320,
+    1.15
+   ],
+   [
+    3,
+    38.8,
+    24.62,
+    219,
+    1.16
+   ],
+   [
+    9,
+    38.25,
+    30.77,
+    298,
+    0.83
+   ],
+   [
+    9,
+    38.71,
+    36.81,
+    68,
+    1.06
+   ],
+   [
+    0,
+    39.14,
+    -35.46,
+    300,
+    1.08
+   ],
+   [
+    0,
+    39.83,
+    -25.24,
+    223,
+    1.15
+   ],
+   [
+    2,
+    39.14,
+    -24.44,
+    244,
+    0.82
+   ],
+   [
+    0,
+    39.56,
+    -23.88,
+    272,
+    1.03
+   ],
+   [
+    1,
+    39.57,
+    -14.38,
+    238,
+    1.25
+   ],
+   [
+    1,
+    39.81,
+    -11.78,
+    119,
+    1.03
+   ],
+   [
+    11,
+    40.17,
+    -48.89,
+    32,
+    1.0
+   ],
+   [
+    0,
+    40.45,
+    -31.67,
+    259,
+    1.18
+   ],
+   [
+    1,
+    40.68,
+    -20.59,
+    172,
+    1.02
+   ],
+   [
+    0,
+    40.5,
+    -16.25,
+    240,
+    0.98
+   ],
+   [
+    1,
+    40.83,
+    35.3,
+    264,
+    0.92
+   ],
+   [
+    11,
+    41.48,
+    -48.16,
+    86,
+    1.15
+   ],
+   [
+    0,
+    41.39,
+    -19.4,
+    98,
+    1.24
+   ],
+   [
+    2,
+    41.23,
+    34.32,
+    138,
+    0.86
+   ],
+   [
+    3,
+    41.29,
+    36.79,
+    121,
+    1.15
+   ],
+   [
+    7,
+    42.81,
+    -23.71,
+    26,
+    1.23
+   ],
+   [
+    11,
+    43.76,
+    -36.57,
+    109,
+    1.02
+   ],
+   [
+    1,
+    43.27,
+    26.6,
+    55,
+    1.13
+   ],
+   [
+    0,
+    44.16,
+    -26.8,
+    138,
+    0.93
+   ],
+   [
+    2,
+    44.15,
+    -25.36,
+    326,
+    1.25
+   ],
+   [
+    0,
+    44.24,
+    -24.87,
+    300,
+    1.09
+   ],
+   [
+    2,
+    46.42,
+    -31.11,
+    195,
+    0.8
+   ],
+   [
+    12,
+    47.4,
+    -35.32,
+    353,
+    0.99
+   ],
+   [
+    11,
+    48.27,
+    -49.31,
+    150,
+    1.19
+   ],
+   [
+    12,
+    49.27,
+    -49.85,
+    252,
+    0.91
+   ],
+   [
+    7,
+    49.88,
+    -27.7,
+    310,
+    0.89
+   ],
+   [
+    3,
+    49.38,
+    -25.66,
+    189,
+    1.08
+   ],
+   [
+    12,
+    50.11,
+    -39.65,
+    204,
+    1.1
+   ],
+   [
+    1,
+    50.38,
+    -27.78,
+    155,
+    0.98
+   ],
+   [
+    9,
+    50.4,
+    -23.11,
+    167,
+    0.91
+   ],
+   [
+    1,
+    50.21,
+    -22.29,
+    253,
+    0.98
+   ],
+   [
+    11,
+    51.42,
+    -41.71,
+    269,
+    0.82
+   ],
+   [
+    11,
+    52.85,
+    -47.67,
+    357,
+    1.08
+   ],
+   [
+    11,
+    52.7,
+    -43.78,
+    192,
+    1.12
+   ],
+   [
+    9,
+    52.89,
+    -34.3,
+    260,
+    1.02
+   ],
+   [
+    1,
+    52.39,
+    -30.35,
+    264,
+    1.22
+   ],
+   [
+    1,
+    52.15,
+    -25.53,
+    53,
+    1.07
+   ],
+   [
+    8,
+    52.55,
+    -23.72,
+    327,
+    0.82
+   ],
+   [
+    0,
+    52.12,
+    3.31,
+    321,
+    1.16
+   ],
+   [
+    7,
+    52.37,
+    4.13,
+    353,
+    0.93
+   ],
+   [
+    9,
+    52.85,
+    20.23,
+    321,
+    0.87
+   ],
+   [
+    0,
+    53.12,
+    -28.47,
+    38,
+    0.85
+   ],
+   [
+    8,
+    53.49,
+    -26.81,
+    195,
+    0.98
+   ],
+   [
+    0,
+    53.72,
+    -15.87,
+    177,
+    1.02
+   ],
+   [
+    1,
+    53.85,
+    -14.79,
+    219,
+    1.19
+   ],
+   [
+    0,
+    53.53,
+    -13.41,
+    75,
+    0.94
+   ],
+   [
+    17,
+    -14,
+    23.5,
+    146.9,
+    1.4
+   ],
+   [
+    19,
+    -11.5,
+    23.8,
+    0.0,
+    1.4
+   ],
+   [
+    18,
+    -9,
+    23.5,
+    157.3,
+    1.4
+   ],
+   [
+    17,
+    -4,
+    23.5,
+    169.5,
+    1.4
+   ],
+   [
+    19,
+    -1.5,
+    23.8,
+    0.0,
+    1.4
+   ],
+   [
+    17,
+    1,
+    23.5,
+    -177.3,
+    1.4
+   ],
+   [
+    18,
+    6,
+    23.5,
+    -164.4,
+    1.4
+   ],
+   [
+    19,
+    8.5,
+    23.8,
+    0.0,
+    1.4
+   ],
+   [
+    20,
+    1.0,
+    27.0,
+    -177.7,
+    2.2399999999999998
+   ],
+   [
+    21,
+    -28.5,
+    -22.5,
+    49.3,
+    1.0
+   ],
+   [
+    22,
+    -42.78,
+    3.19,
+    91.6,
+    1.0
+   ],
+   [
+    24,
+    -41.34,
+    13.08,
+    105.0,
+    1.0
+   ],
+   [
+    23,
+    -44.37,
+    16.56,
+    108.2,
+    1.0
+   ],
+   [
+    16,
+    39.76,
+    22.49,
+    150.5,
+    1.4
+   ],
+   [
+    16,
+    -22.26,
+    0.01,
+    90.2,
+    1.11
+   ],
+   [
+    16,
+    17.96,
+    39.35,
+    148.8,
+    1.3
+   ],
+   [
+    16,
+    14.87,
+    36.5,
+    305.2,
+    1.42
+   ],
+   [
+    16,
+    45.86,
+    -32.14,
+    108.8,
+    1.32
+   ],
+   [
+    16,
+    -38.75,
+    16.91,
+    19.9,
+    1.49
+   ]
+  ]
+ },
+ "tracks": [
+  {
+   "id": "road_rift_a",
+   "points": [
+    [
+     -47.5,
+     9.5
+    ],
+    [
+     -44.66,
+     8.26
+    ],
+    [
+     -41.59,
+     7.96
+    ],
+    [
+     -38.51,
+     7.91
+    ],
+    [
+     -35.55,
+     7.9
+    ],
+    [
+     -32.75,
+     7.93
+    ],
+    [
+     -30.21,
+     7.99
+    ],
+    [
+     -28.13,
+     8.94
+    ],
+    [
+     -24.62,
+     9.33
+    ],
+    [
+     -20.66,
+     9.05
+    ],
+    [
+     -17.3,
+     8.71
+    ],
+    [
+     -14.32,
+     8.18
+    ],
+    [
+     -11.43,
+     7.58
+    ],
+    [
+     -8.51,
+     6.95
+    ],
+    [
+     -5.63,
+     6.06
+    ],
+    [
+     -3.0,
+     2.0
+    ]
+   ],
+   "width": 2
+  },
+  {
+   "id": "road_rift_b",
+   "points": [
+    [
+     47.5,
+     -43.5
+    ],
+    [
+     46.2,
+     -40.44
+    ],
+    [
+     45.57,
+     -37.41
+    ],
+    [
+     45.32,
+     -34.71
+    ],
+    [
+     44.91,
+     -32.18
+    ],
+    [
+     43.2,
+     -30.4
+    ],
+    [
+     39.8,
+     -29.27
+    ],
+    [
+     35.52,
+     -28.3
+    ],
+    [
+     31.69,
+     -28.62
+    ],
+    [
+     28.39,
+     -28.98
+    ],
+    [
+     25.13,
+     -29.2
+    ],
+    [
+     22.12,
+     -30.35
+    ],
+    [
+     20.4,
+     -33.13
+    ],
+    [
+     19.95,
+     -36.67
+    ],
+    [
+     19.86,
+     -40.36
+    ],
+    [
+     18.73,
+     -43.28
+    ],
+    [
+     16.04,
+     -44.67
+    ],
+    [
+     12.73,
+     -44.92
+    ],
+    [
+     9.43,
+     -44.91
+    ],
+    [
+     6.17,
+     -44.71
+    ],
+    [
+     3.26,
+     -43.4
+    ],
+    [
+     1.39,
+     -40.8
+    ],
+    [
+     0.38,
+     -37.78
+    ],
+    [
+     0.11,
+     -35.08
+    ],
+    [
+     1.31,
+     -32.24
+    ],
+    [
+     1.9,
+     -28.82
+    ],
+    [
+     1.92,
+     -25.56
+    ],
+    [
+     1.92,
+     -22.5
+    ],
+    [
+     1.92,
+     -19.46
+    ],
+    [
+     1.93,
+     -16.41
+    ],
+    [
+     2.06,
+     -13.38
+    ],
+    [
+     2.07,
+     -10.4
+    ],
+    [
+     1.78,
+     -7.46
+    ],
+    [
+     1.44,
+     -4.5
+    ],
+    [
+     1.08,
+     -1.51
+    ],
+    [
+     0.0,
+     -1.0
+    ]
+   ],
+   "width": 2
+  }
+ ],
+ "groundZones": [
+  {
+   "zone": "high",
+   "polygon": [
+    [
+     6.0,
+     -40.0
+    ],
+    [
+     16.0,
+     -40.0
+    ],
+    [
+     16.0,
+     -24.0
+    ],
+    [
+     42.0,
+     -24.0
+    ],
+    [
+     42.0,
+     -16.0
+    ],
+    [
+     40.0,
+     -16.0
+    ],
+    [
+     40.0,
+     -10.0
+    ],
+    [
+     38.0,
+     -10.0
+    ],
+    [
+     38.0,
+     -2.0
+    ],
+    [
+     24.0,
+     -2.0
+    ],
+    [
+     24.0,
+     -4.0
+    ],
+    [
+     20.0,
+     -4.0
+    ],
+    [
+     20.0,
+     -6.0
+    ],
+    [
+     18.0,
+     -6.0
+    ],
+    [
+     18.0,
+     -8.0
+    ],
+    [
+     16.0,
+     -8.0
+    ],
+    [
+     16.0,
+     -10.0
+    ],
+    [
+     14.0,
+     -10.0
+    ],
+    [
+     14.0,
+     -22.0
+    ],
+    [
+     6.0,
+     -22.0
+    ]
+   ]
+  },
+  {
+   "zone": "high",
+   "polygon": [
+    [
+     -18.0,
+     -32.0
+    ],
+    [
+     -2.0,
+     -32.0
+    ],
+    [
+     -2.0,
+     -14.0
+    ],
+    [
+     -18.0,
+     -14.0
+    ]
+   ]
+  },
+  {
+   "zone": "rift",
+   "polygon": [
+    [
+     -36.85,
+     9.0
+    ],
+    [
+     -38.71,
+     13.52
+    ],
+    [
+     -42.01,
+     15.98
+    ],
+    [
+     -44.32,
+     17.05
+    ],
+    [
+     -48.0,
+     18.0
+    ],
+    [
+     -52.23,
+     18.47
+    ],
+    [
+     -53.77,
+     14.9
+    ],
+    [
+     -55.45,
+     13.34
+    ],
+    [
+     -59.23,
+     9.0
+    ],
+    [
+     -56.66,
+     4.48
+    ],
+    [
+     -53.74,
+     0.54
+    ],
+    [
+     -51.57,
+     1.38
+    ],
+    [
+     -48.0,
+     -2.15
+    ],
+    [
+     -44.36,
+     0.1
+    ],
+    [
+     -40.89,
+     1.48
+    ],
+    [
+     -37.26,
+     4.82
+    ]
+   ]
+  },
+  {
+   "zone": "rift",
+   "polygon": [
+    [
+     55.44,
+     -44.0
+    ],
+    [
+     57.62,
+     -39.58
+    ],
+    [
+     54.6,
+     -36.52
+    ],
+    [
+     51.26,
+     -35.26
+    ],
+    [
+     47.0,
+     -32.89
+    ],
+    [
+     43.87,
+     -35.65
+    ],
+    [
+     39.08,
+     -36.7
+    ],
+    [
+     35.99,
+     -39.63
+    ],
+    [
+     35.16,
+     -44.0
+    ],
+    [
+     38.83,
+     -47.81
+    ],
+    [
+     39.98,
+     -51.94
+    ],
+    [
+     43.1,
+     -52.21
+    ],
+    [
+     47.0,
+     -52.28
+    ],
+    [
+     50.65,
+     -53.84
+    ],
+    [
+     53.8,
+     -50.18
+    ],
+    [
+     55.82,
+     -48.51
+    ]
+   ]
+  }
+ ],
+ "opening": "tour"
+}

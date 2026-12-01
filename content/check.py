@@ -608,11 +608,22 @@ def check_road_flat(m, mname, errors):
         errors.append(f"{mname}: a dirt road crosses {len(on)} slope cells, for example {list(on[0])}: keep ramps off the road")
 
 
+def without_cleared(m, pre):
+    """1 Dec: the map as a start set leaves it: the trees its "cleared" places take away (his cut trees) are gone, as the sim does
+    (World.LeaveOutNodeAt, half a tile)."""
+    cleared = pre.get("cleared") or []
+    if not cleared:
+        return m
+    return dict(m, nodes=[n for n in m["nodes"] if not any(abs(n["pos"][0] - c[0]) <= 0.5 and abs(n["pos"][1] - c[1]) <= 0.5 for c in cleared)])
+
+
 def check_flat_start(m, mname, pre, places, buildings, errors):
     """A start set never crosses a cliff (19 Nov, Yassine: "A belt can't teleport resources. It can't handle more than a certain
     height"). 20 Nov (his words: belts on ramps "worked fine"; on west-ramp: "Install on the plateau near the wall"): the fire and
     every guided spot stand on flat ground at the fire's level; a prebuilt building or fork stands off any slope on ONE level (low or
-    raised); a prebuilt belt may climb a ramp, but no step of it goes over a cliff."""
+    raised); a prebuilt belt may climb a ramp, but no step of it goes over a cliff.
+    1 Dec: the trees a start set takes away ("cleared", his cut trees) are not there to hide or block anything."""
+    m = without_cleared(m, pre)
     T = TERRAIN.Terrain(m)
     slope = slope_tiles(m)
     sides = {k: b.get("tiles", 1) for k, b in (buildings or {}).items() if isinstance(b, dict)}
@@ -678,6 +689,7 @@ def check_flat_start(m, mname, pre, places, buildings, errors):
 def check_prebuilt_belts(m, mname, errors, buildings=None):
     """No tree on a tile of a map's prebuilt belts: the sim refuses to load such a map (6 Nov 20:05). The one exception is a
     belt's first tile when a building stands there: that is the building's socket, and a camp clears the tree under it."""
+    m = without_cleared(m, m.get("prebuilt", {}))
     trees = {c: n["id"] for n in m["nodes"] if n["kind"] == "woods" for c in TERRAIN.tree_cells(n)}
     pre = m.get("prebuilt", {})
     sides = {k: b.get("tiles", 1) for k, b in (buildings or {}).items() if isinstance(b, dict)}
@@ -1030,8 +1042,9 @@ def check_opening(folder, g, gid, items, buildings, errors):
         where = f"tutorial {gid} step {s['id']}"
         if "allow" in s:
             errors.append(f"{where}: an opening locks nothing, drop \"allow\"")
-        if not 0 < len(re.sub(r"\{(\w+)\}", "x", s["text"])) <= 90:
-            errors.append(f"{where}: one short line, 90 letters at most")
+        # 1 Dec: an opening that teaches (the tour over his base) gives its own "textMax", as the abbey tutorial does
+        if not 0 < len(re.sub(r"\{(\w+)\}", "x", s["text"])) <= g.get("textMax", 90):
+            errors.append(f"{where}: one short line, {g.get('textMax', 90)} letters at most")
         for tok in re.findall(r"\{(\w+)\}", s["text"] + s.get("helper", {}).get("text", "")):
             if tok not in items and tok not in buildings and tok not in buildings.get("walls", {}):
                 errors.append(f"{where}: {{{tok}}} is not an item or a building")

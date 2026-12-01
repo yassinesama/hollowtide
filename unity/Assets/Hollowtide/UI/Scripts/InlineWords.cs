@@ -80,8 +80,14 @@ namespace Hollowtide.UI
                 {
                     if (usedK == keycaps.Count)
                     {
-                        var back = UiKit.Image("keycap", Root, new Color(0.12f, 0.1f, 0.08f, 0.95f));
-                        var label = UiLook.Label("key", back.transform, "", Mathf.RoundToInt(Size * 0.85f), Color.white, TextAnchor.MiddleCenter);
+                        // 1 Dec (his ask, a picture of a grey keyboard key): a light grey key with a dark letter and a darker lip under it,
+                        // so it reads as a key on the dark card (the dark key it was looked like plain text).
+                        var back = UiKit.Image("keycap", Root, new Color(0.80f, 0.80f, 0.78f, 1f));
+                        var lip = back.gameObject.AddComponent<Shadow>();
+                        lip.effectColor = new Color(0.45f, 0.45f, 0.43f, 1f);
+                        lip.effectDistance = new Vector2(0f, -2f);
+                        back.gameObject.AddComponent<Outline>().effectColor = new Color(0.35f, 0.35f, 0.33f, 0.9f);
+                        var label = UiLook.Label("key", back.transform, "", Mathf.RoundToInt(Size * 0.8f), new Color(0.13f, 0.13f, 0.13f), TextAnchor.MiddleCenter);
                         label.rectTransform.Place(Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
                         keycaps.Add((back, label));
                     }

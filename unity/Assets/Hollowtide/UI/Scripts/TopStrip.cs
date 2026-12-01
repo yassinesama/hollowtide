@@ -417,9 +417,10 @@ namespace Hollowtide.UI
             // Tech, left of Menu: the ember tree. An orange badge counts the embers not spent yet.
             var tech = UiKit.Button("tech", t, "Tech", 13, () => OnTech?.Invoke());
             tech.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-432, 0), new Vector2(44, 30));
-            // Book, left of Tech (18 Nov): every monster, building and recipe.
+            tech.gameObject.SetActive(false);   // 1 Dec (his ask): hidden, kept in the code; Book takes its place
+            // Book, left of Menu (18 Nov): every monster, building and recipe.
             var book = UiKit.Button("book", t, "Book", 13, () => OnBook?.Invoke());
-            book.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-480, 0), new Vector2(44, 30));
+            book.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-432, 0), new Vector2(44, 30));
             emberBadge = UiKit.Image("embers", tech.transform, UiKit.Flame, UiKit.Circle).rectTransform;
             emberBadge.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(-2, -2), new Vector2(18, 18));
             emberBadge.GetComponent<Image>().raycastTarget = false;

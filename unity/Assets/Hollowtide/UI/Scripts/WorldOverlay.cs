@@ -9,7 +9,7 @@ namespace Hollowtide.UI
     // alarm over a tower with an empty hopper at night, and short floating texts.
     // Everything lives on the one UI canvas, in pools, and is only drawn when its spot is inside
     // the camera picture. No canvas per thing.
-    public class WorldOverlay
+    public partial class WorldOverlay
     {
         const int MaxHealthBars = 300;
         readonly UiCatalog catalog;
@@ -288,7 +288,9 @@ namespace Hollowtide.UI
             if (cam == null) { End(); return; }
             bool night = s.clock.phase == UiPhase.Night;
             FillBodies(s);
+            pendingWarn.Clear();
             foreach (var b in s.buildings) BuildingLabels(s, b, night);
+            FlushWarnings();
             BeltRuinLabels(s);
             HealthBars(s);
             WaveTags(s);
@@ -343,24 +345,12 @@ namespace Hollowtide.UI
             // EMPTY on a tower, with the item; the card says where its exits go.
             if (b.idle == "NoTaker")
             {
-                if (ToCanvas(top, out var sp))
-                {
-                    var w = warnings.Take();
-                    w.text.text = "Stuck" + (b.hasHopper && !string.IsNullOrEmpty(b.hopper.item) ? ": " + catalog.ItemName(b.hopper.item).ToLowerInvariant() : "");
-                    w.rect.sizeDelta = new Vector2(w.text.preferredWidth + 34, 22);
-                    w.rect.anchoredPosition = sp + new Vector2(0, 8);
-                }
+                if (ToCanvas(top, out var sp)) Warn(b.id, sp + new Vector2(0, 8), "Stuck" + (b.hasHopper && !string.IsNullOrEmpty(b.hopper.item) ? ": " + catalog.ItemName(b.hopper.item).ToLowerInvariant() : ""));
                 return;
             }
             // FTT-483: a building with an amber or red lantern says why in plain words over it (LightWords.StoppedTag), above its counter.
             string stoppedWhy = LightWords.StoppedTag(b.light, b.lightReason, b.kind, row.isTower);
-            if (stoppedWhy != null && ToCanvas(top, out var stopPos))
-            {
-                var sw = warnings.Take();
-                sw.text.text = stoppedWhy;
-                sw.rect.sizeDelta = new Vector2(sw.text.preferredWidth + 34, 22);
-                sw.rect.anchoredPosition = stopPos + new Vector2(0, 30);
-            }
+            if (stoppedWhy != null && ToCanvas(top, out var stopPos)) Warn(b.id, stopPos + new Vector2(0, 30), stoppedWhy);
             bool empty = b.showsAmmo ? b.ammo.Count == 0 : b.hasHopper && b.hopper.count <= 0;
             if (row.isTower && night && empty)
             {
@@ -431,13 +421,7 @@ namespace Hollowtide.UI
             if (row.showsPile && b.arriving.Count > 0)
             {
                 var line = StoreWarning(b, s);
-                if (line != null)
-                {
-                    var w = warnings.Take();
-                    w.text.text = line;
-                    w.rect.sizeDelta = new Vector2(w.text.preferredWidth + 34, 22);
-                    w.rect.anchoredPosition = cp + new Vector2(0, 8 + 20 * storeScale + 8);   // above the store label
-                }
+                if (line != null) Warn(b.id, cp + new Vector2(0, 8 + 20 * storeScale + 8), line);   // above the store label
             }
             if (row.showsPile)
             {
@@ -566,13 +550,8 @@ namespace Hollowtide.UI
         // Shots: how many tags of this frame overlap r while still showing (0 once HideUnder did its job).
         public int ShownUnder(Rect r) => counters.CountUnder(r) + bars.CountUnder(r) + waves.CountUnder(r) + alarms.CountUnder(r) + floatLabels.CountUnder(r) + warnings.CountUnder(r) + locks.CountUnder(r);
 
-        // Shots: the words of every "Stuck" tag showing now.
-        public List<string> StuckTags()
-        {
-            var into = new List<string>();
-            warnings.Each(w => { if (w.text.gameObject.activeInHierarchy && w.text.text.StartsWith("Stuck")) into.Add(w.text.text); });
-            return into;
-        }
+        // Shots: the words of every "Stuck" warning of this frame (behind its "!" until hovered, 1 Dec).
+        public List<string> StuckTags() => pendingWarn.FindAll(x => x.line.StartsWith("Stuck")).ConvertAll(x => x.line);
 
         void End()
         {

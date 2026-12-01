@@ -16,7 +16,11 @@ namespace Hollowtide.UI
         public static float EdgeZone(float w, float h) => System.Math.Max(EdgeZoneMin, EdgeZoneShare * System.Math.Min(w, h));
         public static (int x, int z) EdgePan(float mx, float my, float w, float h)
         {
-            if (mx < 0f || my < 0f || mx > w || my > h) return (0, 0);   // the cursor left the window
+            // 1 Dec (his play: "it works ... left right or down but seems to not work when going upward because of the menu"): at the top
+            // the Mac menu bar or the browser's bar slides down over a full screen game and the cursor counts as gone above it. Gone
+            // through the top still pans up; gone any other way, no pan.
+            if (mx < 0f || my < 0f || mx > w) return (0, 0);   // the cursor left the window
+            if (my > h) { float z0 = EdgeZone(w, h); return (mx < z0 ? -1 : mx > w - z0 ? 1 : 0, 1); }
             float zone = EdgeZone(w, h);
             int x = mx < zone ? -1 : mx > w - zone ? 1 : 0;
             int z = my < zone ? -1 : my > h - zone ? 1 : 0;

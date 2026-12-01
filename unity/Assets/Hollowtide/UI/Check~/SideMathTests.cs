@@ -67,7 +67,9 @@ namespace Hollowtide.UI.Check
         {
             Assert.Equal((0, 1), SideMath.EdgePan(960f, 1080f - 9f, 1920f, 1080f));   // nine pixels short of the top, still inside the zone
             Assert.Equal((-1, 1), SideMath.EdgePan(2f, 1078f, 1920f, 1080f));
-            Assert.Equal((0, 0), SideMath.EdgePan(960f, 1090f, 1920f, 1080f));        // the cursor left the window: no pan
+            Assert.Equal((0, 1), SideMath.EdgePan(960f, 1090f, 1920f, 1080f));        // gone above, under the menu bar that slid down: still pans up (1 Dec)
+            Assert.Equal((0, 0), SideMath.EdgePan(-10f, 540f, 1920f, 1080f));         // gone through a side: no pan
+            Assert.Equal((0, 0), SideMath.EdgePan(960f, -10f, 1920f, 1080f));         // gone below: no pan
         }
     }
 }

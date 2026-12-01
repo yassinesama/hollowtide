@@ -75,8 +75,9 @@ namespace Hollowtide.World
             Shader.SetGlobalFloat(ViewId, 0f); Shader.SetGlobalFloat(OutlineOffId, 0f);
             Hook();
             // 30 Nov (his words: "Turn off by default the outline, not sure I prefer with that"): the game starts with no black outlines,
-            // which also saves their drawing; the F4 switch still turns them on.
-            Set("outlines", false);
+            // which also saves their drawing; the F4 switch still turns them on. 1 Dec (his ask for the downloaded games): the Mac and
+            // Windows players start with them on; the web keeps them off, where they cost the most.
+            Set("outlines", Application.platform == RuntimePlatform.OSXPlayer || Application.platform == RuntimePlatform.WindowsPlayer);
             ShaderCheck();
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "brightcheck=1") >= 0) StartCoroutine(Brightness());
         }

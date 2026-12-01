@@ -401,8 +401,7 @@ namespace Hollowtide.UI.Newcomer
         {
             var st = sim.State;
             if (id == st.Hearthfire.Id) return st.Hearthfire.Pos;
-            for (int i = 0; i < st.Buildings.High; i++) if (st.Buildings.IsAlive(i) && st.Buildings.Get(i).Id == id) return st.Buildings.Get(i).Pos;
-            return st.Hearthfire.Pos;
+            return st.Buildings.TryResolve(id, out int slot) ? st.Buildings.Get(slot).Pos : st.Hearthfire.Pos;
         }
 
         bool Allowed(HashSet<string> allow, string token) => allow.Count == 0 || allow.Contains(token);
@@ -928,9 +927,8 @@ namespace Hollowtide.UI.Newcomer
 
         BuildingKind KindOf(string kind)
         {
-            var all = sim.World.Tables.Buildings;
-            for (int i = 0; i < all.Count; i++) if (all[i].Name == kind) return all[i];
-            return null;
+            int k = sim.World.Tables.FindBuilding(kind);
+            return k >= 0 ? sim.World.Tables.Buildings[k] : null;
         }
 
         // FTT-418 (rules 150): a belt stands on this building's entry or exit tile when it is put here at this turn. The tiles are one past the

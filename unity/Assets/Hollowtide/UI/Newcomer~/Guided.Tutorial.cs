@@ -109,8 +109,7 @@ namespace Hollowtide.UI.Newcomer
             if (kind == null || item == null) return false;
             var have = Of(kind);
             if (have.Count == 0) return PlaceTouching(kind, tv, to, allow, refusals);
-            int u = have[0], idx = -1;
-            for (int i = 0; i < t.Items.Count; i++) if (t.Items[i] == item) idx = i;
+            int u = have[0], idx = sim.State.ItemIndex(item);
             if (idx >= 0 && Once("pick " + u + " " + item)) { Do(new SetUnloaderItem(u, idx), "its card: take " + item + " from the pile", refusals); return true; }
             return Belt(u, to, "the " + kind + "'s " + item + " to the " + KindName(to), allow, refusals);
         }
@@ -371,7 +370,7 @@ namespace Hollowtide.UI.Newcomer
             if (!sim.State.Buildings.TryResolve(maker, out int slot)) return false;
             ref readonly var b = ref sim.State.Buildings.Get(slot);
             string kind = sim.State.BuildingKindName(b.Kind);
-            int idx = -1; for (int i = 0; i < sim.Content.Tables.Items.Count; i++) if (sim.Content.Tables.Items[i] == input) idx = i;
+            int idx = sim.State.ItemIndex(input);
             int have = idx >= 0 && b.Stock != null && idx < b.Stock.Length ? b.Stock[idx] : b.StockTotal;
             foreach (var r in Recipes(kind)) if (r.ins.TryGetValue(input, out int need)) return have < need;
             return false;

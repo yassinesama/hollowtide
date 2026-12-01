@@ -273,6 +273,17 @@ play-accepted:
 web-deploy: main-web-build
 	$(LOCK_ONLY) python3 -I game/tools/web_deploy.py
 
+# FTT-533: the jam upload for itch.io. Zips what is inside unity/build/web (index.html at the top of the zip, as itch wants),
+# without _headers (a Cloudflare only file). Run after make web-deploy, which fills unity/build/web. Output: tmp/itch/feed-the-towers-web.zip
+ITCH_ZIP := $(CURDIR)/tmp/itch/feed-the-towers-web.zip
+itch-zip:
+	test -f $(UPROJ)/build/web/index.html || { echo "no web build in unity/build/web; run make web-deploy first"; exit 1; }
+	@mkdir -p $(dir $(ITCH_ZIP))
+	@rm -f $(ITCH_ZIP)
+	cd $(UPROJ)/build/web && zip -r -X -q $(ITCH_ZIP) . -x _headers -x '.*' -x '*/.*'
+	@unzip -l $(ITCH_ZIP) | tail -1
+	@echo "itch zip: $(ITCH_ZIP)"
+
 # Live balance page from content: docs/balance.html. Rerun after any content change.
 balance:
 	python3 -I -B content/balance_page.py

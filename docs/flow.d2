@@ -143,6 +143,15 @@ deploy: "make web-deploy\nBuilds the web game, then web_deploy.py: the phone pag
 game -> deploy: "the web build"
 deploy -> web.page: "upload"
 
+# FTT-533: the jam copy on itch.io, uploaded by hand as a draft; he alone makes it public and submits it.
+itch: "THE JAM PAGE (itch.io, draft until he submits)" {
+  class: env
+  page: "The same web game in itch's frame\nno Brotli header there, so the game's loader\nunpacks the files itself (slower start)" {class: bridge_fn}
+}
+itchzip: "make itch-zip (FTT-533)\nZips what make web-deploy left in unity/build/web,\nindex.html at the top, without the Cloudflare only _headers.\nOut: tmp/itch/feed-the-towers-web.zip, uploaded by hand on itch.io" {class: tool}
+deploy -> itchzip: "unity/build/web"
+itchzip -> itch.page: "upload by hand"
+
 # Live numbers (FTT-344 his yes, FTT-354 the file, FTT-356 the command): new numbers reach the web game with no build.
 live: "THE LIVE NUMBERS (Cloudflare Pages site hollowtide-live, https://hollowtide-live.pages.dev/rows.json)" {
   class: env

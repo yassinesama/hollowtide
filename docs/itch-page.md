@@ -64,6 +64,7 @@ Sound, CC0 from OpenGameArt unless a licence is named (the CC-BY lines must stay
 - Day music: Pippin the Hunchback Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . The track page: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400005
 - Day music: Minstrel Guild Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . The track page: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200098
 - Day music: Master of the Feast Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . The track page: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400019
+- Menu music: Willow and the Light Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . The track page: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100591
 - Day music: The Britons Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . The track page: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2600004
 
 Full lists with every file and page travel inside the game: Art/Models/LICENSES.md, Art/Audio/LICENSES.md and Resources/LICENSES.md.

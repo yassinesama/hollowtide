@@ -5,6 +5,7 @@ Unity's glTF importer (glTFast) keeps a model's pictures uncompressed: 4 bytes a
 for distance (mipmaps). So a 15 KB palette PNG of 1024 by 1024 costs about 5.6 MB in the game, in every model that carries it.
 
   python3 -I game/tools/glb_textures.py [folder]             one line per model with pictures, biggest cost first
+  python3 -I game/tools/glb_textures.py [folder] --exact     rewrite each flat colour palette at the smallest size that changes no pixel
   python3 -I game/tools/glb_textures.py [folder] --shrink N  rewrite each picture wider or taller than N down to N (smooth resize; the
                                                              kaykit palettes are gradients, so a smooth resize keeps them), in place
 """
@@ -63,15 +64,42 @@ def cost(w, h):
     return w * h * 4 * 4 // 3
 
 
-def shrink(path, gltf, binary, most):
-    """Every picture over `most` pixels wide or tall is written again smaller; the binary part is rebuilt with the new bytes."""
-    new_bytes = {}
-    for i, img, pic in pictures(gltf, binary):
+def at_most(most):
+    """Every picture over `most` pixels wide or tall, smoothly resized down to it."""
+    def target(pic):
         w, h = pic.size
         if max(w, h) <= most:
-            continue
+            return None
         k = most / max(w, h)
-        small = pic.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
+        return (max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS
+    return target
+
+
+def exact(pic):
+    """A picture of flat colour squares (a palette, 1 Dec: the oak palette is 47 squares of 16 pixels on 128 by 128): the smallest size
+    whose nearest pixel copy, blown up again, gives back every pixel. Its distance copies (mipmaps) then match the big picture's own
+    smaller ones, so nothing on screen changes."""
+    w, h = pic.size
+    best = None
+    k = 2
+    while w % k == 0 and h % k == 0:
+        small = pic.resize((w // k, h // k), Image.NEAREST)
+        if small.resize((w, h), Image.NEAREST).tobytes() != pic.tobytes():
+            break
+        best = (w // k, h // k)
+        k *= 2
+    return (best, Image.NEAREST) if best else None
+
+
+def shrink(path, gltf, binary, target):
+    """Each picture `target` gives a new size for is written again at it; the binary part is rebuilt with the new bytes."""
+    new_bytes = {}
+    for i, img, pic in pictures(gltf, binary):
+        got = target(pic)
+        if not got:
+            continue
+        size, how = got
+        small = pic.resize(size, how)
         out = io.BytesIO()
         small.save(out, "PNG", optimize=True)
         new_bytes[img["bufferView"]] = out.getvalue()
@@ -96,11 +124,14 @@ def shrink(path, gltf, binary, most):
 
 def main():
     args = sys.argv[1:]
-    most = None
+    target, label = None, ""
     if "--shrink" in args:
         k = args.index("--shrink")
-        most = int(args[k + 1])
+        target, label = at_most(int(args[k + 1])), "to " + args[k + 1]
         del args[k:k + 2]
+    if "--exact" in args:
+        args.remove("--exact")
+        target, label = exact, "with no pixel changed"
     folder = os.path.abspath(args[0]) if args else os.path.abspath(ROOT)
     rows = []
     for root, _dirs, files in os.walk(folder):
@@ -115,8 +146,10 @@ def main():
             pics = [(pic.size, pic.mode) for _i, _img, pic in pictures(gltf, binary)]
             if not pics:
                 continue
-            if most and shrink(path, gltf, binary, most):
-                say(f"shrunk to {most}: {os.path.relpath(path, folder)}")
+            if target and shrink(path, gltf, binary, target):
+                say(f"shrunk {label}: {os.path.relpath(path, folder)}")
+                gltf, binary = read_glb(path)
+                pics = [(pic.size, pic.mode) for _i, _img, pic in pictures(gltf, binary)]
             rows.append((sum(cost(w, h) for (w, h), _m in pics), os.path.relpath(path, folder), pics))
     rows.sort(reverse=True)
     for c, rel, pics in rows:

@@ -68,9 +68,11 @@ namespace Hollowtide.Game
 
         /// <summary>
         /// Up to 3 places a building of this kind may go now, best first: accepted by the game's own check with no warning (for a camp: in
-        /// reach of trees no other camp takes), off the monsters' road (2 tiles clear), nearest the fire, at least 6 m apart.
+        /// reach of trees no other camp takes), off the monsters' road (2 tiles clear), nearest the fire (or the step's spotsNear place), at least 6 m apart.
         /// </summary>
-        internal IReadOnlyList<Vec2> SpotsFor(string kind)
+        internal IReadOnlyList<Vec2> SpotsFor(string kind) => SpotsFor(kind, Map.Hearthfire);
+
+        internal IReadOnlyList<Vec2> SpotsFor(string kind, Vec2 near)
         {
             spots ??= new List<Vec2>(3);
             if (kind == null) { spots.Clear(); return spots; }
@@ -90,9 +92,9 @@ namespace Hollowtide.Game
                     var c = Check(new PlaceBuilding(kind, at, 0));
                     if (!c.Ok || c.Warning != null || (c.Needed > 0 && c.InReach < c.Needed)) continue;
                     if (OnRoad(at, size * 0.5f + 2f)) continue;
-                    cands.Add((at, Vec2.Dist(at, fire)));
+                    cands.Add((at, Vec2.Dist(at, near)));
                 }
-            NodeSpots(kind, k, size, fire, cands); cands.Sort((x, y) => x.d.CompareTo(y.d));   // FTT-371: a gatherer on its node is offered its nodes
+            NodeSpots(kind, k, size, near, cands); cands.Sort((x, y) => x.d.CompareTo(y.d));   // FTT-371: a gatherer on its node is offered its nodes
             foreach (var (at, _) in cands)
             {
                 bool far = true;

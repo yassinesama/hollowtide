@@ -59,6 +59,9 @@ namespace Hollowtide.Game
         [SaveAdded(25)] public string SkippedText;
         /// <summary>19 Nov night (the opening): a building kind whose good spots the step proposes (TutorialView.Spots, up to 3), null none.</summary>
         [SaveAdded(26)] public string Spots;
+        /// <summary>1 Dec (his words: "the first lumberjack should be more to the right, not so close from the main ... closer to the cluster of
+        /// trees so that the belt we build is long and nice"): a place the step's gold spots are picked nearest to instead of the fire; null the fire.</summary>
+        public string SpotsNear;
         /// <summary>19 Nov night (ui: a gold ghost draws the belt being laid): a demonstration the step shows, "belt" (later "place", "wall"); null none.</summary>
         [SaveAdded(26)] public string Demo;
         /// <summary>19 Nov night: where a belt demo goes: a building kind (its first standing one) or a building id; null the base.</summary>
@@ -177,6 +180,7 @@ namespace Hollowtide.Game
                     step.DoneSeconds = J.F(s, "doneSeconds", -1);
                     step.SkippedText = J.S(s, "skippedText");
                     step.Spots = J.S(s, "spots");
+                    step.SpotsNear = J.S(s, "spotsNear");
                     step.Demo = J.S(s, "demo");
                     step.DemoTo = s["demoTo"]?.ToString() ?? s["demo to"]?.ToString();
                     if (s["pass"] is JObject pass)
@@ -1027,7 +1031,7 @@ namespace Hollowtide.Game
             if (s?.Demo == "belt") DemoBelt(s, v.DemoLine);
             v.Spots ??= new List<Vec2>(3);
             v.Spots.Clear();
-            if (s?.Spots != null) v.Spots.AddRange(SpotsFor(s.Spots));   // 19 Nov night: a skip button on any step that names one
+            if (s?.Spots != null) v.Spots.AddRange(SpotsFor(s.Spots, s.SpotsNear != null && tutorial.Places.TryGetValue(s.SpotsNear, out var near) ? near.Pos : Map.Hearthfire));   // 19 Nov night: a skip button on any step that names one
             FillMission(v, s);
             v.MetAtStart = tutMetAtStart;
             v.BeltLine = s?.Helper?.Path != null ? s.Helper.Path.ToArray() : new Vec2[0];

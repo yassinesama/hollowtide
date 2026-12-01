@@ -169,14 +169,18 @@ namespace Hollowtide.World.Editor
         // .NET?): HT_BUILD_DIR, else build/mac-exact; never build/mac and no swap.
         public static void MacExact() => WithBackend(ScriptingImplementation.IL2CPP, () => SideBuild("build/mac-exact"));
 
+        // The Windows download for itch (1 Dec, his ask): the Mono player for 64 bit Windows into build/win (make win-build), the folder
+        // make itch-desktop stages. Mono like the Mac game he plays; nothing here swaps or runs it.
+        public static void Win() => WithBackend(ScriptingImplementation.Mono2x, () => SideBuild("build/win", BuildTarget.StandaloneWindows64, "Hollowtide.exe"));
+
         // 18 Nov (he plays while we build): HT_BUILD_DIR builds into a side folder, so the app he is running is never written over.
-        static void SideBuild(string fallback)
+        static void SideBuild(string fallback, BuildTarget target = BuildTarget.StandaloneOSX, string player = "Hollowtide.app")
         {
             NormalTraces();
             string dir = System.Environment.GetEnvironmentVariable("HT_BUILD_DIR");
             if (string.IsNullOrEmpty(dir)) dir = fallback;
             FileUtil.DeleteFileOrDirectory(dir);
-            Build(BuildTarget.StandaloneOSX, dir + "/Hollowtide.app");
+            Build(target, dir + "/" + player);
         }
 
         // A failed build inside WithBackend stops by an exception, not by quitting Unity, so the backend is always set back first (an

@@ -276,7 +276,7 @@ namespace Hollowtide.Game
             if (!firstBossDown && Content.EmbersFirstBoss > 0) WatchFirstBoss(tallyFrom);
             WatchBossArrivals(tallyFrom);   // rules 75
             CountTowers(tallyFrom);         // the Range's counters
-            if (!Guided) AdviceStep();
+            if (!Guided && !(opening && !tutFinished)) AdviceStep();   // 1 Dec (his words: "don't display the other help while the quest is ongoing ... Wait for the tutorial to be over"): no advice card under an opening's steps
             HandOverToWorld();   // wallblow-edges: again after the calendar, so a tick that brought dawn or dusk is read with the new day's values
             State.Refresh();
             returnedEvents = events.Count;

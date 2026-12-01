@@ -120,8 +120,13 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.False(sim.State.Clock.DayHeld);
             Assert.True(sim.State.Clock.SecondsLeftInPhase < left, "the day's clock did not run under the steps");
             Assert.Equal("look", sim.State.Tutorial.Id);   // nothing done: still on the first step
-            for (int g = 0; g < 20 * 900 && sim.State.Clock.Phase != Phase.Night; g++) sim.Tick();
+            // 1 Dec (his words: "don't display the other help while the quest is ongoing ... Wait for the tutorial to be over"): no advice
+            // card (the guide's hints, what comes tonight) while the opening's steps run.
+            var advice = new System.Collections.Generic.List<string>();
+            for (int g = 0; g < 20 * 900 && sim.State.Clock.Phase != Phase.Night; g++)
+                foreach (var ev in sim.Tick().ToArray()) if (ev.Type == (int)EventType.AdviceFired) advice.Add(sim.AdviceIdList[ev.Id]);
             Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            Assert.Empty(advice);
             G.Run(sim, 2);
             Assert.Equal("night", sim.State.Tutorial.Id);
             Assert.True(sim.State.Tutorial.Active);

@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: sim-test balance-rules bots-build bots-quick mac-mono ui-newcomer-guided ui-newcomer parade content-check play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check exact play-exact
+.PHONY: sim-test balance-rules bots-build bots-quick mac-mono ui-newcomer-guided tutorial-bot ui-newcomer parade content-check play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check exact play-exact
 
 # Open the cast showcase in a Godot window.
 run:
@@ -625,6 +625,12 @@ ui-newcomer: quiet
 # this target, so the quiet gate stops the run before anything starts; never call dotnet run on the bench directly.
 ui-newcomer-guided: quiet
 	$(DOTNET) run -c Release --project "unity/Assets/Hollowtide/UI/Newcomer~/Newcomer.csproj" -- --guided --seed 7 $(NEWCOMER_ARGS)
+
+# FTT-521: the scripted beginner plays the abbey tutorial ("tutorial" in content/tutorial.json) step by step on seeds 7, 8, 9, doing only
+# what each step asks; red when any step does not pass by its own check. One line per step (id, seconds) in unity/build/newcomer/guided-report.txt,
+# the played games as command files beside it (guided-run-tutorial-seed<N>.jsonl, the app plays one with -replay <file>). Holds the bot lock.
+tutorial-bot: quiet
+	$(LOCK_ONLY) $(DOTNET) run -c Release --project "unity/Assets/Hollowtide/UI/Newcomer~/Newcomer.csproj" -- --guided --seed 7 $(NEWCOMER_ARGS)
 
 # The old Mono player, built beside the normal one (build/mac-mono), only to compare engines. The normal game (make mac) is IL2CPP since 13 Nov: same results as the tournament.
 mac-mono: quiet

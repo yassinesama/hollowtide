@@ -663,6 +663,10 @@ tutorial-bot: quiet
 mac-mono: quiet
 	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.MainScene.MacMono -logFile $(ULOGS)/build-mac-mono.log
 
+# The Windows download for itch (1 Dec): the 64 bit Windows player into unity/build/win, which make itch-desktop stages.
+win-build: quiet
+	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -buildTarget Win64 -executeMethod Hollowtide.World.Editor.MainScene.Win -logFile $(ULOGS)/build-win.log
+
 # Quick iteration (Yassine, 13 Nov evening): the fast Mono build for trying changes. Tournament replays are greyed in it;
 # the IL2CPP build (make mac) is made only when replays matter. Same window settings as the normal game.
 .PHONY: quick quick-steps play-quick

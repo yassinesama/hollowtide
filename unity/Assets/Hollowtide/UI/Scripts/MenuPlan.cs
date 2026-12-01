@@ -63,6 +63,17 @@ namespace Hollowtide.UI
         public const float GameTopY = 110f, GameStep = 92f, GameLineBelow = 46f;
         public static float GameY(int i) => GameTopY - i * GameStep;
 
+        // The footer's buttons side by side, centred on the menu's middle, FooterGap apart: each one's x from their widths (1 Dec).
+        public const float FooterGap = 20f;
+        public static float[] RowXs(IList<float> widths, float gap)
+        {
+            float total = 0f; foreach (var w in widths) total += w;
+            total += gap * System.Math.Max(0, widths.Count - 1);
+            var xs = new float[widths.Count]; float left = -total / 2f;
+            for (int i = 0; i < widths.Count; i++) { xs[i] = left + widths[i] / 2f; left += widths[i] + gap; }
+            return xs;
+        }
+
         // 1 Dec (his words: "Use our new thumbnails at good quality for the background image when on the main menu"): the cover's logo
         // stands where the title words were, from just above the first choice (+176) up to LogoTop. Its picture is UI/Resources/<LogoPath>.png.
         public const string LogoPath = "Menu/title_logo";

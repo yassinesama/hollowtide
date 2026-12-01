@@ -59,6 +59,17 @@ namespace Hollowtide.UI.Check
             Assert.True(MenuPlan.LogoFoot >= 222f, "the logo sits on Continue");
         }
 
+        // 1 Dec (his play: "The replay button is on top of another one"): About, Replays and Exit stand side by side, never on each other.
+        [Fact]
+        public void The_footer_buttons_stand_side_by_side()
+        {
+            var widths = new System.Collections.Generic.List<float> { 220f, 160f, 160f };
+            var xs = MenuPlan.RowXs(widths, MenuPlan.FooterGap);
+            for (int i = 1; i < xs.Length; i++)
+                Assert.True(xs[i] - widths[i] / 2f >= xs[i - 1] + widths[i - 1] / 2f + MenuPlan.FooterGap - 0.01f, "buttons " + (i - 1) + " and " + i + " overlap");
+            Assert.Equal(0f, xs[0] - widths[0] / 2f + (xs[2] + widths[2] / 2f), 3);   // centred
+        }
+
         [Fact]
         public void The_tutorial_is_switched_on_for_the_menu_the_first_ask_and_the_key() => Assert.True(MenuPlan.TutorialOffered);   // FTT-520
 

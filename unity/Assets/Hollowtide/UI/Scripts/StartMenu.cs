@@ -153,6 +153,11 @@ namespace Hollowtide.UI
             var exitEntry = MenuPlan.Entries(false).Find(e => e.mode == MenuPlan.Exit);
             var xb = UiKit.Button("exit", choices, exitEntry.label, 16, () => OnExit?.Invoke());
             xb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(110, -250), new Vector2(160, 40)); footer.Add(xb.GetComponent<RectTransform>());
+            // 1 Dec (his play: "The replay button is on top of another one I can't read"): the footer is one row, About, Replays when it is
+            // offered, Exit, side by side from MenuPlan.RowXs; Replays is in the footer list, so the startmenu scene measures it too.
+            if (AdminPanel.Offered) footer.Insert(1, rb.GetComponent<RectTransform>());
+            var footXs = MenuPlan.RowXs(footer.ConvertAll(f => f.sizeDelta.x), MenuPlan.FooterGap);
+            for (int i = 0; i < footer.Count; i++) footer[i].anchoredPosition = new Vector2(footXs[i], footer[i].anchoredPosition.y);
 
             // After a pick: the words and a bar that follows the game's LoadProgress.
             loading = UiKit.Rect("loading", root).Fill();

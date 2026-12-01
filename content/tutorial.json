@@ -13,7 +13,8 @@
     "wood": 150
    },
    "pileFloor": {
-    "wood": 60
+    "wood": 200,
+    "plank": 50
    },
    "alwaysAllow": [
     "hero:move"
@@ -2819,7 +2820,7 @@
     {
      "id": "unloader",
      "icon": "Buildings/unloader",
-     "text": "In winter the trees give very little {wood}. Everything you brought to the fire in summer is still in its pile. An {unloader} against the fire takes wood from it and puts it on a {belt}: your towers eat what you saved.",
+     "text": "In winter the trees give very little {wood}. Everything you brought to the fire in summer is still in its pile. An {unloader} beside your storehouse takes wood from that pile and puts it on a {belt}: your towers eat what you saved.",
      "mission": "7. Your first nights",
      "pass": {
       "trigger": "itemsArrived",
@@ -2828,8 +2829,9 @@
       "count": 3
      },
      "helper": {
-      "kind": "arrowToCore",
-      "text": "Build the {unloader} touching the fire, click it, pick {wood}, then a {belt} to a tower."
+      "kind": "arrowToBuilding",
+      "building": "storehouse",
+      "text": "Build the {unloader} touching the storehouse, click it, pick {wood}, then a {belt} to a tower."
      },
      "then": {
       "do": "next"

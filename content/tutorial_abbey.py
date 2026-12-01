@@ -257,8 +257,8 @@ STEPS = [
     # his words 30 Nov: "explain that winter wood is rare so introduce unloader to use what we've saved during the summer", then "Winter: not in a
     # storehouse, in the main": what reached the fire is in its pile; an unloader against the fire puts it back on a belt (rules 164).
     dict(id="unloader", icon="Buildings/unloader", mission="7. Your first nights",
-         text="In winter the trees give very little wood. Everything you brought to the fire in summer is still in its pile. An Unloader against the fire takes wood from it and puts it on a belt: your towers eat what you saved.",
-         hint="Build the Unloader touching the fire, click it, pick wood, then a belt to a tower.", helper={"kind": "arrowToCore"},
+         text="In winter the trees give very little wood. Everything you brought to the fire in summer is still in its pile. An Unloader beside your storehouse takes wood from that pile and puts it on a belt: your towers eat what you saved.",
+         hint="Build the Unloader touching the storehouse, click it, pick wood, then a belt to a tower.", helper={"kind": "arrowToBuilding", "building": "storehouse"},
          passes={"trigger": "itemsArrived", "kind": "arrow_tower", "item": "wood", "count": 3}, adds=[]),
     dict(id="night3Ready", icon="Enemies/husk", mission="7. Your first nights",
          text="The third night brings armour. The ballista and your stone arrows do the work. Press Ready when your base is set.",
@@ -341,7 +341,10 @@ def steps():
 
 def game():
     return {"id": "tutorial", "name": "Tutorial", "map": "abbey-tutorial", "textMax": 320, "standalone": True, "ring": 2, "sightTiles": 40,
-            "startPile": {"wood": 150}, "pileFloor": {"wood": 60},
+            "startPile": {"wood": 150},
+            # 30 Nov (FTT-521, the tutorial bot: the grow waited 80 to 100 s on every seed, about 5 minutes for a player who only follows the
+            # steps): the pile never drops under the fire's level 2 price, so the grow is never a wait.
+            "pileFloor": {"wood": 200, "plank": 50},
             "alwaysAllow": ["hero:move"],
             "clock": {"dayWaitsForThePlayer": True, "nightMaxSeconds": 240, "dawnSeconds": 3},
             "rules": {"coreCanDie": False, "heroRespawnSeconds": 3, "wavesFromFile": False, "stallSeconds": 20},

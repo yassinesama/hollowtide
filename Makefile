@@ -280,6 +280,14 @@ itch-zip:
 	test -f $(UPROJ)/build/web/index.html || { echo "no web build in unity/build/web; run make web-deploy first"; exit 1; }
 	python3 -I game/tools/itch_zip.py $(UPROJ)/build/web $(ITCH_ZIP)   # 1 Dec: the data file whole, no joining script (game/tools/itch_zip.py)
 
+# FTT-533: sends the itch zip to the jam page with butler (itch's own upload tool), channel "html5". Login once by hand: butler login.
+# A later push replaces the same file on the page, so "played in the browser" stays ticked. Never makes the page public.
+BUTLER ?= $(HOME)/.local/bin/butler-itch/butler
+ITCH_TARGET ?= yassinesama/feed-the-towers:html5
+itch-push: itch-zip
+	$(BUTLER) push $(ITCH_ZIP) $(ITCH_TARGET)
+	$(BUTLER) status $(ITCH_TARGET)
+
 # Live balance page from content: docs/balance.html. Rerun after any content change.
 balance:
 	python3 -I -B content/balance_page.py

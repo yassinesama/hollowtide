@@ -29,7 +29,7 @@ Plays best in Chrome on a laptop or desktop.
 
 **Download for Mac or Windows**
 
-The same game, and it runs smoother than in the browser. The downloads are on this page, under the game.
+We recommend the download: it is the same game, but it runs smoother and looks better than the browser version, which has lower quality and can stutter. The downloads are on this page, under the game.
 
 - Mac: the app is not signed by Apple, so the first time macOS blocks it. Press Done, then go to System Settings → Privacy & Security, scroll down and press **Open Anyway**.
 - Windows: new and not tested much yet. If Windows says "Windows protected your PC", press More info, then Run anyway.

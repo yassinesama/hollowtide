@@ -28,8 +28,8 @@ namespace Hollowtide.UI.Check
         {
             var e = MenuPlan.Entries(done);
             // FTT-520 (his ask 30 Nov): one tutorial entry, the abbey tutorial; no guided replays.
-            Assert.Single(e.FindAll(x => x.mode.StartsWith("guided:")));
-            Assert.Contains(e, x => x.mode == "guided:" && x.label == "Tutorial (easy)");
+            Assert.Single(e.FindAll(x => x.mode == MenuPlan.TutorialMap));
+            Assert.Contains(e, x => x.mode == MenuPlan.TutorialMap && x.label == "Tutorial (easy)");   // 1 Dec: the abbey with his base and the tour
             Assert.Contains(e, x => x.mode == "exit" && x.label == "Exit game");
         }
 
@@ -39,7 +39,7 @@ namespace Hollowtide.UI.Check
         {
             var e = MenuPlan.Entries(false);
             var maps = e.FindAll(x => x.mode.StartsWith("map:")).ConvertAll(x => x.mode + " " + x.label);
-            Assert.Equal(new System.Collections.Generic.List<string> { "map:abbey Abbey (normal)", "map:two-gates The two rifts (hard)" }, maps);
+            Assert.Equal(new System.Collections.Generic.List<string> { "map:abbey-start Tutorial (easy)", "map:abbey Abbey (normal)", "map:two-gates The two rifts (hard)" }, maps);   // 1 Dec: the tutorial is a map too (abbey-start)
             Assert.Contains(e, x => x.mode == MenuPlan.About && x.label == "What is this game?");
             Assert.DoesNotContain(e, x => x.mode == MenuPlan.Range || x.mode == MenuPlan.Board || x.mode == MenuPlan.Replays);
             string page = string.Join(" ", MenuPlan.AboutLines);
@@ -52,7 +52,7 @@ namespace Hollowtide.UI.Check
         public void The_menu_offers_three_games_with_their_own_keys_and_rows()
         {
             var g = MenuPlan.Games(false);
-            Assert.Equal(new[] { "guided:", "map:abbey", "map:two-gates" }, g.ConvertAll(x => x.mode).ToArray());
+            Assert.Equal(new[] { "map:abbey-start", "map:abbey", "map:two-gates" }, g.ConvertAll(x => x.mode).ToArray());
             Assert.Equal(new[] { 2, 3, 4 }, new[] { MenuPlan.GameKey(0), MenuPlan.GameKey(1), MenuPlan.GameKey(2) });
             foreach (var x in g) Assert.False(string.IsNullOrEmpty(x.line), x.label + " has no line");
             for (int i = 1; i < g.Count; i++) Assert.True(MenuPlan.GameY(i - 1) - MenuPlan.GameY(i) >= 90f, "rows " + (i - 1) + " and " + i + " overlap");

@@ -15,6 +15,9 @@ namespace Hollowtide.UI
 
         public const string GuidedStart = "guided:", Exit = "exit", Replays = "replays", Board = "board";
         public const string Abbey = "map:abbey";   // the jam map (content maps/abbey.json)
+        // 1 Dec (his words: "have all those building there at first in the tutorial ... let the nights go"): the tutorial is the abbey with
+        // his base standing and the "tour" steps over it (content maps/abbey-start.json, made by content/abbey_start.py).
+        public const string TutorialMap = "map:abbey-start";
         public const string Range = "map:range";   // 19 Nov, his test map: lanes of one monster kind each (content maps/range.json)
         public const string GuidedWood = "guided-wood", GuidedStone = "guided-stone";
         // FTT-515 (his ask 29 Nov): two maps only, the second one the advanced (content maps/two-gates.json); the other maps stay as files.
@@ -45,7 +48,7 @@ namespace Hollowtide.UI
             // 19 Nov, Yassine: the tutorial is separate from the game, two clear entries; content keeps one tutorial flow.
             // FTT-515 (his ask 29 Nov): only the two maps, then the small "What is this game?" link and Exit. Range, Leaderboard and Replays are hidden, their code kept.
             // 30 Nov (FTT-520, his words: "new entry in the menu with Tutorial"): the tutorial first, the easy way in.
-            if (TutorialOffered) list.Add(new Entry("Tutorial (easy)", GuidedStart, false, "The abbey, one step at a time."));
+            if (TutorialOffered) list.Add(new Entry("Tutorial (easy)", TutorialMap, false, "The abbey with a base built, step by step."));
             list.Add(new Entry("Abbey (normal)", Abbey, true, "Hold the abbey for four nights."));
             list.Add(new Entry("The two rifts (hard)", TwoRifts, false, "Two rifts, two roads to hold at once."));
             list.Add(new Entry(AboutTitle, About, false));

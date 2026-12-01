@@ -290,7 +290,7 @@ namespace Hollowtide.UI
                 ask.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -76), new Vector2(-40, 36));
                 var why = UiLook.Label("why", firstAsk, "It shows the game one step at a time.", 15, UiLook.Muted, TextAnchor.MiddleCenter);
                 why.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -110), new Vector2(-40, 22));
-                var yes = UiKit.Button("first ask yes", firstAsk, "Yes", 18, () => { SetPref(TutorialAskedKey); firstAsk.gameObject.SetActive(false); Pick(GuidedStart); });
+                var yes = UiKit.Button("first ask yes", firstAsk, "Yes", 18, () => { SetPref(TutorialAskedKey); firstAsk.gameObject.SetActive(false); Pick(MenuPlan.TutorialMap); });
                 yes.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-120, 24), new Vector2(200, 46));
                 var no = UiKit.Button("first ask no", firstAsk, "No, just play", 18, () => { SetPref(TutorialAskedKey); firstAsk.gameObject.SetActive(false); Pick(MenuPlan.Abbey); });
                 no.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(120, 24), new Vector2(200, 46));
@@ -433,7 +433,7 @@ namespace Hollowtide.UI
         void Pick(string mode)
         {
             Debug.Log("ui: start menu pick " + mode);
-            ShowLoading(mode == MenuPlan.Abbey ? "Loading the abbey..." : mode == GuidedStart ? "Loading the tutorial..." : mode.StartsWith(GuidedStart) ? "Loading the tutorial..." : "Loading...");
+            ShowLoading(mode == MenuPlan.Abbey ? "Loading the abbey..." : mode == GuidedStart || mode == MenuPlan.TutorialMap ? "Loading the tutorial..." : mode.StartsWith(GuidedStart) ? "Loading the tutorial..." : "Loading...");
             onStart(mode);
         }
 
@@ -675,7 +675,7 @@ namespace Hollowtide.UI
             }
             if (FirstAskShown)
             {
-                if (Input.GetKeyDown(KeyCode.Y) || Input.GetKeyDown(KeyCode.Return)) { SetPref(TutorialAskedKey); Pick(GuidedStart); }
+                if (Input.GetKeyDown(KeyCode.Y) || Input.GetKeyDown(KeyCode.Return)) { SetPref(TutorialAskedKey); Pick(MenuPlan.TutorialMap); }
                 else if (Input.GetKeyDown(KeyCode.N) || Input.GetKeyDown(KeyCode.Escape)) { SetPref(TutorialAskedKey); Pick(MenuPlan.Abbey); }
                 return;
             }

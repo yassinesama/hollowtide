@@ -55,9 +55,14 @@ namespace Hollowtide.UI
 
         public static string BigMode(bool bothGuidedDone) => Entries(bothGuidedDone).Find(e => e.big).mode;
 
-        // 21 Nov (web check on an iPhone, 852 x 393): the start menu's choices stand about 567 units tall, the title's top (+297)
-        // to the bottom row's foot (-270), so ChoicesTall keeps a small margin. A shorter screen shrinks them to fit; never grows them.
-        public const float ChoicesTall = 600f;
+        // 1 Dec (his words: "Use our new thumbnails at good quality for the background image when on the main menu"): the cover's logo
+        // stands where the title words were, from just above the first choice (+176) up to LogoTop. Its picture is UI/Resources/<LogoPath>.png.
+        public const string LogoPath = "Menu/title_logo";
+        public const float LogoTop = 345f, LogoFoot = 176f;
+        // 21 Nov (web check on an iPhone, 852 x 393): the start menu's choices are scaled about the middle, so they need twice their
+        // highest point, the logo's top (LogoTop), with a small margin; the bottom row's foot (-270) is lower than that. A shorter screen
+        // shrinks them to fit; never grows them.
+        public const float ChoicesTall = 2f * LogoTop + 10f;
         public static float FitScale(float screenTall) => screenTall <= 0f ? 1f : System.Math.Min(1f, screenTall / ChoicesTall);
     }
 }

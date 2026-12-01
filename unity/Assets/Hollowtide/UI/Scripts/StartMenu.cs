@@ -104,6 +104,15 @@ namespace Hollowtide.UI
             title.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 230), new Vector2(600, 70));
             this.touch = touch;
             title.rectTransform.anchoredPosition = new Vector2(0, 262);
+            var logo = Resources.Load<Texture2D>(MenuPlan.LogoPath);   // the cover's logo in place of the words (MenuPlan.LogoTop); the words when it is missing
+            if (logo != null && logo.height > 0)
+            {
+                title.gameObject.SetActive(false);
+                var art = UiKit.Rect("title logo", choices).gameObject.AddComponent<RawImage>();
+                art.texture = logo; art.raycastTarget = false;
+                float tall = MenuPlan.LogoTop - MenuPlan.LogoFoot;
+                art.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0f), new Vector2(0, MenuPlan.LogoFoot), new Vector2(tall * logo.width / logo.height, tall));
+            }
             continueButton = Choice(0, K("1") + "Continue", "", "continue", out continueLine, Continue);
             // The big entry (16 Nov, Yassine): the abbey, the jam game; the guided start and endless smaller below.
             abbeyButton = Choice(1, K("2") + MenuPlan.Entries(false)[0].label, "Hold the abbey for four nights.", "abbey", out abbeyLine, () => Pick(MenuPlan.Abbey));

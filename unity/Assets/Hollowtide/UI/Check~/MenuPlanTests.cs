@@ -56,12 +56,21 @@ namespace Hollowtide.UI.Check
         // 21 Nov, the web on an iPhone held sideways (about 561 menu units tall): the menu shrinks to fit, never grows on a big screen.
         [Theory]
         [InlineData(900f, 1f)]
-        [InlineData(600f, 1f)]
-        [InlineData(561f, 0.935f)]
-        [InlineData(300f, 0.5f)]
+        [InlineData(700f, 1f)]
+        [InlineData(561f, 0.8014f)]
+        [InlineData(350f, 0.5f)]
         [InlineData(0f, 1f)]
         public void The_start_menu_fits_a_short_screen(float tall, float scale) =>
             Assert.Equal(scale, MenuPlan.FitScale(tall), 3);
+
+        // 1 Dec: the menu is scaled about its middle, so its height must hold twice the logo's top, the highest thing on it.
+        [Fact]
+        public void The_logo_stays_on_screen_when_the_menu_is_fitted()
+        {
+            Assert.True(MenuPlan.LogoFoot < MenuPlan.LogoTop);
+            foreach (float tall in new[] { 300f, 393f, 561f, 700f, 900f })
+                Assert.True(MenuPlan.LogoTop * MenuPlan.FitScale(tall) <= tall / 2f, tall + " units tall: the logo's top is cut");
+        }
 
     }
 }

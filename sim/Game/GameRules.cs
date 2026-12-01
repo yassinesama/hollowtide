@@ -7,6 +7,10 @@ namespace Hollowtide.Game
     /// </summary>
     public static class GameRules
     {
+        /// <summary>Rules 165 (1 Dec, his words on the tutorial: "the runner in the tutorial are burning ... in the game, they come during the day and
+        /// don't burn"): a monster a tutorial step sends by day walks by day as in the real game. Only a tutorial night still ends on a dawn that
+        /// burns what is left (World.DawnBurns, on again at the step's "night").</summary>
+        public const int RulesDayWaveWalks = 165;
         /// <summary>19 Nov: an enemy holds a dome over those near it (GameHooks.Domes.cs).</summary>
         public const int RulesDomes = 49;
         /// <summary>19 Nov night: a dome never pulls one back on its road.</summary>

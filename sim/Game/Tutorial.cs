@@ -746,6 +746,7 @@ namespace Hollowtide.Game
                         if (enemy < 0 || !tutorial.Places.TryGetValue(s.ThenFrom, out var from)) break;
                         World.AddSpawnGroups(from.Pos, enemy, s.ThenCount, s.ThenGroups, s.SecondsApart, 1);
                         events.Add((int)EventType.WaveStarted, 0, -1, s.ThenCount, 0, from.Pos);
+                        if (World.Rules >= GameRules.RulesDayWaveWalks && phase == Phase.Day) World.DawnBurns = false;   // walks by day as in the real game; the next "night" turns the dawn burn back on
                         break;
                     }
                 case "nextGame":
@@ -758,6 +759,7 @@ namespace Hollowtide.Game
                         int enemy = Content.Tables.FindEnemy(s.ThenEnemy);
                         if (enemy < 0 || !tutorial.Places.TryGetValue(s.ThenFrom, out var from)) break;
                         tutNightTicks = 0;
+                        if (World.Rules >= GameRules.RulesDayWaveWalks) World.DawnBurns = true;   // a tutorial night still ends on a dawn that clears what is left
                         tutHurtWall = s.WallBreakPercent > 0;
                         tutBreakPercent = s.WallBreakPercent;
                         SetPhase(Phase.Night);

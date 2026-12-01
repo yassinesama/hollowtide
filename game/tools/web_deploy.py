@@ -69,6 +69,35 @@ LOADING_CSS = """<style>
 """
 
 
+# 1 Dec (his ask through feed-the-towers-itch): the loading screen says the first visit downloads the game once, and shows how far it is,
+# "23 / 72 MB, 4.1 MB/s". Unity's loader gives a share from 0 to 1; the total is the Build folder's size, measured when the page is made.
+LOAD_WORDS = """<style>
+#ftt-load-words { margin: 12px auto 0; padding: 6px 12px; width: max-content; max-width: 80vw; border-radius: 6px; background: rgba(20, 16, 12, 0.7); text-align: center; font: 14px sans-serif; color: #f0e6d8; }
+#ftt-load-words b { font-weight: 600; }
+</style>
+<script>
+  (function () {
+    const totalMb = %s, t0 = Date.now();
+    window.fttLoad = function (progress) {
+      let el = document.getElementById("ftt-load-words");
+      const bar = document.getElementById("unity-loading-bar");
+      if (!el && bar) { el = document.createElement("div"); el.id = "ftt-load-words"; bar.appendChild(el); }
+      if (!el) return;
+      const done = Math.min(totalMb, progress * totalMb), secs = Math.max(0.5, (Date.now() - t0) / 1000);
+      el.innerHTML = "First visit: the game downloads about " + Math.round(totalMb) + " MB once, then starts fast.<br><b>" +
+        Math.round(done) + " / " + Math.round(totalMb) + " MB</b>, " + (done / secs).toFixed(1) + " MB/s";
+    };
+  })();
+</script>
+"""
+
+
+def build_mb():
+    """The game's own files as they are downloaded (the Build folder, parts included), in MB."""
+    folder = os.path.join(OUT, "Build")
+    return round(sum(os.path.getsize(os.path.join(folder, f)) for f in os.listdir(folder)) / (1024 * 1024), 1)
+
+
 def loading_pictures():
     """Our logo and the cover art into TemplateData, the cover as a lighter JPEG (it shows only while the game downloads)."""
     data = os.path.join(OUT, "TemplateData")
@@ -468,6 +497,11 @@ def main():
     # 30 Nov (his game: 24 frames a second in Safari, 42 in Chrome on the same Mac): a small note to play in Chrome, on other browsers only.
     page = page.replace("</body>", CHROME_NOTE + RECORD_NOTE + "</body>", 1)
     page = page.replace("</head>", LOADING_CSS + "</head>", 1)
+    progress_line = 'document.querySelector("#unity-progress-bar-full").style.width = 100 * progress + "%";'
+    if progress_line not in page:
+        raise SystemExit("web deploy: the progress bar line not found in index.html; the page template changed")
+    page = page.replace(progress_line, progress_line + " if (window.fttLoad) fttLoad(progress);", 1)
+    page = page.replace("</head>", LOAD_WORDS % build_mb() + "</head>", 1)
     loading_pictures()
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(page)
     if not PHONE:

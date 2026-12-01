@@ -14,7 +14,7 @@ namespace Hollowtide.UI.Newcomer
     // The bot builds at a spot the seed picks among the valid ones near the hint (a camp where the trees
     // in reach are enough, when it can), and lays belts between the buildings that really stand there. Each step's time, every refusal with its words, every step where the
     // shown control could not do what the sentence asks, and how the night went.
-    public sealed class GuidedRun
+    public sealed partial class GuidedRun
     {
         const int Tps = 20, Every = 10, StuckAfter = 60 * Tps, GiveUpAfter = 180 * Tps, GameLimit = 20 * 60 * Tps;
         readonly string content;
@@ -91,8 +91,8 @@ namespace Hollowtide.UI.Newcomer
                 if (tv.Finished) break;
                 if (tv.Step != lastStep)
                 {
-                    if (lastStep >= 0) report.AppendLine("- step " + (lastStep + 1) + " passed in " + ((T - stepAt) / Tps) + " s");
-                    lastStep = tv.Step; stepAt = T; stuckSaid = false; lastActKey = null;
+                    if (lastStep >= 0) report.AppendLine("- step " + (lastStep + 1) + " " + lastId + " passed in " + ((T - stepAt) / Tps) + " s");
+                    lastStep = tv.Step; lastId = tv.Id; stepAt = T; stuckSaid = false; lastActKey = null;
                     // A belt that fed a tower last step keeps feeding it: remember the tower (split or straight).
                     foreach (var k in doneThisStep) if (k.StartsWith("feed ") && int.TryParse(k.Substring(k.LastIndexOf(' ') + 1), out int fedId)) fedTowers.Add(fedId);
                     doneThisStep.Clear(); pendingJunction = 0;   // a junction laid for the last step is not this step's
@@ -109,7 +109,7 @@ namespace Hollowtide.UI.Newcomer
                 if (T - stepAt > stuckTimes * StuckAfter && !stuckSaid)
                 {
                     stuckSaid = true;
-                    string s = "- STUCK on step " + (tv.Step + 1) + " for " + (int)Math.Round(stuckTimes * StuckAfter / Tps) + " s: \"" + tv.Text + "\" (shows: " + string.Join(" ", tv.Allow) + ")";
+                    string s = "- STUCK on step " + (tv.Step + 1) + " for " + (int)Math.Round(stuckTimes * StuckAfter / Tps) + " s: \"" + tv.Text + "\" (shows: " + string.Join(" ", tv.Allow) + ")" + StuckWhy(tv);
                     report.AppendLine(s); Say(s);
                     Stuck.Add(tv.GameId + " step " + (tv.Step + 1));
                 }
@@ -133,7 +133,7 @@ namespace Hollowtide.UI.Newcomer
                 }
             }
             tv = sim.State.Tutorial;
-            if (tv.Finished && lastStep >= 0) report.AppendLine("- step " + (lastStep + 1) + " passed in " + ((T - stepAt) / Tps) + " s");
+            if (tv.Finished && lastStep >= 0) report.AppendLine("- step " + (lastStep + 1) + " " + lastId + " passed in " + ((T - stepAt) / Tps) + " s");
             report.AppendLine("Result: " + (tv.Finished ? "finished" : sim.Outcome == Outcome.Lost ? "LOST" : "not finished") + " at " + When(T) + (nights.Count > 0 ? "; " + string.Join("; ", nights) : "") + ".");
             if (refusals.Count > 0) report.AppendLine("Refusals: " + string.Join("; ", refusals.Select(kv => kv.Key + " (" + kv.Value + ")")) + ".");
             if (!tv.Finished) NotFinished.Add(tv.GameId + " (step " + (tv.Step + 1) + " of " + tv.Steps + ")");
@@ -437,7 +437,7 @@ namespace Hollowtide.UI.Newcomer
                     {
                         var to = Of(kind);
                         if (to.Count == 0) return Place(kind, allow, refusals);
-                        return Feed(item, to[to.Count - 1], allow, refusals);
+                        return SpotMaker(tv, item, allow, refusals) || PileOut(tv, item, to[to.Count - 1], allow, refusals) || Feed(item, to[to.Count - 1], allow, refusals) || HandFeed(item, allow, refusals);
                     }
                 case "itemsMade":
                 case "buildingLight":
@@ -457,7 +457,7 @@ namespace Hollowtide.UI.Newcomer
                             if (item != null) break;
                         }
                         // Its output must go somewhere or it stops: to the fire.
-                        return Belt(maker, sim.State.Hearthfire.Id, "out of the " + kind + " to the fire", allow, refusals);
+                        return Belt(maker, sim.State.Hearthfire.Id, "out of the " + kind + " to the fire", allow, refusals) || HandFeed(item, allow, refusals);
                     }
                 // 19 Nov, the repair lesson: what the arrow points at (a ruin first, else the most hurt building or wall piece), select
                 // it and press R, one at a time.
@@ -557,20 +557,7 @@ namespace Hollowtide.UI.Newcomer
                     }
                 // Wood carried home by hand (content T0 "carry it home"): gather until his back is full, then unload at the fire.
                 case "handedToCore":
-                    {
-                        var h = sim.State.Hero;
-                        int carried = Math.Max(h.StackCount, h.StackCounts[0] + h.StackCounts[1]);
-                        bool carrying = carried > 0;
-                        // Home once his back holds the step's count (or is full), or he stopped gathering with something on it.
-                        bool enough = carried >= Math.Max(1, Math.Min(count, h.StackMax > 0 ? h.StackMax : count));
-                        if ((enough || (carrying && h.State != HeroState.Gathering && h.State != HeroState.Walking)) && Allowed(allow, "hero:unload"))
-                        {
-                            if (Once("unload " + T / (Tps * 5))) Do(new HeroUnload(sim.State.Hearthfire.Id), "right click the fire to unload", refusals);
-                            return true;   // on his way home: no gathering meanwhile
-                        }
-                        if (!carrying && Allowed(allow, "hero:gather") && Once("gather " + T / (Tps * 5))) { Gather(refusals, item); return true; }
-                        return carrying;
-                    }
+                    return Haul(item, count, allow, refusals);
                 // The hero tutorial's triggers (content T0, sim bacb9c1): what his keys and the hero box do.
                 case "heroWeapon":
                     {
@@ -619,8 +606,7 @@ namespace Hollowtide.UI.Newcomer
                 case "wallEdges":
                     return Wall(kind ?? "palisade", count, refusals);
                 case "coreLevel":
-                    if (Allowed(allow, "core:grow") && sim.Check(new GrowHearthfire()).Ok && Once("grow")) { Do(new GrowHearthfire(), "Level up", refusals); return true; }
-                    return false;
+                    return Grow(allow, refusals);
             }
             return false;
         }
@@ -699,19 +685,19 @@ namespace Hollowtide.UI.Newcomer
         {
             if (kind == null || !Allowed(allow, "place:" + kind)) return false;
             if (!Once("spot " + kind + " " + Of(kind).Count)) return false;
-            var hint = tv.Spots[0];
+            if (!ReachableSpot(kind, tv, out var hint)) return Place(kind, allow, refusals);   // FTT-521: no gold spot joins the fire's ground
             if (FreeSpot(kind, hint, out var at, out int rot, out string why, nearest: true)) { Do(new PlaceBuilding(kind, at, rot), "on the gold spot: " + why, refusals); return true; }
-            Do(new PlaceBuilding(kind, hint, 0), "on the gold spot as it is", refusals);
+            Do(new PlaceBuilding(kind, hint, 0), "on the gold spot as it is" + NoSpotWhy(kind, hint, tv), refusals);
             return true;
         }
 
         bool Place(string kind, HashSet<string> allow, Dictionary<string, int> refusals)
         {
             if (kind == null || !Allowed(allow, "place:" + kind)) return false;
-            if (!Once("place " + kind + " " + Of(kind).Count)) return false;   // one a try, and another once that one stands
+            if (Short(kind, allow, refusals)) return true; if (!Once("place " + kind + " " + Of(kind).Count)) return false;   // the pile pays first (FTT-521); one a try, another once that one stands
             var near = Around(kind);
             if (FreeSpot(kind, near, out var at, out int rot, out string why)) { Do(new PlaceBuilding(kind, at, rot), why, refusals); return true; }
-            Do(new PlaceBuilding(kind, near, 0), "nothing fits near where he looked", refusals);
+            Do(new PlaceBuilding(kind, near, 0), "nothing fits near where he looked" + NoSpotWhy(kind, near, null), refusals);
             return true;
         }
 
@@ -738,7 +724,7 @@ namespace Hollowtide.UI.Newcomer
             // 17 Nov (content, guided-stone seed 8): sim answered a junction on the combiner's wood belt in, so the second tower
             // got wood; it is taken only when the item is on the belt at it.
             if (r.Reason == "no_output" && r.FromJunction && Carries(r.OutputTo, item)) return Belt(r.OutputTo, to, "from the junction already on the belt", allow, refusals, "feed " + from + " " + to);
-            // FTT-418 (rules 150): a one entry building whose entry has a belt carrying this item already is fed (the stone's belt, say): no second line.
+            if (r.Reason == "no_route" && !EntryCarries(to, item) && (EntryJoin(from, to, item, allow, refusals) || Climb(from, to, "feed " + item, allow, refusals) || Unwall(from, to, refusals))) return true;   // FTT-521: a free exit walled in
             if ((r.Reason == "no_output" || r.Reason == "no_route") && EntryCarries(to, item)) return false;
             if ((r.Reason == "no_output" || r.Reason == "no_route") && doneThisStep.Contains("joined " + to + " " + item)) return MergeAtEntry(to, allow, refusals);
             // ... and one whose entry carries another item takes this one by a line joined into that belt: a junction on the maker's belt, then the line.
@@ -769,7 +755,7 @@ namespace Hollowtide.UI.Newcomer
         // carrying: a tile with that item on it comes first (17 Nov, guided-stone seed 8: the nearest tile was on the wood belt).
         bool Junction(Vec2 near, Func<int, bool> then, HashSet<string> allow, Dictionary<string, int> refusals, string carrying = null)
         {
-            if (!Allowed(allow, "place:belt_junction") || !Allowed(allow, "belt")) return false;
+            if (!Allowed(allow, "place:belt_junction") || !Allowed(allow, "belt") || (junctionsStep == sim.State.Tutorial.Step && junctionsGivenUp >= 3)) return false;
             // One junction per feed: the one he just laid is used, kept for the next tries, never stacked with a second.
             if (pendingJunction != 0 && Of("belt_junction").Contains(pendingJunction))
             {
@@ -780,7 +766,7 @@ namespace Hollowtide.UI.Newcomer
                 // the next tile is tried, instead of waiting on it for good.
                 junctionTries[j] = junctionTries.TryGetValue(j, out int n) ? n + 1 : 1;
                 if (junctionTries[j] < 4) return true;   // waits on this junction a little
-                Say("giving up on the junction " + j + ", trying another tile");
+                Say("giving up on the junction " + j + ", trying another tile"); if (GaveUpJunction()) return false;
                 pendingJunction = 0;
             }
             var tiles = sim.State.BeltTiles.Where(t => Math.Abs(t.Pos.x - near.x) + Math.Abs(t.Pos.y - near.y) <= 10f)
@@ -789,7 +775,7 @@ namespace Hollowtide.UI.Newcomer
             // went on the plank belt and on its crossing with the arrow belt, and none could feed the tower). None yet: wait.
             if (carrying != null)
             {
-                tiles = tiles.Where(t => TileCarried(t.Pos, carrying)).ToList();
+                tiles = tiles.Where(t => TileCarried(t.Pos, carrying) || Math.Abs(t.Pos.x - near.x) + Math.Abs(t.Pos.y - near.y) < 0.1f).ToList();   // FTT-521: the tile the rules name is on the maker's own belts
                 if (tiles.Count == 0) { if (Once("wait for " + carrying)) Say("no " + carrying + " on a belt near yet: waiting"); return true; }
             }
             foreach (var t in tiles)
@@ -1020,7 +1006,7 @@ namespace Hollowtide.UI.Newcomer
                     {
                         var c = sim.Check(new PlaceBuilding(kind, p, r));
                         if (!c.Ok) continue;
-                        if (PortsCovered(kind, r, p)) continue;   // FTT-418: its entry or exit tile is under a belt already: a belt there could never be laid
+                        if (PortsCovered(kind, r, p) || !ExitRoutes(kind, r, p)) continue;   // FTT-418: its entry or exit tile is under a belt already: a belt there could never be laid
                         // FTT-418 (rules 150): a one entry, one exit building gives only on its out side, so the player turns it the way a person
                         // does, the exit toward the fire; a building with sides keeps the first rotation that fits (face stays 0).
                         float face = ExitFacing(kind, r, p);

@@ -39,7 +39,8 @@ namespace Hollowtide.UI.Newcomer
                 var all = new System.Text.StringBuilder();
                 var notFinished = new List<string>();
                 var stuck = new List<string>();
-                for (ulong k = 0; k < 3; k++)
+                int si = Array.IndexOf(args, "--seeds"); ulong seeds = si >= 0 && si + 1 < args.Length ? ulong.Parse(args[si + 1]) : 3;   // FTT-521: --seeds 1 for one quick game
+                for (ulong k = 0; k < seeds; k++)
                 {
                     var guided = new GuidedRun(content, seed + k);
                     guided.Play();

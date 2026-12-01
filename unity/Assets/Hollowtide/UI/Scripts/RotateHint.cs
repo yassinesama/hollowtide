@@ -12,7 +12,7 @@ namespace Hollowtide.UI
 
         static bool Fixed(int sides) => sides > 0 && sides < 15;
 
-        // The line over the ghost: "R to rotate", or null when the building does not turn.
-        public static string For(bool oneClick, bool front, int inSides, int outSides) => Turns(oneClick, front, inSides, outSides) ? BarKeyMap.RotateKey + " to rotate" : null;
+        // The line over the ghost: the R keycap and "rotate" (FTT-529, 1 Dec, drawn by RotateBadge), or null when the building does not turn.
+        public static string For(bool oneClick, bool front, int inSides, int outSides) => Turns(oneClick, front, inSides, outSides) ? "{" + StepLinePlan.KeyPrefix + BarKeyMap.RotateKey + "} rotate" : null;
     }
 }

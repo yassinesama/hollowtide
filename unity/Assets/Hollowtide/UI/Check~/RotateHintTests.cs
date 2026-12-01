@@ -17,18 +17,22 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
-        public void A_maker_with_an_in_side_and_an_out_side_says_R_to_rotate() => Assert.Equal("R to rotate", LineFor("sawmill"));
+        public void A_maker_with_an_in_side_and_an_out_side_says_R_to_rotate() => Assert.Equal("{key:R} rotate", LineFor("sawmill"));
 
         [Fact]
         public void A_tower_open_on_every_side_says_nothing() => Assert.Null(LineFor("arrow_tower"));
 
         [Fact]
-        public void A_piece_with_a_front_says_it() => Assert.Equal("R to rotate", RotateHint.For(true, true, 15, 15));
+        public void A_piece_with_a_front_says_it() => Assert.Equal("{key:R} rotate", RotateHint.For(true, true, 15, 15));
+
+        // FTT-529: the line is drawn as a keycap, the same piece the tutorial's lines make of {key:R}.
+        [Fact]
+        public void The_line_draws_the_R_keycap() => Assert.Contains(StepLinePlan.Pieces(LineFor("sawmill")), p => p.key && p.text == BarKeyMap.RotateKey);
 
         [Fact]
         public void A_line_tool_says_nothing_even_with_sides() => Assert.Null(RotateHint.For(false, true, 1, 4));
 
         [Fact]
-        public void The_key_is_the_key_tables() => Assert.StartsWith(BarKeyMap.RotateKey + " ", RotateHint.For(true, true, 0, 0));
+        public void The_key_is_the_key_tables() => Assert.StartsWith("{" + StepLinePlan.KeyPrefix + BarKeyMap.RotateKey + "}", RotateHint.For(true, true, 0, 0));
     }
 }

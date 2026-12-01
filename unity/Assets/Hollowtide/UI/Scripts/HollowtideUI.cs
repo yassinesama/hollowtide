@@ -54,6 +54,7 @@ namespace Hollowtide.UI
         public string NodeCardWords => nodeCard != null ? nodeCard.Words : "";   // shots
         public void HideNodeCard() => nodeCard?.Hide();
         CursorLabel cursor;
+        RotateBadge rotateBadge;   // FTT-529: the R keycap and "rotate" over a building in hand that turning changes
         CursorLabel ghostPrice;   // the price over the building ghost in hand (20 Nov, his ask): icons and numbers, the slope line on a ramp
         PerfPanel perf;
         HeroPortrait portrait;

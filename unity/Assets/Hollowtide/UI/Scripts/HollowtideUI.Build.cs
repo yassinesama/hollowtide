@@ -68,6 +68,7 @@ namespace Hollowtide.UI
             menu.PerfOn = () => perf.On;
             cursor.catalogForBill = Catalog;
             ghostPrice = new CursorLabel(canvas) { catalogForBill = Catalog };
+            rotateBadge = new RotateBadge(canvas, Catalog);
             hoverCard = new BuildingCard(safeRoot, Catalog, "HoverCard");
             hoverCard.Root.anchorMin = hoverCard.Root.anchorMax = hoverCard.Root.pivot = Vector2.zero;
             WireTheOneCard();

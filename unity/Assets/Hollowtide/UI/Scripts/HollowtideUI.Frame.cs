@@ -452,6 +452,7 @@ namespace Hollowtide.UI
         void PointerWords(UiState s, UiInput input, bool ended, string cursorText, Color cursorColor)
         {
             ghostPrice.Show(null, UiKit.Text, Vector2.zero, null, null);   // shown again below when a building ghost is in hand
+            rotateBadge.Hide();
             if (PointerNoWords != null) { SocketArrows(s); cursor.Show(pointerNo, UiKit.Bad, pointerNoAt); return; }
             SocketArrows(s);   // before the hover returns below: skipped, its arrows stayed up (14 Nov, world's perf file)
             if (input.overUi && top.RedHovered && !IsTouch) { cursor.Show(redIds.Count == 1 ? "1 building stopped. Click to go there" : redIds.Count + " buildings stopped. Click for the next", UiKit.Text, input.mouse); return; }
@@ -470,8 +471,12 @@ namespace Hollowtide.UI
             var cam = Cam;
             var ghostAt = showBill && Placement.GhostTop is Vector3 gt && cam != null ? cam.WorldToScreenPoint(gt) : Vector3.zero;
             bool overGhost = ghostAt.z > 0f && Placement.CursorBill.Count > 0;
-            var turnLine = Placement.RotateLine; var overLine = slopeLine == null ? turnLine : turnLine == null ? slopeLine : slopeLine + "\n" + turnLine;   // card rotate-hint
-            if (overGhost) ghostPrice.Show(overLine, UiKit.Text, new Vector2(ghostAt.x, ghostAt.y), Placement.CursorBill, s.Pile, true);
+            if (overGhost)
+            {
+                ghostPrice.Show(slopeLine, UiKit.Text, new Vector2(ghostAt.x, ghostAt.y), Placement.CursorBill, s.Pile, true);
+                var (mid, top) = ghostPrice.TopMiddle;
+                rotateBadge.Show(Placement.RotateLine, mid, top);   // card rotate-hint, FTT-529: the R keycap on its own box above the price
+            }
             cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse, showBill && !overGhost ? Placement.CursorBill : null, s.Pile);
         }
     }

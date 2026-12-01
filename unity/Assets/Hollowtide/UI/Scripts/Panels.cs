@@ -868,6 +868,7 @@ namespace Hollowtide.UI
 
         public const float MaxWide = 520f;   // wider words wrap
         public float Right => root.anchoredPosition.x + root.sizeDelta.x;   // shots: the box's right edge, canvas units
+        public (float midX, float top) TopMiddle => (root.anchoredPosition.x + root.sizeDelta.x / 2f, root.anchoredPosition.y + root.sizeDelta.y);   // FTT-529: the rotate badge sits on it
 
         // The catalog the bill needs for its pictures; set once by the UI.
         public UiCatalog catalogForBill;

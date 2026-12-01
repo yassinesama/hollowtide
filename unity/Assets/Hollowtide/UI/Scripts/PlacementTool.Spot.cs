@@ -6,7 +6,7 @@ namespace Hollowtide.UI
     // A building placed with one click: where it lands, the game's answer, the ghost, the words and circles beside it, a blocked spot in words.
     public partial class PlacementTool
     {
-        // Card rotate-hint: "R to rotate" over the ghost of a one click building that turning changes (RotateHint), null otherwise.
+        // Card rotate-hint: the R keycap and "rotate" over the ghost of a one click building that turning changes (RotateHint), null otherwise.
         public string RotateLine => Row == null ? null : RotateHint.For(Row.mode == PlaceMode.Point || Row.mode == PlaceMode.Junction, HasFront, Row.inSides, Row.outSides);
 
         // Where a point tool lands for this spot on the ground (fills forkOn and the other snap facts

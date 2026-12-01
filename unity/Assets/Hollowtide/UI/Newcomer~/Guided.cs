@@ -949,12 +949,18 @@ namespace Hollowtide.UI.Newcomer
 
         // A ported building's exit tile and the entry tile across from it, at this turn: one past its ends along its way through (half its
         // depth from the middle), read from the row, no offset typed. PortsCovered and ExitRoutes both ask it (the push review, 1 Dec).
+        // The way a ported row's exit faces at this turn, a unit step (north is +y): its out side turned. PortTiles and ExitFacing ask it.
+        static Vec2 ExitWay(BuildingKind k, int rotation)
+        {
+            int bits = Sides.Rotate(k.OutSides, rotation), side = 0;
+            while (side < 3 && (bits & (1 << side)) == 0) side++;
+            return side == 0 ? new Vec2(0, 1) : side == 1 ? new Vec2(1, 0) : side == 2 ? new Vec2(0, -1) : new Vec2(-1, 0);
+        }
+
         Vec2[] PortTiles(string kind, int rotation, Vec2 at)
         {
             var k = KindOf(kind);
-            int bits = Sides.Rotate(k.OutSides, rotation), side = 0;
-            while (side < 3 && (bits & (1 << side)) == 0) side++;
-            var way = side == 0 ? new Vec2(0, 1) : side == 1 ? new Vec2(1, 0) : side == 2 ? new Vec2(0, -1) : new Vec2(-1, 0);
+            var way = ExitWay(k, rotation);
             float reach = (k.Depth > 0f ? k.Depth : k.Size) * 0.5f + 0.5f;
             return new[] { new Vec2(at.x + way.x * reach, at.y + way.y * reach), new Vec2(at.x - way.x * reach, at.y - way.y * reach) };
         }
@@ -963,9 +969,7 @@ namespace Hollowtide.UI.Newcomer
         {
             if (!Ported(kind)) return 0f;
             var k = KindOf(kind);
-            int bits = Sides.Rotate(k.OutSides, rotation), side = 0;
-            while (side < 3 && (bits & (1 << side)) == 0) side++;
-            var way = side == 0 ? new Vec2(0, 1) : side == 1 ? new Vec2(1, 0) : side == 2 ? new Vec2(0, -1) : new Vec2(-1, 0);
+            var way = ExitWay(k, rotation);
             // The entry (straight across from the exit) faces what feeds it: the nearest belt tile already carrying the first input (a junction
             // goes there), else the maker of it; the exit then leans toward the fire. No source known: the exit toward the fire.
             var fire = sim.State.Hearthfire.Pos;

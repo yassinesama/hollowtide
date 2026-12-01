@@ -11,7 +11,7 @@ namespace Hollowtide.Game
     /// file lives is content/live.json, read from the built-in content only (LiveAddress), so a live file never points the game elsewhere.
     ///
     /// The file, version 1: {"version": 1, "rules_tree": "&lt;SimBuild.RulesTree of its build&gt;", "content_commit", "content_tree", "made",
-    /// "files": {"enemies": "&lt;whole text of enemies.json&gt;", ...}, "map_waves": {"maps/abbey": &lt;that map's own "waves" value&gt;, ...}}.
+    /// "files": {"enemies": "&lt;whole text of enemies.json&gt;", ...}, "map_waves": {"maps/abbey": &lt;that map's own "waves" value&gt;, ...}, "map_nodes": {"maps/two-gates": &lt;its "nodeKinds"&gt;}}.
     /// </summary>
     public sealed partial class Catalog
     {
@@ -77,17 +77,29 @@ namespace Hollowtide.Game
                     m[f.Name] = (string)fv!;
                 }
             else if (live["files"] != null) return "the live file's \"files\" is not a list of files";
-            if (live["map_waves"] is JObject mw)
-                foreach (var w in mw.Properties())
-                {
-                    if (!w.Name.StartsWith(MapPrefix, StringComparison.Ordinal) || !builtIn.TryGetValue(w.Name, out var mapText)) return $"the live file carries waves for \"{w.Name}\", a map the game does not have";
-                    var map = AsWritten(mapText);
-                    map["waves"] = w.Value.DeepClone();
-                    m[w.Name] = map.ToString(Newtonsoft.Json.Formatting.None);
-                    named.Add(w.Name.Substring(MapPrefix.Length));
-                }
-            else if (live["map_waves"] != null) return "the live file's \"map_waves\" is not a list of maps";
+            foreach (var (key, field) in MapFields)
+                if (LayMapField(live, key, field, builtIn, m, named) is string why) return why;
             merged = m;
+            return null;
+        }
+
+        /// <summary>The parts of a map the live file may replace, each under its own key: a map's waves, and (1 Dec) its own node numbers
+        /// ("nodeKinds": per kind, how fast it is cut and grows back on that map; his words: "tweak some numbers without triggering a rebuild").</summary>
+        static readonly (string key, string field)[] MapFields = { ("map_waves", "waves"), ("map_nodes", "nodeKinds") };
+
+        /// <summary>Under key, {"maps/&lt;name&gt;": value}: that map's field becomes value. Null, or why the file may not be laid.</summary>
+        static string? LayMapField(JObject live, string key, string field, IReadOnlyDictionary<string, string> builtIn, Dictionary<string, string> m, HashSet<string> named)
+        {
+            if (live[key] == null) return null;
+            if (!(live[key] is JObject all)) return $"the live file's \"{key}\" is not a list of maps";
+            foreach (var w in all.Properties())
+            {
+                if (!w.Name.StartsWith(MapPrefix, StringComparison.Ordinal) || !builtIn.ContainsKey(w.Name)) return $"the live file carries {field} for \"{w.Name}\", a map the game does not have";
+                var map = AsWritten(m[w.Name]);
+                map[field] = w.Value.DeepClone();
+                m[w.Name] = map.ToString(Newtonsoft.Json.Formatting.None);
+                named.Add(w.Name.Substring(MapPrefix.Length));
+            }
             return null;
         }
 

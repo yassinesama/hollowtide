@@ -118,6 +118,35 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(b["maps/valley"], files["maps/valley"]);
         }
 
+        // 1 Dec (his words, the two rifts: "the output to be double but still need 4 trees to be infinite during summer ... tweak some numbers
+        // without triggering a rebuild"): a live "map_nodes" entry gives that map its own tree numbers; the other maps keep nodes.json's.
+        [Fact]
+        public void A_map_nodes_entry_makes_that_maps_trees_cut_and_grow_back_twice_as_fast()
+        {
+            var b = BuiltIn();
+            var woods = JObject.Parse(b["nodes"])["woods"]!;
+            float sec = (float)woods["secondsPerItem"]!, grow = (float)woods["regrowPerSecond"]!;
+            var own = new JObject { ["woods"] = new JObject { ["secondsPerItem"] = sec / 2, ["regrowPerSecond"] = grow * 2 } };
+            var live = Live();
+            live["map_nodes"] = new JObject { ["maps/abbey"] = own };
+            string? refused = Catalog.LayLive(b, live.ToString(), SimBuild.RulesTree, out var files, out _);
+            Assert.Null(refused);
+            var set = ContentSet.FromJson(ContentSet.FileNames.Where(files.ContainsKey).ToDictionary(n => n, n => files[n]));
+            (float sec, float grow) Tree(string map)
+            {
+                var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(files[map], map), set, 1, TestGame.Options());
+                int k = sim.Content.Tables.NodeKinds.Find("woods");
+                for (int s = 0; s < sim.World.Nodes.High; s++)
+                    if (sim.World.Nodes.IsAlive(s) && sim.World.Nodes.items[s].Kind == k) return (sim.World.Nodes.items[s].SecondsPerItem, sim.World.Nodes.items[s].RegrowPerSecond);
+                return (0, 0);
+            }
+            var abbey = Tree("maps/abbey");
+            output.WriteLine($"nodes.json woods: {sec} s a wood, {grow} a second back; the abbey live: {abbey.sec} s, {abbey.grow}");
+            Assert.Equal(sec / 2, abbey.sec, 3);
+            Assert.Equal(grow * 2, abbey.grow, 3);
+            Assert.Equal((sec, grow), Tree("maps/valley"));   // another map keeps nodes.json's
+        }
+
         [Fact]
         public void The_same_call_twice_gives_the_same_answer()
         {

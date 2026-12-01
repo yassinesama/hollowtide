@@ -180,10 +180,18 @@ namespace Hollowtide.Game
                 float rate = 0, max = 0;
                 if (content.NodeRegrow.TryGetValue(n.Kind, out var rg)) { rate = rg.perSecond; max = rg.max; }
                 else if (nk == content.WoodsNodeKind) foreach (var se in content.Calendar.Seasons) rate = Math.Max(rate, se.WoodsRegrowPerMinute / 60f);
+                float sec = content.NodeSeconds.TryGetValue(n.Kind, out float s0) ? s0 : 0f;
+                // 1 Dec (his words, the two rifts: "the output to be double but still need 4 trees to be infinite during summer ... tweak some
+                // numbers without triggering a rebuild"): a map's own "nodeKinds" row for a kind ({"woods": {"secondsPerItem", "regrowPerSecond",
+                // "maxAmount"}}) replaces those numbers of nodes.json on that map; live rows carry it ("map_nodes", Catalog.Live.cs).
+                if (map.Raw?["nodeKinds"]?[n.Kind] is JObject own)
+                {
+                    rate = J.F(own, "regrowPerSecond", rate); max = J.F(own, "maxAmount", max); sec = J.F(own, "secondsPerItem", sec);
+                }
                 World.Nodes.TryResolve(nid, out int nslot);
                 World.Nodes.items[nslot].RegrowPerSecond = rate;
                 World.Nodes.items[nslot].MaxAmount = max > 0 ? max : n.Amount;
-                if (content.NodeSeconds.TryGetValue(n.Kind, out float sec)) World.Nodes.items[nslot].SecondsPerItem = sec;
+                if (sec > 0f) World.Nodes.items[nslot].SecondsPerItem = sec;
                 if (n.Name != null && World.Blocks(nk))
                 {
                     string gid = GroveOf(n.Name);

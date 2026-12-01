@@ -154,7 +154,13 @@ namespace Hollowtide.Sim.Tests.Game
             int slot = Place(sim, rotation);
             var w = sim.World;
             int wood = sim.State.ItemIndex("wood"), plank = sim.State.ItemIndex("plank");
-            if (side != outSide)
+            if (side != outSide && side != inSide)
+            {
+                // Rules 166 (1 Dec, his game): a belt stopping against a long side is refused, not laid to carry nothing.
+                var refused = sim.Apply(new PlaceBelt(new List<Vec2> { G.T(x + 3 * Dx[side], y + 3 * Dy[side]), G.T(x, y) }));
+                Assert.Equal("belt_meets_no_port", refused.Reason);
+            }
+            else if (side != outSide)
             {
                 var belt = sim.Apply(new PlaceBelt(new List<Vec2> { G.T(x + 3 * Dx[side], y + 3 * Dy[side]), G.T(x, y) }));
                 Assert.True(belt.Ok, $"rotation {rotation}, edge {edge} (side {side}): {belt}");

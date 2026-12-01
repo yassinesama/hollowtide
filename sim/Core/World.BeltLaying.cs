@@ -107,6 +107,8 @@ namespace Hollowtide.Core
                 newTiles++;
             }
             RefusedCell = -1;
+            int tail = walkCells[walkCells.Count - 1], tailWay = walkCells.Count > 1 ? walkOuts[walkCells.Count - 2] : -1;
+            if (BeltEndIntoSideWhy(tail, tailWay) is string side) return side;   // rules 166: stopped just short of a side
             return BeltEndsWhy(newTiles > 0 || bridgeCells.Count > 0 || replaced > 0);
         }
 

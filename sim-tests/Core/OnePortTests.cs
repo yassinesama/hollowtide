@@ -58,6 +58,30 @@ namespace Hollowtide.Sim.Tests.Core
             Assert.True(front.Ok, front.ToString());
         }
 
+        /// <summary>1 Dec (his game, run 2026-12-01-095428: a sawmill turned a quarter on the camp's belt, then a belt drawn from the north
+        /// onto its side was taken: "you can see it is legal and shouldn't"): turned, the refiner still takes only at its entry, now east.</summary>
+        [Fact]
+        public void A_turned_refiner_refuses_a_belt_on_its_side()
+        {
+            var sim = G.Rich(5, map: G.Treeless(), edit: c =>
+            {
+                var row = (JObject)c.Buildings["sawmill"]!;
+                row["tiles"] = 1; row["depth"] = 2; row["in"] = "north"; row["out"] = "south";
+                row.Remove("lanes"); row.Remove("laneTwoStep");
+            });
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            foreach (var item in sim.World.Tables.Items.Names) sim.Apply(new DebugGive(item, 900));
+            // turned 90: two tiles along x, (10, 10) and (11, 10); in on the east, out on the west
+            var r = sim.Apply(new PlaceBuilding("sawmill", new Vec2((X0 + 1f) * GameContent.TileSize, (Y0 + 0.5f) * GameContent.TileSize), 90));
+            Assert.True(r.Ok, r.ToString());
+            G.Run(sim, 2);
+            var north = sim.Check(new PlaceBelt(new List<Vec2> { T(X0 + 1, Y0 + 5), T(X0 + 1, Y0 + 1) }));   // down onto its north side, as in his game
+            var east = sim.Check(new PlaceBelt(L(T(X0 + 6, Y0), T(X0 + 2, Y0))));                          // into its east end, the entry
+            output.WriteLine($"north side: {north.Ok} {north.Reason}, east entry: {east.Ok} {east.Reason}");
+            Assert.Equal("belt_meets_no_port", north.Reason);
+            Assert.True(east.Ok, east.ToString());
+        }
+
         [Fact]
         public void A_three_wide_refiner_takes_at_its_middle_back_tile_and_gives_straight_across()
         {

@@ -123,7 +123,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_belt_alongside_carries_nothing_in_or_out()
         {
-            var sim = Rich();
+            var sim = Rich(World.RulesBeltEndSide - 1);   // its feed stops at the west side, which rules 166 refuses (OnePortTests)
             int mill = Sawmill(sim);
             Lay(sim, T(4, 8), T(10, 8));                                                          // past the north side, from an open start
             int feed = Lay(sim, T(2, 6), T(5, 6));

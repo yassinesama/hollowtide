@@ -53,5 +53,26 @@ namespace Hollowtide.Core
 
         /// <summary>belt_meets_no_port when a belt meets this building's tile cell on side off its entry (or exit); else null.</summary>
         string? PortWhy(int slot, int cell, int side, bool entry) => PortAt(slot, cell, side, entry) ? null : "belt_meets_no_port";
+
+        /// <summary>
+        /// Rules 166 (1 Dec, his game, run 2026-12-01-095428: a sawmill turned a quarter, then a belt drawn from the north stopping on the
+        /// tile beside its side, pointing into it, was laid: "you can see it is legal and shouldn't"): only a belt whose last tile is ON the
+        /// building was checked, so a belt stopping just short of a side looked joined and fed nothing. A line whose last tile points into a
+        /// ported building's tile now meets it as a line ending on it does: off its one entry tile, belt_meets_no_port.
+        /// </summary>
+        public const int RulesBeltEndSide = 166;
+
+        /// <summary>CheckBelt, the line's end (cell tail, last way out): why its end points into a ported building off its entry, or null.</summary>
+        string? BeltEndIntoSideWhy(int tail, int way)
+        {
+            if (Rules < RulesBeltEndSide || buildingAt[tail] > 0 || way < 0) return null;
+            int ahead = Neighbour(tail, way);
+            if (ahead < 0 || buildingAt[ahead] <= 0) return null;
+            int b = buildingAt[ahead] - 1;
+            if (!Ported(b)) return null;
+            var why = PortWhy(b, ahead, Opposite(way), true);
+            if (why != null) RefusedCell = tail;
+            return why;
+        }
     }
 }

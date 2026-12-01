@@ -57,6 +57,26 @@ FULL_SCREEN_CSS = """<style>
 """
 
 
+# 1 Dec (his words: "How about the unity loading at the beginning, can we replace by our logo?"): while the game downloads, the page shows
+# our title logo over the cover art (the menu's own two pictures) in place of Unity's logo, the bar centred under it.
+LOGO_SRC = os.path.join(REPO, "unity", "Assets", "Hollowtide", "UI", "Resources", "Menu", "title_logo.png")
+BACKDROP_SRC = os.path.join(REPO, "unity", "Assets", "Hollowtide", "World", "Resources", "World", "menu_backdrop.png")
+LOADING_CSS = """<style>
+#unity-canvas { background: #1d1a17 url('TemplateData/ftt-backdrop.jpg') center / cover no-repeat; }
+#unity-logo { width: min(520px, 80vw); height: min(191px, 29vw); background: url('TemplateData/ftt-logo.png') no-repeat center / contain; }
+#unity-progress-bar-empty { margin: 14px auto 0; }
+</style>
+"""
+
+
+def loading_pictures():
+    """Our logo and the cover art into TemplateData, the cover as a lighter JPEG (it shows only while the game downloads)."""
+    data = os.path.join(OUT, "TemplateData")
+    shutil.copyfile(LOGO_SRC, os.path.join(data, "ftt-logo.png"))
+    subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "80", "-Z", "1600", BACKDROP_SRC, "--out",
+                    os.path.join(data, "ftt-backdrop.jpg")], check=True, capture_output=True)
+
+
 # The players' games are recorded for us to replay (1 Dec, GameUpload.cs): said on the page, with a link that turns it off on this browser.
 RECORD_NOTE = """<div id="record-note" style="position:fixed;left:8px;top:8px;z-index:11;padding:4px 8px;border-radius:6px;background:#1d1a17;color:#cfc3b2;font:12px sans-serif;opacity:.85">Your games are recorded anonymously to help us improve the game. <a href="#" style="color:#f0e6d8" onclick="try{localStorage.setItem('ftt-no-record','1')}catch(e){};this.parentNode.textContent='Recording off on this browser.';return false;">Don't record</a></div>
 <script>try { var rn = document.getElementById("record-note"); if (localStorage.getItem("ftt-no-record") === "1") rn.textContent = "Recording off on this browser."; setTimeout(function () { rn.style.display = "none"; }, 30000); } catch (e) {}</script>
@@ -447,6 +467,8 @@ def main():
     page = page.replace("</head>", FILL_WINDOW_CSS + "</head>", 1)
     # 30 Nov (his game: 24 frames a second in Safari, 42 in Chrome on the same Mac): a small note to play in Chrome, on other browsers only.
     page = page.replace("</body>", CHROME_NOTE + RECORD_NOTE + "</body>", 1)
+    page = page.replace("</head>", LOADING_CSS + "</head>", 1)
+    loading_pictures()
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(page)
     if not PHONE:
         say("laptop page: no touch mode, no home screen app (--phone puts them back)")

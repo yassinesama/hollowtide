@@ -7,7 +7,7 @@ namespace Hollowtide.UI
 {
     // The strip across the top: the clock (day, phase, time left, season), the pile as a row of
     // mineral squares with counts, the core's level with a gem, and the speed buttons.
-    public class TopStrip
+    public partial class TopStrip
     {
         const float H = 44f;
         readonly UiCatalog catalog;
@@ -431,12 +431,12 @@ namespace Hollowtide.UI
             // screen (it only allows that from a click), on the desktop it fills the screen.
             // Edge panning only works when the game has the whole screen.
             // "Full" and not "Full screen" since 8 Nov: the Tech button needed the room.
-            var full = UiKit.Button("fullscreen", t, "Full", 13, () => Screen.fullScreen = !Screen.fullScreen);   // 50 wide: "Window" fits too
+            var full = UiKit.Button("fullscreen", t, "Full", 13, ToggleFull);   // 50 wide: "Window" fits too
             full.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-248, 0), new Vector2(50, 30));
             fullText = full.GetComponentInChildren<Text>();
             full.GetComponent<RectTransform>().sizeDelta = new Vector2(36, 30);
             UiKit.Picture(full, UiIcons.Group.Controls, "fullscreen", 5f);   // 16 Nov: the four corners; the words are the tip
-            UiKit.AddTip(full.gameObject, () => Screen.fullScreen ? "Back to a window" : "Full screen");
+            UiKit.AddTip(full.gameObject, () => IsFull ? "Back to a window" : "Full screen");
 
             // The core's level, right of the pile: a small cyan gem, a square stood on its corner.
             flame = UiKit.Image("gem", t, UiKit.Gem);
@@ -713,7 +713,7 @@ namespace Hollowtide.UI
             flame.rectTransform.localScale = hf.lit ? new Vector3(pulse, pulse, 1) : Vector3.one * 0.6f;
             flame.color = hf.lit ? UiKit.Gem : new Color(0.3f, 0.3f, 0.3f);
 
-            fullText.text = Screen.fullScreen ? "Window" : "Full";
+            fullText.text = IsFull ? "Window" : "Full";
 
             for (int i = 0; i < 4; i++)
             {

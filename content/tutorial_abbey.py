@@ -47,6 +47,12 @@ STEPS = [
          text="This is your abbey. The fire in the middle is your Hearthfire. If monsters put it out, you lose. Have a look around, then press Next.",
          hint="Move the view with W A S D, the arrow keys, or the cursor at the edge of the screen.",
          passes={"trigger": "buttonPressed", "button": "Next"}, button="Next", adds=[]),
+    # 1 Dec (his words: "we need a step information early in the tutorial like AWSD to move the camera ... we have to tell them about Q and E
+    # for rotation, good to place some things")
+    dict(id="camera", icon="Buildings/hearthfire", mission="1. Wood",
+         text="Move the camera with {key:W} {key:A} {key:S} {key:D}, the arrow keys, or the cursor at the edge of the screen. Turn it with {key:Q} and {key:E}: handy to see behind a building before you place something. The mouse wheel zooms in and out.",
+         hint="Try W A S D, then Q and E, then press Next.",
+         passes={"trigger": "buttonPressed", "button": "Next"}, button="Next", adds=[]),
     dict(id="walk", icon="Units/hero", mission="1. Wood",
          text="This is your hero. He is the only one you move by hand. Send him to the marked stones.",
          hint="Right click the ground to walk there.", helper={"kind": "arrowToPlace", "place": "stones"},

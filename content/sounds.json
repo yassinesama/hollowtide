@@ -41,7 +41,7 @@
     "PhaseChanged.Dusk":       {"silent": true, "note": "26 Nov (FTT-268), his pick: no dusk horn any more, only the war drums when the night's monsters come out (WaveStarted). dusk_horn.ogg stays in Art/Audio"},
     "PhaseChanged.Day":        {"clip": "dawn_fanfare.ogg", "volume": 1.0, "pitchJitter": 0},
     "HearthfireLevel":         {"clip": "shot_holy.ogg", "volume": 0.9, "pitch": 0.8, "pitchJitter": 0, "note": "the chime, lower: the crystal grows"},
-    "HearthfireHit":           {"clip": "shot_catapult_hit.wav", "volume": 0.7, "pitch": 0.8, "maxAtOnce": 1, "note": "a stone knock, the Hit event whose target is the Hearthfire"},
+    "HearthfireHit":           {"clip": "shot_catapult_hit.wav", "volume": 0.7, "pitch": 0.8, "maxAtOnce": 1, "note": "a stone knock, the Hit event whose target is the main base"},
     "RunWon":                  {"clip": "won.ogg", "volume": 1.0, "pitchJitter": 0},
     "RunLost":                 {"clip": "lost.ogg", "volume": 1.0, "pitchJitter": 0},
 

@@ -5,7 +5,7 @@
   "embersFirstBoss": 1,
   "techs": [
     {"id": "quick_boots", "branch": "hero", "cost": 1, "tier": 1, "requires": [], "name": "Quick boots", "line": "The hero walks 25 percent faster.", "effect": "heroSpeedPct", "amount": 25, "icon": "Tech/quick_boots"},
-    {"id": "night_builder", "branch": "hero", "cost": 1, "tier": 1, "requires": ["quick_boots"], "name": "Night builder", "line": "At night the hero builds up to 18 m from the fire.", "effect": "nightBuildRadius", "amount": 18, "icon": "Tech/night_builder"},
+    {"id": "night_builder", "branch": "hero", "cost": 1, "tier": 1, "requires": ["quick_boots"], "name": "Night builder", "line": "At night the hero builds up to 18 m from the main base.", "effect": "nightBuildRadius", "amount": 18, "icon": "Tech/night_builder"},
     {"id": "longbow", "branch": "hero", "cost": 1, "tier": 1, "requires": ["night_builder"], "fork": "hero_weapon", "side": "bow", "name": "Longbow", "line": "The bow and the hero's aura reach 15 m.", "effect": "heroBowRange", "amount": 15, "icon": "Tech/longbow"},
     {"id": "twin_shot", "branch": "hero", "cost": 1, "tier": 1, "requires": ["longbow"], "fork": "hero_weapon", "side": "bow", "name": "Twin shot", "line": "Each bow shot fires 2 arrows in a small spread.", "effect": "heroBowArrows", "amount": 2, "icon": "Tech/twin_shot"},
     {"id": "triple_shot", "branch": "hero", "cost": 1, "tier": 1, "requires": ["twin_shot"], "fork": "hero_weapon", "side": "bow", "name": "Triple shot", "line": "Each bow shot fires 3 arrows, the middle one straight.", "effect": "heroBowArrows", "amount": 3, "icon": "Tech/triple_shot"},

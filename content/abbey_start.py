@@ -50,7 +50,7 @@ def at(kind):
 
 STEPS = [
     # Day 1: the base he sees is already running; the clock is running too.
-    step("look", "Buildings/hearthfire", "This is your abbey. The fire in the middle is your Hearthfire: if monsters put it out, you lose. This base already works. Look at it while the day runs: night will come by itself.",
+    step("look", "Buildings/hearthfire", "This is your abbey. The building in the middle is your main base: if monsters break it, you lose. This base already works. Look at it while the day runs: night will come by itself.",
          "Press Next when you have looked.", {"trigger": "buttonPressed", "button": "Next"}, {"kind": "arrowToCore"}),
     step("camera", "Buildings/hearthfire", "Move the camera with {key:W} {key:A} {key:S} {key:D} or the cursor at the edge of the screen. Turn it with {key:Q} and {key:E}. The mouse wheel zooms. {key:Space} pauses the game: you can still click and read everything.",
          "Try W A S D, then Q and E, then press Next."),
@@ -82,8 +82,8 @@ STEPS = [
     # Day 2 and after: what the guided tutorial teaches beyond the base.
     step("dawn", "Buildings/hearthfire", "Dawn. You held the night. Check your walls: click a broken piece, then Repair. Then make your base stronger before the next night.",
          "Press Next.", None, {"kind": "arrowToPlace", "place": "southWall"}),
-    step("grow", "Buildings/hearthfire", "Your fire has levels. A bigger fire opens new buildings: click the fire, then Grow. It pays from your pile.",
-         "Click the fire, then Grow.", {"trigger": "coreLevel", "count": 2}, {"kind": "arrowToCore"}),
+    step("grow", "Buildings/hearthfire", "Your main base has levels. A bigger main base opens new buildings: click it, then Grow. It pays from your pile.",
+         "Click the main base, then Grow.", {"trigger": "coreLevel", "count": 2}, {"kind": "arrowToCore"}),
     step("mine", "Buildings/mine", "Stone is your second resource. A {mine} digs it out of grey rock, and a {mason} cuts 2 stone into 1 block: blocks build stone walls and stone towers.",
          "Click the Mine button, then a gold spot.", {"trigger": "buildingPlaced", "kind": "mine", "count": 1}, {"kind": "arrowToBar", "building": "mine"}, spots="mine"),
     step("maker", "Buildings/combiner", "Wood arrows are weak. The {combiner} turns 3 wood and 1 stone into 3 stone arrows, 3 times harder. A tower always shoots its best ammo first.",

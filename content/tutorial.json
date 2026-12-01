@@ -4808,7 +4808,7 @@
     {
      "id": "look",
      "icon": "Buildings/hearthfire",
-     "text": "This is your abbey. The fire in the middle is your Hearthfire: if monsters put it out, you lose. This base already works. Look at it while the day runs: night will come by itself.",
+     "text": "This is your abbey. The building in the middle is your main base: if monsters break it, you lose. This base already works. Look at it while the day runs: night will come by itself.",
      "pass": {
       "trigger": "buttonPressed",
       "button": "Next"
@@ -5071,14 +5071,14 @@
     {
      "id": "grow",
      "icon": "Buildings/hearthfire",
-     "text": "Your fire has levels. A bigger fire opens new buildings: click the fire, then Grow. It pays from your pile.",
+     "text": "Your main base has levels. A bigger main base opens new buildings: click it, then Grow. It pays from your pile.",
      "pass": {
       "trigger": "coreLevel",
       "count": 2
      },
      "helper": {
       "kind": "arrowToCore",
-      "text": "Click the fire, then Grow."
+      "text": "Click the main base, then Grow."
      },
      "then": {
       "do": "next"

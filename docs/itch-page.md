@@ -10,7 +10,7 @@ Build by day, feed your towers, hold the abbey by night.
 
 Monsters crawl out of the rifts every night. Your towers can hold them back, but only if you keep them fed.
 
-By day you cut wood, lay belts and build. Each belt carries wood, planks or stone to a tower, and a tower only shoots what reaches it. By night the rifts open and you defend: your hero fights beside the towers, and your walls hold the road while the arrows fly.
+By day you cut wood, lay belts and build. A tower only shoots what its belt brings: wood on a belt becomes plain arrows; a combiner turns wood and stone, iron, coal or silver into stronger arrows. By night the rifts open and you defend: your hero fights beside the towers, and your walls hold the road while the arrows fly.
 
 **How to play**
 

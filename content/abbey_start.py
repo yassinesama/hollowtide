@@ -78,7 +78,7 @@ STEPS = [
          "Build what you like. Press Next any time."),
     # Night 1: jumped to when it falls, whatever step he was on.
     step("night", "Units/hero", "Night is here: it is too late to build. Defend with your hero: right click near the monsters, his bow shoots by itself, {key:Tab} takes the axe for a crowd. Your walls hold them while your towers shoot: keep the walls standing.",
-         "The walls on the left and the south roads hold them. Click a broken wall, then Repair.", {"trigger": "nightOver"}, {"kind": "arrowToPlace", "place": "westGate"}),
+         "They come up the south road: your stone wall holds them there. Click a broken wall, then Repair.", {"trigger": "nightOver"}, {"kind": "arrowToPlace", "place": "southWall"}),   # the abbey's first nine nights come from the south rift only
     # Day 2 and after: what the guided tutorial teaches beyond the base.
     step("dawn", "Buildings/hearthfire", "Dawn. You held the night. Check your walls: click a broken piece, then Repair. Then make your base stronger before the next night.",
          "Press Next.", None, {"kind": "arrowToPlace", "place": "southWall"}),

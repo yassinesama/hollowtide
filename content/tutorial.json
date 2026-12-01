@@ -5042,8 +5042,8 @@
      },
      "helper": {
       "kind": "arrowToPlace",
-      "place": "westGate",
-      "text": "The walls on the left and the south roads hold them. Click a broken wall, then Repair."
+      "place": "southWall",
+      "text": "They come up the south road: your stone wall holds them there. Click a broken wall, then Repair."
      },
      "then": {
       "do": "next"

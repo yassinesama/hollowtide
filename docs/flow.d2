@@ -148,7 +148,7 @@ itch: "THE JAM PAGE (itch.io, draft until he submits)" {
   class: env
   page: "The same web game in itch's frame\nno Brotli header there, so the game's loader\nunpacks the files itself (slower start)" {class: bridge_fn}
 }
-itchzip: "make itch-zip, make itch-push (FTT-533)\nZips what make web-deploy left in unity/build/web:\nindex.html at the top, the data file whole, no _headers.\nitch-push sends the zip with butler (itch's own upload tool)\nto the html5 file of the page; login once by hand" {class: tool}
+itchzip: "make itch-zip, make itch-push (FTT-533)\nZips what make web-deploy left in unity/build/web:\nindex.html at the top, the data file whole, no _headers.\nitch-push sends the zip with butler (itch's own upload tool)\nto the html5 file of the page; login once by hand.\nitch-desktop(-push): the Mac app and the Windows folder,\nnamed FeedTheTowers, Mac copy signed again locally,\nsent as the mac and windows downloads" {class: tool}
 deploy -> itchzip: "unity/build/web"
 itchzip -> itch.page: "butler push, only changed parts"
 

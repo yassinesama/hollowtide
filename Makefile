@@ -283,10 +283,22 @@ itch-zip:
 # FTT-533: sends the itch zip to the jam page with butler (itch's own upload tool), channel "html5". Login once by hand: butler login.
 # A later push replaces the same file on the page, so "played in the browser" stays ticked. Never makes the page public.
 BUTLER ?= $(HOME)/.local/bin/butler-itch/butler
-ITCH_TARGET ?= yassinesama/feed-the-towers:html5
+ITCH_GAME ?= yassinesama/feed-the-towers
+ITCH_TARGET ?= $(ITCH_GAME):html5
 itch-push: itch-zip
 	$(BUTLER) push $(ITCH_ZIP) $(ITCH_TARGET)
 	$(BUTLER) status $(ITCH_TARGET)
+
+# FTT-533: the downloadable games on the same itch page (Mac and Windows), beside the browser one. itch-desktop stages them
+# in tmp/itch/mac and tmp/itch/windows (FeedTheTowers name, a how-to-open note, no Unity debug folders); itch-desktop-push sends
+# them with butler, channels "mac" and "windows". A missing build is skipped. ITCH_WIN_DIR is the folder of a Windows build.
+ITCH_MAC_APP ?= $(UPROJ)/build/mac-mono/Hollowtide.app
+ITCH_WIN_DIR ?= $(UPROJ)/build/win
+ITCH_DESKTOP := $(CURDIR)/tmp/itch/desktop
+itch-desktop:
+	bash game/tools/itch_desktop.sh stage $(ITCH_MAC_APP) $(ITCH_WIN_DIR) $(ITCH_DESKTOP)
+itch-desktop-push: itch-desktop
+	bash game/tools/itch_desktop.sh push $(ITCH_DESKTOP) $(BUTLER) $(ITCH_GAME)
 
 # Live balance page from content: docs/balance.html. Rerun after any content change.
 balance:

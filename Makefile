@@ -278,11 +278,7 @@ web-deploy: main-web-build
 ITCH_ZIP := $(CURDIR)/tmp/itch/feed-the-towers-web.zip
 itch-zip:
 	test -f $(UPROJ)/build/web/index.html || { echo "no web build in unity/build/web; run make web-deploy first"; exit 1; }
-	@mkdir -p $(dir $(ITCH_ZIP))
-	@rm -f $(ITCH_ZIP)
-	cd $(UPROJ)/build/web && zip -r -X -q $(ITCH_ZIP) . -x _headers -x '.*' -x '*/.*'
-	@unzip -l $(ITCH_ZIP) | tail -1
-	@echo "itch zip: $(ITCH_ZIP)"
+	python3 -I game/tools/itch_zip.py $(UPROJ)/build/web $(ITCH_ZIP)   # 1 Dec: the data file whole, no joining script (game/tools/itch_zip.py)
 
 # Live balance page from content: docs/balance.html. Rerun after any content change.
 balance:

@@ -10,7 +10,7 @@ Build by day, feed your towers, hold the abbey by night.
 
 Monsters crawl out of the rifts every night. Your towers can hold them back, but only if you keep them fed.
 
-By day you cut wood, lay belts and build. A tower only shoots what its belt brings: wood on a belt becomes plain arrows; a combiner turns wood and stone, iron, coal or silver into stronger arrows. By night the rifts open and you defend: your hero fights beside the towers, and your walls hold the road while the arrows fly.
+By day you cut wood, mine stone and ore, and lay belts. Wood on a belt becomes plain arrows; a combiner turns wood and stone, iron, coal or silver into stronger arrows. A tower only shoots what the belt brings it. By night the rifts open and you defend: your hero fights beside the towers, and your walls hold the road while the arrows fly.
 
 **How to play**
 
@@ -22,10 +22,17 @@ By day you cut wood, lay belts and build. A tower only shoots what its belt brin
 
 - W A S D or the screen edge: move the camera. Q and E turn it. Mouse wheel: zoom.
 - Right click: walk your hero, chop a tree, attack.
-- Number keys and the bar at the bottom: pick a building. R turns it. X takes one down.
+- Number keys and the bar at the bottom: pick a building. R turns it. X takes some down.
 - Tab: switch the hero between bow and axe. Space: pause (you can still read every card).
 
 Plays best in Chrome on a laptop or desktop.
+
+**Download for Mac or Windows**
+
+The same game, and it runs smoother than in the browser. The downloads are on this page, under the game.
+
+- Mac: the app is not signed by Apple, so the first time macOS blocks it. Press Done, then go to System Settings → Privacy & Security, scroll down and press **Open Anyway**.
+- Windows: new and not tested much yet. If Windows says "Windows protected your PC", press More info, then Run anyway.
 
 **Leaderboard**
 

@@ -43,12 +43,20 @@ APP_HEAD = """<meta name="apple-mobile-web-app-capable" content="yes">
 """
 
 
-# The full screen of the whole page (30 Nov): the button toggles it, Chrome keeps Esc for the game while in it.
-FULL_SCREEN_JS = """var d = document, el = d.documentElement;
-                  if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
-                  var p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
-                  if (p && p.then && navigator.keyboard && navigator.keyboard.lock) p.then(function () { return navigator.keyboard.lock(["Escape"]); }).catch(function () {});"""
-FULL_SCREEN_CSS = """<style>
+# The full screen of the whole page (30 Nov): the button toggles it, Chrome keeps Esc for the game while in it. 1 Dec (his words on itch:
+# "From the main menu I can full screen ... But once in the game, I can't"): one home, window.fttFullscreen, called by the page's button and by
+# the game's own Full button (UI TopStrip.cs through TopStripFullscreen.jslib); Unity's Screen.fullScreen only took the canvas and itch's frame refused it.
+FULL_SCREEN_JS = "fttFullscreen();"
+FULL_SCREEN_CSS = """<script>
+  window.fttFullscreen = function () {
+    var d = document, el = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    var p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+    if (p && p.then && navigator.keyboard && navigator.keyboard.lock) p.then(function () { return navigator.keyboard.lock(["Escape"]); }).catch(function () {});
+  };
+  window.fttIsFullscreen = function () { return !!(document.fullscreenElement || document.webkitFullscreenElement); };
+</script>
+<style>
 :fullscreen #unity-container, :-webkit-full-screen #unity-container { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; transform: none; }
 :fullscreen #unity-canvas, :-webkit-full-screen #unity-canvas { width: 100vw !important; height: 100vh !important; }
 :fullscreen #unity-footer, :-webkit-full-screen #unity-footer { position: fixed; right: 8px; bottom: 8px; width: auto; height: auto; z-index: 10; }

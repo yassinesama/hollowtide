@@ -75,6 +75,12 @@
       6,
       -6
      ]
+    },
+    "eastWoods": {
+     "pos": [
+      20,
+      6
+     ]
     }
    },
    "steps": [
@@ -183,9 +189,10 @@
     {
      "id": "camp",
      "icon": "Buildings/lumber_camp",
-     "text": "Chopping by hand is slow. A {lumber_camp} cuts trees by itself: 1 {wood} every second. Build one on a gold spot, beside the trees.",
+     "text": "Chopping by hand is slow. A {lumber_camp} cuts trees by itself: 1 {wood} every second. Build one on a gold spot, by the trees on the right.",
      "mission": "1. Wood",
      "spots": "lumber_camp",
+     "spotsNear": "eastWoods",
      "pass": {
       "trigger": "buildingPlaced",
       "kind": "lumber_camp",
@@ -294,7 +301,7 @@
     {
      "id": "sawmill",
      "icon": "Buildings/sawmill",
-     "text": "Wood alone is not enough. A {sawmill} cuts 2 {wood} into 1 plank. Strong towers and a bigger fire cost {plank}. Build one on a gold spot.",
+     "text": "Wood alone is not enough. A {sawmill} cuts 2 {wood} into 1 plank. Strong towers and a bigger fire cost {plank}. Build one on a gold spot. Before you click, press {key:R} to turn it: its red arrow takes wood in, its blue arrow sends planks out.",
      "mission": "1. Wood",
      "spots": "sawmill",
      "pass": {
@@ -305,7 +312,7 @@
      "helper": {
       "kind": "arrowToBar",
       "building": "sawmill",
-      "text": "Click the {sawmill} button, then a gold spot."
+      "text": "Click the {sawmill} button, press R to turn it, then click a gold spot."
      },
      "then": {
       "do": "next"

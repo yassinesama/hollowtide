@@ -15,7 +15,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # and the two rifts' mouths the monsters come from.
 PLACES = {"core": {"pos": [0, 2]}, "stones": {"pos": [6, -6]}, "west": {"pos": [-44, 9]}, "east": {"pos": [43, -40]},
           "ahead": {"pos": [-30, 9], "radius": 6}, "base": {"pos": [0, 2], "radius": 45},
-          "rightCliff": {"pos": [6, -6]}}   # the edge of the raised ground on the right of the fire (hook_plateau)
+          "rightCliff": {"pos": [6, -6]},
+          # 1 Dec (his words: "the first lumberjack should be more to the right ... closer to the cluster of trees so that the belt we build is
+          # long and nice"): the far side of the nine trees east of the fire (map nodes woods_east, middle about 16, 6).
+          "eastWoods": {"pos": [20, 6]}}   # the edge of the raised ground on the right of the fire (hook_plateau)
 
 HERO = ["hero:gather", "hero:unload", "hero:weapon"]
 
@@ -64,8 +67,8 @@ STEPS = [
          text="Carry the wood to the fire. What reaches the fire goes in your pile. You build with your pile.",
          hint="Right click the fire.", passes={"trigger": "handedToCore", "item": "wood", "count": 5}, adds=["hero:unload"]),
     dict(id="camp", icon="Buildings/lumber_camp", mission="1. Wood",
-         text="Chopping by hand is slow. A {lumber_camp} cuts trees by itself: 1 wood every second. Build one on a gold spot, beside the trees.",
-         hint="Click the Lumber camp button, then a gold spot.", spots="lumber_camp",
+         text="Chopping by hand is slow. A {lumber_camp} cuts trees by itself: 1 wood every second. Build one on a gold spot, by the trees on the right.",
+         hint="Click the Lumber camp button, then a gold spot.", spots="lumber_camp", spotsNear="eastWoods",
          passes={"trigger": "buildingPlaced", "kind": "lumber_camp", "count": 1}, adds=build("lumber_camp")),
     dict(id="belt", icon="Buildings/belt", mission="1. Wood",
          text="The camp has wood but no way to send it. A {belt} carries things from one place to another. Draw one from the camp to the fire.",
@@ -82,8 +85,9 @@ STEPS = [
          hint="Press Space, click the camp and the fire, read their cards, then press Next.",
          helper={"kind": "arrowToCore"}, passes={"trigger": "buttonPressed", "button": "Next"}, button="Next", adds=["select:hearthfire"]),
     dict(id="sawmill", icon="Buildings/sawmill", mission="1. Wood",
-         text="Wood alone is not enough. A {sawmill} cuts 2 wood into 1 plank. Strong towers and a bigger fire cost planks. Build one on a gold spot.",
-         hint="Click the Sawmill button, then a gold spot.", spots="sawmill",
+         # 1 Dec (his words: "Then the sawmill can come in and we teach R to rotate")
+         text="Wood alone is not enough. A {sawmill} cuts 2 wood into 1 plank. Strong towers and a bigger fire cost planks. Build one on a gold spot. Before you click, press {key:R} to turn it: its red arrow takes wood in, its blue arrow sends planks out.",
+         hint="Click the Sawmill button, press R to turn it, then click a gold spot.", spots="sawmill",
          passes={"trigger": "buildingPlaced", "kind": "sawmill", "count": 1}, adds=build("sawmill") + ["select:sawmill"]),
     dict(id="camp2", icon="Buildings/lumber_camp", mission="1. Wood",
          text="The sawmill's light is red: it has no wood. Give it its own camp. Build a second {lumber_camp} on a gold spot.",
@@ -282,7 +286,7 @@ STEPS = [
 
 ]
 
-KEYS = ("icon", "text", "mission", "spots", "demo", "look", "demoTo", "button")
+KEYS = ("icon", "text", "mission", "spots", "spotsNear", "demo", "look", "demoTo", "button")
 
 # 30 Nov (his words: "everytime you mention a resources, I want to see the logo. Everytime the text mention a building, same thing (It
 # should show the icon + shortcut"): the first time a step's words name a building or a thing, the name becomes its {id}, which the

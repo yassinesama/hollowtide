@@ -329,6 +329,7 @@ namespace Hollowtide.Bridge
             current?.log?.Dispose();
             log = RunLog.Start(map, seed, MaxRing, web ? "web" : "desktop", UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WebGLPlayer, UiGameBridge.TutorialRun, UnityEngine.Mathf.Max(0, sim.State.Tutorial.Game), sim.World.Rules);   // "rules" in the header (sim c7d278a, World.Rules): a replay gets the same rules   // the guided game this run plays (the sim resolved its id)
             current = this;
+            if (Replay == null && !UseBot && BotName == null) GameUpload.Start(sim, UiGameBridge.DeviceId);   // the players' games to our server (web only)
             ErrorLog.TickNow = () => current?.sim?.TickCount ?? -1;   // the errors side file's tick
             ErrorInbox.TickNow = ErrorLog.TickNow;
             var st = sim.State;
@@ -803,6 +804,7 @@ namespace Hollowtide.Bridge
             if (Timing) { long te = TimingClock.ElapsedTicks; BotTicks += ts - tb; SimTicks += tw - ts; WatchTicks += te - tw; TimedTicks++; }
             if (Replay != null) ReplayAfter();
             Snapshots();
+            GameUpload.Tick(sim);
             if (savesRun)
             {
                 // Dawn: the whole game state too, so Continue is instant (design, 11 Nov).

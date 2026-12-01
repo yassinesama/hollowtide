@@ -126,7 +126,10 @@ namespace Hollowtide.Bridge
         // A muted check run (TestRun.Muted, the proof scenes and smokes) keeps its runs in a folder of its own, never on his board.
         static IRunBoard runBoard;
         public static string RunBoardFolder => TestRun.Muted ? System.IO.Path.Combine(DataDir.Data, "check-board") : DataDir.Data;
-        public IRunBoard RunBoard => runBoard ??= new LocalRunBoard(RunBoardFolder);
+        public IRunBoard RunBoard => Board;
+        static IRunBoard Board => runBoard ??= new HostedRunBoard(new LocalRunBoard(RunBoardFolder));
+        // The hidden random id of this device, also what names the player's recorded games (GameUpload).
+        public static string DeviceId => Board.Device;
         // Proof scenes: read the file again, as a closed and reopened game would.
         public static void ReopenRunBoard() => runBoard = null;
         // A test map from the Tests row (TestMapRun) never counts on the board.

@@ -1,6 +1,13 @@
-# feed-the-towers-hero: state, 24 Nov
+# feed-the-towers-hero: state, 1 Dec
 
 Brief: docs/briefs/BRIEF-hero-bot.md. Files: tools/headless PlanBot.Hero.cs, PlanBot.HeroFight.cs, PlanBot.Strike.cs, PlanBot.Facts.Hero.cs, BotTests.Hero.cs.
+
+## FTT-521, 1 Dec: the tutorial bot (in review)
+
+- make tutorial-bot plays "tutorial" (content/tutorial.json) on seeds 7, 8, 9 with the Newcomer bot; 57 of 57 on all three. Code: unity/Assets/Hollowtide/UI/Newcomer~/Guided.Tutorial.cs (new pieces), Guided.cs (hooks). Single seed: NEWCOMER_ARGS='--seed 8 --seeds 1'.
+- Replay: docs/replays/tutorial-bot-seed7.jsonl, the app plays it with -replay <file>; needs a build with rules 5657480f and content 5eca0d18 (asked shift-audit).
+- Still red today: step 51 "store" takes 69 and 106 s on seeds 8 and 9 (over the 60 s stuck rule); the lead decides the count or the words.
+- Traps: the rules' route finder never climbs a cliff; gold spots check placing, not a belt's way in; State.Belts slots are not World slots (use sim.World for NextSlot walks); a tutorial step refuses moves (guided_step), so a badly placed maker cannot be fixed later.
 
 ## Landed
 

@@ -258,7 +258,7 @@ def build(design):
          "opensAtNight": keep.get("opensAtNight", False), "noWin": keep.get("noWin", True), "riftsAlwaysVisible": True,
          "nodes": nodes, "water": [], "forest": [], "mountains": mountains, "plateaus": plateaus, "rifts": rifts, "ruins": [],
          "groundZones": zones, "designedFrom": f"maps/designs/{name}.map.json"}
-    for k in ("moons", "waves"):
+    for k in ("moons", "waves", "nodeKinds"):   # 1 Dec: "nodeKinds", the map's own tree and rock numbers (sim Sim.cs), live with no build
         if k in keep:
             m[k] = keep[k]
         if k in design:

@@ -1,4 +1,5 @@
 {
+  "nodeKinds": {"woods": {"secondsPerItem": 0.5, "regrowPerSecond": 0.5}},
   "lengthsIn": "tiles",
   "tileMetres": 1,
   "name": "The two gates",

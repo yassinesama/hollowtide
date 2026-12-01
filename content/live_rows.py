@@ -5,7 +5,7 @@ Usage: python3 -I content/live_rows.py --out <file> [--commit HEAD] [--rules-tre
 
 It reads the committed text (git show), never the working tree, and refuses, naming the files, when a file it takes has uncommitted
 changes. The file (version 1) is read by the rules in card live-rows-rules:
-{"version": 1, "rules_tree", "content_commit", "content_tree", "made", "files": {name: whole committed text}, "map_waves": {"maps/<name>": waves}}
+{"version": 1, "rules_tree", "content_commit", "content_tree", "made", "files": {name: whole committed text}, "map_waves": {"maps/<name>": waves}, "map_nodes": {"maps/<name>": its "nodeKinds"}}
 Environment: REPO_DIR points at another repository (the tests use a throwaway one)."""
 import datetime
 import json
@@ -40,12 +40,15 @@ def main():
     commit = args[args.index("--commit") + 1] if "--commit" in args else "HEAD"
     full = git("rev-parse", commit).strip()
     files = {name: git("show", f"{full}:content/{name}.json") for name in TAKEN}
-    map_waves = {}
+    # a map's own parts the game lays live (sim Catalog.Live.cs MapFields): its waves, and (1 Dec) its own tree and rock numbers
+    map_waves, map_nodes = {}, {}
     for name, text in committed_maps(full).items():
-        waves = json.loads(text).get("waves")
-        if waves is not None:
-            map_waves[f"maps/{name}"] = waves
-    taken_paths = [f"content/{n}.json" for n in TAKEN] + [f"content/maps/{n[5:]}.json" for n in map_waves]
+        m = json.loads(text)
+        if m.get("waves") is not None:
+            map_waves[f"maps/{name}"] = m["waves"]
+        if m.get("nodeKinds") is not None:
+            map_nodes[f"maps/{name}"] = m["nodeKinds"]
+    taken_paths = [f"content/{n}.json" for n in TAKEN] + [f"content/maps/{n[5:]}.json" for n in {**map_waves, **map_nodes}]
     dirty = [line[3:] for line in git("status", "--porcelain", "--", *taken_paths).splitlines()]
     if dirty:
         sys.exit("live rows: refused, uncommitted changes in " + ", ".join(dirty) + ": commit them first, the file is made from a commit")
@@ -54,7 +57,7 @@ def main():
         found = re.search(r'RulesTree = "([0-9a-f]+)"', open(os.path.join(ROOT, SIM_BUILD)).read())
         rules = found.group(1) if found else sys.exit(f"live rows: no RulesTree in {SIM_BUILD}")
     data = {"version": 1, "rules_tree": rules, "content_commit": full[:8], "content_tree": git("rev-parse", f"{full}:content").strip()[:12],
-            "made": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "files": files, "map_waves": map_waves}
+            "made": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "files": files, "map_waves": map_waves, "map_nodes": map_nodes}
     with open(out, "w") as f:
         json.dump(data, f, separators=(",", ":"))
     size = os.path.getsize(out)
